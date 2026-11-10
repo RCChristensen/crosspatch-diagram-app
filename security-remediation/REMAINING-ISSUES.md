@@ -1,6 +1,6 @@
 # Remaining issues and decisions
 
-1. **Commit and tag are local only.** The source is committed in the local repository in the `app` folder and tagged `v0.1.0`
+1. **Commit and tag are local only.** The source is committed in the local repository in the `app` folder and tagged `v0.1.1` (an earlier `v0.1.0` tag is superseded)
    (nothing was pushed anywhere). Decide where the repository should live; the release manifest cites the commit.
 2. **`bundled-stencils/` inputs.** The ten files are pinned by SHA-256 in `installer/bundled-stencils.sha256`; the release script
    refuses to build unless the folder matches it exactly, and the manifest lists the hashes. The files are kept out of the

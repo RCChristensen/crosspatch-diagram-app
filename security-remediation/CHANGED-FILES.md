@@ -22,3 +22,7 @@ turn into commits (see REMAINING-ISSUES.md), so the changes are grouped here by 
 | `.gitignore`, `installer/bundled-stencils.sha256` | Repository settings; the pinned hashes of the vendor stencil inputs |
 | `installer/DiagramCraft.entitlements`, `installer/container-migration.plist`, `src/sandboxcheck.rs` (new), `src/macwin.rs`, `src/main.rs`, `Cargo.toml` | App Sandbox: entitlements (sandbox + user-selected files, no network), migration of earlier settings, the `--sandbox-selftest` check, links and printing through `NSWorkspace` instead of starting `/usr/bin/open` |
 | `CHANGELOG.md` | The change log |
+
+Note on 0.1.1: the only source change from 0.1.0 is the version number (`Cargo.toml`, `Cargo.lock`, one test, the change log). The
+review diff above was made from the 0.1.0 source and was not regenerated, because the reviewed `source/` folder is no longer on
+this Mac. `patches/0001-commit.patch` is regenerated from the local git history and includes the 0.1.1 commit.

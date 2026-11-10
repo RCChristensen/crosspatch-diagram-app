@@ -35,6 +35,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.1.0 for the first installer).
-    assert_eq!(crate::app::VERSION, "0.1.0");
+    // The number in the app is the Cargo.toml one (0.1.1 for the sandboxed, security-remediated installer).
+    assert_eq!(crate::app::VERSION, "0.1.1");
 }

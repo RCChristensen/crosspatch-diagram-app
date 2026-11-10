@@ -1,5 +1,12 @@
 # DiagramCraft change log
 
+## 0.1.1 (sandbox and clean-up release)
+
+The version number moves from 0.1.0 to 0.1.1 because the program changed after the first installer was made: it now runs in the
+macOS App Sandbox (own container, no network entitlement), its files live in one place, links open through the system
+(`NSWorkspace`) instead of a started program, and the recovery window text matches. Everything listed under 0.1.0 below is in
+this release. The installer is `dist/DiagramCraft-0.1.1.dmg`; its manifest cites the commit and the tag `v0.1.1`.
+
 ## 0.1.0 (security remediation, after the review of the first 0.1.0 build)
 
 Tracks each item of the "DiagramCraft Security Remediation Handoff" against what changed, where, and how it was tested.
