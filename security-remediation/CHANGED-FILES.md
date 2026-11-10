@@ -24,5 +24,5 @@ turn into commits (see REMAINING-ISSUES.md), so the changes are grouped here by 
 | `CHANGELOG.md` | The change log |
 
 Note on 0.1.1: the only source change from 0.1.0 is the version number (`Cargo.toml`, `Cargo.lock`, one test, the change log). The
-review diff above was made from the 0.1.0 source and was not regenerated, because the reviewed `source/` folder is no longer on
-this Mac. `patches/0001-commit.patch` is regenerated from the local git history and includes the 0.1.1 commit.
+review diff above was regenerated against the reviewed `source/` folder for 0.1.1, and `patches/0001-commit.patch` is regenerated
+from the local git history. Neither the build nor the installer script reads the reviewed folder; only this diff does.
