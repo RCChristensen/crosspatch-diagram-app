@@ -91,6 +91,38 @@ pub fn guard_quit() -> bool {
     true
 }
 
+/// Ask the system to open an address (a web page, an ssh:// link, a mail address) in whatever program handles it. This goes
+/// through the system's own opener rather than starting another program, which is what the app sandbox allows. Returns
+/// whether the system took it.
+#[cfg(target_os = "macos")]
+pub fn open_address(url: &str) -> bool {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::{NSString, NSURL};
+    match NSURL::URLWithString(&NSString::from_str(url)) {
+        Some(u) => NSWorkspace::sharedWorkspace().openURL(&u),
+        None => false,
+    }
+}
+
+/// Ask the system to open a file in its default program (the printing PDF, in Preview).
+#[cfg(target_os = "macos")]
+pub fn open_file(path: &std::path::Path) -> bool {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::{NSString, NSURL};
+    let u = NSURL::fileURLWithPath(&NSString::from_str(&path.to_string_lossy()));
+    NSWorkspace::sharedWorkspace().openURL(&u)
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn open_address(url: &str) -> bool {
+    std::process::Command::new("xdg-open").arg(url).spawn().is_ok()
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn open_file(path: &std::path::Path) -> bool {
+    std::process::Command::new("xdg-open").arg(path).spawn().is_ok()
+}
+
 /// Make this app the active one and bring its window forward, so a question that appears while you are looking at
 /// another desktop or app (a quit asked for from the Dock, say) is where you are taken, not hunted for.
 /// Returns true if there was a window to bring forward.

@@ -1,7 +1,9 @@
 # Data flow: every place the app can hold a document, copy or file
 
-Everything is on this Mac, in the signed-in account. The app makes no network connection and has no telemetry. Files the app
-creates in the places below are mode 0600 inside 0700 folders.
+Everything is on this Mac, in the signed-in account. The app makes no network connection and has no telemetry. It runs in the macOS
+App Sandbox: the places marked *container* below are inside `~/Library/Containers/app.diagramcraft.DiagramCraft/Data/`, which is
+the app's "home" (`~` in the paths). Outside the container the app can only touch files you choose. Files the app creates are mode
+0600 inside 0700 folders.
 
 | Place | What is in it | When it is written | Kept for | How it is removed |
 |---|---|---|---|---|

@@ -10,9 +10,13 @@
    dependencies, after two triaged licence findings (our own crate marked private; the Ubuntu Font Licence on egui's fonts
    allowed deliberately, notice in the installer read-me). The script runs it on every release, and advisories change over
    time, so a future finding must be triaged then. `cargo audit` was not run (cargo-deny covers the advisory database).
-4. **Signing and notarization.** Release builds are ad hoc signed with the hardened-runtime flag and no entitlements. A Developer
-   ID signature and notarization (`SIGN_IDENTITY` and `NOTARY_PROFILE` in the script, untried here) are separate decisions. The app
-   is **not sandboxed**; sandboxing was not part of this round and is a larger change, so note it for the security team.
+4. **Signing and notarization.** Release builds are ad hoc signed with the hardened-runtime flag and the sandbox entitlements. A
+   Developer ID signature and notarization (`SIGN_IDENTITY` and `NOTARY_PROFILE` in the script, untried here) are separate decisions.
+   The app **is now sandboxed** (own container, files you choose, no network entitlement); see CHANGELOG section 6. Open points: the
+   migration of the earlier unsandboxed settings is untested; open and save panels, drag and drop, stencil import, printing to
+   Preview and clicking a link were not exercised inside the sandbox by an automated test (they need a person at the screen),
+   so try each once on the sandboxed build; and a sandboxed app signed ad hoc can't be tested through Gatekeeper or the Mac App Store.
+   Apple may also want `com.apple.security.print` if printing through the system print panel is ever added (it isn't used now).
 5. **Reproducibility.** One clean rebuild on this Mac gave a byte-identical executable. That is one observation on one machine and
    toolchain, not a guarantee; the DMG itself (compression, time stamps) is not claimed to be identical.
 6. **Behaviour change to confirm.** Don't Save now keeps nothing, which removes the earlier "bring back a drawing I closed without

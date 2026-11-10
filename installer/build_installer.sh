@@ -85,19 +85,30 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$EXE_BUILT" "$APP/Contents/MacOS/$NAME"
 sed "s/__VERSION__/$VERSION/g" installer/Info.plist.template > "$APP/Contents/Info.plist"
 cp installer/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-plutil -lint "$APP/Contents/Info.plist" > /dev/null
+# On the first start of the sandboxed app, macOS copies the earlier unsandboxed app's saved settings into its container.
+cp installer/container-migration.plist "$APP/Contents/Resources/container-migration.plist"
+plutil -lint "$APP/Contents/Info.plist" "$APP/Contents/Resources/container-migration.plist" installer/DiagramCraft.entitlements > /dev/null
 
-# --- 4. Signing. Hardened runtime on, no entitlements (the app needs none), not sandboxed.
+# --- 4. Signing: hardened runtime and the App Sandbox (installer/DiagramCraft.entitlements: the app's own container and the
+#        files you choose, no network of any kind).
+ENT="installer/DiagramCraft.entitlements"
 if [ "$IDENTITY" = "-" ]; then
     echo "Signing (ad hoc: no Developer ID, so Gatekeeper will ask on first open)..."
-    codesign --force --deep --options runtime --sign - "$APP"
-    SIGN_NOTE="ad hoc (no Developer ID), hardened runtime flag set, not notarized"
+    codesign --force --deep --options runtime --entitlements "$ENT" --sign - "$APP"
+    SIGN_NOTE="ad hoc (no Developer ID), hardened runtime flag set, App Sandbox on, not notarized"
 else
     echo "Signing with $IDENTITY..."
-    codesign --force --deep --options runtime --timestamp --sign "$IDENTITY" "$APP"
-    SIGN_NOTE="Developer ID: $IDENTITY, hardened runtime, timestamped"
+    codesign --force --deep --options runtime --timestamp --entitlements "$ENT" --sign "$IDENTITY" "$APP"
+    SIGN_NOTE="Developer ID: $IDENTITY, hardened runtime, App Sandbox on, timestamped"
 fi
 codesign --verify --deep --strict "$APP"
+# The sandbox must really be on, and nothing beyond it granted.
+ENTS=$(codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\0')
+echo "$ENTS" | grep -q "com.apple.security.app-sandbox" || { echo "ERROR: the signed app does not carry the App Sandbox entitlement." >&2; exit 1; }
+if echo "$ENTS" | grep -q "com.apple.security.network"; then echo "ERROR: a network entitlement is present." >&2; exit 1; fi
+echo "Checking what the sandbox allows (the app tests itself)..."
+SANDBOX_REPORT=$("$APP/Contents/MacOS/$NAME" --sandbox-selftest) || { echo "$SANDBOX_REPORT"; echo "ERROR: the sandbox self-test found a problem." >&2; exit 1; }
+echo "$SANDBOX_REPORT"
 
 # --- 5. The disk image.
 echo "Making $DMG..."
@@ -106,7 +117,13 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 sed "s/__VERSION__/$VERSION/g" installer/README-install.txt > "$STAGE/Read me first.txt"
 rm -f "$DMG"
-hdiutil create -volname "$NAME $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null
+# (hdiutil now and then fails with a spurious "No space left on device" while the disk has plenty of room; a retry works.)
+for attempt in 1 2 3; do
+    if hdiutil create -volname "$NAME $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null 2>&1; then break; fi
+    echo "hdiutil failed (attempt $attempt of 3), trying again..." >&2
+    sleep 5
+    [ "$attempt" = "3" ] && { echo "ERROR: could not make the disk image." >&2; exit 1; }
+done
 rm -rf "$STAGE"
 if [ "$IDENTITY" != "-" ]; then
     codesign --force --sign "$IDENTITY" --timestamp "$DMG"
@@ -143,6 +160,9 @@ SOURCE_HASH=$( (find src installer build.rs Cargo.toml Cargo.lock deny.toml -typ
     echo "dependency checks:     $AUDIT_NOTE"
     echo "clean rebuild:         $REBUILD_NOTE"
     echo "signing:               $SIGN_NOTE"
+    echo "entitlements:          $(echo "$ENTS" | grep -o 'com\.apple\.security\.[a-z.-]*' | sort -u | tr '\n' ' ')"
+    echo "sandbox self-test:     passed (see below)"
+    echo "$SANDBOX_REPORT" | sed 's/^/                         /' 
     echo "executable sha256:     $(sha "$APP/Contents/MacOS/$NAME")   ($NAME.app/Contents/MacOS/$NAME, arm64)"
     echo "dmg sha256:            $(sha "$DMG")"
     echo

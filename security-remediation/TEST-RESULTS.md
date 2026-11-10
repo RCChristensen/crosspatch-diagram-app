@@ -14,6 +14,30 @@ REBUILD_CHECK=1 installer/build_installer.sh
     executable; app signed (ad hoc, hardened-runtime flag) and verified; DMG made and verified
 ```
 
+## Sandbox verification (run on the signed release build, `dist/DiagramCraft.app`)
+
+The release script runs the app's own `--sandbox-selftest` on the signed app on every build and stops on any problem. Output of the
+latest run:
+
+```
+mode: SANDBOXED (HOME is the app's container)
+HOME = /Users/someone/Library/Containers/app.diagramcraft.DiagramCraft/Data
+ok      the app is running inside the App Sandbox
+ok      can write its own recovery, history and settings folder (/Users/someone/Library/Containers/app.diagramcraft.DiagramCraft/Data/Library/Application Support/DiagramCraft)
+ok      can write its temporary folder (printing PDFs) (/Users/someone/Library/Containers/app.diagramcraft.DiagramCraft/Data/tmp/)
+ok      is denied: read your Documents folder (exists but not readable)
+ok      is denied: read your Desktop (exists but not readable)
+ok      is denied: read your SSH keys folder (exists but not readable)
+ok      is denied: read your shell history (exists but not readable)
+ok      is denied: read the unsandboxed settings folder (exists but not readable)
+ok      is denied: writing to your Desktop
+ok      is denied: any network connection (PermissionDenied: Operation not permitted (os error 1))
+ok      is denied: sending network packets (Operation not permitted (os error 1))
+```
+
+Also run by hand: the sandboxed app started and stayed running; `lsof -i` for its process listed **0** network sockets and no open
+file outside its container; its settings were written into the container.
+
 ## Tests added or changed for this remediation, and what each shows
 
 | Test | Shows |
@@ -40,7 +64,9 @@ REBUILD_CHECK=1 installer/build_installer.sh
 ## Not tested here
 
 * **Runtime network behaviour.** Source and symbol inspection only; no capture was made. See TEST-PLAN-APPROVED-MAC.md.
-* **The real SSH handler** (Terminal, SecureCRT): only that nothing invalid reaches `/usr/bin/open`.
+* **The real SSH handler** (Terminal, SecureCRT): only that nothing invalid reaches the system opener.
+* **Sandbox, by hand at the screen:** open and save panels, drag and drop, stencil import, printing to Preview, clicking a link, and the
+  migration of earlier settings. The sandbox self-test and the running app's file and socket list passed; the screen interactions need a person.
 * **Allocator and clipboard remanence:** the app overwrites pasted text before freeing it, but whether a copy survives in memory or
   on the clipboard was not measured; no memory dump was taken.
 * **`cargo audit`** (cargo-deny's advisory check passed, and covers the same database).

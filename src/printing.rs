@@ -96,7 +96,7 @@ impl App {
         };
         match crate::pdf::write_print(&self.output_doc_foreground(), &path, &self.print_setup) {
             Ok(()) => {
-                let _ = std::process::Command::new("/usr/bin/open").arg(&path).spawn();
+                crate::macwin::open_file(&path);
                 self.status = "Opened the drawing in Preview \u{2014} press \u{2318}P there to print".into();
             }
             Err(e) => self.status = format!("Couldn't prepare printing: {e}"),

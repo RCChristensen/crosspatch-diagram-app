@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- On the first start of the sandboxed app, macOS copies what the earlier unsandboxed app kept (imported stencils, folder
+	     settings, privacy choices, window state, recovery copies) into the app's container. Nothing is moved or deleted. -->
+	<key>Copy</key>
+	<array>
+		<string>${ApplicationSupport}/DiagramCraft</string>
+	</array>
+</dict>
+</plist>

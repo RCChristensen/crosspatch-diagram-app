@@ -31,6 +31,7 @@ mod ops;
 mod printing;
 mod pagelinks;
 mod privacy;
+mod sandboxcheck;
 mod panels;
 mod pdf;
 mod rack;
@@ -174,6 +175,10 @@ fn main() -> eframe::Result {
             }
         }
         return Ok(());
+    }
+    // Prints what the App Sandbox allows and refuses, from inside the running program; exit code 1 if anything is wrong.
+    if args.iter().any(|a| a == "--sandbox-selftest") {
+        std::process::exit(sandboxcheck::run());
     }
     #[cfg(target_os = "macos")]
     if args.iter().any(|a| a == "--save-panel-selftest") {

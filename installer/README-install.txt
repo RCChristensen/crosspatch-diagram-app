@@ -19,8 +19,9 @@ Privacy
   Terminal or mail program only when you click them (and a link that came from a file asks first).
   While you work it can keep copies of unsaved drawings for crash recovery (on by default; removed when you save, choose
   Don't Save or quit normally, and after 14 days) and, if you turn it on, saved versions (Version History; off by default).
-  They are files in your Library folder (Application Support > DiagramCraft), readable by your account only. File >
-  Saved Copies shows where they are, turns each kind off, and deletes them all.
+  They are files in the app's own private folder, readable by your account only. File > Saved Copies shows where they
+  are, turns each kind off, and deletes them all. The app runs in the macOS App Sandbox: it can use only that folder and the
+  files you choose (Open, Save, drag and drop, Import), and it has no network access at all.
 
 Third-party notices
   The program includes the egui toolkit and other open-source libraries (MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0 and similar
@@ -28,5 +29,5 @@ Third-party notices
   Cargo.lock in the source.
 
 Uninstall
-  Drag DiagramCraft from Applications to the Bin. To remove its saved settings too, delete the folder
-  ~/Library/Application Support/DiagramCraft.
+  Drag DiagramCraft from Applications to the Bin. To remove its saved settings and copies too, delete the folder
+  ~/Library/Containers/app.diagramcraft.DiagramCraft (and, if you used an earlier version, ~/Library/Application Support/DiagramCraft).

@@ -202,13 +202,10 @@ impl App {
         }
         #[allow(unreachable_code)]
         {
-            #[cfg(target_os = "macos")]
-            let opener = "/usr/bin/open";
-            #[cfg(not(target_os = "macos"))]
-            let opener = "xdg-open";
-            match std::process::Command::new(opener).arg(url).spawn() {
-                Ok(_) => self.status = format!("Opening {url}"),
-                Err(_) => self.status = "Couldn't open that link".into(),
+            if crate::macwin::open_address(url) {
+                self.status = format!("Opening {url}");
+            } else {
+                self.status = "Couldn't open that link".into();
             }
         }
     }

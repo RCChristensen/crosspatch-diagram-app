@@ -20,4 +20,5 @@ turn into commits (see REMAINING-ISSUES.md), so the changes are grouped here by 
 | `src/security_tests.rs` (new), `src/ui_tests.rs`, `src/topology_tests.rs` | Regression tests on synthetic data |
 | `installer/build_installer.sh`, `installer/README-install.txt`, `deny.toml`, `Cargo.toml`, `Cargo.lock` | `--locked` release build with a lock-file check, release manifest, clean-rebuild comparison, dependency checks, hardened-runtime flag, optional Developer ID signing and notarization; `libc` (already in the lock file) for local time |
 | `.gitignore`, `installer/bundled-stencils.sha256` | Repository settings; the pinned hashes of the vendor stencil inputs |
+| `installer/DiagramCraft.entitlements`, `installer/container-migration.plist`, `src/sandboxcheck.rs` (new), `src/macwin.rs`, `src/main.rs`, `Cargo.toml` | App Sandbox: entitlements (sandbox + user-selected files, no network), migration of earlier settings, the `--sandbox-selftest` check, links and printing through `NSWorkspace` instead of starting `/usr/bin/open` |
 | `CHANGELOG.md` | The change log |

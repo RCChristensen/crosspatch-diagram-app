@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The macOS App Sandbox: the app can use its own container and nothing else... -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- ...plus files you choose yourself in an open or save panel, or drop on the window (a drawing, a stencil, a folder of icons). -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<!-- No network entitlement of any kind (no client, no server): the system refuses every connection the app tries. -->
+</dict>
+</plist>
