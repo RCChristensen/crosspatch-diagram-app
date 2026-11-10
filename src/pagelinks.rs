@@ -188,25 +188,20 @@ impl App {
         true
     }
 
-    /// Hand an address that has passed `allowed_url` to the system's opener, as one argument (no shell).
+    /// Hand an address that has passed `allowed_url` to the system's opener. (Tests never open anything: they only note what
+    /// would have been opened.)
     fn launch_link(&mut self, url: &str) {
         if !allowed_url(url) {
             return;
         }
-        // Tests never start another program: they only note what would have been opened.
         #[cfg(test)]
         {
             self.launched_links.push(url.to_string());
             self.status = format!("Opening {url}");
-            return;
         }
-        #[allow(unreachable_code)]
+        #[cfg(not(test))]
         {
-            if crate::macwin::open_address(url) {
-                self.status = format!("Opening {url}");
-            } else {
-                self.status = "Couldn't open that link".into();
-            }
+            self.status = if crate::macwin::open_address(url) { format!("Opening {url}") } else { "Couldn't open that link".into() };
         }
     }
 

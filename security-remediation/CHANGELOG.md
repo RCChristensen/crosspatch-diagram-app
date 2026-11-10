@@ -29,7 +29,7 @@ Mac didn't have. A copy of this log, the patch against the reviewed source, the 
 |---|---|---|---|---|---|
 | 3.1 | One validation function for manual entry, quick picks, import, load, save/export and launch; valid host; no control characters, userinfo passwords, bad ports or leading-dash hosts; `mailto:` separate; hostnames, IPv4 and IPv6 still work | Done | `allowed_url` now parses the address: scheme, optional user name (never a password), host (letters, digits, dot, dash, underscore; never starting with a dash) or bracketed IPv6, numeric port up to 65535, and rejects control characters and spaces. It is used by Save link, quick picks (they go through the same Save), the Visio importer, document load, the .vsdx and draw.io writers, and the launch. | `pagelinks.rs`, `vsdx_read.rs`, `vsdx_write.rs`, `drawio_write.rs`, `ops.rs` | `pagelinks::a_link_needs_a_real_host...`, `security_tests::links_are_checked_when_loaded...` |
 | 3.2 | Remove `telnet://`; imported links never auto-open, show the destination, confirm on first launch | Done | `telnet://` is no longer accepted. A link stored in a file asks "Open this link?" showing the destination before it opens, once per link per session; links typed or picked in this session open without asking. | `pagelinks.rs`, `app.rs` | `security_tests::links_are_checked_when_loaded...` |
-| 3.3 | Reject old invalid links on load; never launch, re-export or echo a credential-bearing URL; direct argument passing; absolute `/usr/bin/open` | Done | On open (any format) and on recovery, invalid links are removed and the number is reported (without the address). Status text never contains a rejected URL. The address goes to the system opener as one value (no shell, no program started: first by the absolute `/usr/bin/open`, now through `NSWorkspace`, see section 6). In test builds nothing is ever launched (a list records what would have been). | `pagelinks.rs`, `ops.rs`, `recovery.rs`, `printing.rs` | `security_tests::links_are_checked_when_loaded...` |
+| 3.3 | Reject old invalid links on load; never launch, re-export or echo a credential-bearing URL; direct argument passing (now through the system opener, see section 6) | Done | On open (any format) and on recovery, invalid links are removed and the number is reported (without the address). Status text never contains a rejected URL. The address goes to the system opener as one value (no shell, no program started: first by the absolute `/usr/bin/open`, now through `NSWorkspace`, see section 6). In test builds nothing is ever launched (a list records what would have been). | `pagelinks.rs`, `ops.rs`, `recovery.rs`, `printing.rs` | `security_tests::links_are_checked_when_loaded...` |
 
 ### 4. Bounded imports; SVG
 
@@ -70,3 +70,10 @@ Behaviour changes to know about: the app can only read or write files you choose
 
 Developer ID enrolment, signing, notarization, managed-Mac approval and endpoint-security (SentinelOne) behaviour, and a runtime
 network capture on an approved test Mac. See `security-remediation/TEST-PLAN-APPROVED-MAC.md`.
+
+### Code clean-up after the sandbox change
+
+* One function (`privacy::app_support_dir`) now says where the app keeps its files; recovery, history, stencils, settings and the window state use it instead of five copies of the path.
+* The link launcher has one version for tests and one for real use, without the `allow(unreachable_code)` workaround.
+* Wording that still described the old file locations or `/usr/bin/open` was corrected in the recovery window and in this folder's notes.
+

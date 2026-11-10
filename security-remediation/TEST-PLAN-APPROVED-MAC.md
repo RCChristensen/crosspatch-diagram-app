@@ -15,7 +15,7 @@ Use made-up data only (documentation addresses such as 192.0.2.x, host names lik
    `ssh://-oProxyCommand=id`, `ssh://user:pw@host` and telnet links before anything is launched. Try Terminal.app and SecureCRT
    if used.
 4. **Remanence.** Paste a synthetic config with a unique marker, draw, close the window. Search
-   `~/Library/Application Support/DiagramCraft`, `$TMPDIR/DiagramCraft-print`, `app.ron` and `state-2.ron` for the marker. Choose
+   `~/Library/Containers/app.diagramcraft.DiagramCraft` (everything under it), including `Library/Application Support/DiagramCraft` and `tmp/DiagramCraft-print`, for the marker. Choose
    Don't Save on an edited drawing, relaunch and search again. Optionally take a memory dump of the running app and search it.
 5. **Retention.** With crash recovery on, edit a drawing, force-quit and relaunch: the recovery window should offer it. Turn crash
    recovery and Version History off and confirm no new files appear. Use Delete all saved copies and confirm the folders are empty.

@@ -214,7 +214,7 @@ fn main() -> eframe::Result {
         // last time even with this off, and a saved full-screen state made the window open in a desktop of its
         // own: that was the extra, empty desktop. A new state file leaves that old state behind.
         persist_window: false,
-        persistence_path: std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join("Library/Application Support/DiagramCraft/state-2.ron")),
+        persistence_path: Some(privacy::app_support_dir().join("state-2.ron")),
         ..Default::default()
     };
     if screenshot.is_some() {

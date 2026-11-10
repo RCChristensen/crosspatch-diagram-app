@@ -12,6 +12,13 @@ fn yes() -> bool {
     true
 }
 
+/// The folder all the app's own files live in: `Library/Application Support/DiagramCraft` under the app's home. Inside the
+/// App Sandbox the app's home is its container, so this is inside `~/Library/Containers/app.diagramcraft.DiagramCraft/Data/`.
+pub fn app_support_dir() -> PathBuf {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    home.join("Library/Application Support/DiagramCraft")
+}
+
 /// Which saved copies the app is allowed to keep.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Privacy {
@@ -70,7 +77,7 @@ pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
 
 impl Privacy {
     pub fn default_path() -> Option<PathBuf> {
-        std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/DiagramCraft/privacy.json"))
+        Some(app_support_dir().join("privacy.json"))
     }
 
     pub fn load() -> Self {

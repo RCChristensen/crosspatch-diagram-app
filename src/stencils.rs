@@ -36,8 +36,7 @@ pub enum StencilDrop {
 }
 
 pub fn dir() -> PathBuf {
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    home.join("Library/Application Support/DiagramCraft/Stencils")
+    crate::privacy::app_support_dir().join("Stencils")
 }
 
 /// Where stencils were kept before the app was renamed; still read so nothing is lost.

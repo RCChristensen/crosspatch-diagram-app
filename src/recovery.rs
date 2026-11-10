@@ -48,7 +48,7 @@ pub struct RecoveryState {
 }
 
 pub fn default_dir() -> Option<PathBuf> {
-    std::env::var_os("HOME").map(|h| PathBuf::from(h).join("Library/Application Support/DiagramCraft/Recovery"))
+    Some(crate::privacy::app_support_dir().join("Recovery"))
 }
 
 fn now_secs() -> u64 {
@@ -212,7 +212,7 @@ impl App {
             ui.set_width(440.0);
             ui.label(RichText::new("DiagramCraft closed before some drawings were saved").size(15.0).strong());
             ui.add_space(4.0);
-            ui.label("These unsaved drawings were kept safe. Bring them back? Copies are kept for 14 days after they were last written, in your Library folder (Application Support > DiagramCraft > Recovery), readable by your account only.");
+            ui.label("These unsaved drawings were kept safe. Bring them back? Copies are kept for 14 days after they were last written, in the app's own private folder (File > Saved Copies shows where), readable by your account only.");
             ui.add_space(6.0);
             for f in &self.recov.found {
                 let mins = now.saturating_sub(f.saved_at) / 60;

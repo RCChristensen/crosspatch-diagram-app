@@ -10,8 +10,7 @@ use std::path::{Path, PathBuf};
 const KEEP: usize = crate::privacy::HISTORY_KEEP_COUNT;
 
 pub fn default_root() -> PathBuf {
-    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    home.join("Library/Application Support/DiagramCraft/History")
+    crate::privacy::app_support_dir().join("History")
 }
 
 fn fnv(s: &str) -> u32 {

@@ -15,7 +15,7 @@ turn into commits (see REMAINING-ISSUES.md), so the changes are grouped here by 
 | `src/vsdx_read.rs`, `src/limits.rs`, `src/stencils.rs` | Shared archive budget (size on disk, part count, per-part and total unpacked bytes counted while reading); stencil ZIPs refused whole; SVG outside references refused |
 | `src/export.rs` | The SVG reader never loads files |
 | `src/topology.rs`, `src/runconfig.rs` | The Include switches (IP addresses, ports, descriptions, VLANs) govern the stored data on shapes and links; the "what will be kept" list; paste and undo-state wiping |
-| `src/printing.rs` | Unique owner-only print PDF; absolute `/usr/bin/open` |
+| `src/printing.rs` | Unique owner-only print PDF, opened through the system (no program started) |
 | `src/app.rs`, `src/ribbon.rs`, `src/main.rs`, `src/vlanview.rs` | Wiring: new state, File > Saved Copies, quit clean-up, module list |
 | `src/security_tests.rs` (new), `src/ui_tests.rs`, `src/topology_tests.rs` | Regression tests on synthetic data |
 | `installer/build_installer.sh`, `installer/README-install.txt`, `deny.toml`, `Cargo.toml`, `Cargo.lock` | `--locked` release build with a lock-file check, release manifest, clean-rebuild comparison, dependency checks, hardened-runtime flag, optional Developer ID signing and notarization; `libc` (already in the lock file) for local time |
