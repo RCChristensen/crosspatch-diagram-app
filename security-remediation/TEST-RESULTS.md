@@ -1,0 +1,49 @@
+# Test results
+
+Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.99.1), synthetic data only.
+
+```
+cargo test
+    test result: ok. 236 passed; 0 failed; 1 ignored   (the ignored one is a developer tool that draws the app icon)
+
+cargo deny --locked check advisories bans licenses sources
+    advisories ok, bans ok, licenses ok, sources ok   (two licence findings triaged; see CHANGELOG 5.4)
+
+REBUILD_CHECK=1 installer/build_installer.sh
+    release build (--locked) ok; Cargo.lock unchanged by the build; a second build from scratch gave a byte-identical
+    executable; app signed (ad hoc, hardened-runtime flag) and verified; DMG made and verified
+```
+
+## Tests added or changed for this remediation, and what each shows
+
+| Test | Shows |
+|---|---|
+| `recovery::dont_save_removes_the_drawings_copy_and_keeps_no_other_and_cancel_keeps_it` | **1.1** Don't Save removes the drawing's recovery copy and writes none; Cancel leaves it; nothing to recover on relaunch; a stopped app still leaves its copy for the next start |
+| `recovery::copies_an_earlier_version_kept_for_dont_save_are_deleted_not_offered` | **1.1** copies the earlier build kept for Don't Save are deleted at start-up |
+| `recovery::an_earlier_runs_drawings_are_offered_and_can_be_recovered_or_discarded` | **1.1** Recover removes the old copy and re-protects the drawing; Discard deletes |
+| `recovery::a_copy_is_kept_for_two_weeks...`, `recovery::a_drawing_past_its_two_weeks_cannot_be_put_off...` | **1.2** 14-day expiry, warning, last-chance behaviour |
+| `recovery::the_copies_are_readable_by_this_account_only` | **1.3** folder 0700, file 0600 |
+| `privacy::switching_a_kind_off_stops_it_being_written_and_purge_deletes_only_the_apps_copies` | **1.2** off means not written; one drawing's versions can be deleted; delete-all removes only app-made copies and leaves the person's own saved drawing |
+| `privacy::the_choices_are_kept_recovery_defaults_on_and_version_history_off` | **1.2** defaults; settings persist; old or partial settings files still load |
+| `security_tests::version_history_is_off_by_default_bounded_when_on_pruned_at_startup_and_kept_private` | **1.2/1.3** no automatic copy by default; at most 20; owner-only files; a hand-made version still works; old versions and emptied folders removed at start-up |
+| `security_tests::secrets_in_a_pasted_config_never_reach_the_drawing...` | **2** password, secret, community and key marker lines never appear in the drawing, a saved .vsdx read back, a draw.io export, a recovery copy or a history copy |
+| `security_tests::each_include_choice_removes_the_data_it_names...` | **2.1** each switch removes its fields from **shape data and connector data**, and from a saved-and-reopened file |
+| `security_tests::closing_a_builder_window_wipes_the_paste...` | **2.2** paste, cache and text-box memory cleared on close and after drawing; after Undo the raw paste does not return |
+| `pagelinks::a_link_needs_a_real_host_and_never_carries_a_password_or_an_option` | **3.1** accepted: HTTPS, SSH (with a user name), SFTP, `mailto:`, host name, IPv4, IPv6, ports. Refused: empty host, control characters, `user:password@`, encoded userinfo, leading-dash hosts, bad ports, telnet, other schemes |
+| `security_tests::links_are_checked_when_loaded_confirmed_before_a_launch_and_never_exported_when_invalid` | **3.2/3.3** invalid links removed on load (count shown, no address echoed); stored links ask first and nothing opens without a yes; rejected addresses never reach the opener; .vsdx and draw.io exports omit invalid links; an invalid link inside a Visio file is dropped on import |
+| `security_tests::archives_are_held_to_input_part_count_and_total_budgets_and_refused_whole` | **4.1** small test budgets and synthetic archives: total, per-part, part-count and on-disk limits each refuse the whole file; the same limits guard Visio drawings and stencil ZIPs; unwanted parts are not counted |
+| `security_tests::an_svg_that_points_at_a_file_is_refused...` | **4.2** a temporary canary image referenced by path, relative path or web address is refused and never loaded; plain and inline-picture SVGs still import |
+| `privacy::a_wiped_text_is_empty_and_the_printing_folder_is_emptied` | **5.1** print file unique, no title in the name, 0600/0700; the folder is emptied |
+| `security_tests::a_successful_save_removes_the_drawings_recovery_copy_at_once...` | **1.1** a save removes the recovery copy immediately; a restored saved version has its links checked |
+| `security_tests::the_approved_stencil_inputs_are_pinned_by_hash...` | **5.2** the pinned list matches the stencil folder exactly |
+
+## Not tested here
+
+* **Runtime network behaviour.** Source and symbol inspection only; no capture was made. See TEST-PLAN-APPROVED-MAC.md.
+* **The real SSH handler** (Terminal, SecureCRT): only that nothing invalid reaches `/usr/bin/open`.
+* **Allocator and clipboard remanence:** the app overwrites pasted text before freeing it, but whether a copy survives in memory or
+  on the clipboard was not measured; no memory dump was taken.
+* **`cargo audit`** (cargo-deny's advisory check passed, and covers the same database).
+* **Fuzzing** of the importers.
+* **Developer ID signing, notarization, Gatekeeper and SentinelOne behaviour** (separate decisions).
+* **Backups:** files the app deletes may still exist in Time Machine or cloud-folder backups.

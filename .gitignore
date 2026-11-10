@@ -1,0 +1,15 @@
+# Built files and things made by the build
+target/
+dist/
+
+# The vendor stencil files compiled into the app are pinned by hash in installer/bundled-stencils.sha256 and are kept
+# outside the repository (whether they may be redistributed is the owner's decision).
+bundled-stencils/
+removed-stencils/
+
+# Pictures and generated reports
+shots/
+security-remediation/release-manifest.txt
+security-remediation/patches/
+
+.DS_Store

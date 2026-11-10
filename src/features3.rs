@@ -1,0 +1,623 @@
+//! Network documentation helpers: port labels and link data, link type styles with a legend,
+//! colour by data, cable/inventory reports and a title block.
+
+use crate::app::*;
+use crate::model::*;
+use crate::render::View;
+use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, RichText, Stroke, Vec2, pos2, vec2};
+
+pub const LINK_PRESETS: [&str; 9] = ["Speed", "VLAN", "Mode", "Native VLAN", "Allowed VLANs", "Access VLAN", "Cable ID", "Circuit ID", "Media"];
+
+#[derive(Default)]
+pub struct NetState {
+    pub rules_open: bool,
+    pub ip_issues: Option<Vec<crate::ipcheck::Issue>>,
+    pub topo: crate::topology::TopoState,
+    /// The running-config builder (its own settings, kept apart from the neighbours builder).
+    pub cfg: crate::topology::TopoState,
+}
+
+/// A point `dist` along the path from its start, and the direction there.
+fn along(path: &[Pos2], dist: f32) -> (Pos2, Vec2) {
+    let mut left = dist;
+    for w in path.windows(2) {
+        let d = w[0].distance(w[1]);
+        if d > 1e-3 && left <= d {
+            let dir = (w[1] - w[0]) / d;
+            return (w[0] + dir * left, dir);
+        }
+        left -= d;
+    }
+    let n = path.len();
+    let dir = if n >= 2 { (path[n - 1] - path[n - 2]).normalized() } else { Vec2::X };
+    (path[n - 1], dir)
+}
+
+/// Where the start and end port labels sit (page coordinates): near each end, beside the line.
+pub fn port_label_spots(path: &[Pos2]) -> (Pos2, Pos2) {
+    let rev: Vec<Pos2> = path.iter().rev().copied().collect();
+    let total: f32 = path.windows(2).map(|w| w[0].distance(w[1])).sum();
+    let d = (total * 0.25).clamp(8.0, 30.0);
+    let side = |(p, dir): (Pos2, Vec2)| p + vec2(-dir.y, dir.x) * 9.0 + dir * 0.0;
+    (side(along(path, d)), side(along(&rev, d)))
+}
+
+/// A device with at least this many links is a hub whose port labels are moved to the far ends.
+const HUB_LINKS: usize = 5;
+/// Distance of the lower device's own port label from the device, and the gap to the upstream label above it.
+const STACK_NEAR: f32 = 16.0;
+const STACK_GAP: f32 = 17.0;
+
+/// Port label positions for every connector on the page, nudged so labels don't sit on
+/// top of each other or on the device names under icons.
+pub fn port_label_layout(page: &Page) -> std::collections::HashMap<u64, (Pos2, Pos2)> {
+    let mut taken: Vec<Rect> = page
+        .shapes
+        .iter()
+        .filter(|s| s.label_below() && !s.text.trim().is_empty())
+        .map(|s| {
+            let b = s.bounds();
+            Rect::from_min_max(pos2(b.min.x - 10.0, b.max.y), pos2(b.max.x + 10.0, b.max.y + 8.0 + s.style.font_size * 1.4 * s.text.lines().count() as f32))
+        })
+        .collect();
+    // The shape data shown under a device (IP address...) is kept clear of port labels too.
+    for s in &page.shapes {
+        let lines = crate::features2::data_lines(page, s);
+        if lines.is_empty() {
+            continue;
+        }
+        let (at, aw) = crate::features2::data_anchor_in(page, s);
+        let width = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32 * 5.6 + 12.0;
+        let cx = at.x + aw / 2.0;
+        taken.push(Rect::from_min_max(pos2(cx - width / 2.0, at.y - 3.0), pos2(cx + width / 2.0, at.y + lines.len() as f32 * 13.5 + 3.0)));
+    }
+    let mut out = std::collections::HashMap::new();
+    // A device with many links (a core with dozens of switches) would get a crowd of labels
+    // around it. Its port labels go next to the far device instead, stacked just above that
+    // device's own port label: the lower label is the device's own port, the one above is the upstream port.
+    let mut degree: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+    for c in &page.connectors {
+        for e in [&c.from, &c.to] {
+            if let Some(s) = e.glued_shape() {
+                *degree.entry(s).or_default() += 1;
+            }
+        }
+    }
+    let hub = |e: &End| e.glued_shape().and_then(|s| degree.get(&s)).is_some_and(|n| *n >= HUB_LINKS);
+    for (id, path) in page.connector_paths() {
+        let Some(c) = page.connector(id) else { continue };
+        if path.len() < 2 {
+            continue;
+        }
+        let total: f32 = path.windows(2).map(|w| w[0].distance(w[1])).sum();
+        // A member of a side-by-side switch stack puts its port labels on the outer side of its line (away from the
+        // middle of the stack), so they never sit between the members, over a name.
+        let outer = |e: &End, at: Pos2| -> f32 {
+            e.glued_shape().and_then(|s| page.shape(s)).and_then(|s| crate::features2::stack_center_x(page, s)).map(|cx| if at.x < cx - 2.0 { -1.0 } else if at.x > cx + 2.0 { 1.0 } else { 0.0 }).unwrap_or(0.0)
+        };
+        let (outer_a, outer_b) = (outer(&c.from, path[0]), outer(&c.to, path[path.len() - 1]));
+        let place = |taken: &mut Vec<Rect>, pts: &[Pos2], label: &str, fixed: Option<f32>, prefer: f32| -> Pos2 {
+            let w = label.chars().count() as f32 * 5.5 + 8.0;
+            let base = fixed.unwrap_or_else(|| (total * 0.25).clamp(8.0, 30.0));
+            let cap = if fixed.is_some() { 0.95 } else { 0.7 };
+            let mut first = None;
+            for k in 0..8 {
+                let d = (base + k as f32 * 16.0).min(total * cap);
+                // `prefer` is the side of the page the label should be on (-1 left, +1 right, 0 no choice).
+                let (p0, dir0) = along(pts, d);
+                let plus_is_right = -dir0.y > 0.0;
+                let order = if prefer == 0.0 || (prefer > 0.0) == plus_is_right { [1.0f32, -1.0] } else { [-1.0f32, 1.0] };
+                for side in order {
+                    let (p, dir) = (p0, dir0);
+                    let spot = p + vec2(-dir.y, dir.x) * (9.0 + w * 0.5 * dir.y.abs()) * side;
+                    let r = Rect::from_center_size(spot, vec2(w, 13.0));
+                    first.get_or_insert((spot, r));
+                    if label.trim().is_empty() || !taken.iter().any(|t| t.intersects(r)) {
+                        if !label.trim().is_empty() {
+                            taken.push(r);
+                        }
+                        return spot;
+                    }
+                }
+            }
+            let (spot, r) = first.unwrap();
+            taken.push(r);
+            spot
+        };
+        let rev: Vec<Pos2> = path.iter().rev().copied().collect();
+        let (ya, yb) = (path[0].y, path[path.len() - 1].y);
+        // Both labels go straight above the lower device, on the side away from where the line arrives.
+        let taken_now = taken.clone();
+        let stacked = |end: Pos2, prev: Pos2, centre_x: Option<f32>, own: &str, upstream: &str| -> (Pos2, Pos2, Vec<Rect>) {
+            // A link attached left of the device's middle puts its labels on the left, right of the middle on the right,
+            // so two uplinks to the same switch never share a label spot.
+            let side = match centre_x {
+                Some(cx) if end.x < cx - 2.0 => -1.0,
+                Some(cx) if end.x > cx + 2.0 => 1.0,
+                _ if prev.x > end.x + 1.0 => -1.0,
+                _ => 1.0,
+            };
+            // Steps up the line until the spot is free (several links to one device stack their labels).
+            let one = |label: &str, k: f32, extra: &[Rect]| {
+                let w = label.chars().count() as f32 * 5.5 + 8.0;
+                let mut spot = pos2(end.x + side * (w * 0.5 + 7.0), end.y - STACK_NEAR - k * STACK_GAP);
+                if !label.trim().is_empty() {
+                    for _ in 0..8 {
+                        let r = Rect::from_center_size(spot, vec2(w, 13.0));
+                        if !taken_now.iter().chain(extra.iter()).any(|t| t.intersects(r)) {
+                            break;
+                        }
+                        spot.y -= STACK_GAP;
+                    }
+                }
+                (spot, (!label.trim().is_empty()).then(|| Rect::from_center_size(spot, vec2(w, 13.0))))
+            };
+            let (own_spot, r_own) = one(own, 0.0, &[]);
+            let extra: Vec<Rect> = r_own.into_iter().collect();
+            let (mut up, mut r_up) = one(upstream, 1.0, &extra);
+            // The upstream port always stays above the switch's own.
+            if up.y > own_spot.y - STACK_GAP + 0.5 {
+                up.y = own_spot.y - STACK_GAP;
+                let w = upstream.chars().count() as f32 * 5.5 + 8.0;
+                r_up = (!upstream.trim().is_empty()).then(|| Rect::from_center_size(up, vec2(w, 13.0)));
+            }
+            (up, own_spot, r_up.into_iter().chain(extra).collect())
+        };
+        let n = path.len();
+        let (a, b) = if hub(&c.from) && yb > ya + 20.0 {
+            // The link runs down from a hub: the switch's own port label is lowest, the hub's port above it.
+            let cx = c.to.glued_shape().and_then(|s| page.shape(s)).map(|s| crate::features2::stack_center_x(page, s).unwrap_or(s.center.x));
+            let (up, own, rects) = stacked(path[n - 1], path[n - 2], cx, &c.end_label, &c.start_label);
+            taken.extend(rects);
+            (up, own)
+        } else if hub(&c.to) && ya > yb + 20.0 {
+            let cx = c.from.glued_shape().and_then(|s| page.shape(s)).map(|s| crate::features2::stack_center_x(page, s).unwrap_or(s.center.x));
+            let (up, own, rects) = stacked(path[0], path[1], cx, &c.start_label, &c.end_label);
+            taken.extend(rects);
+            (own, up)
+        } else {
+            let a = place(&mut taken, &path, &c.start_label, None, outer_a);
+            let b = place(&mut taken, &rev, &c.end_label, None, outer_b);
+            (a, b)
+        };
+        out.insert(id, (a, b));
+    }
+    out
+}
+
+pub fn draw_port_labels(painter: &Painter, view: &View, path: &[Pos2], c: &Connector, spots: Option<(Pos2, Pos2)>) {
+    if path.len() < 2 || (c.start_label.is_empty() && c.end_label.is_empty()) {
+        return;
+    }
+    let (a, b) = spots.unwrap_or_else(|| port_label_spots(path));
+    let size = (9.0 * view.zoom).max(5.0);
+    for (spot, label) in [(a, &c.start_label), (b, &c.end_label)] {
+        if label.trim().is_empty() {
+            continue;
+        }
+        let g = painter.layout_no_wrap(label.clone(), FontId::proportional(size), Color32::from_gray(30));
+        let r = Rect::from_center_size(view.to_screen(spot), g.size() + vec2(6.0, 2.0));
+        painter.rect(r, 2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 235), Stroke::new(1.0, c.style.line.gamma_multiply(0.6)), egui::StrokeKind::Inside);
+        painter.galley(r.min + vec2(3.0, 1.0), g, Color32::from_gray(30));
+    }
+}
+
+/// Fill colour from the page's colour rules (first matching rule wins).
+pub fn rule_color(page: &Page, s: &Shape) -> Option<Color32> {
+    page.color_rules.iter().find(|r| s.data.iter().any(|d| d.label == r.field && d.value.trim().eq_ignore_ascii_case(r.equals.trim()))).map(|r| r.color)
+}
+
+/// The shape as it should be drawn after colour rules (pictures get a coloured halo instead).
+pub fn styled_for_rules(page: &Page, s: &Shape) -> Option<(Shape, Option<Color32>)> {
+    let c = rule_color(page, s)?;
+    let mut t = s.clone();
+    if s.images.is_empty() {
+        t.style.fill = c;
+        t.style.no_fill = false;
+        for p in &mut t.paths {
+            if p.fill_color.is_some() {
+                p.fill_color = Some(c);
+            }
+        }
+        Some((t, None))
+    } else {
+        Some((t, Some(c)))
+    }
+}
+
+pub fn draw_halo(painter: &Painter, view: &View, s: &Shape, c: Color32) {
+    let r = view.rect_to_screen(s.bounds()).expand(4.0);
+    painter.rect(r, 6.0, c.gamma_multiply(0.18), Stroke::new(2.5, c), egui::StrokeKind::Outside);
+}
+
+/// Legend entries: link types used on the page, then colour rules.
+pub enum LegendItem {
+    Link(LinkType),
+    Rule(ColorRule),
+}
+
+pub fn legend_items(page: &Page) -> Vec<LegendItem> {
+    let mut out: Vec<LegendItem> = LinkType::ALL.iter().filter(|t| page.connectors.iter().any(|c| c.link_type == Some(**t))).map(|t| LegendItem::Link(*t)).collect();
+    out.extend(page.color_rules.iter().cloned().map(LegendItem::Rule));
+    out
+}
+
+const ROW: f32 = 18.0;
+
+/// Legend box in the page's bottom-left corner (page coordinates).
+pub fn legend_rect(page: &Page) -> Option<Rect> {
+    if !page.show_legend {
+        return None;
+    }
+    let n = legend_items(page).len();
+    if n == 0 {
+        return None;
+    }
+    let size = page.size();
+    let h = 24.0 + n as f32 * ROW + 6.0;
+    Some(Rect::from_min_size(pos2(24.0, size.y - 24.0 - h), vec2(190.0, h)))
+}
+
+pub fn draw_legend(painter: &Painter, view: &View, page: &Page) {
+    let Some(r) = legend_rect(page) else { return };
+    let z = view.zoom;
+    let sr = view.rect_to_screen(r);
+    painter.rect(sr, 3.0 * z, Color32::WHITE, Stroke::new(1.0, Color32::from_gray(150)), egui::StrokeKind::Inside);
+    painter.text(sr.min + vec2(8.0, 6.0) * z, Align2::LEFT_TOP, "Legend", FontId::proportional(11.0 * z), Color32::from_gray(25));
+    for (i, item) in legend_items(page).iter().enumerate() {
+        let y = r.min.y + 24.0 + i as f32 * ROW + ROW / 2.0;
+        let (a, b) = (view.to_screen(pos2(r.min.x + 10.0, y)), view.to_screen(pos2(r.min.x + 52.0, y)));
+        let label = match item {
+            LegendItem::Link(t) => {
+                let (c, w, pat) = t.look();
+                crate::render::stroke_path(painter, &[a, b], false, Stroke::new((w * z).max(1.0), c), pat);
+                t.label().to_string()
+            }
+            LegendItem::Rule(rule) => {
+                let sw = Rect::from_center_size(a + (b - a) / 2.0, vec2(20.0, 11.0) * z);
+                painter.rect(sw, 2.0, rule.color, Stroke::new(1.0, Color32::from_gray(90)), egui::StrokeKind::Inside);
+                format!("{} = {}", rule.field, rule.equals)
+            }
+        };
+        painter.text(view.to_screen(pos2(r.min.x + 62.0, y)), Align2::LEFT_CENTER, label, FontId::proportional(10.0 * z), Color32::from_gray(35));
+    }
+}
+
+/// Title block rows, top to bottom.
+pub fn title_rows(tb: &TitleBlock, page: &Page) -> Vec<(&'static str, String)> {
+    vec![
+        ("Title", if tb.title.trim().is_empty() { page.name.clone() } else { tb.title.clone() }),
+        ("Site", tb.site.clone()),
+        ("Author", tb.author.clone()),
+        ("Revision", tb.revision.clone()),
+        ("Date", tb.date.clone()),
+    ]
+}
+
+/// Title block in the page's bottom-right corner (page coordinates).
+pub fn title_rect(page: &Page) -> Option<Rect> {
+    page.title_block.as_ref()?;
+    let size = page.size();
+    let (w, h) = (300.0, 5.0 * 20.0);
+    Some(Rect::from_min_size(pos2(size.x - 24.0 - w, size.y - 24.0 - h), vec2(w, h)))
+}
+
+pub fn draw_title_block(painter: &Painter, view: &View, page: &Page) {
+    let (Some(tb), Some(r)) = (page.title_block.as_ref(), title_rect(page)) else { return };
+    let z = view.zoom;
+    let line = Stroke::new(1.0, Color32::from_gray(60));
+    painter.rect(view.rect_to_screen(r), 0.0, Color32::WHITE, line, egui::StrokeKind::Inside);
+    for (i, (k, v)) in title_rows(tb, page).iter().enumerate() {
+        let y0 = r.min.y + i as f32 * 20.0;
+        if i > 0 {
+            painter.line_segment([view.to_screen(pos2(r.min.x, y0)), view.to_screen(pos2(r.max.x, y0))], Stroke::new(1.0, Color32::from_gray(170)));
+        }
+        let mid = y0 + 10.0;
+        painter.text(view.to_screen(pos2(r.min.x + 8.0, mid)), Align2::LEFT_CENTER, *k, FontId::proportional(9.0 * z), Color32::from_gray(110));
+        let big = if i == 0 { 12.0 } else { 10.5 };
+        painter.text(view.to_screen(pos2(r.min.x + 78.0, mid)), Align2::LEFT_CENTER, v, FontId::proportional(big * z), Color32::from_gray(20));
+    }
+    painter.line_segment([view.to_screen(pos2(r.min.x + 70.0, r.min.y)), view.to_screen(pos2(r.min.x + 70.0, r.max.y))], Stroke::new(1.0, Color32::from_gray(170)));
+}
+
+/// Display name of a connector end: hostname, else the shape's label, else its type.
+fn end_device(page: &Page, e: &End) -> String {
+    let Some(id) = e.glued_shape() else { return String::new() };
+    page.shape(id)
+        .map(|s| {
+            s.data
+                .iter()
+                .find(|d| d.label.eq_ignore_ascii_case("Hostname") && !d.value.trim().is_empty())
+                .map(|d| d.value.clone())
+                .unwrap_or_else(|| if s.text.trim().is_empty() { s.kind.label().to_string() } else { s.text.replace('\n', " ") })
+        })
+        .unwrap_or_default()
+}
+
+fn q(v: &str) -> String {
+    format!("\"{}\"", v.replace('"', "\"\""))
+}
+
+impl App {
+    pub fn set_link_type(&mut self, t: Option<LinkType>) {
+        let ids = self.selected_conns();
+        if ids.is_empty() {
+            self.status = "Select one or more connectors first".into();
+            return;
+        }
+        self.checkpoint();
+        for c in self.cur_mut().connectors.iter_mut().filter(|c| ids.contains(&c.id)) {
+            c.link_type = t;
+            if let Some(t) = t {
+                let (col, w, pat) = t.look();
+                c.style.line = col;
+                c.style.line_width = w;
+                c.style.pattern = pat;
+            }
+        }
+    }
+
+    /// Port labels, link type and link data for the Format panel.
+    pub fn link_ui(&mut self, ui: &mut egui::Ui, id: u64) {
+        let Some(c) = self.cur().connector(id).cloned() else { return };
+        let (mut a, mut b, mut data) = (c.start_label.clone(), c.end_label.clone(), c.data.clone());
+        egui::Grid::new("ports").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
+            ui.label("Port at start").on_hover_text(format!("Shown next to {}", end_device(self.cur(), &c.from)));
+            ui.add(egui::TextEdit::singleline(&mut a).hint_text("e.g. Gi1/0/1").desired_width(130.0));
+            ui.end_row();
+            ui.label("Port at end").on_hover_text(format!("Shown next to {}", end_device(self.cur(), &c.to)));
+            ui.add(egui::TextEdit::singleline(&mut b).hint_text("e.g. Te1/1/1").desired_width(130.0));
+            ui.end_row();
+            ui.label("Link type");
+            let mut t = c.link_type;
+            egui::ComboBox::from_id_salt("linktype").selected_text(t.map(|t| t.label()).unwrap_or("None")).show_ui(ui, |ui| {
+                ui.selectable_value(&mut t, None, "None");
+                for lt in LinkType::ALL {
+                    ui.selectable_value(&mut t, Some(lt), lt.label());
+                }
+            });
+            if t != c.link_type {
+                self.set_link_type(t);
+            }
+            ui.end_row();
+        });
+        ui.add_space(4.0);
+        let mut remove = None;
+        let (label_w, value_w) = crate::features::data_box_widths(ui);
+        for (i, d) in data.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = 4.0;
+                ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(label_w));
+                ui.add(egui::TextEdit::singleline(&mut d.value).desired_width(value_w));
+                if ui.small_button(SYM_CLOSE).clicked() {
+                    remove = Some(i);
+                }
+            });
+        }
+        if let Some(i) = remove {
+            data.remove(i);
+        }
+        ui.menu_button("+ Add link field", |ui| {
+            for p in LINK_PRESETS {
+                if !data.iter().any(|d| d.label == p) && ui.button(p).clicked() {
+                    data.push(DataField { label: p.into(), value: String::new() });
+                    ui.close();
+                }
+            }
+        });
+        if a != c.start_label || b != c.end_label || data != c.data {
+            if !(ui.ctx().egui_wants_keyboard_input() && data.len() == c.data.len()) || self.undo.is_empty() {
+                self.checkpoint();
+            } else {
+                self.dirty = true;
+            }
+            if let Some(cm) = self.cur_mut().connectors.iter_mut().find(|x| x.id == id) {
+                cm.start_label = a;
+                cm.end_label = b;
+                cm.data = data;
+            }
+        }
+    }
+
+    /// Title block fields for the Format Page panel.
+    pub fn title_block_ui(&mut self, ui: &mut egui::Ui) {
+        let mut on = self.cur().title_block.is_some();
+        if ui.checkbox(&mut on, "Show title block").changed() {
+            self.toggle_title_block();
+        }
+        let Some(mut tb) = self.cur().title_block.clone() else { return };
+        let before = tb.clone();
+        egui::Grid::new("tb").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
+            for (label, v, hint) in [("Title", &mut tb.title, "page name"), ("Site", &mut tb.site, ""), ("Author", &mut tb.author, ""), ("Revision", &mut tb.revision, "")] {
+                ui.label(label);
+                ui.add(egui::TextEdit::singleline(v).hint_text(hint).desired_width(150.0));
+                ui.end_row();
+            }
+            ui.label("Date");
+            ui.label(RichText::new(format!("{}  (updates on save)", tb.date)).color(Color32::from_gray(110)));
+            ui.end_row();
+        });
+        if tb != before {
+            self.dirty = true;
+            self.cur_mut().title_block = Some(tb);
+        }
+    }
+
+    pub fn toggle_title_block(&mut self) {
+        self.checkpoint();
+        let author = std::env::var("USER").unwrap_or_default();
+        let page = self.cur_mut();
+        page.title_block = match page.title_block.take() {
+            Some(_) => None,
+            None => Some(TitleBlock { revision: "1".into(), author, date: crate::features::today(), ..Default::default() }),
+        };
+    }
+
+    /// Saving stamps today's date into every title block.
+    pub fn stamp_title_blocks(&mut self) {
+        let today = crate::features::today();
+        for p in &mut self.doc.pages {
+            if let Some(tb) = p.title_block.as_mut() {
+                tb.date = today.clone();
+            }
+        }
+    }
+
+    pub fn export_cable_report(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Cable list.csv").save_file() else { return };
+        let (out, n) = cable_csv(&self.doc);
+        match std::fs::write(&path, out) {
+            Ok(()) => self.status = format!("Exported {n} link(s) to the cable list"),
+            Err(e) => self.status = format!("Couldn't export: {e}"),
+        }
+    }
+
+    pub fn export_inventory_report(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Inventory.csv").save_file() else { return };
+        let out = inventory_csv(&self.doc);
+        match std::fs::write(&path, out) {
+            Ok(()) => self.status = "Exported the inventory".into(),
+            Err(e) => self.status = format!("Couldn't export: {e}"),
+        }
+    }
+
+    pub fn rules_window(&mut self, ctx: &egui::Context) {
+        if !self.net.rules_open {
+            return;
+        }
+        let mut open = true;
+        let labels = self.data_labels();
+        let mut rules = self.cur().color_rules.clone();
+        let before = rules.clone();
+        egui::Window::new("Colour by Data").open(&mut open).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            ui.label(RichText::new("Shapes whose data matches a rule are coloured (pictures get a coloured outline).").size(11.0).color(Color32::from_gray(110)));
+            ui.add_space(4.0);
+            let mut remove = None;
+            egui::Grid::new("rules").num_columns(5).spacing([6.0, 6.0]).show(ui, |ui| {
+                for (i, r) in rules.iter_mut().enumerate() {
+                    egui::ComboBox::from_id_salt(("rulefield", i)).selected_text(&r.field).width(110.0).show_ui(ui, |ui| {
+                        for l in &labels {
+                            ui.selectable_value(&mut r.field, l.clone(), l);
+                        }
+                    });
+                    ui.label("=");
+                    ui.add(egui::TextEdit::singleline(&mut r.equals).desired_width(90.0));
+                    ui.color_edit_button_srgba(&mut r.color);
+                    if ui.small_button(SYM_CLOSE).clicked() {
+                        remove = Some(i);
+                    }
+                    ui.end_row();
+                }
+            });
+            if let Some(i) = remove {
+                rules.remove(i);
+            }
+            ui.horizontal(|ui| {
+                if ui.add(crate::app::primary_button("+ Add rule")).clicked() {
+                    let field = labels.iter().find(|l| l.eq_ignore_ascii_case("Status")).or(labels.first()).cloned().unwrap_or_else(|| "Status".into());
+                    rules.push(ColorRule { field, equals: "Down".into(), color: Color32::from_rgb(0xD9, 0x3B, 0x3B) });
+                }
+                if ui.add(crate::app::primary_button("Status presets")).on_hover_text("Up = green, Down = red, Maintenance = amber").clicked() {
+                    for (v, c) in [("Up", Color32::from_rgb(0x3B, 0xA5, 0x5C)), ("Down", Color32::from_rgb(0xD9, 0x3B, 0x3B)), ("Maintenance", Color32::from_rgb(0xF0, 0xA5, 0x00))] {
+                        if !rules.iter().any(|r| r.field == "Status" && r.equals == v) {
+                            rules.push(ColorRule { field: "Status".into(), equals: v.into(), color: c });
+                        }
+                    }
+                }
+            });
+        });
+        if rules != before {
+            self.checkpoint();
+            self.cur_mut().color_rules = rules;
+        }
+        self.net.rules_open = open;
+    }
+}
+
+/// Port-to-port cable list of every link (with link data columns) and the number of links.
+pub fn cable_csv(doc: &Document) -> (String, usize) {
+    let mut fields: Vec<String> = Vec::new();
+    for p in &doc.pages {
+        for c in &p.connectors {
+            for d in &c.data {
+                if !fields.contains(&d.label) {
+                    fields.push(d.label.clone());
+                }
+            }
+        }
+    }
+    let mut out = String::from("Page,From device,From port,To device,To port,Link type,Label");
+    for f in &fields {
+        out.push(',');
+        out.push_str(&q(f));
+    }
+    out.push('\n');
+    let mut n = 0;
+    for p in &doc.pages {
+        for c in &p.connectors {
+            n += 1;
+            let cols = [p.name.clone(), end_device(p, &c.from), c.start_label.clone(), end_device(p, &c.to), c.end_label.clone(), c.link_type.map(|t| t.label().to_string()).unwrap_or_default(), c.text.clone()];
+            out.push_str(&cols.iter().map(|v| q(v)).collect::<Vec<_>>().join(","));
+            for f in &fields {
+                out.push(',');
+                out.push_str(&q(c.data.iter().find(|d| &d.label == f).map(|d| d.value.as_str()).unwrap_or("")));
+            }
+            out.push('\n');
+        }
+    }
+    (out, n)
+}
+
+/// Device counts by model (Model data field, else shape name) per page plus a total.
+pub fn inventory_csv(doc: &Document) -> String {
+    let model_of = |s: &Shape| {
+        s.data
+            .iter()
+            .find(|d| d.label.eq_ignore_ascii_case("Model") && !d.value.trim().is_empty())
+            .map(|d| d.value.trim().to_string())
+            .unwrap_or_else(|| if s.kind == ShapeKind::Custom && !s.text.trim().is_empty() && s.images.is_empty() { s.text.lines().next().unwrap_or("").to_string() } else { s.kind.label().to_string() })
+    };
+    let mut totals: std::collections::BTreeMap<String, usize> = Default::default();
+    let mut out = String::from("Page,Model,Count\n");
+    for p in &doc.pages {
+        let mut counts: std::collections::BTreeMap<String, usize> = Default::default();
+        for s in p.shapes.iter().filter(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note | ShapeKind::Callout)) {
+            *counts.entry(model_of(s)).or_default() += 1;
+        }
+        for (m, n) in counts {
+            *totals.entry(m.clone()).or_default() += n;
+            out.push_str(&format!("{},{},{n}\n", q(&p.name), q(&m)));
+        }
+    }
+    for (m, n) in totals {
+        out.push_str(&format!("{},{},{n}\n", q("All pages"), q(&m)));
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn port_labels_sit_near_each_end() {
+        let path = vec![pos2(0.0, 0.0), pos2(200.0, 0.0)];
+        let (a, b) = port_label_spots(&path);
+        assert!(a.x < 40.0 && b.x > 160.0, "{a:?} {b:?}");
+        assert!((a.y.abs() - 9.0).abs() < 0.01, "beside the line");
+    }
+
+    #[test]
+    fn rules_and_inventory() {
+        let mut doc = Document::sample();
+        let p = &mut doc.pages[0];
+        p.shapes[1].data.push(DataField { label: "Status".into(), value: "down".into() });
+        p.shapes[1].data.push(DataField { label: "Model".into(), value: "C9300-48P".into() });
+        p.color_rules.push(ColorRule { field: "Status".into(), equals: "Down".into(), color: Color32::RED });
+        assert_eq!(rule_color(p, &p.shapes[1]), Some(Color32::RED), "matching ignores case");
+        assert_eq!(rule_color(p, &p.shapes[0]), None);
+        let csv = inventory_csv(&doc);
+        assert!(csv.contains("\"C9300-48P\",1"), "{csv}");
+        assert!(csv.contains("\"All pages\""));
+    }
+}

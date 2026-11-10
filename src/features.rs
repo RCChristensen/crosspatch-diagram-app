@@ -1,0 +1,511 @@
+//! Find & replace, shape data, comments and layers.
+
+use crate::app::*;
+use crate::model::*;
+use crate::render::View;
+use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, Rect, RichText, Stroke, pos2, vec2};
+
+#[derive(Default)]
+pub struct FeatureState {
+    pub find_open: bool,
+    pub find: String,
+    pub replace: String,
+    pub match_case: bool,
+    /// Last match: (page, item, occurrence counter used to step through results).
+    pub find_cursor: usize,
+    pub find_note: String,
+    pub comments_open: bool,
+    pub active_comment: Option<u64>,
+    pub layers_open: bool,
+    pub new_layer: String,
+    pub show_comments: bool,
+}
+
+impl FeatureState {
+    pub fn new() -> Self {
+        FeatureState { show_comments: true, ..Default::default() }
+    }
+}
+
+const DATA_BOX_GAP: f32 = 4.0;
+
+/// Widths for the field-name and value boxes of a data row: they split the width the panel has left
+/// (a third and two thirds), after the remove button, and never get too small to type in.
+pub fn data_box_widths(ui: &egui::Ui) -> (f32, f32) {
+    let room = (ui.available_width() - 28.0 - 2.0 * DATA_BOX_GAP).max(120.0);
+    ((room / 3.0).max(48.0), (room * 2.0 / 3.0).max(72.0))
+}
+
+/// Network-friendly presets for new shape data fields.
+pub const DATA_PRESETS: [&str; 9] = ["Hostname", "IP Address", "Subnet", "VLAN", "VLANs", "Model", "Serial Number", "Location", "Owner"];
+
+impl Page {
+    pub fn layer(&self, id: Option<u32>) -> Option<&Layer> {
+        id.and_then(|id| self.layers.iter().find(|l| l.id == id))
+    }
+    pub fn layer_hidden(&self, id: Option<u32>) -> bool {
+        self.layer(id).is_some_and(|l| !l.visible)
+    }
+    /// Hidden or locked layers can't be clicked or selected.
+    pub fn layer_blocked(&self, id: Option<u32>) -> bool {
+        self.layer(id).is_some_and(|l| !l.visible || l.locked)
+    }
+}
+
+/// Every place text can be found: (page, item, text).
+fn text_items(doc: &Document) -> Vec<(usize, Sel, String)> {
+    let mut out = Vec::new();
+    for (pi, p) in doc.pages.iter().enumerate() {
+        for s in &p.shapes {
+            let mut t = s.text.clone();
+            for d in &s.data {
+                t.push('\n');
+                t.push_str(&d.value);
+            }
+            out.push((pi, Sel::Shape(s.id), t));
+        }
+        for c in &p.connectors {
+            out.push((pi, Sel::Conn(c.id), c.text.clone()));
+        }
+    }
+    out
+}
+
+fn contains(hay: &str, needle: &str, case: bool) -> bool {
+    if case { hay.contains(needle) } else { hay.to_lowercase().contains(&needle.to_lowercase()) }
+}
+
+fn replace_in(s: &mut String, find: &str, with: &str, case: bool) -> usize {
+    if find.is_empty() {
+        return 0;
+    }
+    if case {
+        let n = s.matches(find).count();
+        *s = s.replace(find, with);
+        return n;
+    }
+    let lower = s.to_lowercase();
+    let fl = find.to_lowercase();
+    let mut out = String::new();
+    let mut n = 0;
+    let mut i = 0;
+    while let Some(k) = lower[i..].find(&fl) {
+        out.push_str(&s[i..i + k]);
+        out.push_str(with);
+        i += k + fl.len();
+        n += 1;
+    }
+    out.push_str(&s[i..]);
+    *s = out;
+    n
+}
+
+impl App {
+    pub fn find_next(&mut self) {
+        let q = self.feat.find.clone();
+        if q.is_empty() {
+            return;
+        }
+        let items: Vec<(usize, Sel)> = text_items(&self.doc).into_iter().filter(|(_, _, t)| contains(t, &q, self.feat.match_case)).map(|(p, s, _)| (p, s)).collect();
+        if items.is_empty() {
+            self.feat.find_note = "No matches".into();
+            return;
+        }
+        let k = self.feat.find_cursor % items.len();
+        self.feat.find_cursor = k + 1;
+        let (page, sel) = items[k];
+        self.switch_page(page);
+        self.selection = vec![sel];
+        // Bring the match into view.
+        let target = match sel {
+            Sel::Shape(id) => self.cur().shape(id).map(|s| s.center),
+            Sel::Conn(id) => self.cur().connector(id).map(|c| polyline_mid(&self.cur().connector_path(c))),
+        };
+        if let (Some(t), true) = (target, self.canvas_rect.is_positive()) {
+            self.need_fit = false;
+            self.pan = self.canvas_rect.size() / 2.0 - t.to_vec2() * self.zoom;
+        }
+        self.feat.find_note = format!("Match {} of {}", k + 1, items.len());
+    }
+
+    pub fn replace_current(&mut self) {
+        let (q, r, case) = (self.feat.find.clone(), self.feat.replace.clone(), self.feat.match_case);
+        let Some(sel) = self.selection.first().copied() else {
+            self.find_next();
+            return;
+        };
+        self.checkpoint();
+        let page = self.cur_mut();
+        let n = match sel {
+            Sel::Shape(id) => page.shape_mut(id).map(|s| replace_in(&mut s.text, &q, &r, case) + s.data.iter_mut().map(|d| replace_in(&mut d.value, &q, &r, case)).sum::<usize>()),
+            Sel::Conn(id) => page.connectors.iter_mut().find(|c| c.id == id).map(|c| replace_in(&mut c.text, &q, &r, case)),
+        };
+        if n.unwrap_or(0) == 0 {
+            self.undo.pop();
+        }
+        self.find_next();
+    }
+
+    pub fn replace_all(&mut self) {
+        let (q, r, case) = (self.feat.find.clone(), self.feat.replace.clone(), self.feat.match_case);
+        if q.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        let mut n = 0;
+        for p in &mut self.doc.pages {
+            for s in &mut p.shapes {
+                n += replace_in(&mut s.text, &q, &r, case);
+                for d in &mut s.data {
+                    n += replace_in(&mut d.value, &q, &r, case);
+                }
+            }
+            for c in &mut p.connectors {
+                n += replace_in(&mut c.text, &q, &r, case);
+            }
+        }
+        if n == 0 {
+            self.undo.pop();
+        }
+        self.feat.find_note = format!("Replaced {n} time(s)");
+        self.status = self.feat.find_note.clone();
+    }
+
+    fn find_window(&mut self, ctx: &egui::Context) {
+        let mut open = self.feat.find_open;
+        egui::Window::new("Find and Replace").open(&mut open).resizable(false).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            egui::Grid::new("findgrid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
+                ui.label("Find what:");
+                let r = ui.add(egui::TextEdit::singleline(&mut self.feat.find).desired_width(220.0));
+                if r.changed() {
+                    self.feat.find_cursor = 0;
+                }
+                if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                    self.find_next();
+                }
+                ui.end_row();
+                ui.label("Replace with:");
+                ui.add(egui::TextEdit::singleline(&mut self.feat.replace).desired_width(220.0));
+                ui.end_row();
+            });
+            ui.checkbox(&mut self.feat.match_case, "Match case");
+            ui.label(RichText::new("Searches shape text, connector labels and shape data on every page.").size(11.0).color(Color32::from_gray(110)));
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                if ui.add(crate::app::primary_button("Find Next")).clicked() {
+                    self.find_next();
+                }
+                if ui.add(crate::app::primary_button("Replace")).clicked() {
+                    self.replace_current();
+                }
+                if ui.add(crate::app::primary_button("Replace All")).clicked() {
+                    self.replace_all();
+                }
+            });
+            if !self.feat.find_note.is_empty() {
+                ui.label(RichText::new(&self.feat.find_note).color(ACCENT_DARK));
+            }
+        });
+        self.feat.find_open = open;
+    }
+
+    /// Shape data rows for the Format panel.
+    pub fn shape_data_ui(&mut self, ui: &mut egui::Ui, id: u64) {
+        let Some(mut data) = self.cur().shape(id).map(|s| s.data.clone()) else { return };
+        let before = data.clone();
+        let mut remove = None;
+        // The boxes share whatever width the panel has: wider panel, wider boxes.
+        let (label_w, value_w) = data_box_widths(ui);
+        for (i, d) in data.iter_mut().enumerate() {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = DATA_BOX_GAP;
+                ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(label_w).hint_text("Field"));
+                ui.add(egui::TextEdit::singleline(&mut d.value).desired_width(value_w).hint_text("Value"));
+                if ui.small_button(SYM_CLOSE).on_hover_text("Remove field").clicked() {
+                    remove = Some(i);
+                }
+            });
+        }
+        if let Some(i) = remove {
+            data.remove(i);
+        }
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
+            ui.menu_button("+ Add field", |ui| {
+                for p in DATA_PRESETS {
+                    if !data.iter().any(|d| d.label == p) && ui.button(p).clicked() {
+                        data.push(DataField { label: p.into(), value: String::new() });
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                if ui.add(crate::app::primary_button("Custom field")).clicked() {
+                    data.push(DataField { label: "Field".into(), value: String::new() });
+                    ui.close();
+                }
+            });
+        });
+        if data != before {
+            // Typing into a field shouldn't create an undo step per letter.
+            let typing = ui.ctx().egui_wants_keyboard_input() && data.len() == before.len();
+            if !typing || self.undo.is_empty() {
+                self.checkpoint();
+            } else {
+                self.dirty = true;
+            }
+            if let Some(s) = self.cur_mut().shape_mut(id) {
+                s.data = data;
+            }
+            self.sync_stack_mates(id);
+        }
+    }
+
+    /// Shape data of every shape on every page as CSV (a simple "shape report").
+    pub fn export_shape_report(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name(format!("{} shape data.csv", self.doc_title().trim_end_matches(SYM_DOT).trim())).save_file() else { return };
+        match std::fs::write(&path, crate::features4::shape_data_csv(&self.doc)) {
+            Ok(()) => self.status = "Exported the shape data report".into(),
+            Err(e) => self.status = format!("Couldn't export: {e}"),
+        }
+    }
+
+    // ---- Comments ----------------------------------------------------------------------
+
+    pub fn add_comment(&mut self) {
+        self.checkpoint();
+        let pos = match self.selected_shapes().first().and_then(|id| self.cur().shape(*id)) {
+            Some(s) => s.bounds().right_top() + vec2(6.0, -6.0),
+            None => {
+                let size = self.cur().size();
+                pos2(size.x / 2.0, size.y / 2.0)
+            }
+        };
+        let id = self.doc.alloc_id();
+        let author = std::env::var("USER").unwrap_or_default();
+        let date = today();
+        self.cur_mut().comments.push(Comment { id, pos, text: String::new(), author, date, resolved: false });
+        self.feat.comments_open = true;
+        self.feat.show_comments = true;
+        self.feat.active_comment = Some(id);
+    }
+
+    fn comments_window(&mut self, ctx: &egui::Context) {
+        let mut open = self.feat.comments_open;
+        let mut remove = None;
+        let mut changed = false;
+        egui::Window::new("Comments").open(&mut open).default_width(300.0).default_pos(pos2(1000.0, 180.0)).show(ctx, |ui| {
+            ui.horizontal(|ui| {
+                if ui.add(crate::app::primary_button("+ New Comment")).clicked() {
+                    self.add_comment();
+                }
+                ui.checkbox(&mut self.feat.show_comments, "Show on page");
+            });
+            ui.separator();
+            let page = self.page;
+            if self.doc.pages[page].comments.is_empty() {
+                ui.label(RichText::new("No comments on this page yet.").color(Color32::from_gray(110)));
+            }
+            egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
+                let active = self.feat.active_comment;
+                for c in self.doc.pages[page].comments.iter_mut() {
+                    let frame = egui::Frame::new()
+                        .fill(if Some(c.id) == active { Color32::from_rgb(0xFF, 0xF6, 0xD5) } else { Color32::from_gray(248) })
+                        .stroke(Stroke::new(1.0, BORDER))
+                        .corner_radius(4)
+                        .inner_margin(6);
+                    frame.show(ui, |ui| {
+                        ui.set_width(ui.available_width());
+                        ui.horizontal(|ui| {
+                            ui.label(RichText::new(if c.author.is_empty() { "Comment" } else { &c.author }).strong());
+                            ui.label(RichText::new(&c.date).size(10.5).color(Color32::from_gray(120)));
+                        });
+                        let r = ui.add(egui::TextEdit::multiline(&mut c.text).desired_rows(2).desired_width(f32::INFINITY).hint_text("Write a comment\u{2026}"));
+                        if Some(c.id) == active && c.text.is_empty() {
+                            r.request_focus();
+                        }
+                        changed |= r.changed();
+                        ui.horizontal(|ui| {
+                            changed |= ui.checkbox(&mut c.resolved, "Resolved").changed();
+                            if ui.small_button("Delete").clicked() {
+                                remove = Some(c.id);
+                            }
+                        });
+                    });
+                    ui.add_space(4.0);
+                }
+            });
+        });
+        if let Some(id) = remove {
+            self.checkpoint();
+            self.cur_mut().comments.retain(|c| c.id != id);
+        }
+        if changed {
+            self.dirty = true;
+        }
+        if !open {
+            self.feat.active_comment = None;
+        }
+        self.feat.comments_open = open;
+    }
+
+    // ---- Layers ------------------------------------------------------------------------
+
+    fn layers_window(&mut self, ctx: &egui::Context) {
+        let mut open = self.feat.layers_open;
+        let mut action: Option<(&str, u32)> = None;
+        egui::Window::new("Layers").open(&mut open).default_width(320.0).default_pos(pos2(980.0, 220.0)).show(ctx, |ui| {
+            let page = self.page;
+            let counts = |id: u32, p: &Page| p.shapes.iter().filter(|s| s.layer == Some(id)).count() + p.connectors.iter().filter(|c| c.layer == Some(id)).count();
+            egui::Grid::new("layers").num_columns(5).spacing([8.0, 6.0]).show(ui, |ui| {
+                ui.label(RichText::new("Name").strong());
+                ui.label(RichText::new("Visible").strong());
+                ui.label(RichText::new("Lock").strong());
+                ui.label(RichText::new("Shapes").strong());
+                ui.label("");
+                ui.end_row();
+                let n = self.doc.pages[page].layers.len();
+                for i in 0..n {
+                    let id = self.doc.pages[page].layers[i].id;
+                    let count = counts(id, &self.doc.pages[page]);
+                    let l = &mut self.doc.pages[page].layers[i];
+                    if ui.add(egui::TextEdit::singleline(&mut l.name).desired_width(110.0)).changed() {
+                        action = Some(("dirty", id));
+                    }
+                    if ui.checkbox(&mut l.visible, "").changed() {
+                        action = Some(("dirty", id));
+                    }
+                    if ui.checkbox(&mut l.locked, "").changed() {
+                        action = Some(("dirty", id));
+                    }
+                    ui.label(count.to_string());
+                    ui.horizontal(|ui| {
+                        if ui.small_button("Assign").on_hover_text("Put the selected shapes on this layer").clicked() {
+                            action = Some(("assign", id));
+                        }
+                        if ui.small_button("Select").on_hover_text("Select everything on this layer").clicked() {
+                            action = Some(("select", id));
+                        }
+                        if ui.small_button(SYM_CLOSE).on_hover_text("Delete layer (its shapes stay)").clicked() {
+                            action = Some(("delete", id));
+                        }
+                    });
+                    ui.end_row();
+                }
+            });
+            ui.separator();
+            ui.horizontal(|ui| {
+                ui.add(egui::TextEdit::singleline(&mut self.feat.new_layer).hint_text("New layer name").desired_width(160.0));
+                if ui.add(crate::app::primary_button("Add Layer")).clicked() {
+                    action = Some(("add", 0));
+                }
+            });
+            if ui.button("Remove selection from layers").clicked() {
+                action = Some(("unassign", 0));
+            }
+            ui.label(RichText::new("Hidden layers aren't drawn; locked layers can't be selected.").size(11.0).color(Color32::from_gray(110)));
+        });
+        self.feat.layers_open = open;
+        let Some((what, id)) = action else { return };
+        match what {
+            "dirty" => self.dirty = true,
+            "add" => {
+                self.checkpoint();
+                let page = self.cur_mut();
+                let next = page.layers.iter().map(|l| l.id).max().unwrap_or(0) + 1;
+                let name = if self.feat.new_layer.trim().is_empty() { format!("Layer {next}") } else { self.feat.new_layer.trim().to_string() };
+                self.cur_mut().layers.push(Layer { id: next, name, visible: true, locked: false });
+                self.feat.new_layer.clear();
+            }
+            "delete" => {
+                self.checkpoint();
+                let page = self.cur_mut();
+                page.layers.retain(|l| l.id != id);
+                for s in &mut page.shapes {
+                    if s.layer == Some(id) {
+                        s.layer = None;
+                    }
+                }
+                for c in &mut page.connectors {
+                    if c.layer == Some(id) {
+                        c.layer = None;
+                    }
+                }
+            }
+            "assign" | "unassign" => {
+                self.checkpoint();
+                let target = if what == "assign" { Some(id) } else { None };
+                let (shapes, conns) = (self.selected_shapes(), self.selected_conns());
+                let page = self.cur_mut();
+                for s in page.shapes.iter_mut().filter(|s| shapes.contains(&s.id)) {
+                    s.layer = target;
+                }
+                for c in page.connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
+                    c.layer = target;
+                }
+            }
+            "select" => {
+                let page = self.cur();
+                self.selection = page
+                    .shapes
+                    .iter()
+                    .filter(|s| s.layer == Some(id))
+                    .map(|s| Sel::Shape(s.id))
+                    .chain(page.connectors.iter().filter(|c| c.layer == Some(id)).map(|c| Sel::Conn(c.id)))
+                    .collect();
+            }
+            _ => {}
+        }
+    }
+
+    /// Floating windows for these features; call once per frame.
+    pub fn feature_windows(&mut self, ctx: &egui::Context) {
+        if self.feat.find_open {
+            self.find_window(ctx);
+        }
+        if self.feat.comments_open {
+            self.comments_window(ctx);
+        }
+        if self.feat.layers_open {
+            self.layers_window(ctx);
+        }
+    }
+}
+
+/// Comment markers drawn on the page.
+pub fn draw_comment_markers(app: &App, painter: &Painter, view: &View) {
+    if !app.feat.show_comments {
+        return;
+    }
+    for (n, c) in app.cur().comments.iter().enumerate() {
+        let p = view.to_screen(c.pos);
+        let r = Rect::from_center_size(p, vec2(22.0, 18.0));
+        let col = if c.resolved { Color32::from_gray(185) } else if Some(c.id) == app.feat.active_comment { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { Color32::from_rgb(0xF5, 0xB8, 0x2E) };
+        painter.rect(r, 4.0, col, Stroke::new(1.0, Color32::from_rgb(0x9A, 0x6A, 0x00)), egui::StrokeKind::Inside);
+        painter.add(egui::Shape::convex_polygon(vec![r.left_bottom() + vec2(4.0, -1.0), r.left_bottom() + vec2(11.0, -1.0), r.left_bottom() + vec2(4.0, 6.0)], col, Stroke::NONE));
+        painter.text(r.center(), Align2::CENTER_CENTER, (n + 1).to_string(), FontId::proportional(11.0), Color32::WHITE);
+    }
+}
+
+/// The comment marker under a screen position.
+pub fn comment_at(app: &App, view: &View, screen: Pos2) -> Option<u64> {
+    if !app.feat.show_comments {
+        return None;
+    }
+    app.cur().comments.iter().rev().find(|c| Rect::from_center_size(view.to_screen(c.pos), vec2(22.0, 18.0)).contains(screen)).map(|c| c.id)
+}
+
+pub fn today() -> String {
+    // Days since 1970 -> civil date (no calendar crate needed).
+    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64;
+    let z = secs / 86_400 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = yoe + era * 400 + if m <= 2 { 1 } else { 0 };
+    format!("{y}-{m:02}-{d:02}")
+}
+

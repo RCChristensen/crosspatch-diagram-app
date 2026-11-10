@@ -1,0 +1,479 @@
+//! Your own stencils ("My Shapes"): imported Visio stencils (.vssx) and icon pictures,
+//! saved under Application Support so they're there next time the app starts.
+
+use crate::model::*;
+use crate::vsdx_read::{self, StencilItem};
+use base64::Engine;
+use eframe::egui::{Pos2, vec2};
+use serde::{Deserialize, Serialize};
+use std::path::{Path, PathBuf};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct CustomStencil {
+    pub name: String,
+    pub items: Vec<StencilItem>,
+    /// Built into the app (from the bundled-stencils folder); not removable or re-saved.
+    #[serde(default, skip_serializing)]
+    pub bundled: bool,
+}
+
+/// The most a dropped stencil shape may measure on the page (pixels); bigger ones are scaled down, keeping their proportions.
+pub const MAX_DROP_SIZE: f32 = 240.0;
+
+/// A dropped shape's size: as it is, unless it is bigger than the page would want, or has no size at all.
+pub fn dropped_size(size: eframe::egui::Vec2) -> eframe::egui::Vec2 {
+    let size = if size.x.is_finite() && size.y.is_finite() { size } else { eframe::egui::vec2(MAX_DROP_SIZE / 2.0, MAX_DROP_SIZE / 2.0) };
+    let biggest = size.x.max(size.y);
+    let size = if biggest > MAX_DROP_SIZE { size * (MAX_DROP_SIZE / biggest) } else { size };
+    size.max(eframe::egui::vec2(6.0, 6.0))
+}
+
+/// What a stencil drag carries onto the page.
+#[derive(Clone, Copy, Debug)]
+pub enum StencilDrop {
+    Builtin(ShapeKind),
+    Custom(usize, usize),
+}
+
+pub fn dir() -> PathBuf {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    home.join("Library/Application Support/DiagramCraft/Stencils")
+}
+
+/// Where stencils were kept before the app was renamed; still read so nothing is lost.
+fn old_dir() -> PathBuf {
+    let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
+    home.join("Library/Application Support/Diagram Studio/Stencils")
+}
+
+fn file_name_for(name: &str) -> String {
+    let safe: String = name.chars().map(|c| if c.is_alphanumeric() || c == ' ' || c == '-' || c == '_' { c } else { '_' }).collect();
+    format!("{}.json", safe.trim())
+}
+
+/// Your saved stencils, and the names of any saved files that couldn't be read (so they aren't lost without a word).
+pub fn load_all_checked() -> (Vec<CustomStencil>, Vec<String>) {
+    load_from(&[dir(), old_dir()])
+}
+
+fn load_from(dirs: &[PathBuf]) -> (Vec<CustomStencil>, Vec<String>) {
+    let mut out: Vec<CustomStencil> = Vec::new();
+    let mut unreadable: Vec<String> = Vec::new();
+    for d in dirs {
+        for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
+            let path = e.path();
+            if !path.extension().is_some_and(|x| x == "json") {
+                continue;
+            }
+            match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<CustomStencil>(&t).ok()) {
+                Some(st) => out.push(st),
+                None => unreadable.push(path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()),
+            }
+        }
+    }
+    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    out.dedup_by(|a, b| a.name == b.name);
+    (out, unreadable)
+}
+
+/// Keep a stencil on this Mac so it is there next time. It is written to a side file and renamed into place, so a
+/// crash or a full disk can't leave half a stencil behind or damage the copy that was already saved.
+pub fn save(st: &CustomStencil) -> Result<(), String> {
+    save_in(&dir(), st)
+}
+
+fn save_in(folder: &Path, st: &CustomStencil) -> Result<(), String> {
+    std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
+    let json = serde_json::to_string(st).map_err(|e| e.to_string())?;
+    let name = file_name_for(&st.name);
+    let tmp = folder.join(format!("{name}.saving"));
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, folder.join(&name)).map_err(|e| {
+        let _ = std::fs::remove_file(&tmp);
+        e.to_string()
+    })
+}
+
+pub fn remove(name: &str) {
+    let _ = std::fs::remove_file(dir().join(file_name_for(name)));
+    let _ = std::fs::remove_file(old_dir().join(file_name_for(name)));
+}
+
+fn pretty_name(path: &Path) -> String {
+    let stem = path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "Icon".into());
+    stem.replace(['_', '-'], " ").split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The first thing in an SVG that points outside the SVG itself (a file on this Mac, a web address): an `href` that is
+/// not an embedded `data:` picture or a `#` reference to something in the same file. Such a picture is refused, so it
+/// can never pull a file from this Mac into a stencil.
+pub fn svg_outside_reference(raw: &[u8]) -> Option<String> {
+    let text = String::from_utf8_lossy(raw);
+    let lower = text.to_lowercase();
+    let mut from = 0;
+    while let Some(at) = lower[from..].find("href") {
+        let start = from + at + 4;
+        from = start;
+        let rest = lower[start..].trim_start();
+        let Some(after_eq) = rest.strip_prefix('=') else { continue };
+        let after_eq = after_eq.trim_start();
+        let Some(quote) = after_eq.chars().next().filter(|c| *c == '"' || *c == '\'') else { continue };
+        let value = after_eq[1..].split(quote).next().unwrap_or("").trim();
+        if !value.is_empty() && !value.starts_with("data:") && !value.starts_with('#') {
+            return Some(value.chars().take(60).collect());
+        }
+    }
+    None
+}
+
+/// Turn picture bytes into a stencil item; SVGs are drawn into a PNG first.
+pub(crate) fn picture_item(path: &Path, raw: Vec<u8>) -> Option<StencilItem> {
+    let ext = path.extension()?.to_string_lossy().to_lowercase();
+    let bytes = if ext == "svg" || ext == "svgz" {
+        let tree = resvg::usvg::Tree::from_data(&raw, &crate::export::svg_options()).ok()?;
+        let size = tree.size();
+        let scale = 256.0 / size.width().max(size.height()).max(1.0);
+        let (w, h) = ((size.width() * scale).ceil() as u32, (size.height() * scale).ceil() as u32);
+        let mut pix = resvg::tiny_skia::Pixmap::new(w.max(1), h.max(1))?;
+        resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(scale, scale), &mut pix.as_mut());
+        pix.encode_png().ok()?
+    } else {
+        raw
+    };
+    let img = image::load_from_memory(&bytes).ok()?;
+    let (w, h) = (img.width().max(1) as f32, img.height().max(1) as f32);
+    let key = vsdx_read::image_key(&bytes);
+    let mut s = Shape::new(0, ShapeKind::Custom, Pos2::ZERO);
+    let k = 72.0 / w.max(h);
+    s.size = vec2(w * k, h * k);
+    s.text.clear();
+    s.text_below = true;
+    s.style.no_fill = true;
+    s.style.no_line = true;
+    s.style.text_color = eframe::egui::Color32::from_gray(30);
+    s.images = vec![ImagePart { key: key.clone(), rect: [-0.5, -0.5, 0.5, 0.5] }];
+    let mut images = std::collections::BTreeMap::new();
+    images.insert(key, base64::engine::general_purpose::STANDARD.encode(&bytes));
+    Some(StencilItem { name: pretty_name(path), shape: s, images })
+}
+
+const PICTURES: [&str; 7] = ["png", "jpg", "jpeg", "gif", "bmp", "svg", "svgz"];
+const VISIO: [&str; 6] = ["vssx", "vssm", "vsdx", "vsdm", "vstx", "vstm"];
+
+fn walk(path: &Path, out: &mut Vec<PathBuf>, depth: u32) {
+    if depth > 6 {
+        return;
+    }
+    if path.is_dir() {
+        let mut entries: Vec<PathBuf> = std::fs::read_dir(path).into_iter().flatten().flatten().map(|e| e.path()).collect();
+        entries.sort();
+        for e in entries {
+            walk(&e, out, depth + 1);
+        }
+    } else {
+        out.push(path.to_path_buf());
+    }
+}
+
+/// Import files and/or folders. Visio stencils become one stencil each; loose pictures
+/// are grouped per folder. Returns the new stencils plus a short report.
+pub fn import(paths: &[PathBuf]) -> (Vec<CustomStencil>, String) {
+    let mut files = Vec::new();
+    for p in paths {
+        walk(p, &mut files, 0);
+    }
+    let mut sources: Vec<(PathBuf, Vec<u8>)> = Vec::new();
+    let mut refused: Vec<String> = Vec::new();
+    for f in files {
+        // A file too large to be a real stencil or icon pack is not even read into memory.
+        if std::fs::metadata(&f).is_ok_and(|m| m.len() > crate::limits::MAX_ARCHIVE_INPUT_BYTES) {
+            refused.push(format!("{}: larger than {} MB, so it was not imported", pretty_name(&f), crate::limits::MAX_ARCHIVE_INPUT_BYTES / (1024 * 1024)));
+            continue;
+        }
+        let Ok(bytes) = std::fs::read(&f) else { continue };
+        if f.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
+            let stem = f.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "Stencils".into());
+            match unzip(&stem, &bytes) {
+                Ok(parts) => sources.extend(parts),
+                Err(e) => refused.push(format!("{}: {e}", pretty_name(&f))),
+            }
+        } else {
+            sources.push((f, bytes));
+        }
+    }
+    let (out, mut report) = import_sources(sources, false);
+    if !refused.is_empty() {
+        report.push_str(&format!(" {} NOT imported: {}", crate::app::SYM_DASH, refused.join("; ")));
+    }
+    (out, report)
+}
+
+fn junk(path: &str) -> bool {
+    path.split('/').any(|c| c.starts_with("__MACOSX") || c.starts_with("._") || c == ".DS_Store")
+}
+
+/// Usable files inside a ZIP, named "<zip name>/<path inside>".
+fn unzip(stem: &str, bytes: &[u8]) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
+    unzip_within(stem, bytes, crate::limits::ArchiveLimits::default())
+}
+
+#[cfg(test)]
+pub(crate) fn unzip_for_tests(stem: &str, bytes: &[u8], lim: crate::limits::ArchiveLimits) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
+    unzip_within(stem, bytes, lim)
+}
+
+/// The stencils and pictures in a ZIP, as "<zip name>/<path inside>". A ZIP that breaks a limit is refused whole: no
+/// part of it is imported.
+fn unzip_within(stem: &str, bytes: &[u8], lim: crate::limits::ArchiveLimits) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
+    let parts = crate::limits::read_zip_parts(bytes, lim, |name| {
+        let ext = name.rsplit('.').next().unwrap_or("").to_lowercase();
+        let wanted = !junk(name) && (VISIO.contains(&ext.as_str()) || PICTURES.contains(&ext.as_str()) || ext == "vss" || ext == "vst" || ext == "vsx");
+        wanted.then(|| name.to_string())
+    })?;
+    Ok(parts.into_iter().map(|(name, buf)| (PathBuf::from(format!("{stem}/{name}")), buf)).collect())
+}
+
+include!(concat!(env!("OUT_DIR"), "/bundled.rs"));
+
+/// Stencils compiled into the app from the bundled-stencils folder (ZIPs are unpacked at build time).
+pub fn bundled() -> Vec<CustomStencil> {
+    let mut sources: Vec<(PathBuf, Vec<u8>)> = Vec::new();
+    if let Ok(mut z) = zip::ZipArchive::new(std::io::Cursor::new(BUNDLED_ZIP)) {
+        use std::io::Read;
+        for i in 0..z.len() {
+            let Ok(mut e) = z.by_index(i) else { continue };
+            let Ok(name) = e.name().map(|n| n.to_string()) else { continue };
+            let mut buf = Vec::new();
+            if e.read_to_end(&mut buf).is_ok() {
+                sources.push((PathBuf::from(name), buf));
+            }
+        }
+    }
+    let (mut out, _) = import_sources(sources, true);
+    for s in &mut out {
+        s.bundled = true;
+    }
+    // The rack-vendor stencils (CommScope and friends) are no longer built in: DiagramCraft draws its own racks.
+    out.retain(|s| !crate::folders::is_removed_vendor(&s.name));
+    // The generic icons are drawn in code, not read from a stencil file.
+    out.push(crate::icons::generic_icons());
+    out.push(crate::icons::labeling_icons());
+    out.push(crate::icons::power_icons());
+    out.push(crate::icons::cloud_icons());
+    out.push(crate::icons::cabling_icons());
+    out.push(crate::icons::wireless_icons());
+    out.push(crate::icons::security_icons());
+    out.push(crate::icons::datacentre_icons());
+    out.push(crate::icons::wan_icons());
+    out.push(crate::icons::voice_icons());
+    out.push(crate::icons::project_icons());
+    out.push(crate::icons::office_icons());
+    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    out
+}
+
+/// For each stencil: false if it is a saved copy of a built-in one (same name once the "Vendor: " part is dropped).
+pub fn not_built_in_twice(all: &[CustomStencil]) -> Vec<bool> {
+    let built_in: std::collections::HashSet<String> = all.iter().filter(|s| s.bundled).map(|s| plain_name(&s.name)).collect();
+    all.iter().map(|s| s.bundled || !built_in.contains(&plain_name(&s.name))).collect()
+}
+
+/// A stencil's name without its vendor ("Cisco: Switches Catalyst 9000" -> "switches catalyst 9000"), for telling
+/// whether two stencils are the same one.
+pub fn plain_name(name: &str) -> String {
+    name.split_once(": ").map_or(name, |x| x.1).trim().to_lowercase()
+}
+
+/// Vendor from a file's path, for naming built-in stencils.
+fn vendor_of(path: &str) -> Option<&'static str> {
+    let p = path.to_lowercase();
+    if p.contains("forti") {
+        Some("Fortinet")
+    } else if p.contains("palo") || p.contains("panw") || p.contains("pan-") {
+        Some("Palo Alto Networks")
+    } else if p.contains("cisco") || p.contains("catalyst") || p.contains("nexus") || p.contains("switches") {
+        Some("Cisco")
+    } else if ["commscope", "systimax", "netconnect", "propel", "epx panels", "uniprise"].iter().any(|k| p.contains(k)) || p.starts_with("stencils/") {
+        Some("CommScope")
+    } else {
+        None
+    }
+}
+
+/// "FortiGate_Series_R23_2026Q2" -> "FortiGate Series" (drops release/quarter tags).
+fn clean_name(stem: &str) -> String {
+    let words: Vec<String> = stem
+        .replace(['_', '-'], " ")
+        .split_whitespace()
+        .filter(|w| {
+            let w = w.to_uppercase();
+            let release = w.len() > 1 && w.starts_with('R') && w[1..].chars().all(|c| c.is_ascii_digit());
+            let quarter = w.len() == 6 && w[..4].chars().all(|c| c.is_ascii_digit()) && &w[4..5] == "Q";
+            // File-name noise: "visio-fiberguide-12in", "panw-vssx".
+            let noise = matches!(w.as_str(), "VISIO" | "PANW" | "VSS" | "VSSX");
+            !release && !quarter && !noise
+        })
+        .map(String::from)
+        .collect();
+    let s = words.join(" ");
+    if s.is_empty() { "Shapes".to_string() } else { s }
+}
+
+fn import_sources(sources: Vec<(PathBuf, Vec<u8>)>, bundled: bool) -> (Vec<CustomStencil>, String) {
+    let mut out: Vec<CustomStencil> = Vec::new();
+    let mut problems: Vec<String> = Vec::new();
+    let mut pictures: Vec<(String, StencilItem)> = Vec::new();
+    // Prefer SVG over PNG when a pack ships both.
+    let svgs: std::collections::HashSet<(PathBuf, String)> = sources
+        .iter()
+        .filter(|(f, _)| f.extension().is_some_and(|e| e.eq_ignore_ascii_case("svg")))
+        .filter_map(|(f, _)| Some((f.parent()?.parent().unwrap_or(Path::new("")).to_path_buf(), f.file_stem()?.to_string_lossy().to_lowercase())))
+        .collect();
+    for (f, bytes) in sources {
+        let f = &f;
+        let path_str = f.to_string_lossy().replace('\\', "/");
+        let ext = f.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+        let vendor = if bundled { vendor_of(&path_str) } else { None };
+        // "Vendor: rest" so the Shapes panel can group by vendor ("Fortinet Icons" -> "Fortinet: Icons").
+        let named = |base: String| match vendor {
+            Some(v) => {
+                let rest = if base.to_lowercase().starts_with(&v.to_lowercase()) { base[v.len()..].trim().to_string() } else { base.clone() };
+                if rest.is_empty() { format!("{v}: {base}") } else { format!("{v}: {rest}") }
+            }
+            None => base,
+        };
+        if VISIO.contains(&ext.as_str()) {
+            let stem = f.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            match vsdx_read::read_bytes(&bytes) {
+                Ok(v) if !v.masters.is_empty() => out.push(CustomStencil { name: named(if bundled { clean_name(&stem) } else { pretty_name(f) }), items: v.masters, bundled: false }),
+                Ok(_) => problems.push(format!("{} has no shapes", pretty_name(f))),
+                Err(e) => problems.push(format!("{}: {e}", pretty_name(f))),
+            }
+        } else if ext == "vsx" {
+            // Visio XML 2003 stencil.
+            match crate::vdx::to_vsdx(&bytes).and_then(|z| vsdx_read::read_bytes(&z)) {
+                Ok(v) if !v.masters.is_empty() => out.push(CustomStencil { name: named(pretty_name(f)), items: v.masters, bundled: false }),
+                Ok(_) => problems.push(format!("{} has no shapes", pretty_name(f))),
+                Err(e) => problems.push(format!("{}: {e}", pretty_name(f))),
+            }
+        } else if ext == "vss" || ext == "vst" || ext == "vsd" {
+            // Old binary Visio stencils (Visio 2003-2010 format).
+            let stem = f.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
+            match crate::vss_convert::convert(&bytes) {
+                Ok(v) if !v.masters.is_empty() => out.push(CustomStencil { name: named(if bundled { clean_name(&stem) } else { pretty_name(f) }), items: v.masters, bundled: false }),
+                Ok(_) if ext == "vsd" => {}
+                Ok(_) => problems.push(format!("{} has no shapes", pretty_name(f))),
+                Err(e) => problems.push(format!("{}: {e}", pretty_name(f))),
+            }
+        } else if PICTURES.contains(&ext.as_str()) {
+            let stem = f.file_stem().map(|s| s.to_string_lossy().to_lowercase()).unwrap_or_default();
+            if ext != "svg" && svgs.contains(&(f.parent().and_then(|p| p.parent()).unwrap_or(Path::new("")).to_path_buf(), stem.clone())) {
+                continue;
+            }
+            // Print-only colour sets and white/negative logo variants are invisible on a white page.
+            if bundled && (path_str.to_lowercase().contains("/cmyk/") || stem.contains("white") || stem.contains("negative")) {
+                continue;
+            }
+            // A drawing that points at a file or address outside itself is refused, not drawn.
+            if ext == "svg" {
+                if let Some(target) = svg_outside_reference(&bytes) {
+                    problems.push(format!("{} refers to \"{target}\" outside itself, so it was not imported", pretty_name(f)));
+                    continue;
+                }
+            }
+            match picture_item(f, bytes) {
+                Some(item) => {
+                    // Files from a ZIP or the bundle (relative paths) group by their top folder.
+                    let group = if f.is_relative() && f.components().count() > 1 {
+                        f.components().next().map(|c| c.as_os_str().to_string_lossy().to_string()).unwrap_or_default()
+                    } else {
+                        f.parent().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "My Shapes".into())
+                    };
+                    let group = match vendor {
+                        Some(v) => format!("{v}: Logos & Icons"),
+                        None => group.replace(['_', '-'], " "),
+                    };
+                    pictures.push((group, item));
+                }
+                None => problems.push(format!("couldn't read {}", pretty_name(f))),
+            }
+        }
+    }
+    for (name, item) in pictures {
+        match out.iter_mut().find(|s| s.name == name) {
+            Some(s) => s.items.push(item),
+            None => out.push(CustomStencil { name, items: vec![item], bundled: false }),
+        }
+    }
+    let count: usize = out.iter().map(|s| s.items.len()).sum();
+    let mut report = format!("Imported {count} shape(s) into {} stencil(s)", out.len());
+    if !problems.is_empty() {
+        report.push_str(&format!(" {} {}", crate::app::SYM_DASH, problems.into_iter().take(3).collect::<Vec<_>>().join("; ")));
+    }
+    (out, report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_stencils_come_back_after_a_restart_and_a_damaged_file_is_reported_not_lost() {
+        let folder = std::env::temp_dir().join(format!("ds_stencil_persist_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let (items, _) = import_sources(vec![(PathBuf::from("My Icons/a.svg"), b"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='red'/></svg>".to_vec())], false);
+        assert_eq!(items.len(), 1, "an imported picture makes one stencil");
+        save_in(&folder, &items[0]).unwrap();
+        save_in(&folder, &items[0]).unwrap();
+        std::fs::write(folder.join("Broken one.json"), "{ not a stencil").unwrap();
+        // "Restart": read everything back from disk.
+        let (back, unreadable) = load_from(&[folder.clone()]);
+        assert_eq!(back.len(), 1);
+        assert_eq!(back[0].name, items[0].name);
+        assert_eq!(back[0].items.len(), items[0].items.len());
+        assert_eq!(back[0].items[0].shape.images.len(), items[0].items[0].shape.images.len(), "the pictures come back too");
+        assert_eq!(unreadable, ["Broken one"], "a file that can't be read is named");
+        assert!(std::fs::read_dir(&folder).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".saving")), "no half-written leftovers");
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn a_saved_copy_of_a_built_in_stencil_is_not_listed_twice() {
+        let st = |n: &str, bundled: bool| CustomStencil { name: n.into(), items: vec![], bundled };
+        let all = vec![st("Cisco: Switches Industrial Ethernet 3x00 Rugged", true), st("Switches Industrial Ethernet 3x00 Rugged", false), st("My icons", false), st("Cisco: Switches Catalyst 9000", true)];
+        assert_eq!(not_built_in_twice(&all), [true, false, true, true]);
+    }
+
+    #[test]
+    fn imports_icons_and_they_survive_vsdx() {
+        let dir = std::env::temp_dir().join("ds_stencil_test/Vendor_Icons");
+        let _ = std::fs::create_dir_all(&dir);
+        let img = image::RgbaImage::from_pixel(40, 20, image::Rgba([200, 30, 30, 255]));
+        img.save(dir.join("edge-router.png")).unwrap();
+        std::fs::write(dir.join("firewall.svg"), r##"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#e00"/></svg>"##).unwrap();
+        let (st, report) = import(&[dir.clone()]);
+        assert_eq!(st.len(), 1, "{report}");
+        assert_eq!(st[0].name, "Vendor Icons");
+        assert_eq!(st[0].items.len(), 2);
+        assert_eq!(st[0].items[0].name, "edge router");
+        assert!((st[0].items[0].shape.size.x / st[0].items[0].shape.size.y - 2.0).abs() < 0.01);
+
+        // Put the icon on a page, save as Visio, read it back.
+        let mut doc = Document::blank();
+        let it = &st[0].items[1];
+        doc.images.extend(it.images.clone());
+        let mut s = it.shape.clone();
+        s.id = doc.alloc_id();
+        s.center = eframe::egui::pos2(300.0, 300.0);
+        s.text = "FW-1".into();
+        doc.pages[0].shapes.push(s);
+        let path = std::env::temp_dir().join("ds_stencil_test/icons.vsdx");
+        crate::vsdx_write::write(&doc, &path).unwrap();
+        let back = crate::vsdx_read::read(&path).unwrap();
+        let b = &back.doc.pages[0].shapes[0];
+        assert_eq!(b.images.len(), 1, "picture kept");
+        assert!(back.doc.images.contains_key(&b.images[0].key));
+        assert_eq!(b.text, "FW-1");
+        assert!((b.center.x - 300.0).abs() < 0.5);
+    }
+}

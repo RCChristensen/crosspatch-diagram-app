@@ -1,0 +1,246 @@
+//! Quick access bar, Shapes panel, Format panel, page tabs and status bar.
+
+use crate::app::*;
+use crate::model::*;
+use crate::render;
+use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, Rect, RichText, Sense, Stroke, pos2, vec2};
+
+mod format;
+mod shapes;
+
+impl App {
+    pub fn quick_access_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::top("qat")
+            .exact_size(30.0)
+            .frame(egui::Frame::new().fill(ACCENT).inner_margin(Margin::symmetric(8, 0)))
+            .show(ui, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    let logo = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::hover()).0;
+                    ui.painter().rect_filled(logo, 3.0, Color32::WHITE);
+                    ui.painter().rect_filled(Rect::from_min_size(logo.min + vec2(4.0, 4.0), vec2(7.0, 6.0)), 1.0, ACCENT);
+                    ui.painter().rect_filled(Rect::from_min_size(logo.min + vec2(9.0, 10.0), vec2(7.0, 6.0)), 1.0, ACCENT);
+                    ui.add_space(8.0);
+                    if qat_button(ui, SYM_SAVE, &format!("Save ({SYM_CMD}S)")).clicked() {
+                        self.save(false);
+                    }
+                    if qat_button(ui, SYM_UNDO, &format!("Undo ({SYM_CMD}Z)")).clicked() {
+                        self.do_undo();
+                    }
+                    if qat_button(ui, SYM_REDO, &format!("Redo ({SYM_SHIFT}{SYM_CMD}Z)")).clicked() {
+                        self.do_redo();
+                    }
+                    let title = format!("{} - DiagramCraft", self.doc_title());
+                    let r = ui.max_rect();
+                    ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, title, FontId::proportional(13.0), Color32::WHITE);
+                });
+            });
+    }
+
+    pub fn page_tabs(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("pagetabs")
+            .exact_size(28.0)
+            .frame(
+                egui::Frame::new()
+                    .fill(Color32::from_rgb(0xEE, 0xEE, 0xEE))
+                    .stroke(Stroke::new(1.0, BORDER))
+                    .inner_margin(Margin::symmetric(6, 0)),
+            )
+            .show(ui, |ui| {
+                ui.horizontal_centered(|ui| {
+                    ui.spacing_mut().item_spacing.x = 2.0;
+                    if ui.add(egui::Button::new(RichText::new(SYM_LEFT).size(16.0)).frame(false)).clicked() && self.page > 0 {
+                        self.switch_page(self.page - 1);
+                    }
+                    if ui.add(egui::Button::new(RichText::new(SYM_RIGHT).size(16.0)).frame(false)).clicked() && self.page + 1 < self.doc.pages.len() {
+                        self.switch_page(self.page + 1);
+                    }
+                    ui.add_space(6.0);
+                    let mut action: Option<(&str, usize)> = None;
+                    let mut bg_toggle: Option<usize> = None;
+                    let mut bg_choose: Option<(usize, Option<String>)> = None;
+                    let mut bg_everywhere: Option<String> = None;
+                    let can_delete = self.doc.pages.len() > 1;
+                    for i in 0..self.doc.pages.len() {
+                        if self.renaming_page == Some(i) {
+                            let r = ui.add(egui::TextEdit::singleline(&mut self.rename_text).desired_width(90.0));
+                            r.request_focus();
+                            if r.lost_focus() {
+                                action = Some(("rename", i));
+                            }
+                            continue;
+                        }
+                        let active = i == self.page;
+                        let name = if self.doc.pages[i].is_background { format!("\u{25A6} {}", self.doc.pages[i].name) } else { self.doc.pages[i].name.clone() };
+                        let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(12.5), Color32::BLACK);
+                        let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, 24.0), Sense::click());
+                        let p = ui.painter();
+                        if active {
+                            p.rect(rect, CornerRadius { nw: 0, ne: 0, sw: 3, se: 3 }, Color32::WHITE, Stroke::new(1.0, BORDER), egui::StrokeKind::Inside);
+                            p.line_segment([rect.left_top(), rect.right_top()], Stroke::new(2.0, ACCENT));
+                        } else if resp.hovered() {
+                            p.rect_filled(rect, 3.0, Color32::from_gray(225));
+                        }
+                        let color = if active { ACCENT_DARK } else { Color32::from_gray(60) };
+                        p.text(rect.center(), egui::Align2::CENTER_CENTER, name, FontId::proportional(12.5), color);
+                        if resp.clicked() {
+                            action = Some(("switch", i));
+                        }
+                        if resp.double_clicked() {
+                            action = Some(("startrename", i));
+                        }
+                        resp.context_menu(|ui| {
+                            if ui.button("Rename").clicked() {
+                                action = Some(("startrename", i));
+                                ui.close();
+                            }
+                            // Background pages: a shared border, logo or header drawn under other pages.
+                            let is_bg = self.doc.pages[i].is_background;
+                            if ui.button(if is_bg { "\u{2713} Use as a background page" } else { "Use as a background page" }).clicked() {
+                                bg_toggle = Some(i);
+                                ui.close();
+                            }
+                            if !is_bg {
+                                let backs: Vec<String> = self.doc.pages.iter().filter(|p| p.is_background).map(|p| p.name.clone()).collect();
+                                let current = self.doc.pages[i].background_page.clone();
+                                ui.menu_button("Background page", |ui| {
+                                    if backs.is_empty() {
+                                        ui.label("No background pages yet: right-click a page and choose Use as a background page.");
+                                    }
+                                    if !backs.is_empty() && ui.selectable_label(current.is_none(), "None").clicked() {
+                                        bg_choose = Some((i, None));
+                                        ui.close();
+                                    }
+                                    for b in &backs {
+                                        if ui.selectable_label(current.as_deref() == Some(b.as_str()), b).clicked() {
+                                            bg_choose = Some((i, Some(b.clone())));
+                                            ui.close();
+                                        }
+                                        if ui.small_button(format!("Use \"{b}\" on every page")).clicked() {
+                                            bg_everywhere = Some(b.clone());
+                                            ui.close();
+                                        }
+                                    }
+                                });
+                            }
+                            if ui.button("Duplicate").clicked() {
+                                action = Some(("duplicate", i));
+                                ui.close();
+                            }
+                            if ui.add_enabled(can_delete, egui::Button::new("Delete")).clicked() {
+                                action = Some(("delete", i));
+                                ui.close();
+                            }
+                        });
+                    }
+                    if ui.add(egui::Button::new(RichText::new("+").size(15.0)).frame(false)).on_hover_text("Insert page").clicked() {
+                        self.new_page();
+                    }
+                    if let Some(i) = bg_toggle {
+                        let on = !self.doc.pages[i].is_background;
+                        self.set_is_background(i, on);
+                    }
+                    if let Some((i, b)) = bg_choose {
+                        self.set_background_of(i, b);
+                    }
+                    if let Some(name) = bg_everywhere {
+                        self.use_background_everywhere(&name);
+                    }
+                    match action {
+                        Some(("switch", i)) => self.switch_page(i),
+                        Some(("startrename", i)) => {
+                            self.renaming_page = Some(i);
+                            self.rename_text = self.doc.pages[i].name.clone();
+                        }
+                        Some(("rename", i)) => {
+                            let t = self.rename_text.trim().to_string();
+                            if !t.is_empty() {
+                                self.checkpoint();
+                                let got = self.rename_page(i, &t);
+                                if got != t {
+                                    self.status = format!("A page called {t} already exists, so this one is named {got}");
+                                }
+                            }
+                            self.renaming_page = None;
+                        }
+                        Some(("duplicate", i)) => self.duplicate_page(i),
+                        Some(("delete", i)) => self.delete_page(i),
+                        _ => {}
+                    }
+                });
+            });
+    }
+
+    pub fn status_bar(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::bottom("status")
+            .exact_size(24.0)
+            .frame(egui::Frame::new().fill(Color32::from_rgb(0xF3, 0xF3, 0xF3)).inner_margin(Margin::symmetric(10, 0)))
+            .show(ui, |ui| {
+                ui.horizontal_centered(|ui| {
+                    let small = |t: String| RichText::new(t).size(11.5).color(Color32::from_gray(70));
+                    ui.label(small(format!("Page {} of {}", self.page + 1, self.doc.pages.len())));
+                    ui.separator();
+                    let ids = self.selected_shapes();
+                    if ids.len() == 1 && self.selection.len() == 1 {
+                        if let Some(s) = self.cur().shape(ids[0]) {
+                            ui.label(small(format!(
+                                "Width: {:.2} in.   Height: {:.2} in.   Angle: {:.0}{SYM_DEG}",
+                                s.size.x / PX_PER_INCH,
+                                s.size.y / PX_PER_INCH,
+                                s.angle
+                            )));
+                            ui.separator();
+                        }
+                    } else if !self.selection.is_empty() {
+                        ui.label(small(format!("{} items selected", self.selection.len())));
+                        ui.separator();
+                    }
+                    ui.label(small(self.status.clone()));
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.spacing_mut().item_spacing.x = 4.0;
+                        if ui
+                            .add(egui::Button::new(SYM_FIT).frame(false))
+                            .on_hover_text(format!("Fit page to window ({SYM_CMD}0)"))
+                            .clicked()
+                        {
+                            self.need_fit = true;
+                        }
+                        if ui.selectable_label(self.show_grid, "Grid").on_hover_text("Show or hide the grid lines on the page").clicked() {
+                            self.show_grid = !self.show_grid;
+                        }
+                        ui.label(small(format!("{:.0}%", self.zoom * 100.0)));
+                        if ui.add(egui::Button::new("+").frame(false).small()).clicked() {
+                            self.zoom_by(1.2);
+                        }
+                        let mut z = self.zoom;
+                        let resp = ui.add_sized([120.0, 16.0], egui::Slider::new(&mut z, 0.1..=4.0).logarithmic(true).show_value(false));
+                        if resp.changed() {
+                            self.zoom_by(z / self.zoom);
+                        }
+                        if ui.add(egui::Button::new(SYM_MINUS).frame(false).small()).clicked() {
+                            self.zoom_by(1.0 / 1.2);
+                        }
+                        ui.separator();
+                        ui.label(small("English (United States)".into()));
+                    });
+                });
+            });
+    }
+}
+
+fn qat_button(ui: &mut egui::Ui, icon: &str, tip: &str) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 24.0), Sense::click());
+    if resp.hovered() {
+        ui.painter().rect_filled(rect, 3.0, ACCENT_DARK);
+    }
+    ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, icon, FontId::proportional(14.0), Color32::WHITE);
+    resp.on_hover_text(tip)
+}
+
+fn section(ui: &mut egui::Ui, name: &str) {
+    ui.add_space(2.0);
+    ui.label(RichText::new(name.to_uppercase()).size(11.0).strong().color(ACCENT_DARK));
+    let r = ui.available_rect_before_wrap();
+    ui.painter().line_segment([pos2(r.min.x, r.min.y), pos2(r.max.x, r.min.y)], Stroke::new(1.0, BORDER));
+    ui.add_space(4.0);
+}

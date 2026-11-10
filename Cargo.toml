@@ -1,0 +1,42 @@
+[package]
+name = "diagramcraft"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+arboard = "3.7"
+base64 = "0.23.1"
+calamine = "0.38.0"
+cfb = "0.16.0"
+eframe = { version = "0.37.0", features = ["persistence"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp", "gif", "tiff"] }
+miniz_oxide = "0.8"
+png = "0.18.1"
+resvg = "0.49.0"
+rfd = { version = "0.17.2" }
+roxmltree = "0.21.2"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+zip = { version = "9.2.2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+# No debug names in the shipped program (it also keeps paths on the builder's Mac out of it).
+strip = "symbols"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSString", "NSArray", "NSURL", "NSGeometry", "NSObject", "NSRange"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSSavePanel", "NSPanel", "NSWindow", "NSResponder", "NSView", "NSControl", "NSButton", "NSPopUpButton", "NSTextField", "NSApplication", "NSMenu", "NSSpellChecker"] }
+
+[build-dependencies]
+zip = { version = "9.2.2", default-features = false, features = ["deflate"] }

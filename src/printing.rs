@@ -1,0 +1,273 @@
+//! Print setup: paper, margins, scaling (fit to one sheet, or a percentage), tiling a large page
+//! across several sheets, and a preview of exactly what lands on each sheet.
+
+use crate::app::*;
+use crate::model::*;
+use eframe::egui::{self, Color32, Rect, RichText, Stroke, TextureHandle, pos2, vec2};
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct PrintSetup {
+    pub paper: PaperSize,
+    pub margin_in: f32,
+    /// Fit each page onto one sheet (otherwise `percent` is used).
+    pub fit: bool,
+    pub percent: f32,
+    /// With a percentage: split a page that is bigger than a sheet across as many sheets as it needs.
+    pub tile: bool,
+    /// Print "Sheet 2-1 of 6" in the margin of tiled sheets.
+    pub labels: bool,
+}
+
+impl Default for PrintSetup {
+    fn default() -> Self {
+        PrintSetup { paper: PaperSize::Letter, margin_in: 0.5, fit: true, percent: 100.0, tile: false, labels: true }
+    }
+}
+
+/// How one page lands on sheets of paper. All sizes are in points (1/72 inch).
+#[derive(Clone, Copy, Debug)]
+pub struct Layout {
+    pub scale: f32,
+    pub cols: usize,
+    pub rows: usize,
+    pub sheet: (f32, f32),
+    pub margin: f32,
+    /// The printable area of a sheet.
+    pub area: (f32, f32),
+    /// The page, in points, before scaling.
+    pub page: (f32, f32),
+}
+
+pub fn layout(page_px: egui::Vec2, setup: &PrintSetup) -> Layout {
+    let page = (page_px.x * 0.75, page_px.y * 0.75);
+    let inches = setup.paper.inches();
+    // The sheet turns to match the page.
+    let (sw, sh) = if page.0 >= page.1 { (inches.y * 72.0, inches.x * 72.0) } else { (inches.x * 72.0, inches.y * 72.0) };
+    let margin = (setup.margin_in * 72.0).clamp(0.0, sw.min(sh) / 3.0);
+    let area = ((sw - 2.0 * margin).max(36.0), (sh - 2.0 * margin).max(36.0));
+    let (scale, cols, rows) = if setup.fit {
+        ((area.0 / page.0).min(area.1 / page.1).clamp(0.05, 4.0), 1, 1)
+    } else {
+        let s = (setup.percent / 100.0).clamp(0.05, 8.0);
+        if setup.tile {
+            (s, ((page.0 * s / area.0).ceil() as usize).max(1), ((page.1 * s / area.1).ceil() as usize).max(1))
+        } else {
+            (s, 1, 1)
+        }
+    };
+    Layout { scale, cols, rows, sheet: (sw, sh), margin, area, page }
+}
+
+impl Layout {
+    pub fn sheets(&self) -> usize {
+        self.cols * self.rows
+    }
+
+    /// The matrix that puts sheet (row, col) of the page on the paper: scale, then the shift.
+    /// The page's own coordinates have their origin at the bottom left.
+    pub fn transform(&self, row: usize, col: usize) -> (f32, f32, f32) {
+        let s = self.scale;
+        if self.sheets() == 1 {
+            // One sheet: the page sits in the middle of the printable area.
+            return (s, self.margin + (self.area.0 - self.page.0 * s) / 2.0, self.margin + (self.area.1 - self.page.1 * s) / 2.0);
+        }
+        let x0 = col as f32 * self.area.0 / s;
+        let y0 = self.page.1 - row as f32 * self.area.1 / s - self.area.1 / s;
+        (s, self.margin - x0 * s, self.margin - y0 * s)
+    }
+}
+
+pub struct PrintUi {
+    pub tex: Option<(usize, TextureHandle)>,
+}
+
+impl App {
+    pub fn print(&mut self) {
+        self.print_ui = Some(PrintUi { tex: None });
+    }
+
+    /// Make the PDF with the chosen setup and open it in Preview, which prints it.
+    pub fn print_now(&mut self) {
+        self.stamp_title_blocks();
+        // A uniquely named PDF that only this account can read; it is removed when the app starts and when it quits.
+        let Ok(path) = crate::privacy::new_print_file() else {
+            self.status = "Couldn't prepare printing: no private place to put the PDF".into();
+            return;
+        };
+        match crate::pdf::write_print(&self.output_doc_foreground(), &path, &self.print_setup) {
+            Ok(()) => {
+                let _ = std::process::Command::new("/usr/bin/open").arg(&path).spawn();
+                self.status = "Opened the drawing in Preview \u{2014} press \u{2318}P there to print".into();
+            }
+            Err(e) => self.status = format!("Couldn't prepare printing: {e}"),
+        }
+    }
+
+    pub fn print_window(&mut self, ctx: &egui::Context) {
+        if self.print_ui.is_none() {
+            return;
+        }
+        let mut open = true;
+        let mut print = false;
+        let mut setup = self.print_setup.clone();
+        // A picture of the current page for the preview.
+        let need_tex = self.print_ui.as_ref().is_some_and(|p| p.tex.as_ref().is_none_or(|t| t.0 != self.page));
+        if need_tex {
+            let out = self.output_doc();
+            if let Ok(img) = crate::export::render_page(&out.pages[self.page], &out.images, 0.5) {
+                let color = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
+                let tex = ctx.load_texture("print-preview", color, egui::TextureOptions::LINEAR);
+                if let Some(p) = &mut self.print_ui {
+                    p.tex = Some((self.page, tex));
+                }
+            }
+        }
+        let tex = self.print_ui.as_ref().and_then(|p| p.tex.as_ref().map(|t| t.1.clone()));
+        let page_px = self.cur().size();
+        let pages = self.doc.pages.len();
+        egui::Window::new("Print").open(&mut open).collapsible(false).default_width(640.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            ui.horizontal_top(|ui| {
+                ui.vertical(|ui| {
+                    ui.set_width(250.0);
+                    ui.label(RichText::new("Paper").strong());
+                    egui::ComboBox::from_id_salt("print-paper").selected_text(setup.paper.label()).width(230.0).show_ui(ui, |ui| {
+                        for p in PaperSize::ALL {
+                            ui.selectable_value(&mut setup.paper, p, p.label());
+                        }
+                    });
+                    ui.add_space(4.0);
+                    ui.label(RichText::new("Margins").strong());
+                    ui.add(egui::Slider::new(&mut setup.margin_in, 0.0..=1.5).suffix(" in").fixed_decimals(2));
+                    ui.add_space(4.0);
+                    ui.label(RichText::new("Scale").strong());
+                    ui.radio_value(&mut setup.fit, true, "Fit each page on one sheet");
+                    ui.radio_value(&mut setup.fit, false, "Set the size");
+                    ui.add_enabled_ui(!setup.fit, |ui| {
+                        ui.add(egui::Slider::new(&mut setup.percent, 10.0..=400.0).suffix(" %").logarithmic(true));
+                        ui.checkbox(&mut setup.tile, "Tile a big page across several sheets");
+                    });
+                    ui.checkbox(&mut setup.labels, "Mark tiles (\"Sheet 1-2 of 6\")");
+                    ui.add_space(6.0);
+                    let l = layout(page_px, &setup);
+                    ui.label(format!("This page: {} sheet{} at {:.0}%. {} page{} in the drawing.", l.sheets(), if l.sheets() == 1 { "" } else { "s" }, l.scale * 100.0, pages, if pages == 1 { "" } else { "s" }));
+                    if !setup.fit && !setup.tile && (page_px.x * 0.75 * l.scale > l.area.0 + 1.0 || page_px.y * 0.75 * l.scale > l.area.1 + 1.0) {
+                        ui.label(RichText::new("Bigger than one sheet: the edges are cut off. Turn on tiling to use several sheets.").size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
+                    }
+                    ui.add_space(6.0);
+                    if ui.add(crate::app::primary_button("Print\u{2026}")).on_hover_text("Opens the pages, laid out like this, in Preview to print").clicked() {
+                        print = true;
+                    }
+                });
+                ui.separator();
+                ui.vertical(|ui| {
+                    ui.label(RichText::new("Preview of the page on screen").strong());
+                    draw_preview(ui, tex.as_ref(), page_px, &setup);
+                });
+            });
+        });
+        self.print_setup = setup;
+        if print {
+            self.print_now();
+        }
+        if !open {
+            self.print_ui = None;
+        }
+    }
+}
+
+/// The sheets of paper, with the page on them; tiled pages show their cut lines.
+fn draw_preview(ui: &mut egui::Ui, tex: Option<&TextureHandle>, page_px: egui::Vec2, setup: &PrintSetup) {
+    let l = layout(page_px, setup);
+    let (w, h) = (330.0f32, 270.0f32);
+    let (rect, _) = ui.allocate_exact_size(vec2(w, h), egui::Sense::hover());
+    let painter = ui.painter_at(rect);
+    painter.rect_filled(rect, 2.0, Color32::from_gray(228));
+    let image_at = |r: Rect| {
+        if let Some(t) = tex {
+            painter.image(t.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+        } else {
+            painter.rect_filled(r, 0.0, Color32::WHITE);
+        }
+        painter.rect_stroke(r, 0.0, Stroke::new(0.8, Color32::from_gray(150)), egui::StrokeKind::Outside);
+    };
+    if l.sheets() == 1 {
+        // The paper, its margins, and the page as it will sit on it.
+        let k = ((w - 16.0) / l.sheet.0).min((h - 16.0) / l.sheet.1);
+        let paper = Rect::from_center_size(rect.center(), vec2(l.sheet.0 * k, l.sheet.1 * k));
+        painter.rect_filled(paper, 0.0, Color32::WHITE);
+        painter.rect_stroke(paper, 0.0, Stroke::new(1.0, Color32::from_gray(120)), egui::StrokeKind::Outside);
+        let area = Rect::from_min_size(paper.min + vec2(l.margin * k, l.margin * k), vec2(l.area.0 * k, l.area.1 * k));
+        painter.rect_stroke(area, 0.0, Stroke::new(0.6, Color32::from_rgb(0x2B, 0x7C, 0xE0)), egui::StrokeKind::Inside);
+        let (s, tx, ty) = l.transform(0, 0);
+        // The page's lower-left corner is (tx, ty) from the sheet's bottom-left.
+        let (pw, ph) = (l.page.0 * s, l.page.1 * s);
+        let left = paper.min.x + tx * k;
+        let bottom = paper.max.y - ty * k;
+        image_at(Rect::from_min_max(pos2(left, bottom - ph * k), pos2(left + pw * k, bottom)).intersect(paper));
+    } else {
+        // Several sheets: the whole page, cut into the tiles.
+        let k = ((w - 16.0) / l.page.0).min((h - 16.0) / l.page.1);
+        let img = Rect::from_center_size(rect.center(), vec2(l.page.0 * k, l.page.1 * k));
+        image_at(img);
+        let (tw, th) = (l.area.0 / l.scale * k, l.area.1 / l.scale * k);
+        for r in 0..l.rows {
+            for c in 0..l.cols {
+                let tile = Rect::from_min_size(img.min + vec2(c as f32 * tw, r as f32 * th), vec2(tw, th)).intersect(img);
+                painter.rect_stroke(tile, 0.0, Stroke::new(1.0, Color32::from_rgb(0xE0, 0x40, 0x80)), egui::StrokeKind::Inside);
+                painter.text(tile.center(), egui::Align2::CENTER_CENTER, format!("{}-{}", r + 1, c + 1), egui::FontId::proportional(13.0), Color32::from_rgb(0xE0, 0x40, 0x80));
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn pages_fit_scale_and_tile_onto_sheets() {
+        // A letter-landscape page (11 x 8.5 in) on a letter sheet with half-inch margins.
+        let page = vec2(1056.0, 816.0);
+        let l = layout(page, &PrintSetup::default());
+        assert_eq!((l.cols, l.rows), (1, 1));
+        assert!(l.scale > 0.8 && l.scale < 1.0, "under 100% to leave the margins: {}", l.scale);
+        let (s, tx, ty) = l.transform(0, 0);
+        assert!(tx >= l.margin - 0.01 && ty >= l.margin - 0.01 && l.page.0 * s + tx <= l.sheet.0 - l.margin + 0.5 && l.page.1 * s + ty <= l.sheet.1 - l.margin + 0.5, "inside the margins");
+        // A big floor plan (6 x 4 feet) at 50% over letter sheets: tiled.
+        let big = vec2(6.0 * 12.0 * 96.0, 4.0 * 12.0 * 96.0);
+        let t = layout(big, &PrintSetup { fit: false, percent: 50.0, tile: true, ..Default::default() });
+        assert_eq!((t.cols, t.rows), (4, 4), "6 x 4 ft at 50% on letter sheets");
+        assert_eq!(t.sheets(), t.cols * t.rows);
+        // Without tiling it stays on one sheet (and would be cut off); fit always makes one.
+        assert_eq!(layout(big, &PrintSetup { fit: false, percent: 50.0, tile: false, ..Default::default() }).sheets(), 1);
+        assert_eq!(layout(big, &PrintSetup::default()).sheets(), 1);
+        // Margins can't swallow the sheet.
+        assert!(layout(page, &PrintSetup { margin_in: 99.0, ..Default::default() }).area.0 >= 36.0);
+        // Tile (0,0) starts at the page's top-left; the last tile reaches past the page's bottom-right.
+        let (s, tx0, _) = t.transform(0, 0);
+        assert!((tx0 - t.margin).abs() < 0.01);
+        let (_, tx1, _) = t.transform(0, 1);
+        assert!((tx0 - tx1 - t.area.0).abs() < 0.01 * s.max(1.0) + 0.5);
+    }
+
+    #[test]
+    fn a_tiled_print_makes_one_pdf_page_per_sheet() {
+        let mut doc = Document::blank();
+        doc.pages[0].custom_size = Some(vec2(2400.0, 1600.0));
+        let path = std::env::temp_dir().join("ds_print_tiles.pdf");
+        let setup = PrintSetup { fit: false, percent: 100.0, tile: true, ..Default::default() };
+        let l = layout(vec2(2400.0, 1600.0), &setup);
+        crate::pdf::write_print(&doc, &path, &setup).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let text = String::from_utf8_lossy(&bytes).to_string();
+        assert!(l.sheets() >= 6);
+        assert!(text.contains(&format!("/Count {}", l.sheets())), "{} sheets", l.sheets());
+        assert!(text.contains("/Contents ["), "each sheet is the shared drawing between its own shift and label");
+        let at = bytes.windows(9).rposition(|w| w == b"startxref").unwrap();
+        let off: usize = String::from_utf8_lossy(&bytes[at + 10..]).lines().next().unwrap().trim().parse().unwrap();
+        assert_eq!(&bytes[off..off + 4], b"xref");
+        // Fit: one sheet per page.
+        crate::pdf::write_print(&doc, &path, &PrintSetup::default()).unwrap();
+        assert!(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("/Count 1"));
+    }
+}

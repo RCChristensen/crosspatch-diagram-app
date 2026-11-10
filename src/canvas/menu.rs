@@ -1,0 +1,291 @@
+//! The right-click menu on the canvas (shapes, lines, connection points and empty page).
+
+use super::*;
+
+pub(super) fn context_menu(app: &mut App, resp: &Response) {
+    resp.context_menu(|ui| {
+        ui.set_min_width(180.0);
+        let has = !app.selection.is_empty();
+        if ui.add_enabled(has, egui::Button::new("Cut").shortcut_text(format!("{SYM_CMD}X"))).clicked() {
+            app.copy_selection();
+            app.delete_selection();
+            ui.close();
+        }
+        if ui.add_enabled(has, egui::Button::new("Copy").shortcut_text(format!("{SYM_CMD}C"))).clicked() {
+            app.copy_selection();
+            ui.close();
+        }
+        if ui.add(egui::Button::new("Copy as Picture").shortcut_text(format!("{SYM_SHIFT}{SYM_CMD}C"))).clicked() {
+            app.copy_as_picture();
+            ui.close();
+        }
+        if ui.button(egui::RichText::new("Paste").size(14.0)).on_hover_text("Paste shapes, or a picture from the clipboard").clicked() {
+            app.paste_from_clipboard();
+            ui.close();
+        }
+        if ui.add_enabled(has, egui::Button::new("Duplicate").shortcut_text(format!("{SYM_CMD}D"))).clicked() {
+            app.duplicate();
+            ui.close();
+        }
+        ui.separator();
+        if has {
+            if ui.button("Edit Text").clicked() {
+                let s = app.selection[0];
+                app.start_edit(s, None);
+                ui.close();
+            }
+            if !app.selected_conns().is_empty() {
+                if ui.add_enabled(app.selection_has_custom_path(), egui::Button::new("Reset line path")).on_hover_text("Put the line back on its automatic route").clicked() {
+                    app.reset_line_path();
+                    ui.close();
+                }
+                // Choose which side of a device a line attaches to (no zooming in to nudge it).
+                if let [Sel::Conn(cid)] = app.selection[..] {
+                    if let Some(c) = app.cur().connector(cid) {
+                        let (from_ok, to_ok) = (c.from.glued_shape().is_some(), c.to.glued_shape().is_some());
+                        for (label, start, ok) in [("Attach start to", true, from_ok), ("Attach end to", false, to_ok)] {
+                            if ok {
+                                ui.menu_button(label, |ui| {
+                                    for (name, side) in [("Top", 0usize), ("Right", 1), ("Bottom", 2), ("Left", 3)] {
+                                        if ui.button(name).clicked() {
+                                            app.attach_end_to_side(cid, start, side);
+                                            ui.close();
+                                        }
+                                    }
+                                });
+                            }
+                        }
+                    }
+                }
+                if app.selection_can_undo_snap() && ui.button("Undo line snap").on_hover_text("Bring back the narrow step the line just snapped out").clicked() {
+                    app.undo_line_snap();
+                    ui.close();
+                }
+            }
+            ui.menu_button("Order", |ui| {
+                if ui.button("Bring to Front").clicked() {
+                    app.bring_to_front(true);
+                    ui.close();
+                }
+                if ui.button("Send to Back").clicked() {
+                    app.bring_to_front(false);
+                    ui.close();
+                }
+            });
+            // Lock what must not change by accident, and describe pictures for people who can't see them.
+            {
+                let ids = app.selected_shapes();
+                if !ids.is_empty() {
+                    let all = |f: fn(&Lock) -> bool| ids.iter().all(|id| app.cur().shape(*id).is_some_and(|s| f(&s.lock)));
+                    let (mut pos, mut size, mut text) = (all(|l| l.pos), all(|l| l.size), all(|l| l.text));
+                    ui.menu_button("Lock", |ui| {
+                        if ui.checkbox(&mut pos, "Position").changed() {
+                            app.set_lock(&ids, crate::shapetools::LockPart::Position, pos);
+                        }
+                        if ui.checkbox(&mut size, "Size").changed() {
+                            app.set_lock(&ids, crate::shapetools::LockPart::Size, size);
+                        }
+                        if ui.checkbox(&mut text, "Text").changed() {
+                            app.set_lock(&ids, crate::shapetools::LockPart::Text, text);
+                        }
+                        ui.separator();
+                        if ui.button("Unlock everything").clicked() {
+                            app.unlock_all(&ids);
+                            ui.close();
+                        }
+                    });
+                }
+                if let [Sel::Shape(id)] = app.selection[..] {
+                    if ui.button("Alt text...").clicked() {
+                        app.edit_alt_text(id);
+                        ui.close();
+                    }
+                }
+            }
+            // Add neighbors / a running config around the device that was right-clicked.
+            if let [Sel::Shape(id)] = app.selection[..] {
+                if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note)) {
+                    if ui.button("Add neighbors...").on_hover_text("Paste this device's show cdp / lldp neighbors: its neighbors are added around it").clicked() {
+                        app.open_neighbors_for(id);
+                        ui.close();
+                    }
+                    if ui.button("Add running config...").on_hover_text("Paste this device's show running-config: its subnets, VLANs and addresses go into its data").clicked() {
+                        app.open_config_for(id);
+                        ui.close();
+                    }
+                }
+            }
+            // Set a device's subnet (CIDR or mask) by hand, for one device or several at once.
+            if app.selected_shapes().iter().any(|id| app.cur().shape(*id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note))) && ui.button(if app.selected_shapes().len() > 1 { "Set subnet on all selected (CIDR or mask)..." } else { "Set subnet (CIDR or mask)..." }).clicked() {
+                app.start_subnet_edit();
+                ui.close();
+            }
+            // Any other data field, the same value on every selected shape.
+            if app.data_targets().len() > 1 && ui.button("Set a data field on all selected...").on_hover_text("Give VLAN, Location, Owner or any field the same value on every selected shape").clicked() {
+                app.start_multi_field();
+                ui.close();
+            }
+            // Connection points of your own on a single device.
+            if let [Sel::Shape(id)] = app.selection[..] {
+                if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
+                    if let Some((sid, idx)) = app.context_point.filter(|(sid, _)| *sid == id) {
+                        if ui.button("Name this port...").on_hover_text("Gi1/0/12, Port 3...: a line that ends here shows this name").clicked() {
+                            app.start_point_rename(sid, idx);
+                            ui.close();
+                        }
+                        if ui.button("Remove this connection point").clicked() {
+                            app.remove_connection_point(sid, idx);
+                            ui.close();
+                        }
+                    } else if app.cur().shape(id).is_some_and(|s| s.bounds().contains(app.context_at)) && ui.button("Add connection point here").clicked() {
+                        app.add_connection_point(id, app.context_at);
+                        ui.close();
+                    }
+                    if ui.button("Add numbered ports...").on_hover_text("Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port").clicked() {
+                        app.start_ports_edit(id);
+                        ui.close();
+                    }
+                    if app.cur().shape(id).is_some_and(|s| !s.custom_points.is_empty()) && ui.button("Remove all my connection points").clicked() {
+                        app.clear_connection_points(&[id]);
+                        ui.close();
+                    }
+                }
+            }
+            // Things that belong on every page (a title box, a logo, the page number) live on a shared background page.
+            if !app.selected_shapes().is_empty() && !app.cur().is_background && ui.button("Show on every page").on_hover_text("Moves the selection to a background page, so it appears on every page and is edited once").clicked() {
+                app.show_on_every_page();
+                ui.close();
+            }
+            // Rack elevations: a container becomes a rack; equipment gets a height in rack units and snaps into the rack.
+            if let [Sel::Shape(id)] = app.selection[..] {
+                match app.cur().shape(id).map(|s| s.kind) {
+                    Some(ShapeKind::Container | ShapeKind::Rectangle | ShapeKind::RoundedRect) => {
+                        ui.menu_button("Make this a rack", |ui| {
+                            for u in [6u32, 12, 24, 42, 45, 48] {
+                                if ui.button(format!("{u}U rack")).clicked() {
+                                    app.make_rack(id, u);
+                                    ui.close();
+                                }
+                            }
+                        });
+                    }
+                    _ => {}
+                }
+                if app.cur().shape(id).is_some_and(|s| crate::rack::rack_units(s).is_some()) {
+                    ui.menu_button("Rack size (U)", |ui| crate::rack::rack_size_menu(app, ui, id));
+                }
+                if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
+                    ui.menu_button("Rack unit height", |ui| {
+                        for h in 1..=8u32 {
+                            if ui.button(format!("{h}U")).clicked() {
+                                app.set_u_height(id, h);
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+            }
+            // Connect this shape to another page (a distribution switch to the page of everything below it).
+            // For a switch stack drawn as several pictures the link belongs to the whole stack: it is kept on its top one.
+            if let Some(id) = app.link_target() {
+                let linked = app.cur().shape(id).and_then(|s| s.page_link.clone());
+                let others: Vec<(usize, String)> = app.doc.pages.iter().enumerate().filter(|(i, _)| *i != app.page).map(|(i, p)| (i, p.name.clone())).collect();
+                let has_url = app.cur().shape(id).is_some_and(|s| s.link_url.is_some());
+                if ui.button(if has_url { "Edit the web or SSH link..." } else { "Web or SSH link..." }).clicked() {
+                    app.start_url_edit(id);
+                    ui.close();
+                }
+                if has_url && ui.button("Open the link").clicked() {
+                    app.open_link_of(id);
+                    ui.close();
+                }
+                ui.menu_button("Page link", |ui| {
+                    if let Some(name) = &linked {
+                        if ui.button(format!("Go to the page {name}")).clicked() {
+                            app.go_to_page_of(id);
+                            ui.close();
+                        }
+                        ui.separator();
+                    }
+                    if ui.button("New page for what's below this").clicked() {
+                        app.new_page_for_shape(id);
+                        ui.close();
+                    }
+                    if !others.is_empty() {
+                        ui.separator();
+                        ui.label("Link to an existing page:");
+                        for (i, n) in &others {
+                            if ui.button(n).clicked() {
+                                app.link_shape_to_page(id, *i);
+                                ui.close();
+                            }
+                        }
+                    }
+                    if linked.is_some() {
+                        ui.separator();
+                        if ui.button("Remove the page link").clicked() {
+                            app.remove_page_link(id);
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            // A switch with one uplink module looks like a single switch: this makes it a stack of any size.
+            if let [Sel::Shape(id)] = app.selection[..] {
+                let stackable = app.cur().shape(id).is_some_and(|s| matches!(s.kind, ShapeKind::Switch | ShapeKind::Router | ShapeKind::Firewall | ShapeKind::Server | ShapeKind::Custom));
+                if stackable {
+                    ui.menu_button("Make this a stack", |ui| {
+                        for n in 2..=10usize {
+                            if ui.button(format!("{n} units")).clicked() {
+                                app.make_stack(id, n);
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+            }
+            ui.menu_button("Group", |ui| {
+                if ui.button("Group").clicked() {
+                    app.group();
+                    ui.close();
+                }
+                if ui.button("Ungroup").clicked() {
+                    app.ungroup();
+                    ui.close();
+                }
+            });
+            if !app.selected_conns().is_empty() {
+                ui.menu_button("Connector", |ui| {
+                    for r in [Routing::RightAngle, Routing::Straight, Routing::Curved] {
+                        if ui.button(routing_label(r)).clicked() {
+                            app.set_routing(r);
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            ui.separator();
+            if ui.button("Format Shape...").clicked() {
+                app.show_format = true;
+                ui.close();
+            }
+            if ui.button("Delete").clicked() {
+                app.delete_selection();
+                ui.close();
+            }
+        } else {
+            if ui.button("Select All").clicked() {
+                app.select_all();
+                ui.close();
+            }
+            if ui.button("Fit to Window").clicked() {
+                app.need_fit = true;
+                ui.close();
+            }
+            if ui.button("Format Page...").clicked() {
+                app.show_format = true;
+                ui.close();
+            }
+        }
+    });
+}

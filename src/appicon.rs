@@ -1,0 +1,32 @@
+//! A developer tool, not part of the app: draws the app icon (installer/AppIcon.svg) at every size macOS wants into
+//! installer/AppIcon.iconset, ready for `iconutil`. Run it with
+//! `cargo test make_app_icon -- --ignored`, then `iconutil -c icns installer/AppIcon.iconset`.
+
+#[test]
+#[ignore]
+fn make_app_icon() {
+    use resvg::{tiny_skia, usvg};
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("installer");
+    let svg = std::fs::read_to_string(root.join("AppIcon.svg")).unwrap();
+    let tree = usvg::Tree::from_str(&svg, &usvg::Options::default()).unwrap();
+    let out = root.join("AppIcon.iconset");
+    std::fs::create_dir_all(&out).unwrap();
+    for (name, px) in [("icon_16x16", 16u32), ("icon_16x16@2x", 32), ("icon_32x32", 32), ("icon_32x32@2x", 64), ("icon_128x128", 128), ("icon_128x128@2x", 256), ("icon_256x256", 256), ("icon_256x256@2x", 512), ("icon_512x512", 512), ("icon_512x512@2x", 1024)] {
+        let mut pix = tiny_skia::Pixmap::new(px, px).unwrap();
+        resvg::render(&tree, tiny_skia::Transform::from_scale(px as f32 / 1024.0, px as f32 / 1024.0), &mut pix.as_mut());
+        pix.save_png(out.join(format!("{name}.png"))).unwrap();
+    }
+}
+
+#[test]
+fn the_installer_files_agree_with_the_app_version() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("installer");
+    let plist = std::fs::read_to_string(root.join("Info.plist.template")).unwrap();
+    assert!(plist.matches("__VERSION__").count() >= 2, "both version keys come from the one number");
+    assert!(std::fs::read_to_string(root.join("README-install.txt")).unwrap().contains("__VERSION__"));
+    let script = std::fs::read_to_string(root.join("build_installer.sh")).unwrap();
+    assert!(script.contains("Cargo.toml") && script.contains("codesign") && script.contains("hdiutil"));
+    assert!(root.join("AppIcon.icns").exists() && root.join("AppIcon.svg").exists());
+    // The number in the app is the Cargo.toml one (0.1.0 for the first installer).
+    assert_eq!(crate::app::VERSION, "0.1.0");
+}

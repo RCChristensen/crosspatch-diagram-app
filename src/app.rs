@@ -1,0 +1,745 @@
+//! Application state, top-level window layout and screenshot handling.
+
+use crate::model::*;
+use eframe::egui::{self, Color32, CornerRadius, Pos2, Rect, Stroke, Vec2, pos2, vec2};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+/// The version of the app (from Cargo.toml; the installer uses the same number).
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub const ACCENT: Color32 = Color32::from_rgb(0x2F, 0x55, 0x9E);
+pub const ACCENT_DARK: Color32 = Color32::from_rgb(0x24, 0x44, 0x80);
+pub const ACCENT_LIGHT: Color32 = Color32::from_rgb(0xDC, 0xE6, 0xF5);
+pub const PANEL_BG: Color32 = Color32::from_rgb(0xF6, 0xF6, 0xF6);
+pub const BORDER: Color32 = Color32::from_rgb(0xD6, 0xD6, 0xD6);
+pub const CANVAS_BG: Color32 = Color32::from_rgb(0xE4, 0xE4, 0xE4);
+pub const SELECT: Color32 = Color32::from_rgb(0x2B, 0x7C, 0xE0);
+
+/// The blue main-action button: white text on the app's blue. Use it for the one or two buttons in a window that do the job.
+pub fn primary_button(text: impl Into<String>) -> egui::Button<'static> {
+    egui::Button::new(egui::RichText::new(text).color(Color32::WHITE).strong()).fill(ACCENT)
+}
+
+// Symbols used in the UI, written as escapes.
+pub const SYM_SAVE: &str = "\u{1F4BE}";
+pub const SYM_UNDO: &str = "\u{27F2}";
+pub const SYM_REDO: &str = "\u{27F3}";
+pub const SYM_CLOSE: &str = "\u{D7}";
+pub const SYM_SEARCH: &str = "\u{1F50D}";
+pub const SYM_OPEN: &str = "\u{23F7}";
+pub const SYM_SHUT: &str = "\u{23F5}";
+pub const SYM_LEFT: &str = "\u{2039}";
+pub const SYM_RIGHT: &str = "\u{203A}";
+pub const SYM_FIT: &str = "Fit";
+pub const SYM_MINUS: &str = "\u{2212}";
+pub const SYM_CMD: &str = "\u{2318}";
+pub const SYM_SHIFT: &str = "\u{21E7}";
+pub const SYM_DEG: &str = "\u{B0}";
+pub const SYM_DOT: &str = "\u{2022}";
+pub const SYM_DASH: &str = "\u{2014}";
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Sel {
+    Shape(u64),
+    Conn(u64),
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tool {
+    Pointer,
+    Connector,
+    Text,
+    Rectangle,
+    Ellipse,
+    Line,
+    /// Draw a line by hand.
+    Freehand,
+    Pan,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Tab {
+    File,
+    Home,
+    Insert,
+    Design,
+    View,
+    Review,
+    Data,
+}
+
+pub struct Stencil {
+    pub name: &'static str,
+    pub kinds: Vec<ShapeKind>,
+    /// A category filled from a built-in stencil of the same kind of thing (the Labeling boxes) instead of plain shapes.
+    pub from_stencil: Option<&'static str>,
+}
+
+/// The categories open when the app starts.
+pub const OPEN_AT_START: [&str; 1] = ["Labeling"];
+
+/// The built-in categories, in alphabetical order.
+pub fn stencils() -> Vec<Stencil> {
+    use ShapeKind::*;
+    let cat = |name: &'static str, kinds: Vec<ShapeKind>| Stencil { name, kinds, from_stencil: None };
+    let mut v = vec![
+        cat("Basic Shapes", vec![
+            Rectangle, RoundedRect, Square, Ellipse, Circle, Triangle, RightTriangle, Diamond,
+            Pentagon, Hexagon, Octagon, Star, Cross, Parallelogram, Trapezoid, Cloud,
+        ]),
+        cat("Basic Flowchart", vec![
+            Process, Decision, Terminator, Data, Document, MultiDocument, PredefinedProcess,
+            ManualInput, Preparation, Database, OnPageRef, OffPageRef, Delay, Display,
+        ]),
+        cat("Arrow Shapes", vec![ArrowRight, ArrowLeft, ArrowUp, ArrowDown, ArrowLeftRight, Chevron, Pentagon5Arrow]),
+        cat("Cross-Functional Flowchart", vec![Swimlane, Process, Decision, Terminator, Document, Data]),
+        cat("Org Chart & People", vec![Position, Person]),
+        cat("Network", vec![Switch, Router, Server, Monitor, Firewall, Cloud, Database]),
+        cat("Callouts & Containers", vec![Container, Note, Callout, Text]),
+        Stencil { name: "Generic", kinds: vec![], from_stencil: Some("Generic icons") },
+        Stencil { name: "Labeling", kinds: vec![], from_stencil: Some("Labeling") },
+        Stencil { name: "Office & Floor Plan", kinds: vec![], from_stencil: Some("Office & Floor Plan") },
+        Stencil { name: "Data Centre", kinds: vec![], from_stencil: Some("Data Centre") },
+        Stencil { name: "WAN", kinds: vec![], from_stencil: Some("WAN") },
+        Stencil { name: "Voice & Video", kinds: vec![], from_stencil: Some("Voice & Video") },
+        Stencil { name: "Project & Timeline", kinds: vec![], from_stencil: Some("Project & Timeline") },
+        Stencil { name: "Wireless & IoT", kinds: vec![], from_stencil: Some("Wireless & IoT") },
+        Stencil { name: "Security Tools", kinds: vec![], from_stencil: Some("Security Tools") },
+        Stencil { name: "Cabling & Telecom", kinds: vec![], from_stencil: Some("Cabling & Telecom") },
+        Stencil { name: "Cloud Services", kinds: vec![], from_stencil: Some("Cloud Services") },
+        Stencil { name: "Power & Facilities", kinds: vec![], from_stencil: Some("Power & Facilities") },
+    ];
+    v.sort_by_key(|s| s.name.to_lowercase());
+    v
+}
+
+pub struct Theme {
+    pub name: &'static str,
+    pub fill: Color32,
+    pub line: Color32,
+    pub text: Color32,
+}
+
+pub fn themes() -> Vec<Theme> {
+    let c = Color32::from_rgb;
+    let w = Color32::WHITE;
+    vec![
+        Theme { name: "Office", fill: c(0x5B, 0x9B, 0xD5), line: c(0x41, 0x71, 0x9C), text: w },
+        Theme { name: "Sunrise", fill: c(0xED, 0x7D, 0x31), line: c(0xAE, 0x5A, 0x21), text: w },
+        Theme { name: "Meadow", fill: c(0x70, 0xAD, 0x47), line: c(0x50, 0x7E, 0x32), text: w },
+        Theme { name: "Violet", fill: c(0x7E, 0x5B, 0xB5), line: c(0x5A, 0x3E, 0x88), text: w },
+        Theme { name: "Slate", fill: c(0x59, 0x67, 0x7A), line: c(0x3B, 0x45, 0x52), text: w },
+        Theme { name: "Paper", fill: w, line: c(0x40, 0x40, 0x40), text: c(0x20, 0x20, 0x20) },
+        Theme { name: "Mint", fill: c(0xD5, 0xF0, 0xE3), line: c(0x2E, 0x8B, 0x6A), text: c(0x1D, 0x4D, 0x3C) },
+        Theme { name: "Berry", fill: c(0xC0, 0x39, 0x5D), line: c(0x8A, 0x22, 0x40), text: w },
+    ]
+}
+
+pub enum Drag {
+    None,
+    Move {
+        start: Pos2,
+        orig: Vec<(u64, Pos2)>,
+        conn_orig: Vec<(u64, End, End)>,
+        /// Bends of lines that travel with the shapes being moved.
+        wp_orig: Vec<(u64, Vec<Pos2>)>,
+        moved: bool,
+        primary: u64,
+    },
+    Resize {
+        id: u64,
+        handle: usize,
+        orig: Shape,
+    },
+    Rotate {
+        id: u64,
+    },
+    Marquee {
+        start: Pos2,
+    },
+    NewConnector {
+        from: End,
+        start: Pos2,
+        /// Bends added with Space while dragging.
+        bends: Vec<Pos2>,
+    },
+    /// Dragging a bend or a stretch of a line.
+    Reshape {
+        lead: u64,
+        handle: crate::reshape::Handle,
+        orig: Vec<Pos2>,
+        start: Pos2,
+    },
+    ConnEnd {
+        id: u64,
+        end_is_to: bool,
+    },
+    Draw {
+        kind: Option<ShapeKind>,
+        start: Pos2,
+    },
+    /// A freehand stroke being drawn.
+    Freehand {
+        points: Vec<Pos2>,
+    },
+}
+
+pub struct Shot {
+    pub path: PathBuf,
+    pub crop: Option<Rect>,
+    pub result: Arc<Mutex<Option<Arc<egui::ColorImage>>>>,
+    pub requested: bool,
+    pub exit_after: bool,
+}
+
+pub struct App {
+    pub doc: Document,
+    pub page: usize,
+    pub undo: Vec<(Document, usize)>,
+    pub redo: Vec<(Document, usize)>,
+    pub selection: Vec<Sel>,
+    pub tool: Tool,
+    pub zoom: f32,
+    pub pan: Vec2,
+    pub need_fit: bool,
+    pub drag: Drag,
+    pub editing: Option<Sel>,
+    pub edit_text: String,
+    pub edit_focus: bool,
+    pub tab: Tab,
+    pub show_grid: bool,
+    pub show_rulers: bool,
+    pub show_shapes: bool,
+    pub show_format: bool,
+    pub snap: bool,
+    pub show_guides: bool,
+    pub stencil_search: String,
+    pub stencils: Vec<Stencil>,
+    pub stencil_open: Vec<bool>,
+    pub clipboard: (Vec<Shape>, Vec<Connector>),
+    pub paste_count: u32,
+    pub file: Option<PathBuf>,
+    pub dirty: bool,
+    pub status: String,
+    pub shot: Option<Shot>,
+    pub auto_shot: Option<PathBuf>,
+    /// When the app started (screenshot mode takes its picture after 120 frames or a few seconds).
+    pub started: std::time::Instant,
+    pub frame: u64,
+    pub default_routing: Routing,
+    pub renaming_page: Option<usize>,
+    pub rename_text: String,
+    pub guides: Vec<(bool, f32)>,
+    pub canvas_rect: Rect,
+    pub hide_chrome_for_export: bool,
+    /// PNG export size: 1.0 is screen resolution (96 dpi).
+    pub png_scale: f32,
+    pub theme_all_pages: bool,
+    pub scale_open: bool,
+    pub scale_draft: crate::scale::DrawingScale,
+    pub scale_all_pages: bool,
+    pub print_setup: crate::printing::PrintSetup,
+    pub print_ui: Option<crate::printing::PrintUi>,
+    pub hf_draft: Option<crate::fields::HeaderFooter>,
+    /// Where saved versions of drawings are kept.
+    pub history_root: std::path::PathBuf,
+    pub history: Option<crate::history::HistoryUi>,
+    /// Format Painter: the look being carried to the next shape or line.
+    pub brush: Option<crate::shapetools::Brush>,
+    pub access: Option<Vec<crate::access::Finding>>,
+    /// A web/SSH address being typed for a shape.
+    pub url_edit: Option<crate::pagelinks::UrlEdit>,
+    pub subnet_edit: Option<crate::ipcheck::SubnetEdit>,
+    /// The "set a data field on all selected shapes" window.
+    pub multi_field: Option<crate::multifield::MultiField>,
+    /// What the app may keep on this Mac (crash recovery, Version History) and the window that sets it.
+    pub privacy: crate::privacy::Privacy,
+    /// Links typed in this session (they open without asking) and the one waiting to be confirmed.
+    pub trusted_links: std::collections::HashSet<String>,
+    pub link_confirm: Option<crate::pagelinks::LinkConfirm>,
+    /// What tests find was opened (tests never start another program).
+    #[cfg(test)]
+    pub launched_links: Vec<String>,
+    pub privacy_open: bool,
+    pub privacy_confirm: bool,
+    /// The "add numbered ports" and "name this port" windows.
+    pub ports_edit: Option<crate::connpoints::PortsEdit>,
+    pub point_rename: Option<crate::connpoints::PointRename>,
+    /// A window close was asked for in full screen: it leaves full screen first, then closes.
+    pub closing_after_fs: bool,
+    /// The window was asked to close: drawings with unsaved changes are asked about one by one first.
+    pub quitting: bool,
+    pub templates_open: bool,
+    /// The Hidden folder in the Shapes panel is open.
+    pub hidden_open: bool,
+    /// Where the last right-click was, and the connection point of your own it was on, if any.
+    pub context_at: Pos2,
+    pub context_point: Option<(u64, usize)>,
+    /// The Cmd-Q / Dock quit guard has been installed.
+    pub quit_guard_on: bool,
+    /// Unsaved drawings kept safe in case the app stops unexpectedly.
+    pub recov: crate::recovery::RecoveryState,
+    /// macOS has been told not to restore this window.
+    pub restoration_off: bool,
+    /// A shape data value (e.g. an IP address shown under a device) being edited in place.
+    pub data_edit: Option<crate::features4::DataEdit>,
+    /// Fingerprint of the picture last seen on the clipboard (so an old one isn't pasted twice).
+    pub clip_image_seen: Option<u64>,
+    pub custom_stencils: Vec<crate::stencils::CustomStencil>,
+    pub custom_open: Vec<bool>,
+    /// User folders that group stencils in the Shapes panel.
+    pub folders: crate::folders::Folders,
+    /// Folder being renamed: (position, text typed so far, focus already given).
+    pub folder_rename: Option<(usize, String, bool)>,
+    pub textures: std::collections::HashMap<String, egui::TextureHandle>,
+    pub failed_textures: std::collections::HashSet<String>,
+    /// Built-in vendor stencils being read on a background thread.
+    /// Parked drawings for the other tabs (the active slot is None; its drawing is in the fields above).
+    pub tabs: Vec<Option<crate::tabs::DocTab>>,
+    pub active_tab: usize,
+    /// Name shown for a drawing that hasn't been saved yet.
+    pub doc_name: String,
+    pub untitled: u32,
+    pub closing_tab: Option<usize>,
+    pub feat: crate::features::FeatureState,
+    pub spell: crate::spell::SpellState,
+    pub link: crate::features2::LinkState,
+    pub net: crate::features3::NetState,
+    pub bundled_rx: Option<std::sync::mpsc::Receiver<Vec<crate::stencils::CustomStencil>>>,
+}
+
+impl App {
+    pub fn new(cc: &eframe::CreationContext, screenshot: Option<PathBuf>, open: Vec<PathBuf>) -> Self {
+        let screenshot_run = screenshot.is_some();
+        let mut app = Self::with_ctx(&cc.egui_ctx, screenshot, open, true);
+        // Keep unsaved work safe, and offer what an earlier run left behind (not while taking pictures).
+        if !screenshot_run {
+            app.recov.dir = crate::recovery::default_dir();
+            app.recov.session = format!("run{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0));
+            if let Some(dir) = app.recov.dir.clone() {
+                app.recov.found = crate::recovery::scan(&dir, &app.recov.session);
+            }
+            // Start-up housekeeping: old printing files go, and saved versions are held to their count and age limits.
+            crate::privacy::clean_print_files();
+            crate::history::prune_all(&app.history_root);
+        }
+        app
+    }
+
+    /// Build the app on an egui context (tests use this without a window).
+    pub fn with_ctx(egui_ctx: &egui::Context, screenshot: Option<PathBuf>, open: Vec<PathBuf>, load_bundled: bool) -> Self {
+        setup_style(egui_ctx);
+        let stencils = stencils();
+        let stencil_open: Vec<bool> = stencils.iter().map(|s| OPEN_AT_START.contains(&s.name)).collect();
+        let mut app = App {
+            doc: Document::sample(),
+            page: 0,
+            undo: Vec::new(),
+            redo: Vec::new(),
+            selection: Vec::new(),
+            tool: Tool::Pointer,
+            zoom: 1.0,
+            pan: Vec2::ZERO,
+            need_fit: true,
+            drag: Drag::None,
+            editing: None,
+            edit_text: String::new(),
+            edit_focus: false,
+            tab: Tab::Home,
+            show_grid: true,
+            show_rulers: true,
+            show_shapes: true,
+            show_format: true,
+            snap: true,
+            show_guides: true,
+            stencil_search: String::new(),
+            stencils,
+            stencil_open,
+            clipboard: (Vec::new(), Vec::new()),
+            paste_count: 0,
+            file: None,
+            dirty: false,
+            status: "Ready".into(),
+            shot: None,
+            auto_shot: screenshot,
+            started: std::time::Instant::now(),
+            frame: 0,
+            default_routing: Routing::RightAngle,
+            renaming_page: None,
+            rename_text: String::new(),
+            guides: Vec::new(),
+            canvas_rect: Rect::NOTHING,
+            hide_chrome_for_export: false,
+            png_scale: 2.0,
+            theme_all_pages: false,
+            scale_open: false,
+            scale_draft: crate::scale::DrawingScale { real_per_inch: 4.0, unit: crate::scale::LengthUnit::Feet },
+            scale_all_pages: false,
+            print_setup: Default::default(),
+            print_ui: None,
+            hf_draft: None,
+            history_root: crate::history::default_root(),
+            history: None,
+            brush: None,
+            access: None,
+            url_edit: None,
+            subnet_edit: None,
+            multi_field: None,
+            // (Tests never read or write the real settings.)
+            privacy: if cfg!(test) { Default::default() } else { crate::privacy::Privacy::load() },
+            privacy_open: false,
+            trusted_links: Default::default(),
+            link_confirm: None,
+            #[cfg(test)]
+            launched_links: Vec::new(),
+            privacy_confirm: false,
+            ports_edit: None,
+            point_rename: None,
+            closing_after_fs: false,
+            quitting: false,
+            templates_open: false,
+            hidden_open: false,
+            context_at: Pos2::ZERO,
+            context_point: None,
+            quit_guard_on: false,
+            recov: Default::default(),
+            restoration_off: false,
+            data_edit: None,
+            clip_image_seen: None,
+            custom_stencils: Vec::new(),
+            custom_open: Vec::new(),
+            folders: crate::folders::Folders::load(),
+            folder_rename: None,
+            textures: Default::default(),
+            failed_textures: Default::default(),
+            bundled_rx: None,
+            tabs: vec![None],
+            active_tab: 0,
+            doc_name: "Drawing1".into(),
+            untitled: 1,
+            closing_tab: None,
+            feat: crate::features::FeatureState::new(),
+            spell: Default::default(),
+            link: Default::default(),
+            net: Default::default(),
+        };
+        // Select one shape so the format panel shows something useful at start.
+        if let Some(s) = app.doc.pages[0].shapes.get(2) {
+            app.selection = vec![Sel::Shape(s.id)];
+        }
+        let (saved, unreadable) = crate::stencils::load_all_checked();
+        app.custom_stencils = saved;
+        if !unreadable.is_empty() {
+            app.status = format!("{} saved stencil file{} couldn't be read and {} left out: {}", unreadable.len(), if unreadable.len() == 1 { "" } else { "s" }, if unreadable.len() == 1 { "was" } else { "were" }, unreadable.join(", "));
+        }
+        app.custom_open = vec![false; app.custom_stencils.len()];
+        if load_bundled {
+            let (tx, rx) = std::sync::mpsc::channel();
+            let ctx = egui_ctx.clone();
+            std::thread::spawn(move || {
+                let _ = tx.send(crate::stencils::bundled());
+                ctx.request_repaint();
+            });
+            app.bundled_rx = Some(rx);
+        }
+        // Test switch: start minimised to check screenshot mode copes with a hidden window.
+        if std::env::var_os("DIAGRAMCRAFT_TEST_MINIMIZED").is_some() {
+            egui_ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
+        // Lets automated checks open the Shapes panel on a search.
+        if let Ok(q) = std::env::var("DIAGRAM_STUDIO_SEARCH").or_else(|_| std::env::var("DIAGRAMCRAFT_SEARCH")) {
+            app.stencil_search = q;
+        }
+        for p in open {
+            app.open_path(p);
+        }
+        app
+    }
+
+    pub fn cur(&self) -> &Page {
+        &self.doc.pages[self.page]
+    }
+
+    pub fn cur_mut(&mut self) -> &mut Page {
+        &mut self.doc.pages[self.page]
+    }
+
+    /// Zoom around the center of the canvas.
+    pub fn zoom_by(&mut self, f: f32) {
+        let new = (self.zoom * f).clamp(0.1, 8.0);
+        let c = self.canvas_rect.center();
+        if self.canvas_rect.is_positive() {
+            let origin = self.canvas_rect.min + self.pan;
+            let page_pt = (c - origin) / self.zoom;
+            self.pan = c - self.canvas_rect.min - page_pt * new;
+        }
+        self.zoom = new;
+    }
+
+    fn handle_screenshot(&mut self, ctx: &egui::Context) {
+        self.frame += 1;
+        if let Some(p) = self.auto_shot.clone() {
+            ctx.request_repaint();
+            // macOS throttles hidden or covered windows, so don't rely on frame count alone.
+            let waited = self.started.elapsed().as_secs_f32();
+            if (self.frame >= 120 || (self.frame >= 10 && waited > 6.0)) && self.shot.is_none() {
+                self.shot = Some(Shot {
+                    path: p,
+                    crop: None,
+                    result: Arc::new(Mutex::new(None)),
+                    requested: false,
+                    exit_after: true,
+                });
+                self.auto_shot = None;
+            }
+        }
+        let mut done = false;
+        let page_rect = Rect::from_min_size(self.canvas_rect.min + self.pan, self.cur().size() * self.zoom);
+        if let Some(shot) = &mut self.shot {
+            ctx.request_repaint();
+            if !shot.requested {
+                // Wait until any pending fit has been applied so the page is fully in view.
+                if !self.need_fit {
+                    shot.requested = true;
+                    let slot = shot.result.clone();
+                    if self.hide_chrome_for_export {
+                        let ppp = ctx.pixels_per_point();
+                        shot.crop = Some(Rect::from_min_max(
+                            (page_rect.min.to_vec2() * ppp).to_pos2(),
+                            (page_rect.max.to_vec2() * ppp).to_pos2(),
+                        ));
+                    }
+                    ctx.request_screenshot(move |img| {
+                        *slot.lock().unwrap() = Some(img);
+                    });
+                }
+            } else if let Some(img) = shot.result.lock().unwrap().take() {
+                match save_png(&img, &shot.path, shot.crop) {
+                    Ok(()) => {
+                        self.status = format!("Saved picture to {}", shot.path.file_name().unwrap_or_default().to_string_lossy())
+                    }
+                    Err(e) => self.status = format!("Couldn't save picture: {e}"),
+                }
+                if shot.exit_after {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+                done = true;
+            }
+        }
+        if done {
+            self.shot = None;
+            self.hide_chrome_for_export = false;
+        }
+    }
+}
+
+impl eframe::App for App {
+    /// Keeps screenshot mode drawing even if the window is hidden or covered.
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if self.auto_shot.is_some() || self.shot.is_some() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::RequestPaintWhileHidden);
+            ctx.request_repaint();
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        self.draw(ui);
+    }
+
+    /// The app is closing: the printing files go.
+    fn on_exit(&mut self) {
+        crate::privacy::clean_print_files();
+    }
+}
+
+impl App {
+    /// Window-level jobs each frame: keep macOS from restoring the window, copy unsaved work, and handle a
+    /// request to close (ask about unsaved drawings, leave full screen first).
+    pub fn window_housekeeping(&mut self, ctx: &egui::Context) {
+        // Never let macOS restore this window (a restored full-screen window opens in a desktop of its own).
+        if !self.restoration_off {
+            self.restoration_off = crate::macwin::stop_window_restoration();
+        }
+        self.autosave_tick(ctx);
+        crate::macwin::note_state(ctx, self.any_unsaved());
+        if !self.quit_guard_on {
+            self.quit_guard_on = crate::macwin::guard_quit();
+        }
+        let (full, asked) = ctx.input(|i| (i.viewport().fullscreen.unwrap_or(false), i.viewport().close_requested()));
+        // A quit from the menu, the Dock or AppleScript counts as a request to close, once it has been held back.
+        let asked = asked || crate::macwin::take_quit_request();
+        // Closing the window with unsaved drawings: ask about each one before anything closes.
+        if asked && self.any_unsaved() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            if !self.quitting {
+                self.quitting = true;
+                self.status = "Save your changes before closing?".into();
+                // Asked from the Dock or another app, the window may be on another desktop: come forward to ask.
+                crate::macwin::bring_to_front();
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            }
+        }
+        if self.quitting && self.closing_tab.is_none() {
+            match self.next_unsaved_tab() {
+                Some(i) => self.request_close_tab(i),
+                None => {
+                    self.quitting = false;
+                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                }
+            }
+        }
+        // Closing for good: this run's recovery copies are not needed.
+        if asked && !self.any_unsaved() {
+            self.clear_session_recovery();
+        }
+        // Closing in full screen: leave full screen first so the desktop it made doesn't stay behind empty.
+        let asked = asked && !self.quitting;
+        match crate::macwin::close_step(full, asked, self.closing_after_fs) {
+            crate::macwin::CloseStep::LeaveFullScreenFirst => {
+                self.closing_after_fs = true;
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(false));
+                ctx.request_repaint();
+            }
+            crate::macwin::CloseStep::CloseNow => {
+                self.closing_after_fs = false;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            crate::macwin::CloseStep::Nothing => {}
+        }
+    }
+
+    /// One frame of the whole window.
+    pub fn draw(&mut self, ui: &mut egui::Ui) {
+        let ctx = ui.ctx().clone();
+        self.window_housekeeping(&ctx);
+        // Dimension lines read their own length.
+        for p in &mut self.doc.pages {
+            if p.connectors.iter().any(|c| c.dimension) {
+                p.refresh_dimensions();
+            }
+        }
+        self.handle_screenshot(&ctx);
+        self.handle_shortcuts(&ctx);
+        self.handle_dropped_files(&ctx);
+        if let Some(b) = self.bundled_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            // Built-in vendor stencils go first, ahead of your own.
+            let n = b.len();
+            self.custom_stencils.splice(0..0, b);
+            self.custom_open.splice(0..0, std::iter::repeat_n(false, n));
+            // An older saved copy of a stencil that is built in now ("Switches Industrial Ethernet 3x00 Rugged" next to
+            // "Cisco: Switches Industrial Ethernet 3x00 Rugged") is not listed twice; the saved file is left alone.
+            let keep = crate::stencils::not_built_in_twice(&self.custom_stencils);
+            let mut k = keep.iter();
+            self.custom_stencils.retain(|_| *k.next().unwrap_or(&true));
+            let mut k = keep.iter();
+            self.custom_open.retain(|_| *k.next().unwrap_or(&true));
+            self.bundled_rx = None;
+        }
+        self.ensure_textures(&ctx);
+
+        if self.frame % 30 == 1 {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - DiagramCraft", self.doc_title())));
+        }
+
+        self.quick_access_bar(ui);
+        crate::ribbon::ribbon(self, ui);
+        self.tab_bar(ui);
+        self.close_prompt(&ctx);
+        self.templates_window(&ctx);
+        self.recovery_prompt(&ctx);
+        self.feature_windows(&ctx);
+        self.spell_window(&ctx);
+        self.link_window(&ctx);
+        self.rules_window(&ctx);
+        self.ip_window(&ctx);
+        self.topology_window(&ctx);
+        self.data_edit_ui(&ctx);
+        self.url_edit_ui(&ctx);
+        self.subnet_edit_ui(&ctx);
+        self.multi_field_ui(&ctx);
+        self.ports_edit_ui(&ctx);
+        self.point_rename_ui(&ctx);
+        self.privacy_window(&ctx);
+        self.link_confirm_ui(&ctx);
+        self.access_window(&ctx);
+        self.history_window(&ctx);
+        self.header_footer_window(&ctx);
+        self.print_window(&ctx);
+        self.scale_window(&ctx);
+        self.status_bar(ui);
+        self.page_tabs(ui);
+        if self.show_shapes {
+            self.shapes_panel(ui);
+        }
+        if self.show_format {
+            self.format_panel(ui);
+        }
+        egui::CentralPanel::no_frame().show(ui, |ui| {
+            crate::canvas::canvas(self, ui);
+        });
+        // Pictures came into view that still need loading.
+        if crate::render::has_wanted() {
+            ctx.request_repaint();
+        }
+    }
+}
+
+pub fn routing_label(r: Routing) -> &'static str {
+    match r {
+        Routing::RightAngle => "Right-angle",
+        Routing::Straight => "Straight",
+        Routing::Curved => "Curved",
+    }
+}
+
+fn save_png(img: &egui::ColorImage, path: &std::path::Path, crop: Option<Rect>) -> Result<(), String> {
+    let [w, h] = img.size;
+    let mut buf = image::RgbaImage::new(w as u32, h as u32);
+    for (i, px) in img.pixels.iter().enumerate() {
+        let [r, g, b, a] = px.to_srgba_unmultiplied();
+        buf.put_pixel((i % w) as u32, (i / w) as u32, image::Rgba([r, g, b, a]));
+    }
+    let buf = match crop {
+        Some(c) => {
+            let x0 = c.min.x.max(0.0) as u32;
+            let y0 = c.min.y.max(0.0) as u32;
+            let x1 = (c.max.x.max(0.0) as u32).min(w as u32);
+            let y1 = (c.max.y.max(0.0) as u32).min(h as u32);
+            if x1 > x0 && y1 > y0 {
+                image::imageops::crop_imm(&buf, x0, y0, x1 - x0, y1 - y0).to_image()
+            } else {
+                buf
+            }
+        }
+        None => buf,
+    };
+    if let Some(dir) = path.parent() {
+        if !dir.as_os_str().is_empty() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+    }
+    buf.save(path).map_err(|e| e.to_string())
+}
+
+pub fn snap_pos(p: Pos2, grid: f32) -> Pos2 {
+    pos2((p.x / grid).round() * grid, (p.y / grid).round() * grid)
+}
+
+fn setup_style(ctx: &egui::Context) {
+    ctx.set_visuals(egui::Visuals::light());
+    ctx.global_style_mut(|style| {
+        style.spacing.item_spacing = vec2(6.0, 4.0);
+        style.spacing.button_padding = vec2(6.0, 3.0);
+        style.visuals.panel_fill = PANEL_BG;
+        style.visuals.selection.bg_fill = ACCENT_LIGHT;
+        style.visuals.selection.stroke = Stroke::new(1.0, ACCENT);
+        style.visuals.widgets.hovered.weak_bg_fill = ACCENT_LIGHT;
+        style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, Color32::from_rgb(0xA8, 0xC0, 0xE6));
+        style.visuals.widgets.active.weak_bg_fill = Color32::from_rgb(0xC5, 0xD6, 0xF0);
+        style.visuals.widgets.inactive.weak_bg_fill = Color32::from_gray(236);
+        style.visuals.window_corner_radius = CornerRadius::same(6);
+        style.interaction.tooltip_delay = 0.4;
+    });
+}
