@@ -518,8 +518,9 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             for m in crate::datavisuals::shape_marks(page, s) {
                 match m {
                     crate::datavisuals::Mark::Poly { pts, closed, fill, line } => cv.draw(&pts, closed, fill, line.map(|(c, w)| (c, w, LinePattern::Solid))),
-                    crate::datavisuals::Mark::Text { at, text, size, color, bold } => {
-                        let st = Style { font_size: size, text_color: color, align: HAlign::Center, bold, italic: false, ..Style::default() };
+                    crate::datavisuals::Mark::Text { at, text, size, color } => {
+                        // Bar values, badges and the warning mark are drawn bold in the PDF.
+                        let st = Style { font_size: size, text_color: color, align: HAlign::Center, bold: true, italic: false, ..Style::default() };
                         cv.text(&[text], &st, pos2(at.x - 30.0, at.y - size * 0.6), 60.0, 0.0);
                     }
                 }

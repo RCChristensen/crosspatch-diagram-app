@@ -118,7 +118,7 @@ pub fn level(v: &DataVisual, value: &str) -> Option<Level> {
 pub enum Mark {
     Poly { pts: Vec<Pos2>, closed: bool, fill: Option<Color32>, line: Option<(Color32, f32)> },
     /// Text centred on `at`.
-    Text { at: Pos2, text: String, size: f32, color: Color32, bold: bool },
+    Text { at: Pos2, text: String, size: f32, color: Color32 },
 }
 
 const SLOT: f32 = 15.0;
@@ -154,7 +154,7 @@ pub fn marks_for(v: &DataVisual, s: &Shape, slot: usize, bar: usize) -> Vec<Mark
                 let col = level(v, &value).map_or(NEUTRAL, Level::color);
                 out.push(Mark::Poly { pts: rect_pts(Rect::from_min_max(track.min, pos2(x0 + w * frac, y1))), closed: true, fill: Some(col), line: None });
             }
-            out.push(Mark::Text { at: track.center(), text: value, size: 8.0, color: Color32::from_gray(25), bold: true });
+            out.push(Mark::Text { at: track.center(), text: value, size: 8.0, color: Color32::from_gray(25) });
         }
         VisualKind::TrafficLight => {
             let Some(l) = level(v, &value) else { return out };
@@ -169,7 +169,7 @@ pub fn marks_for(v: &DataVisual, s: &Shape, slot: usize, bar: usize) -> Vec<Mark
                 }
                 Level::Warn => {
                     out.push(Mark::Poly { pts: vec![at + vec2(0.0, -ICON - 1.0), at + vec2(ICON + 1.5, ICON), at + vec2(-ICON - 1.5, ICON)], closed: true, fill: Some(WARN), line: white });
-                    out.push(Mark::Text { at: at + vec2(0.0, 1.8), text: "!".into(), size: 8.5, color: Color32::WHITE, bold: true });
+                    out.push(Mark::Text { at: at + vec2(0.0, 1.8), text: "!".into(), size: 8.5, color: Color32::WHITE });
                 }
                 Level::Bad => {
                     out.push(Mark::Poly { pts: circle(at, ICON), closed: true, fill: Some(BAD), line: white });
@@ -198,7 +198,7 @@ pub fn marks_for(v: &DataVisual, s: &Shape, slot: usize, bar: usize) -> Vec<Mark
             let c = 3.5;
             let pts = vec![r.left_top() + vec2(c, 0.0), r.right_top() + vec2(-c, 0.0), r.right_top() + vec2(0.0, c), r.right_bottom() + vec2(0.0, -c), r.right_bottom() + vec2(-c, 0.0), r.left_bottom() + vec2(c, 0.0), r.left_bottom() + vec2(0.0, -c), r.left_top() + vec2(0.0, c)];
             out.push(Mark::Poly { pts, closed: true, fill: Some(col), line: white });
-            out.push(Mark::Text { at: r.center(), text, size: 8.5, color: Color32::WHITE, bold: true });
+            out.push(Mark::Text { at: r.center(), text, size: 8.5, color: Color32::WHITE });
         }
     }
     out
@@ -251,8 +251,8 @@ pub fn draw_data_visuals(app: &App, painter: &Painter, view: &View) {
                         }
                     }
                 }
-                Mark::Text { at, text, size, color, bold } => {
-                    let font = if bold { FontId::proportional((size * view.zoom).max(4.0)) } else { FontId::proportional((size * view.zoom).max(4.0)) };
+                Mark::Text { at, text, size, color } => {
+                    let font = FontId::proportional((size * view.zoom).max(4.0));
                     painter.text(view.to_screen(at), Align2::CENTER_CENTER, text, font, color);
                 }
             }

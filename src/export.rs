@@ -450,8 +450,9 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         for m in crate::datavisuals::shape_marks(page, s) {
             match m {
                 crate::datavisuals::Mark::Poly { pts, closed, fill, line } => poly(&mut out, &pts, closed, fill, line.map(|(c, w)| (c, w, LinePattern::Solid))),
-                crate::datavisuals::Mark::Text { at, text, size, color, bold } => {
-                    let st = Style { font_size: size, text_color: color, align: HAlign::Center, bold, italic: false, ..Style::default() };
+                crate::datavisuals::Mark::Text { at, text, size, color } => {
+                    // Bar values, badges and the warning mark are drawn bold in pictures.
+                    let st = Style { font_size: size, text_color: color, align: HAlign::Center, bold: true, italic: false, ..Style::default() };
                     text_lines(&mut out, &[text], at.x, at.y, &st, 0.0, at);
                 }
             }
