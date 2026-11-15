@@ -27,6 +27,10 @@ Third-party notices
   The program includes the egui toolkit and other open-source libraries (MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0 and similar
   licences), and fonts under the SIL Open Font Licence 1.1 and the Ubuntu Font Licence 1.0. The full list with exact versions is
   Cargo.lock in the source.
+  Fonts: the app ships only the two fonts inside egui (Ubuntu Light, Hack). Arial, Times New Roman, Courier New, Georgia, Verdana,
+  Trebuchet MS, Tahoma, Helvetica and Menlo are offered only if your Mac has them; they are read from macOS to draw text on your
+  screen and are never copied into the app, drawings or exports (exports name the font; the PDF uses the standard PDF fonts).
+  Details: FONT-LICENSING.md in the source.
 
 Uninstall
   Drag DiagramCraft from Applications to the Bin. To remove its saved settings and copies too, delete the folder

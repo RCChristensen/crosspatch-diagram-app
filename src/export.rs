@@ -68,7 +68,8 @@ fn text_lines(out: &mut String, lines: &[String], x: f32, first_y: f32, st: &Sty
     };
     let _ = write!(
         out,
-        "<text font-family=\"Helvetica, Arial, sans-serif\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\" dominant-baseline=\"central\"{}{} transform=\"rotate({:.2} {:.2} {:.2})\">",
+        "<text font-family=\"{}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\" dominant-baseline=\"central\"{}{} transform=\"rotate({:.2} {:.2} {:.2})\">",
+        crate::fonts::entry(st.font).css,
         st.font_size,
         color(st.text_color),
         anchor,
@@ -90,8 +91,93 @@ fn centered_block(out: &mut String, text: &str, c: Pos2, wrap_w: f32, st: &Style
     text_lines(out, &lines, c.x, c.y - lh * (lines.len() as f32 - 1.0) / 2.0, st, 0.0, c);
 }
 
+/// A label with rich text: each wrapped line is a row of styled pieces.
+fn rich_shape_text(out: &mut String, s: &Shape) {
+    let st = &s.style;
+    let tr = crate::richtext::indent_rect(s, crate::render::text_rect_local(s));
+    let lines = crate::richtext::wrap_lines(&s.text, &s.rich, st, crate::richtext::Marks::of(s), tr.width().max(8.0));
+    let spacing = crate::richtext::spacing(s);
+    // Each line is as tall as its biggest piece.
+    let heights: Vec<f32> = lines.iter().map(|l| l.iter().map(|(_, c)| crate::richtext::run_size(st, c)).fold(st.font_size, f32::max) * 1.25 * spacing).collect();
+    let total: f32 = heights.iter().sum();
+    let ax = match st.align {
+        HAlign::Left => tr.min.x,
+        HAlign::Center => tr.center().x,
+        HAlign::Right => tr.max.x,
+    };
+    let top = if s.label_below() || (s.kind.label_top() && total > tr.height()) { tr.min.y } else { tr.center().y - total / 2.0 };
+    let angle = if s.label_below() { 0.0 } else { s.angle };
+    let (sn, cs) = s.angle.to_radians().sin_cos();
+    let rot_about = if angle == 0.0 && s.angle != 0.0 { None } else { Some(s.center) };
+    let anchor = match st.align {
+        HAlign::Left => "start",
+        HAlign::Center => "middle",
+        HAlign::Right => "end",
+    };
+    let mut y = top;
+    for (line, h) in lines.iter().zip(&heights) {
+        let local = pos2(ax, y + h / 2.0);
+        let p = match rot_about {
+            None => s.center + vec2(local.x * cs - local.y * sn, local.x * sn + local.y * cs),
+            Some(c) => c + vec2(local.x, local.y),
+        };
+        let (rx, ry) = rot_about.map_or((p.x, p.y), |c| (c.x, c.y));
+        let _ = write!(
+            out,
+            "<text font-family=\"{}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"{}\" dominant-baseline=\"central\" xml:space=\"preserve\" transform=\"rotate({:.2} {:.2} {:.2})\">",
+            crate::fonts::entry(st.font).css,
+            st.font_size,
+            color(st.text_color),
+            anchor,
+            if rot_about.is_none() { 0.0 } else { angle },
+            rx,
+            ry
+        );
+        let mut first = true;
+        for (t, c) in line {
+            let mut attrs = String::new();
+            if first {
+                let _ = write!(attrs, " x=\"{:.2}\" y=\"{:.2}\"", p.x, p.y);
+                first = false;
+            }
+            if crate::richtext::run_bold(st, c) {
+                attrs += " font-weight=\"bold\"";
+            }
+            if st.italic || c.italic {
+                attrs += " font-style=\"italic\"";
+            }
+            let deco = match (c.underline, c.strike) {
+                (true, true) => " text-decoration=\"underline line-through\"",
+                (true, false) => " text-decoration=\"underline\"",
+                (false, true) => " text-decoration=\"line-through\"",
+                _ => "",
+            };
+            attrs += deco;
+            if let Some(col) = c.color {
+                let _ = write!(attrs, " fill=\"{}\"", color(col));
+            }
+            if c.size.is_some() || c.script != 0 {
+                let _ = write!(attrs, " font-size=\"{}\"", crate::richtext::run_size(st, c));
+            }
+            if c.script != 0 {
+                attrs += if c.script > 0 { " baseline-shift=\"super\"" } else { " baseline-shift=\"sub\"" };
+            }
+            if c.mono {
+                attrs += " font-family=\"Menlo, Courier New, monospace\"";
+            }
+            let _ = write!(out, "<tspan{attrs}>{}</tspan>", esc(t));
+        }
+        out.push_str("</text>\n");
+        y += h;
+    }
+}
+
 fn shape_text(out: &mut String, s: &Shape) {
     if s.text.trim().is_empty() {
+        return;
+    }
+    if crate::richtext::is_rich(s) && s.kind != ShapeKind::Swimlane {
+        rich_shape_text(out, s);
         return;
     }
     let st = &s.style;
@@ -168,6 +254,17 @@ fn marker_shape(kind: ArrowHead, start: bool, c: &str) -> String {
         (ArrowHead::Dot, _) => format!("<circle cx=\"5\" cy=\"4\" r=\"3.6\" fill=\"{c}\"/>"),
         (ArrowHead::Bar, false) => format!("<path d=\"M9,0 L9,8\" stroke=\"{c}\" stroke-width=\"1.8\" fill=\"none\"/>"),
         (ArrowHead::Bar, true) => format!("<path d=\"M1,0 L1,8\" stroke=\"{c}\" stroke-width=\"1.8\" fill=\"none\"/>"),
+        (ArrowHead::Triangle, false) => format!("<path d=\"M0.5,0.5 L9.5,4 L0.5,7.5 z\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/>"),
+        (ArrowHead::Triangle, true) => format!("<path d=\"M9.5,0.5 L0.5,4 L9.5,7.5 z\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/>"),
+        (ArrowHead::DiamondOpen, _) => format!("<path d=\"M0.5,4 L5,0.5 L9.5,4 L5,7.5 z\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/>"),
+        (ArrowHead::CrowMany, false) => format!("<path d=\"M0,4 L10,0.5 M0,4 L10,4 M0,4 L10,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CrowMany, true) => format!("<path d=\"M10,4 L0,0.5 M10,4 L0,4 M10,4 L0,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CrowOne, false) => format!("<path d=\"M6,0.5 L6,7.5 M9,0.5 L9,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CrowOne, true) => format!("<path d=\"M4,0.5 L4,7.5 M1,0.5 L1,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CrowZeroMany, false) => format!("<circle cx=\"2\" cy=\"4\" r=\"1.8\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M4,4 L10,0.5 M4,4 L10,4 M4,4 L10,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CrowZeroMany, true) => format!("<circle cx=\"8\" cy=\"4\" r=\"1.8\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M6,4 L0,0.5 M6,4 L0,4 M6,4 L0,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CrowZeroOne, false) => format!("<circle cx=\"3\" cy=\"4\" r=\"1.8\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M7,0.5 L7,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CrowZeroOne, true) => format!("<circle cx=\"7\" cy=\"4\" r=\"1.8\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M3,0.5 L3,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
         (_, false) => format!("<path d=\"M0,0 L10,4 L0,8 z\" fill=\"{c}\"/>"),
         (_, true) => format!("<path d=\"M10,0 L0,4 L10,8 z\" fill=\"{c}\"/>"),
     }
@@ -188,7 +285,14 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         let s = ruled.as_ref().map(|r| &r.0).unwrap_or(s0);
         let st = &s.style;
         if s.kind == ShapeKind::Custom {
+            let polys: Vec<Vec<Pos2>> = if crate::effects::any(st) { s.paths.iter().filter(|p| p.closed && p.fill && p.pts.len() >= 3).map(|p| p.pts.iter().map(|q| s.to_page(Pos2::new(q.x * s.size.x, q.y * s.size.y))).collect()).collect() } else { Vec::new() };
+            for poly_pts in &polys {
+                crate::effects::svg_behind(&mut out, poly_pts, st, s.id);
+            }
             custom_shape(&mut out, s, images);
+            for poly_pts in &polys {
+                crate::effects::svg_after(&mut out, poly_pts, st);
+            }
             shape_text(&mut out, s);
             continue;
         }
@@ -201,7 +305,15 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             let sp: Vec<Pos2> = p.iter().map(|q| *q + vec2(off, off)).collect();
             poly(&mut out, &sp, true, Some(Color32::from_black_alpha(55)), None);
         }
+        if crate::effects::any(st) {
+            crate::effects::svg_behind(&mut out, &p, st, s.id);
+        }
+        let soft = crate::effects::svg_soft_filter(&mut out, st, s.id);
         match st.fill2 {
+            _ if soft.is_some() => {
+                let _ = writeln!(out, "<polygon points=\"{}\" fill=\"{}\" filter=\"{}\"/>", pts(&p), color(st.fill), soft.unwrap_or_default());
+                poly(&mut out, &p, true, None, line);
+            }
             Some(c2) if !st.no_fill => {
                 let (x2, y2) = if st.grad_vertical { (0, 1) } else { (1, 0) };
                 let _ = writeln!(out, "<defs><linearGradient id=\"g{id}\" x1=\"0\" y1=\"0\" x2=\"{x2}\" y2=\"{y2}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>", color(st.fill), color(c2), id = s.id);
@@ -220,6 +332,9 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             let white = matches!(s.kind, ShapeKind::Switch | ShapeKind::Router);
             let l: Line = if white { Some((Color32::WHITE, st.line_width * 2.0, LinePattern::Solid)) } else { line.map(|(c, w, _)| (c, w, LinePattern::Solid)) };
             poly(&mut out, &dp, closed, if s.kind == ShapeKind::Person && closed { fill } else { None }, l);
+        }
+        if crate::effects::any(st) {
+            crate::effects::svg_after(&mut out, &p, st);
         }
         shape_text(&mut out, s);
     }
@@ -329,6 +444,18 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         let r = Rect::from_min_size(pos2(at.x + (w - tw) / 2.0 - 4.0, at.y), vec2(tw + 8.0, th));
         draw_rect(&mut out, r, Color32::WHITE, Some((Color32::from_rgb(0xC9, 0xD3, 0xE0), 0.75, LinePattern::Solid)));
         text_lines(&mut out, &lines, r.center().x, r.min.y + 2.0 + st.font_size * 0.625, &st, 0.0, r.center());
+    }
+    // Data visuals: bars, icons and badges drawn from shape data.
+    for s in crate::datavisuals::visible_shapes(page) {
+        for m in crate::datavisuals::shape_marks(page, s) {
+            match m {
+                crate::datavisuals::Mark::Poly { pts, closed, fill, line } => poly(&mut out, &pts, closed, fill, line.map(|(c, w)| (c, w, LinePattern::Solid))),
+                crate::datavisuals::Mark::Text { at, text, size, color, bold } => {
+                    let st = Style { font_size: size, text_color: color, align: HAlign::Center, bold, italic: false, ..Style::default() };
+                    text_lines(&mut out, &[text], at.x, at.y, &st, 0.0, at);
+                }
+            }
+        }
     }
     out.push_str("</svg>\n");
     out

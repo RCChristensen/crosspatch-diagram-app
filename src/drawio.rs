@@ -35,8 +35,17 @@ fn percent_decode(s: &str) -> String {
 
 /// The XML of a compressed diagram body.
 fn inflate_body(body: &str) -> Result<String, String> {
+    inflate_body_within(body, crate::limits::MAX_PART_BYTES as usize)
+}
+
+#[cfg(test)]
+pub(crate) fn inflate_body_for_tests(body: &str, limit: usize) -> Result<String, String> {
+    inflate_body_within(body, limit)
+}
+
+fn inflate_body_within(body: &str, limit: usize) -> Result<String, String> {
     let raw = base64::engine::general_purpose::STANDARD.decode(body.trim().replace(['\n', '\r', ' '], "")).map_err(|e| format!("the diagram data isn't valid: {e}"))?;
-    let bytes = miniz_oxide::inflate::decompress_to_vec(&raw).map_err(|_| "the diagram data couldn't be unpacked".to_string())?;
+    let bytes = miniz_oxide::inflate::decompress_to_vec_with_limit(&raw, limit).map_err(|_| "the diagram data couldn't be unpacked (or unpacks to more than this app will open)".to_string())?;
     Ok(percent_decode(&String::from_utf8_lossy(&bytes)))
 }
 
@@ -178,7 +187,7 @@ impl Cell<'_> {
     }
     fn geometry(&self) -> Option<(f32, f32, f32, f32)> {
         let g = self.node.children().find(|c| c.tag_name().name() == "mxGeometry")?;
-        let f = |k: &str| g.attribute(k).and_then(|v| v.parse::<f32>().ok()).unwrap_or(0.0);
+        let f = |k: &str| g.attribute(k).and_then(crate::limits::bounded_f32).unwrap_or(0.0);
         Some((f("x"), f("y"), f("width"), f("height")))
     }
     /// A label hanging on a line (a port name near one end), not a shape of its own.
@@ -188,7 +197,7 @@ impl Cell<'_> {
     fn point(&self, name: &str) -> Option<Pos2> {
         let g = self.node.children().find(|c| c.tag_name().name() == "mxGeometry")?;
         let p = g.children().find(|c| c.tag_name().name() == "mxPoint" && c.attribute("as") == Some(name))?;
-        Some(pos2(p.attribute("x")?.parse().ok()?, p.attribute("y")?.parse().ok()?))
+        Some(pos2(crate::limits::bounded_f32(p.attribute("x")?)?, crate::limits::bounded_f32(p.attribute("y")?)?))
     }
 }
 
@@ -338,7 +347,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         if let Some(Some(c)) = color(&st, "fontColor") {
             s.style.text_color = c;
         }
-        if let Some(sz) = st.get("fontSize").and_then(|v| v.parse::<f32>().ok()) {
+        if let Some(sz) = st.get("fontSize").and_then(|v| crate::limits::bounded_f32(v)) {
             s.style.font_size = sz;
         } else if !matches!(kind, ShapeKind::Swimlane) {
             s.style.font_size = 12.0;
@@ -346,7 +355,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         let bits = st.get("fontStyle").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
         s.style.bold |= bits & 1 != 0;
         s.style.italic |= bits & 2 != 0;
-        if let Some(wd) = st.get("strokeWidth").and_then(|v| v.parse::<f32>().ok()) {
+        if let Some(wd) = st.get("strokeWidth").and_then(|v| crate::limits::bounded_f32(v)) {
             s.style.line_width = wd;
         }
         if st.get("dashed").is_some_and(|v| v == "1") {
@@ -358,7 +367,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
             Some("right") => HAlign::Right,
             _ => HAlign::Center,
         };
-        if let Some(a) = st.get("rotation").and_then(|v| v.parse::<f32>().ok()) {
+        if let Some(a) = st.get("rotation").and_then(|v| crate::limits::bounded_f32(v)) {
             s.angle = a.rem_euclid(360.0);
         }
         s.flip_x = st.get("flipH").is_some_and(|v| v == "1");
@@ -377,7 +386,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         let end_for = |terminal: Option<&str>, point: Option<Pos2>, fx: &str, fy: &str| -> End {
             let sid = terminal.and_then(|t| ids.get(t)).copied();
             match sid {
-                Some(shape) => match (st.get(fx).and_then(|v| v.parse::<f32>().ok()), st.get(fy).and_then(|v| v.parse::<f32>().ok())) {
+                Some(shape) => match (st.get(fx).and_then(|v| crate::limits::bounded_f32(v)), st.get(fy).and_then(|v| crate::limits::bounded_f32(v))) {
                     (Some(x), Some(y)) => End::Edge { shape, fx: x - 0.5, fy: y - 0.5 },
                     _ => End::Shape { shape },
                 },
@@ -404,7 +413,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         conn.end_arrow = arrow("endArrow", ArrowHead::Filled);
         conn.start_arrow = arrow("startArrow", ArrowHead::None);
         conn.style.line = color(&st, "strokeColor").flatten().unwrap_or(Color32::BLACK);
-        conn.style.line_width = st.get("strokeWidth").and_then(|v| v.parse::<f32>().ok()).unwrap_or(1.0);
+        conn.style.line_width = st.get("strokeWidth").and_then(|v| crate::limits::bounded_f32(v)).unwrap_or(1.0);
         if st.get("dashed").is_some_and(|v| v == "1") {
             conn.style.pattern = LinePattern::Dash;
         }
@@ -415,7 +424,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         if let Some(g) = c.node.children().find(|n| n.tag_name().name() == "mxGeometry") {
             for arr in g.children().filter(|n| n.tag_name().name() == "Array" && n.attribute("as") == Some("points")) {
                 for p in arr.children().filter(|n| n.tag_name().name() == "mxPoint") {
-                    if let (Some(x), Some(y)) = (p.attribute("x").and_then(|v| v.parse::<f32>().ok()), p.attribute("y").and_then(|v| v.parse::<f32>().ok())) {
+                    if let (Some(x), Some(y)) = (p.attribute("x").and_then(crate::limits::bounded_f32), p.attribute("y").and_then(crate::limits::bounded_f32)) {
                         conn.waypoints.push(pos2(x, y) + shift);
                     }
                 }

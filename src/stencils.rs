@@ -267,6 +267,13 @@ pub fn bundled() -> Vec<CustomStencil> {
     out.push(crate::icons::voice_icons());
     out.push(crate::icons::project_icons());
     out.push(crate::icons::office_icons());
+    out.push(crate::icons::uml_icons());
+    out.push(crate::icons::er_icons());
+    out.push(crate::icons::bpmn_icons());
+    out.push(crate::icons::electrical_icons());
+    out.push(crate::icons::pid_icons());
+    out.push(crate::icons::hvac_icons());
+    out.push(crate::icons::floor_plan_icons());
     out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     out
 }

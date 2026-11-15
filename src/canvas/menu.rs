@@ -102,6 +102,13 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     }
                 }
             }
+            // Formulas for one shape's size, text, colours and data.
+            if let [Sel::Shape(id)] = app.selection[..] {
+                if ui.button("ShapeSheet (formulas)...").on_hover_text("Give this shape formulas, e.g. a fill that turns red when Status is Down").clicked() {
+                    app.sheet.id = Some(id);
+                    ui.close();
+                }
+            }
             // Add neighbors / a running config around the device that was right-clicked.
             if let [Sel::Shape(id)] = app.selection[..] {
                 if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note)) {

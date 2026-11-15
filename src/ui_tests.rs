@@ -18,13 +18,15 @@ pub(crate) struct Harness {
     commands: Vec<egui::ViewportCommand>,
     /// Ask for the window to close on the next frame (the red close button).
     close_next: bool,
+    /// Modifier keys held down during pointer presses (none unless a test sets them).
+    held: Modifiers,
 }
 
 impl Harness {
     pub(crate) fn new() -> Self {
         let ctx = egui::Context::default();
         let app = App::with_ctx(&ctx, None, vec![], false);
-        let mut h = Harness { screen_h: 900.0, ctx, app, events: Vec::new(), time: 0.0, pointer: Pos2::ZERO, commands: Vec::new(), close_next: false };
+        let mut h = Harness { screen_h: 900.0, ctx, app, events: Vec::new(), time: 0.0, pointer: Pos2::ZERO, commands: Vec::new(), close_next: false, held: Modifiers::NONE };
         for _ in 0..4 {
             h.frame();
         }
@@ -55,7 +57,7 @@ impl Harness {
     }
 
     /// Page point -> screen point with the app's current view.
-    fn screen(&self, p: Pos2) -> Pos2 {
+    pub(crate) fn screen(&self, p: Pos2) -> Pos2 {
         self.app.canvas_rect.min + self.app.pan + p.to_vec2() * self.app.zoom
     }
 
@@ -66,18 +68,18 @@ impl Harness {
     }
 
     fn button(&mut self, pressed: bool) {
-        self.events.push(Event::PointerButton { pos: self.pointer, button: PointerButton::Primary, pressed, modifiers: Modifiers::NONE });
+        self.events.push(Event::PointerButton { pos: self.pointer, button: PointerButton::Primary, pressed, modifiers: self.held });
         self.frame();
     }
 
-    fn click(&mut self, p: Pos2) {
+    pub(crate) fn click(&mut self, p: Pos2) {
         self.move_to(p);
         self.button(true);
         self.button(false);
         self.frame();
     }
 
-    fn double_click(&mut self, p: Pos2) {
+    pub(crate) fn double_click(&mut self, p: Pos2) {
         self.move_to(p);
         self.button(true);
         self.button(false);
@@ -86,7 +88,7 @@ impl Harness {
         self.frame();
     }
 
-    fn drag(&mut self, from: Pos2, to: Pos2) {
+    pub(crate) fn drag(&mut self, from: Pos2, to: Pos2) {
         self.move_to(from);
         self.frame();
         self.button(true);
@@ -99,7 +101,7 @@ impl Harness {
         self.frame();
     }
 
-    fn key(&mut self, key: Key, modifiers: Modifiers) {
+    pub(crate) fn key(&mut self, key: Key, modifiers: Modifiers) {
         self.events.push(Event::ModifiersChanged(modifiers));
         self.events.push(Event::Key { key, physical_key: None, pressed: true, repeat: false, modifiers });
         self.frame();
@@ -368,14 +370,14 @@ fn spreadsheet_link_fills_shape_data_and_shows_it() {
     let csv = std::env::temp_dir().join("ds_link.csv");
     std::fs::write(&csv, "Name,Owner,IP Address\nReceive request,Sales,10.0.0.5\nOrders,DBA team,10.0.0.9\n").unwrap();
     let (hd, rows) = crate::features2::read_table(&csv).unwrap();
-    let link = DataLink { path: csv.display().to_string(), key_column: "Name".into(), match_field: String::new() };
+    let link = DataLink { path: csv.display().to_string(), key_column: "Name".into(), match_field: String::new(), table: String::new(), add_missing: false };
     assert_eq!(h.app.apply_data_link(&link, &hd, &rows), 2);
     let s = h.shape(REQUEST);
     assert!(s.data.iter().any(|d| d.label == "IP Address" && d.value == "10.0.0.5"));
     // Excel file, refreshed through the saved link (matched on the IP field this time).
     let xlsx = std::env::temp_dir().join("ds_link.xlsx");
     write_xlsx(&xlsx, &[&["IP Address", "Rack"], &["10.0.0.5", "A1"], &["10.0.0.9", "B7"]]);
-    h.app.doc.data_link = Some(DataLink { path: xlsx.display().to_string(), key_column: "IP Address".into(), match_field: "IP Address".into() });
+    h.app.doc.data_link = Some(DataLink { path: xlsx.display().to_string(), key_column: "IP Address".into(), match_field: "IP Address".into(), table: String::new(), add_missing: false });
     h.app.refresh_data();
     assert!(h.shape(REQUEST).data.iter().any(|d| d.label == "Rack" && d.value == "A1"), "{}", h.app.status);
     // Data graphics draw without trouble and appear in the PDF.
@@ -644,7 +646,6 @@ fn connectors_attach_anywhere_along_a_side_and_snap_to_its_middle() {
     let before = h.app.cur().connectors.len();
     let spot = pos2(target.center.x + 25.0, top);
     h.drag(arrow, h.screen(spot));
-    eprintln!("DBG before={before} len={} last={:?} tool={:?} drag={} sel={:?} status={} arrow={arrow:?} end={:?} target={:?}", h.app.cur().connectors.len(), h.app.cur().connectors.last().map(|c| (c.from, c.to)), h.app.tool as u8, matches!(h.app.drag, Drag::None), h.app.selection, h.app.status, end.bounds(), target.bounds());
     let c = h.app.cur().connectors.last().unwrap().clone();
     assert_eq!(h.app.cur().connectors.len(), before + 1);
     let End::Edge { shape, fx, fy } = c.to else { panic!("expected an edge spot, got {:?}", c.to) };
@@ -1032,7 +1033,7 @@ fn the_text_tool_places_one_box_then_goes_back_to_the_pointer() {
     h.type_text("Hello");
     h.key(Key::Escape, Modifiers::NONE);
     // A second click on empty page does not make another box.
-    h.click(h.screen(pos2(900.0, 760.0)));
+    h.click(h.screen(pos2(1000.0, 400.0)));
     assert_eq!(h.app.cur().shapes.len(), before + 1);
 }
 
@@ -2067,3 +2068,101 @@ fn a_big_paste_is_read_once_not_on_every_screen_refresh() {
     h.frame();
     assert!(h.app.net.cfg.text.is_empty() && h.app.net.cfg.read_cache.is_none());
 }
+
+#[test]
+fn the_arc_tool_draws_a_quarter_ellipse_between_dragged_corners() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.app.page = 0;
+    h.app.selection.clear();
+    h.app.tool = Tool::Arc;
+    h.frame();
+    h.drag(h.screen(pos2(200.0, 200.0)), h.screen(pos2(400.0, 320.0)));
+    assert_eq!(h.app.cur().shapes.len(), 1, "{}", h.app.status);
+    let s = h.app.cur().shapes[0].clone();
+    assert!((s.size.x - 200.0).abs() < 2.0 && (s.size.y - 120.0).abs() < 2.0, "{:?}", s.size);
+    assert!(s.paths[0].pts.len() > 20 && !s.paths[0].closed);
+    assert_eq!(h.app.tool, Tool::Arc, "the arc tool stays in hand");
+    // A straight drag makes no arc.
+    h.drag(h.screen(pos2(200.0, 500.0)), h.screen(pos2(400.0, 500.0)));
+    assert_eq!(h.app.cur().shapes.len(), 1);
+    h.key(Key::Escape, Modifiers::NONE);
+    assert_eq!(h.app.tool, Tool::Pointer);
+}
+
+#[test]
+fn the_curve_tool_clicks_points_and_finishes_with_return_double_click_or_the_first_point() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.app.page = 0;
+    h.app.selection.clear();
+    h.app.tool = Tool::Curve;
+    h.frame();
+    for p in [pos2(200.0, 300.0), pos2(300.0, 200.0), pos2(400.0, 300.0), pos2(500.0, 200.0)] {
+        h.click(h.screen(p));
+    }
+    assert_eq!(h.app.curve_pts.len(), 4);
+    assert!(h.app.cur().shapes.is_empty(), "nothing is drawn until it is finished");
+    // Backspace takes back the last point; Return finishes.
+    h.key(Key::Backspace, Modifiers::NONE);
+    assert_eq!(h.app.curve_pts.len(), 3);
+    h.key(Key::Enter, Modifiers::NONE);
+    assert_eq!(h.app.cur().shapes.len(), 1, "{}", h.app.status);
+    assert!(h.app.curve_pts.is_empty());
+    assert!(!h.app.cur().shapes[0].paths[0].closed);
+    // A double-click on the last point finishes without adding a duplicate point.
+    h.click(h.screen(pos2(200.0, 500.0)));
+    h.click(h.screen(pos2(300.0, 420.0)));
+    h.time += 1.0; // (a double-click is two clicks close together in time: let the earlier clicks age)
+    h.double_click(h.screen(pos2(400.0, 500.0)));
+    eprintln!("DBG pts={:?} tool={:?} shapes={}", h.app.curve_pts, h.app.tool, h.app.cur().shapes.len());
+    assert_eq!(h.app.cur().shapes.len(), 2, "{}", h.app.status);
+    assert!(h.app.curve_pts.is_empty());
+    // Clicking back on the first point closes a loop.
+    for p in [pos2(600.0, 300.0), pos2(700.0, 300.0), pos2(700.0, 400.0)] {
+        h.click(h.screen(p));
+    }
+    h.click(h.screen(pos2(600.0, 300.0)));
+    assert_eq!(h.app.cur().shapes.len(), 3, "{}", h.app.status);
+    assert!(h.app.cur().shapes[2].paths[0].closed);
+    // Esc throws a curve in progress away.
+    h.click(h.screen(pos2(200.0, 600.0)));
+    h.click(h.screen(pos2(300.0, 650.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    assert!(h.app.curve_pts.is_empty() && h.app.cur().shapes.len() == 3 && h.app.tool == Tool::Pointer);
+}
+
+#[test]
+fn option_dragging_a_connection_point_moves_it_and_lines_on_it_follow() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.app.page = 0;
+    let id = h.app.add_shape(ShapeKind::Rectangle, pos2(400.0, 300.0));
+    h.app.cur_mut().shape_mut(id).unwrap().size = vec2(200.0, 100.0);
+    h.app.add_connection_point(id, pos2(400.0, 250.0));
+    h.app.tool = Tool::Pointer;
+    h.frame();
+    let before = h.app.cur().shape(id).unwrap().custom_points[0];
+    let from = h.screen(h.app.cur().shape(id).unwrap().connection_points()[4]);
+    // A line attached to it.
+    let other = h.app.add_shape(ShapeKind::Rectangle, pos2(400.0, 600.0));
+    let pid = h.app.doc.alloc_id();
+    h.app.cur_mut().connectors.push(Connector::new(pid, End::Point { shape: id, idx: 4 }, End::Shape { shape: other }, Routing::Straight));
+    h.frame();
+    // Option held: the drag moves the point.
+    h.held = Modifiers::ALT;
+    h.events.push(Event::ModifiersChanged(Modifiers::ALT));
+    h.drag(from, from + vec2(60.0, 0.0) * h.app.zoom);
+    h.held = Modifiers::NONE;
+    h.events.push(Event::ModifiersChanged(Modifiers::NONE));
+    h.frame();
+    let after = h.app.cur().shape(id).unwrap().custom_points[0];
+    assert!(after.x > before.x + 0.2 && (after.y - before.y).abs() < 0.01, "{before:?} -> {after:?}");
+    assert_eq!(h.app.cur().connectors.len(), 1, "no new line was started");
+    let ends = h.app.cur().connector_ends(h.app.cur().connector(pid).unwrap());
+    let moved_to = h.app.cur().shape(id).unwrap().connection_points()[4];
+    assert!(ends.0.0.distance(moved_to) < 1.0, "the attached line follows the point");
+    h.app.do_undo();
+    assert_eq!(h.app.cur().shape(id).unwrap().custom_points[0], before, "one Undo puts it back");
+}
+

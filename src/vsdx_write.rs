@@ -154,6 +154,10 @@ pub struct PageExtras {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub color_rules: Vec<ColorRule>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub data_visuals: Vec<crate::datavisuals::DataVisual>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<crate::validate::Rule>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub comments: Vec<Comment>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub data_graphics: Vec<String>,
@@ -177,6 +181,8 @@ impl PageExtras {
             title_block: p.title_block.clone(),
             show_legend: p.show_legend,
             color_rules: p.color_rules.clone(),
+            data_visuals: p.data_visuals.clone(),
+            rules: p.rules.clone(),
             comments: p.comments.clone(),
             data_graphics: p.data_graphics.clone(),
             no_line_jumps: p.no_line_jumps,
@@ -186,7 +192,7 @@ impl PageExtras {
             theme: p.theme.clone(),
             generated: p.generated.clone(),
         };
-        let empty = ex.generated.is_none() && ex.scale.is_none() && ex.theme.is_none() && ex.header_footer.is_empty() && ex.title_block.is_none() && !ex.show_legend && ex.color_rules.is_empty() && ex.comments.is_empty() && ex.data_graphics.is_empty() && !ex.no_line_jumps && !ex.no_smart_routing;
+        let empty = ex.generated.is_none() && ex.scale.is_none() && ex.theme.is_none() && ex.header_footer.is_empty() && ex.title_block.is_none() && !ex.show_legend && ex.color_rules.is_empty() && ex.data_visuals.is_empty() && ex.rules.is_empty() && ex.comments.is_empty() && ex.data_graphics.is_empty() && !ex.no_line_jumps && !ex.no_smart_routing;
         (!empty).then_some(ex)
     }
 
@@ -194,6 +200,8 @@ impl PageExtras {
         page.title_block = self.title_block;
         page.show_legend = self.show_legend;
         page.color_rules = self.color_rules;
+        page.data_visuals = self.data_visuals;
+        page.rules = self.rules;
         page.comments = self.comments;
         for c in &mut page.comments {
             c.id = new_id();
@@ -382,8 +390,27 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let ds_pattern = if s.style.fill_pattern > 0 { format!("<Row N=\"dsPattern\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.fill_pattern) } else { String::new() };
         let ds_points = if s.custom_points.is_empty() { String::new() } else { format!("<Row N=\"dsPoints\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.custom_points.iter().take(crate::limits::MAX_CUSTOM_POINTS).map(|p| format!("{:.4},{:.4}", p.x, p.y)).collect::<Vec<_>>().join(";")) };
         let ds_point_names = if s.custom_point_names.iter().all(|n| n.trim().is_empty()) { String::new() } else { format!("<Row N=\"dsPointNames\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.custom_point_names.iter().take(crate::limits::MAX_CUSTOM_POINTS).map(|n| n.replace(';', ",")).collect::<Vec<_>>().join(";"))) };
+        // Rich text: Visio shows the label plain; the formatting is kept here for when it's reopened in DiagramCraft.
+        let ds_rich = if crate::richtext::is_rich(s) {
+            serde_json::to_string(&(&s.rich, s.bullets, s.line_spacing, s.numbered, s.indent)).map(|j| format!("<Row N=\"dsRich\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default()
+        } else {
+            String::new()
+        };
+        let ds_formulas = if s.formulas.is_empty() {
+            String::new()
+        } else {
+            serde_json::to_string(&s.formulas).map(|j| format!("<Row N=\"dsFormulas\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default()
+        };
+        let ds_flags = if s.keep_ratio || s.autosize {
+            format!("<Row N=\"dsFlags\"><Cell N=\"Value\" V=\"{}{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", if s.keep_ratio { "ratio;" } else { "" }, if s.autosize { "autosize;" } else { "" })
+        } else {
+            String::new()
+        };
+        // Visio shows its own default font; the font chosen here is kept (by name only, no font data) for reopening in DiagramCraft.
+        let ds_font = if s.style.font != 0 { format!("<Row N=\"dsFont\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(crate::fonts::entry(s.style.font).name)) } else { String::new() };
+        let ds_fx = if crate::effects::any(&s.style) { format!("<Row N=\"dsEffects\"><Cell N=\"Value\" V=\"{},{},{},{},{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.glow, s.style.soft_edge, s.style.bevel, s.style.depth, u8::from(s.style.reflection)) } else { String::new() };
         let ds_text = if crate::fields::has_fields(&s.text) { format!("<Row N=\"dsText\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.text)) } else { String::new() };
-        let _ = write!(out, "<Section N=\"User\"><Row N=\"dsKind\"><Cell N=\"Value\" V=\"{kind}\" U=\"STR\" F=\"&quot;{kind}&quot;\"/><Cell N=\"Prompt\" V=\"\"/></Row>{base_fill}{ds_text}{ds_pattern}{ds_points}{ds_point_names}</Section>");
+        let _ = write!(out, "<Section N=\"User\"><Row N=\"dsKind\"><Cell N=\"Value\" V=\"{kind}\" U=\"STR\" F=\"&quot;{kind}&quot;\"/><Cell N=\"Prompt\" V=\"\"/></Row>{base_fill}{ds_text}{ds_rich}{ds_formulas}{ds_flags}{ds_font}{ds_fx}{ds_pattern}{ds_points}{ds_point_names}</Section>");
         if !s.data.is_empty() {
             // Shape data -> Visio "Property" rows (row names must be plain identifiers).
             out.push_str("<Section N=\"Property\">");
@@ -540,10 +567,10 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         // The new line ends use the nearest Visio arrow; the exact one is kept for reopening here.
         let arrow = |h: ArrowHead| match h {
             ArrowHead::None => "0",
-            ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot => "4",
-            ArrowHead::Open | ArrowHead::Bar => "1",
+            ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::Triangle | ArrowHead::DiamondOpen => "4",
+            ArrowHead::Open | ArrowHead::Bar | ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne => "1",
         };
-        let special = |h: ArrowHead| matches!(h, ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::Bar);
+        let special = |h: ArrowHead| matches!(h, ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::Bar | ArrowHead::Triangle | ArrowHead::DiamondOpen | ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne);
         let arrow_rows = [("dsArrowStart", c.start_arrow), ("dsArrowEnd", c.end_arrow)].into_iter().filter(|(_, h)| special(*h)).map(|(n, h)| format!("<Row N=\"{n}\"><Cell N=\"Value\" V=\"{h:?}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>")).collect::<String>() + if c.dimension { "<Row N=\"dsDimension\"><Cell N=\"Value\" V=\"1\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>" } else { "" }
             + &if c.waypoints.is_empty() { String::new() } else { format!("<Row N=\"dsWaypoints\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", c.waypoints.iter().map(|p| format!("{:.2},{:.2}", p.x, p.y)).collect::<Vec<_>>().join(";")) };
         cell(&mut out, "BeginArrow", arrow(c.start_arrow));

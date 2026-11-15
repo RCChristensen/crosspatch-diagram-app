@@ -266,7 +266,8 @@ pub fn decode_dib(d: &[u8], off_bmi: usize, off_bits: usize) -> Option<Pixmap> {
     }
     let (w, top_down, hh) = (w as usize, h < 0, h.unsigned_abs() as usize);
     let used = r.u32(off_bmi + 32) as usize;
-    let pal_n = if bpp <= 8 { if used > 0 { used } else { 1 << bpp } } else { 0 };
+    // (The file's own palette count is trusted only up to what the bit depth can address.)
+    let pal_n = if bpp <= 8 { if used > 0 { used.min(1 << bpp) } else { 1 << bpp } } else { 0 };
     let pal_off = off_bmi + hsize + if comp == 3 && hsize == 40 { 12 } else { 0 };
     let pal: Vec<[u8; 3]> = (0..pal_n).map(|i| {
         let o = pal_off + i * 4;
@@ -774,7 +775,7 @@ pub fn dib_to_png(d: &[u8]) -> Option<Vec<u8>> {
     let hsize = u32::from_le_bytes(d.get(0..4)?.try_into().ok()?) as usize;
     let bpp = u16::from_le_bytes(d.get(14..16)?.try_into().ok()?) as usize;
     let used = u32::from_le_bytes(d.get(32..36)?.try_into().ok()?) as usize;
-    let pal = if bpp <= 8 { if used > 0 { used } else { 1 << bpp } } else { 0 };
+    let pal = if bpp <= 8 { if used > 0 { used.min(1 << bpp) } else { 1 << bpp } } else { 0 };
     let comp = u32::from_le_bytes(d.get(16..20)?.try_into().ok()?);
     let bits = hsize + pal * 4 + if comp == 3 && hsize == 40 { 12 } else { 0 };
     let pix = decode_dib(d, 0, bits)?;

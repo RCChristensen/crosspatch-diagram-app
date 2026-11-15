@@ -101,8 +101,15 @@ fn rgb(d: &[u8], o: usize) -> Color32 {
     Color32::from_rgb(*d.get(o).unwrap_or(&0), *d.get(o + 1).unwrap_or(&0), *d.get(o + 2).unwrap_or(&0))
 }
 
+/// A line width from the file (inches) as points: between 0.1 and 12. `clamp` lets NaN through, so a value that is not a finite
+/// number is turned into the thinnest line first.
+fn line_width_pt(width_in: f64) -> f32 {
+    let w = (width_in * 72.0) as f32;
+    if w.is_finite() { w.clamp(0.1, 12.0) } else { 0.1 }
+}
+
 fn line_of(d: &[u8]) -> Line {
-    Line { width_in: f64_at(d, 1), color: rgb(d, 10), pattern: *d.get(14).unwrap_or(&1) }
+    Line { width_in: fin(f64_at(d, 1)), color: rgb(d, 10), pattern: *d.get(14).unwrap_or(&1) }
 }
 
 /// Fill record: foreground [index, r, g, b, transparency], background (same), pattern.
@@ -436,7 +443,7 @@ impl Ctx {
                 line: l && ln.pattern != 0,
                 fill_color: Some(fl.color),
                 line_color: Some(ln.color),
-                line_width: Some(((ln.width_in * 72.0) as f32).clamp(0.1, 12.0)),
+                line_width: Some(line_width_pt(ln.width_in)),
             })
             .collect();
         s.images = pics
@@ -595,4 +602,37 @@ pub fn convert(bytes: &[u8]) -> Result<Converted, String> {
     }
     doc.images = ctx.images;
     Ok(Converted { doc, masters, skipped_pictures: ctx.skipped })
+}
+
+
+#[cfg(test)]
+mod finite_tests {
+    use super::*;
+
+    fn line_record(width: f64) -> Vec<u8> {
+        let mut d = vec![0u8; 20];
+        d[1..9].copy_from_slice(&width.to_le_bytes());
+        d
+    }
+
+    #[test]
+    fn a_line_width_that_is_not_a_number_becomes_the_thinnest_line_never_nan() {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let ln = line_of(&line_record(bad));
+            assert!(ln.width_in.is_finite(), "{bad}: the width read is {}", ln.width_in);
+            assert_eq!(line_width_pt(ln.width_in), 0.1, "{bad}");
+            // And whatever else a record could hand over, the width in points is always a real number in range.
+            assert_eq!(line_width_pt(bad), 0.1, "{bad}");
+        }
+        for huge in [1e300, -1e300, 1e38, f64::MAX] {
+            let w = line_width_pt(line_of(&line_record(huge)).width_in);
+            assert!(w.is_finite() && (0.1..=12.0).contains(&w), "{huge}: {w}");
+        }
+        // Ordinary widths are as before: 0.75 pt is 0.75/72 inches; very thick lines stop at 12.
+        assert!((line_width_pt(0.75 / 72.0) - 0.75).abs() < 1e-4);
+        assert_eq!(line_width_pt(5.0), 12.0);
+        assert_eq!(line_width_pt(0.0), 0.1);
+        // A short record (nothing to read) is a thin line, not a crash.
+        assert!(line_width_pt(line_of(&[]).width_in).is_finite());
+    }
 }

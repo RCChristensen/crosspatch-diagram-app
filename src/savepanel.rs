@@ -155,6 +155,8 @@ mod mac {
 
         let resp = panel.runModal();
         let idx = (popup.indexOfSelectedItem().max(0) as usize).min(formats.len() - 1);
+        // The popup stays alive inside the panel, so it must not be left pointing at the target that is about to go.
+        unsafe { popup.setTarget(None) };
         drop(target);
         PANEL.with(|p| *p.borrow_mut() = None);
         if resp != NSModalResponseOK {

@@ -291,7 +291,13 @@ pub struct SubnetResult {
 }
 
 /// Put `input` on a device: its Subnet field is set, and bare addresses (10.1.0.5) get their mask (10.1.0.5/24).
+#[cfg(test)]
 pub fn apply_subnet(s: &mut Shape, input: &SubnetInput) -> Result<SubnetResult, String> {
+    apply_subnet_with(s, input, false)
+}
+
+/// As `apply_subnet`; with `replace` an address that already has a mask (10.1.0.5/16) gets the new one too.
+pub fn apply_subnet_with(s: &mut Shape, input: &SubnetInput, replace: bool) -> Result<SubnetResult, String> {
     let mut result = SubnetResult::default();
     let mut subnets: Vec<Cidr> = Vec::new();
     match input {
@@ -300,7 +306,7 @@ pub fn apply_subnet(s: &mut Shape, input: &SubnetInput) -> Result<SubnetResult, 
                 return Err("has no IP address to put the mask on".into());
             }
             for d in s.data.iter_mut().filter(|d| is_address_label(&d.label)) {
-                d.value = d.value.split_whitespace().map(|t| add_mask(t, |_| Some(*len), &mut result)).collect::<Vec<_>>().join(" ");
+                d.value = d.value.split_whitespace().map(|t| add_mask(t, |_| Some(*len), replace, &mut result)).collect::<Vec<_>>().join(" ");
             }
         }
         SubnetInput::Subnets(list) => {
@@ -317,7 +323,7 @@ pub fn apply_subnet(s: &mut Shape, input: &SubnetInput) -> Result<SubnetResult, 
                 }
             } else {
                 for d in s.data.iter_mut().filter(|d| is_address_label(&d.label)) {
-                    d.value = d.value.split_whitespace().map(|t| add_mask(t, find, &mut result)).collect::<Vec<_>>().join(" ");
+                    d.value = d.value.split_whitespace().map(|t| add_mask(t, find, replace, &mut result)).collect::<Vec<_>>().join(" ");
                 }
             }
         }
@@ -342,9 +348,14 @@ pub fn apply_subnet(s: &mut Shape, input: &SubnetInput) -> Result<SubnetResult, 
 }
 
 /// `10.1.0.5` becomes `10.1.0.5/24` when `len_for` knows a mask for it; anything else is left as written.
-fn add_mask(tok: &str, len_for: impl Fn(Ipv4Addr) -> Option<u8>, result: &mut SubnetResult) -> String {
+fn add_mask(tok: &str, len_for: impl Fn(Ipv4Addr) -> Option<u8>, replace: bool, result: &mut SubnetResult) -> String {
     let core = tok.trim_end_matches([',', ';']);
     let tail = &tok[core.len()..];
+    // With `replace`, an address already written with a mask is given the new one.
+    let core = match core.split_once('/') {
+        Some((addr, old)) if replace && addr.parse::<Ipv4Addr>().is_ok() && old.parse::<u8>().is_ok_and(|l| l <= 32) => addr,
+        _ => core,
+    };
     match core.parse::<Ipv4Addr>() {
         Ok(a) => match len_for(a) {
             Some(l) => {
@@ -364,6 +375,8 @@ fn add_mask(tok: &str, len_for: impl Fn(Ipv4Addr) -> Option<u8>, result: &mut Su
 #[derive(Clone, Debug)]
 pub struct SubnetEdit {
     pub ids: Vec<u64>,
+    /// Also replace masks that addresses already have.
+    pub replace: bool,
     pub text: String,
     pub focused: bool,
     pub error: String,
@@ -383,7 +396,7 @@ impl App {
             _ => None,
         }
         .unwrap_or_default();
-        self.subnet_edit = Some(SubnetEdit { ids, text, focused: false, error: String::new() });
+        self.subnet_edit = Some(SubnetEdit { ids, replace: false, text, focused: false, error: String::new() });
     }
 
     /// Set the typed subnet or mask on every device in the window. Returns false (and says why) if nothing could be set.
@@ -402,7 +415,7 @@ impl App {
         let (mut masked, mut outside, mut skipped) = (0, 0, Vec::new());
         for id in &e.ids {
             let Some(mut s) = self.cur().shape(*id).cloned() else { continue };
-            match apply_subnet(&mut s, &input) {
+            match apply_subnet_with(&mut s, &input, e.replace) {
                 Ok(r) => {
                     masked += r.masked;
                     outside += r.outside;
@@ -453,6 +466,7 @@ impl App {
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 apply = true;
             }
+            ui.checkbox(&mut e.replace, "Replace masks the addresses already have").on_hover_text("Off: an address written 10.1.0.5/16 is left as it is. On: it becomes 10.1.0.5/24 when the mask is /24.");
             if many {
                 ui.label(RichText::new(format!("Applies to {} devices.", e.ids.len())).size(11.0));
             }
@@ -615,5 +629,24 @@ mod tests {
         app.selection = vec![Sel::Shape(a)];
         app.do_undo();
         assert!(app.cur().shape(a).is_some());
+    }
+
+    #[test]
+    fn replace_changes_masks_that_are_already_written() {
+        let mut dev = Shape::new(1, ShapeKind::Rectangle, eframe::egui::pos2(0.0, 0.0));
+        dev.data.push(DataField { label: "IP address".into(), value: "10.1.0.5/16 10.1.0.6".into() });
+        let mut kept = dev.clone();
+        apply_subnet_with(&mut kept, &SubnetInput::Mask(24), false).unwrap();
+        assert_eq!(kept.data[0].value, "10.1.0.5/16 10.1.0.6/24", "without replace only the bare address gets a mask");
+        let r = apply_subnet_with(&mut dev, &SubnetInput::Mask(24), true).unwrap();
+        assert_eq!(dev.data[0].value, "10.1.0.5/24 10.1.0.6/24");
+        assert_eq!(r.masked, 2);
+        // With a subnet typed, an address outside it keeps its mask even when replacing.
+        let mut other = Shape::new(2, ShapeKind::Rectangle, eframe::egui::pos2(0.0, 0.0));
+        other.data.push(DataField { label: "IP address".into(), value: "10.9.0.5/16".into() });
+        let sn = SubnetInput::Subnets(vec![Cidr { addr: "10.1.0.0".parse().unwrap(), len: Some(24) }]);
+        let r = apply_subnet_with(&mut other, &sn, true).unwrap();
+        assert_eq!(other.data[0].value, "10.9.0.5/16");
+        assert_eq!(r.outside, 1);
     }
 }

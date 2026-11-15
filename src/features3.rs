@@ -11,6 +11,7 @@ pub const LINK_PRESETS: [&str; 9] = ["Speed", "VLAN", "Mode", "Native VLAN", "Al
 #[derive(Default)]
 pub struct NetState {
     pub rules_open: bool,
+    pub visuals_open: bool,
     pub ip_issues: Option<Vec<crate::ipcheck::Issue>>,
     pub topo: crate::topology::TopoState,
     /// The running-config builder (its own settings, kept apart from the neighbours builder).

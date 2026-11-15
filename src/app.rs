@@ -55,6 +55,12 @@ pub enum Tool {
     Line,
     /// Draw a line by hand.
     Freehand,
+    /// A quarter of an ellipse between two dragged corners.
+    Arc,
+    /// A smooth curve through clicked points.
+    Curve,
+    /// A wall for a floor plan, dragged from one end to the other.
+    Wall,
     Pan,
 }
 
@@ -183,6 +189,19 @@ pub enum Drag {
     Freehand {
         points: Vec<Pos2>,
     },
+    /// An arc being dragged out from a corner.
+    Arc {
+        start: Pos2,
+    },
+    /// A wall being dragged out.
+    Wall {
+        start: Pos2,
+    },
+    /// One of a shape's own connection points being moved (`idx` counts the four sides first).
+    MovePoint {
+        id: u64,
+        idx: usize,
+    },
 }
 
 pub struct Shot {
@@ -247,6 +266,20 @@ pub struct App {
     pub history: Option<crate::history::HistoryUi>,
     /// Format Painter: the look being carried to the next shape or line.
     pub brush: Option<crate::shapetools::Brush>,
+    /// Points clicked so far for the curve being drawn.
+    pub curve_pts: Vec<Pos2>,
+    pub pivot: crate::pivot::PivotState,
+    pub wizard: crate::wizards::WizardState,
+    pub validate: crate::validate::ValidateState,
+    pub macros: crate::macros::MacroState,
+    pub sheet: crate::shapesheet::SheetState,
+    pub sheet_undo_for: Option<u64>,
+    pub sheet_undo_at: std::time::Instant,
+    /// Rich text being edited: the styles of `edit_text`'s characters, and the text they were last lined up with.
+    pub edit_rich: Vec<CharStyle>,
+    pub edit_rich_text: String,
+    /// The selected characters of the label being edited, as last seen (kept while a toolbar button has the focus).
+    pub edit_sel: Option<(usize, usize)>,
     pub access: Option<Vec<crate::access::Finding>>,
     /// A web/SSH address being typed for a shape.
     pub url_edit: Option<crate::pagelinks::UrlEdit>,
@@ -312,6 +345,7 @@ pub struct App {
 impl App {
     pub fn new(cc: &eframe::CreationContext, screenshot: Option<PathBuf>, open: Vec<PathBuf>) -> Self {
         let screenshot_run = screenshot.is_some();
+        crate::fonts::install(&cc.egui_ctx);
         let mut app = Self::with_ctx(&cc.egui_ctx, screenshot, open, true);
         // Keep unsaved work safe, and offer what an earlier run left behind (not while taking pictures).
         if !screenshot_run {
@@ -382,6 +416,17 @@ impl App {
             history_root: crate::history::default_root(),
             history: None,
             brush: None,
+            curve_pts: Vec::new(),
+            pivot: Default::default(),
+            wizard: Default::default(),
+            validate: Default::default(),
+            macros: Default::default(),
+            sheet: Default::default(),
+            sheet_undo_for: None,
+            sheet_undo_at: std::time::Instant::now(),
+            edit_rich: Vec::new(),
+            edit_rich_text: String::new(),
+            edit_sel: None,
             access: None,
             url_edit: None,
             subnet_edit: None,
@@ -653,6 +698,13 @@ impl App {
         self.spell_window(&ctx);
         self.link_window(&ctx);
         self.rules_window(&ctx);
+        self.visuals_window(&ctx);
+        self.pivot_window(&ctx);
+        self.wizard_window(&ctx);
+        self.validate_windows(&ctx);
+        self.macros_window(&ctx);
+        self.recalc_formulas();
+        self.sheet_window(&ctx);
         self.ip_window(&ctx);
         self.topology_window(&ctx);
         self.data_edit_ui(&ctx);

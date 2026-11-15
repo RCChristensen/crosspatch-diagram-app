@@ -183,11 +183,230 @@ fn region() -> StencilItem {
     ])
 }
 
+
+fn load_balancer() -> StencilItem {
+    let mut parts = vec![body(&circle(-0.3, 0.0, 0.14))];
+    for y in [-0.3f32, 0.0, 0.3] {
+        parts.push(stroke_main(&[(-0.2, 0.0), (0.2, y)], 2.5));
+        parts.push(body(&rrect(0.2, y - 0.09, 0.44, y + 0.09, 0.03)));
+    }
+    parts.push(tint(&circle(-0.3, 0.0, 0.05), WHITE));
+    item("Load balancer", (64.0, 60.0), parts)
+}
+
+fn auto_scaling() -> StencilItem {
+    let mut parts = vec![stroke_main(&{
+        let mut v = rrect(-0.46, -0.4, 0.46, 0.4, 0.06);
+        v.push(v[0]);
+        v
+    }, 2.5)];
+    for k in 0..3 {
+        let x = -0.36 + k as f32 * 0.26;
+        parts.push(body(&rrect(x, -0.14, x + 0.2, 0.14, 0.03)));
+    }
+    parts.push(stroke(&[(-0.3, 0.28), (0.3, 0.28)], AMBER, 2.5));
+    parts.push(stroke(&[(0.2, 0.2), (0.32, 0.28), (0.2, 0.36)], AMBER, 2.5));
+    item("Auto scaling", (68.0, 60.0), parts)
+}
+
+fn secret_store() -> StencilItem {
+    item("Secret store", (56.0, 60.0), vec![
+        body(&rrect(-0.4, -0.12, 0.4, 0.42, 0.06)),
+        stroke_main(&arc(0.0, -0.12, 0.24, 0.3, 180.0, 360.0), 4.0),
+        tint(&circle(0.0, 0.08, 0.08), WHITE),
+        tint(&rect(-0.025, 0.08, 0.025, 0.28), WHITE),
+    ])
+}
+
+fn data_warehouse() -> StencilItem {
+    item("Data warehouse", (60.0, 64.0), vec![
+        body(&rect(-0.4, -0.36, 0.4, 0.36)),
+        body(&ellipse(0.0, 0.36, 0.4, 0.12)),
+        body(&ellipse(0.0, -0.36, 0.4, 0.12)),
+        tint(&ellipse(0.0, -0.36, 0.32, 0.07), LIGHT),
+        tint(&rect(-0.24, 0.0, -0.14, 0.26), WHITE),
+        tint(&rect(-0.05, -0.14, 0.05, 0.26), WHITE),
+        tint(&rect(0.14, -0.06, 0.24, 0.26), WHITE),
+    ])
+}
+
+fn pub_sub() -> StencilItem {
+    let mut parts = vec![body(&circle(-0.28, 0.0, 0.14)), tint(&circle(-0.28, 0.0, 0.05), WHITE)];
+    for y in [-0.3f32, 0.0, 0.3] {
+        parts.push(stroke_main(&[(-0.16, 0.0), (0.16, y)], 2.0));
+        parts.push(body(&circle(0.28, y, 0.09)));
+    }
+    item("Topic (publish / subscribe)", (64.0, 60.0), parts)
+}
+
+fn notification() -> StencilItem {
+    item("Notification", (52.0, 56.0), vec![
+        body(&{
+            let mut v = arc(0.0, -0.06, 0.3, 0.34, 180.0, 360.0);
+            v.extend([(0.3, 0.26), (0.42, 0.34), (-0.42, 0.34), (-0.3, 0.26)]);
+            v
+        }),
+        body(&circle(0.0, -0.4, 0.05)),
+        tint(&arc(0.0, 0.4, 0.09, 0.07, 0.0, 180.0), AMBER),
+        tint(&circle(0.3, -0.26, 0.1), AMBER),
+    ])
+}
+
+fn search_service() -> StencilItem {
+    item("Search service", (60.0, 60.0), vec![
+        body(&rrect(-0.44, -0.4, 0.2, 0.3, 0.05)),
+        tint(&rect(-0.36, -0.28, 0.12, -0.2), LIGHT),
+        tint(&rect(-0.36, -0.12, 0.12, -0.04), LIGHT),
+        tint(&rect(-0.36, 0.04, 0.0, 0.12), LIGHT),
+        tint(&circle(0.18, 0.14, 0.2), WHITE),
+        stroke(&arc(0.18, 0.14, 0.2, 0.2, 0.0, 360.0), AMBER, 4.0),
+        stroke(&[(0.32, 0.28), (0.44, 0.42)], AMBER, 5.0),
+    ])
+}
+
+fn ml_model() -> StencilItem {
+    let layers: [&[f32]; 3] = [&[-0.2, 0.2], &[-0.3, 0.0, 0.3], &[-0.1]];
+    let mut parts = Vec::new();
+    for (li, ys) in layers.iter().enumerate() {
+        let x = -0.3 + li as f32 * 0.3;
+        if li + 1 < layers.len() {
+            for y in ys.iter() {
+                for y2 in layers[li + 1] {
+                    parts.push(stroke_main(&[(x, *y), (x + 0.3, *y2)], 1.5));
+                }
+            }
+        }
+    }
+    for (li, ys) in layers.iter().enumerate() {
+        for y in ys.iter() {
+            parts.push(body(&circle(-0.3 + li as f32 * 0.3, *y, 0.09)));
+        }
+    }
+    item("Machine learning", (64.0, 56.0), parts)
+}
+
+fn iot_hub() -> StencilItem {
+    let mut parts = vec![body(&circle(0.0, 0.0, 0.16)), tint(&circle(0.0, 0.0, 0.06), WHITE)];
+    for k in 0..6 {
+        let a = (k as f32 * 60.0 + 30.0).to_radians();
+        let (x, y) = (0.36 * a.cos(), 0.36 * a.sin());
+        parts.push(stroke_main(&[(0.12 * a.cos(), 0.12 * a.sin()), (x, y)], 2.0));
+        parts.push(body(&rrect(x - 0.06, y - 0.06, x + 0.06, y + 0.06, 0.02)));
+    }
+    item("IoT hub", (64.0, 64.0), parts)
+}
+
+fn backup() -> StencilItem {
+    item("Backup", (60.0, 64.0), vec![
+        body(&rect(-0.3, -0.3, 0.3, 0.3)),
+        body(&ellipse(0.0, 0.3, 0.3, 0.11)),
+        body(&ellipse(0.0, -0.3, 0.3, 0.11)),
+        tint(&ellipse(0.0, -0.3, 0.24, 0.06), LIGHT),
+        stroke(&arc(0.0, 0.04, 0.16, 0.16, 40.0, 320.0), WHITE, 3.0),
+        tint(&[(0.1, -0.2), (0.2, -0.06), (0.04, -0.06)], WHITE),
+    ])
+}
+
+fn registry() -> StencilItem {
+    let mut parts = cube_faces(-0.18, -0.14, 0.2);
+    parts.extend(cube_faces(0.2, 0.16, 0.2));
+    parts.push(tint(&[(-0.44, 0.1), (-0.12, 0.1), (-0.04, 0.22), (-0.12, 0.34), (-0.44, 0.34)], AMBER));
+    parts.push(tint(&circle(-0.36, 0.22, 0.03), WHITE));
+    item("Container registry", (64.0, 64.0), parts)
+}
+
+fn web_firewall() -> StencilItem {
+    item("Web application firewall", (56.0, 60.0), vec![
+        body(&[(0.0, -0.44), (0.36, -0.3), (0.34, 0.1), (0.0, 0.44), (-0.34, 0.1), (-0.36, -0.3)]),
+        tint(&rect(-0.22, -0.2, 0.0, -0.08), WHITE),
+        tint(&rect(0.04, -0.2, 0.22, -0.08), WHITE),
+        tint(&rect(-0.12, -0.02, 0.1, 0.1), WHITE),
+        tint(&rect(-0.22, 0.14, -0.02, 0.2), WHITE),
+        tint(&rect(0.02, 0.14, 0.2, 0.2), AMBER),
+    ])
+}
+
+fn private_link() -> StencilItem {
+    item("Private link", (72.0, 52.0), vec![
+        body(&rrect(-0.46, -0.24, -0.16, 0.24, 0.05)),
+        body(&rrect(0.16, -0.24, 0.46, 0.24, 0.05)),
+        stroke_main(&[(-0.16, 0.0), (0.16, 0.0)], 3.0),
+        tint(&rrect(-0.07, -0.02, 0.07, 0.2, 0.03), AMBER),
+        stroke(&arc(0.0, -0.02, 0.05, 0.07, 180.0, 360.0), AMBER, 2.5),
+    ])
+}
+
+fn cache() -> StencilItem {
+    item("Cache", (60.0, 56.0), vec![
+        body(&rrect(-0.44, -0.34, 0.44, 0.34, 0.06)),
+        tint(&rect(-0.32, -0.22, 0.32, -0.16), LIGHT),
+        tint(&rect(-0.32, 0.16, 0.32, 0.22), LIGHT),
+        tint(&[(0.06, -0.14), (-0.14, 0.04), (-0.02, 0.04), (-0.08, 0.16), (0.14, -0.04), (0.02, -0.04)], AMBER),
+    ])
+}
+
+fn email_service() -> StencilItem {
+    item("Email service", (60.0, 48.0), vec![
+        body(&rrect(-0.46, -0.34, 0.46, 0.34, 0.05)),
+        stroke(&[(-0.46, -0.3), (0.0, 0.06), (0.46, -0.3)], WHITE, 3.0),
+        tint(&circle(0.34, 0.26, 0.12), AMBER),
+    ])
+}
+
+fn workflow() -> StencilItem {
+    item("Workflow", (72.0, 52.0), vec![
+        body(&rrect(-0.46, -0.3, -0.2, -0.06, 0.04)),
+        body(&rrect(-0.13, -0.3, 0.13, -0.06, 0.04)),
+        body(&rrect(0.2, -0.3, 0.46, -0.06, 0.04)),
+        body(&rrect(-0.13, 0.12, 0.13, 0.36, 0.04)),
+        stroke_main(&[(-0.2, -0.18), (-0.13, -0.18)], 2.0),
+        stroke_main(&[(0.13, -0.18), (0.2, -0.18)], 2.0),
+        stroke_main(&[(0.0, -0.06), (0.0, 0.12)], 2.0),
+    ])
+}
+
+fn log_analytics() -> StencilItem {
+    item("Log analytics", (60.0, 60.0), vec![
+        body(&rrect(-0.4, -0.42, 0.24, 0.3, 0.05)),
+        tint(&rect(-0.3, -0.3, 0.14, -0.24), LIGHT),
+        tint(&rect(-0.3, -0.16, 0.14, -0.1), LIGHT),
+        tint(&rect(-0.3, -0.02, 0.0, 0.04), LIGHT),
+        tint(&circle(0.2, 0.16, 0.2), WHITE),
+        stroke(&arc(0.2, 0.16, 0.2, 0.2, 0.0, 360.0), AMBER, 4.0),
+        stroke(&[(0.2, 0.26), (0.2, 0.1)], DARKER, 2.5),
+        stroke(&[(0.12, 0.26), (0.12, 0.16)], DARKER, 2.5),
+        stroke(&[(0.28, 0.26), (0.28, 0.04)], DARKER, 2.5),
+    ])
+}
+
+fn batch_jobs() -> StencilItem {
+    item("Batch jobs", (64.0, 56.0), vec![
+        body(&rrect(-0.46, -0.1, 0.1, 0.34, 0.04)),
+        body(&rrect(-0.36, -0.22, 0.2, 0.22, 0.04)),
+        tint(&rrect(-0.26, -0.34, 0.3, 0.1, 0.04), LIGHT),
+        tint(&circle(0.3, 0.14, 0.2), WHITE),
+        stroke(&arc(0.3, 0.14, 0.2, 0.2, 0.0, 360.0), AMBER, 4.0),
+        stroke(&[(0.3, 0.14), (0.3, 0.02)], DARKER, 2.5),
+        stroke(&[(0.3, 0.14), (0.4, 0.18)], DARKER, 2.5),
+    ])
+}
+
+fn data_stream() -> StencilItem {
+    let mut parts = vec![body(&rrect(-0.46, -0.2, 0.46, 0.2, 0.2))];
+    for k in 0..3 {
+        let y = -0.08 + k as f32 * 0.08;
+        parts.push(stroke(&[(-0.34, y), (-0.16, y - 0.06), (0.0, y + 0.06), (0.16, y - 0.06), (0.34, y)], WHITE, 1.5));
+    }
+    parts.push(stroke(&[(0.34, 0.34), (0.46, 0.34)], AMBER, 3.0));
+    parts.push(stroke(&[(0.4, 0.28), (0.46, 0.34), (0.4, 0.4)], AMBER, 3.0));
+    item("Data stream", (72.0, 52.0), parts)
+}
+
 /// The "Cloud Services" stencil: our own vendor-neutral pictures of what is rented from a cloud provider.
 pub fn cloud_icons() -> CustomStencil {
     CustomStencil {
         name: "Cloud Services".into(),
-        items: vec![virtual_machine(), container(), function(), cluster(), object_storage(), volume(), managed_database(), api_gateway(), virtual_network(), security_group(), vpn_gateway(), cdn(), dns(), queue(), identity(), monitoring(), region()],
+        items: vec![virtual_machine(), container(), function(), cluster(), object_storage(), volume(), managed_database(), api_gateway(), virtual_network(), security_group(), vpn_gateway(), cdn(), dns(), queue(), identity(), monitoring(), region(), load_balancer(), auto_scaling(), secret_store(), data_warehouse(), pub_sub(), notification(), search_service(), ml_model(), iot_hub(), backup(), registry(), web_firewall(), private_link(), cache(), email_service(), workflow(), log_analytics(), batch_jobs(), data_stream()],
         bundled: true,
     }
 }

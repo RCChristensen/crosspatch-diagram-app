@@ -1,0 +1,620 @@
+//! Chart wizards that build a whole diagram from a table (CSV, Excel or a SQLite file): an **org chart**
+//! (name, boss, optional title and department, laid out as a tree) and a **Gantt chart** (task, start, end or
+//! days, optional owner and % done, drawn on a month scale with milestones and a "today" line). Each is
+//! made as a new generated page; running the wizard again replaces it.
+
+use crate::app::*;
+use crate::arrange::{Layout, compute};
+use crate::model::*;
+use crate::vlanview::{banner, finish_page};
+use eframe::egui::{self, Align2, Color32, RichText, Vec2, pos2, vec2};
+use std::collections::HashMap;
+
+/// People in one org chart / tasks in one Gantt chart.
+pub const MAX_ROWS: usize = 1500;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Kind {
+    #[default]
+    Org,
+    Gantt,
+}
+
+#[derive(Default)]
+pub struct WizardState {
+    pub open: Option<Kind>,
+    pub path: String,
+    pub tables: Vec<String>,
+    pub table: String,
+    pub headers: Vec<String>,
+    pub rows: Vec<Vec<String>>,
+    /// Chosen columns by position (None: not used). Org: name, boss, title, department, id. Gantt: task, start, end, days, owner, done.
+    pub cols: [Option<usize>; 6],
+    pub message: String,
+}
+
+// ---------------------------------------------------------------- dates
+
+/// Days since 1970-01-01 of a calendar date (proleptic Gregorian).
+pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    era * 146_097 + doe - 719_468
+}
+
+pub fn civil_from_days(z: i64) -> (i64, i64, i64) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z - era * 146_097;
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+fn valid(y: i64, m: i64, d: i64) -> bool {
+    (1900..=2200).contains(&y) && (1..=12).contains(&m) && d >= 1 && d <= [31, if (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 { 29 } else { 28 }, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][(m - 1) as usize]
+}
+
+/// A date as days since 1970: "2026-11-09", "9/11/2026" (day first, unless the second number can't be a month),
+/// "9 Nov 2026" or an Excel date number.
+pub fn parse_date(text: &str) -> Option<i64> {
+    let t = text.trim();
+    let t = t.split(['T', ' ']).next().filter(|a| a.contains('-') || a.contains('/') || a.contains('.')).unwrap_or(t);
+    let nums: Vec<&str> = t.split(['-', '/', '.']).collect();
+    if nums.len() == 3 {
+        let p: Vec<Option<i64>> = nums.iter().map(|n| n.trim().parse::<i64>().ok()).collect();
+        if let [Some(a), Some(b), Some(c)] = p[..] {
+            let (y, m, d) = if nums[0].trim().len() == 4 {
+                (a, b, c)
+            } else {
+                let y = if c < 100 { 2000 + c } else { c };
+                // 13/5/2026 is day first; 5/13/2026 is month first; 5/6/2026 is read day first.
+                if b > 12 && a <= 12 { (y, a, b) } else { (y, b, a) }
+            };
+            return valid(y, m, d).then(|| days_from_civil(y, m, d));
+        }
+    }
+    // "9 Nov 2026" / "Nov 9, 2026"
+    let months = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+    let words: Vec<String> = text.trim().split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()).map(|w| w.to_lowercase()).collect();
+    if words.len() == 3 {
+        let month = words.iter().find_map(|w| months.iter().position(|m| w.starts_with(m)).map(|i| i as i64 + 1));
+        let nums: Vec<i64> = words.iter().filter_map(|w| w.trim_end_matches(['s', 't', 'n', 'd', 'r', 'h']).parse().ok()).collect();
+        if let (Some(m), [a, b]) = (month, &nums[..]) {
+            let (d, y) = if *a > 31 { (*b, *a) } else { (*a, *b) };
+            return valid(y, m, d).then(|| days_from_civil(y, m, d));
+        }
+    }
+    // An Excel date serial.
+    let n: f64 = t.parse().ok()?;
+    if n.is_finite() && (20_000.0..=100_000.0).contains(&n) {
+        return Some(n.floor() as i64 - 25_569);
+    }
+    None
+}
+
+fn today() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| (d.as_secs() / 86_400) as i64).unwrap_or(0)
+}
+
+fn month_name(m: i64) -> &'static str {
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(m - 1).clamp(0, 11) as usize]
+}
+
+// ---------------------------------------------------------------- helpers
+
+fn cell<'a>(row: &'a [String], col: Option<usize>) -> &'a str {
+    col.and_then(|c| row.get(c)).map(|s| s.trim()).unwrap_or("")
+}
+
+/// A column whose header looks like one of the words (the first, else None).
+pub fn guess(headers: &[String], words: &[&str]) -> Option<usize> {
+    for w in words {
+        if let Some(i) = headers.iter().position(|h| h.trim().eq_ignore_ascii_case(w)) {
+            return Some(i);
+        }
+    }
+    for w in words {
+        if let Some(i) = headers.iter().position(|h| h.to_lowercase().contains(w)) {
+            return Some(i);
+        }
+    }
+    None
+}
+
+fn box_shape(id: u64, text: &str, at: eframe::egui::Pos2, size: Vec2, fill: Color32) -> Shape {
+    let mut s = Shape::new(id, ShapeKind::RoundedRect, at);
+    s.size = size;
+    s.text = text.to_string();
+    s.style.fill = fill;
+    s.style.line = Color32::from_rgb(fill.r() / 2, fill.g() / 2, fill.b() / 2);
+    let lum = 0.3 * fill.r() as f32 + 0.59 * fill.g() as f32 + 0.11 * fill.b() as f32;
+    s.style.text_color = if lum > 150.0 { Color32::from_gray(20) } else { Color32::WHITE };
+    s.style.font_size = 11.0;
+    s
+}
+
+const PALETTE: [(u8, u8, u8); 8] = [(0x2B, 0x7C, 0xE0), (0x2E, 0x9B, 0x4F), (0xF0, 0x8C, 0x00), (0x7B, 0x3F, 0xC4), (0xD9, 0x3B, 0x3B), (0x17, 0xA2, 0xB8), (0xB0, 0x7D, 0x2B), (0x6C, 0x75, 0x7D)];
+
+fn colour_for(key: &str, seen: &mut Vec<String>) -> Color32 {
+    let i = seen.iter().position(|k| k == key).unwrap_or_else(|| {
+        seen.push(key.to_string());
+        seen.len() - 1
+    });
+    let (r, g, b) = PALETTE[i % PALETTE.len()];
+    Color32::from_rgb(r, g, b)
+}
+
+// ---------------------------------------------------------------- org chart
+
+/// An org chart page. `cols`: name, boss, title, department, id (the boss column holds the boss's id when an id column is given).
+pub fn org_chart(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6], source: &str) -> Result<Page, String> {
+    let Some(name_col) = cols[0] else { return Err("Choose the column that holds each person's name".into()) };
+    let Some(boss_col) = cols[1] else { return Err("Choose the column that holds each person's boss".into()) };
+    let people: Vec<&Vec<String>> = rows.iter().filter(|r| !cell(r, Some(name_col)).is_empty()).take(MAX_ROWS).collect();
+    if people.is_empty() {
+        return Err("The table has no people (the name column is empty)".into());
+    }
+    let id_col = cols[4];
+    // A boss is found by name, or by id when there is an id column.
+    let key_of = |r: &Vec<String>| cell(r, id_col.or(Some(name_col))).to_lowercase();
+    let mut by_key: HashMap<String, usize> = HashMap::new();
+    for (i, r) in people.iter().enumerate() {
+        by_key.entry(key_of(r)).or_insert(i);
+    }
+    let ids: Vec<u64> = people.iter().map(|_| doc.alloc_id()).collect();
+    let mut edges: Vec<(u64, u64)> = Vec::new();
+    let mut unknown_bosses = 0;
+    for (i, r) in people.iter().enumerate() {
+        let boss = cell(r, Some(boss_col)).to_lowercase();
+        if boss.is_empty() {
+            continue;
+        }
+        match by_key.get(&boss) {
+            Some(b) if *b != i => edges.push((ids[*b], ids[i])),
+            Some(_) => {}
+            None => unknown_bosses += 1,
+        }
+    }
+    let size = vec2(168.0, 58.0);
+    let sizes: HashMap<u64, Vec2> = ids.iter().map(|i| (*i, size)).collect();
+    let spots = compute(&ids, &edges, &sizes, Layout::TreeDown);
+    let mut seen: Vec<String> = Vec::new();
+    let mut shapes = Vec::new();
+    for (i, r) in people.iter().enumerate() {
+        let title = cell(r, cols[2]);
+        let text = if title.is_empty() { cell(r, Some(name_col)).to_string() } else { format!("{}\n{}", cell(r, Some(name_col)), title) };
+        let dept = cell(r, cols[3]);
+        let fill = if cols[3].is_some() && !dept.is_empty() { colour_for(dept, &mut seen) } else { Color32::from_rgb(0x2B, 0x7C, 0xE0) };
+        let mut s = box_shape(ids[i], &text, spots[&ids[i]] + vec2(60.0, 130.0), size, fill);
+        if !dept.is_empty() {
+            s.data.push(DataField { label: "Department".into(), value: dept.to_string() });
+        }
+        s.data.insert(0, DataField { label: "Name".into(), value: cell(r, Some(name_col)).to_string() });
+        shapes.push(s);
+    }
+    let conns: Vec<Connector> = edges
+        .iter()
+        .map(|(a, b)| {
+            let mut c = Connector::new(doc.alloc_id(), End::Shape { shape: *a }, End::Shape { shape: *b }, Routing::RightAngle);
+            c.end_arrow = ArrowHead::None;
+            c
+        })
+        .collect();
+    let (mut w, mut h) = (11.0 * PX_PER_INCH, 8.5 * PX_PER_INCH);
+    for s in &shapes {
+        w = w.max(s.bounds().max.x + 60.0);
+        h = h.max(s.bounds().max.y + 60.0);
+    }
+    let note = if unknown_bosses > 0 { format!(" {unknown_bosses} person(s) name a boss who isn't in the table and sit at the top.") } else { String::new() };
+    let mut shapes = shapes;
+    shapes.push(banner(doc.alloc_id(), &format!("Generated org chart from {source} \u{2014} {} people.{note} Run the wizard again to refresh; changes made on this page are replaced.", people.len())));
+    Ok(finish_page(format!("Org chart ({source})"), "org", source, shapes, conns, vec2(w, h)))
+}
+
+// ---------------------------------------------------------------- Gantt chart
+
+/// A Gantt chart page. `cols`: task, start, end, days, owner, done.
+pub fn gantt(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6], source: &str) -> Result<Page, String> {
+    let Some(task_col) = cols[0] else { return Err("Choose the column that holds each task's name".into()) };
+    let Some(start_col) = cols[1] else { return Err("Choose the column that holds each task's start date".into()) };
+    if cols[2].is_none() && cols[3].is_none() {
+        return Err("Choose the column that holds the end date, or the one that holds the number of days".into());
+    }
+    struct Task {
+        name: String,
+        start: i64,
+        end: i64,
+        owner: String,
+        done: f32,
+    }
+    let mut tasks: Vec<Task> = Vec::new();
+    let mut skipped = 0;
+    for r in rows.iter().filter(|r| !cell(r, Some(task_col)).is_empty()).take(MAX_ROWS) {
+        let Some(start) = parse_date(cell(r, Some(start_col))) else {
+            skipped += 1;
+            continue;
+        };
+        let end = parse_date(cell(r, cols[2])).or_else(|| cell(r, cols[3]).trim().parse::<f32>().ok().filter(|d| d.is_finite() && *d >= 0.0 && *d < 20_000.0).map(|d| start + (d.round() as i64 - 1).max(0)));
+        let Some(end) = end else {
+            skipped += 1;
+            continue;
+        };
+        let done = cell(r, cols[5]).trim_end_matches('%').trim().parse::<f32>().ok().map(|d| if d <= 1.0 && !cell(r, cols[5]).contains('%') && d > 0.0 { d * 100.0 } else { d }).unwrap_or(0.0).clamp(0.0, 100.0);
+        tasks.push(Task { name: cell(r, Some(task_col)).to_string(), start, end: end.max(start), owner: cell(r, cols[4]).to_string(), done });
+    }
+    if tasks.is_empty() {
+        return Err("No task has a usable start and end (dates like 2026-11-09 or 9/11/2026, or a start and a number of days)".into());
+    }
+    let first = tasks.iter().map(|t| t.start).min().unwrap_or(0);
+    let last = tasks.iter().map(|t| t.end).max().unwrap_or(0) + 1;
+    // Start on the first of the month of the earliest task.
+    let (y0, m0, _) = civil_from_days(first);
+    let origin = days_from_civil(y0, m0, 1);
+    let span = (last - origin).max(1);
+    let ppd = (1400.0 / span as f32).clamp(1.5, 40.0);
+    let (label_w, top, row_h) = (230.0f32, 130.0f32, 30.0f32);
+    let x_of = |day: i64| label_w + 40.0 + (day - origin) as f32 * ppd;
+    let width = x_of(last) + 60.0;
+    let (mut shapes, conns): (Vec<Shape>, Vec<Connector>) = (Vec::new(), Vec::new());
+    // Stripes under the rows.
+    for i in 0..tasks.len() {
+        if i % 2 == 0 {
+            let mut s = Shape::new(doc.alloc_id(), ShapeKind::Rectangle, pos2((40.0 + x_of(last)) / 2.0, top + 26.0 + i as f32 * row_h + row_h / 2.0));
+            s.size = vec2(x_of(last) - 40.0, row_h);
+            s.text.clear();
+            s.style.fill = Color32::from_rgb(0xF3, 0xF6, 0xFA);
+            s.style.no_line = true;
+            s.lock.pos = true;
+            shapes.push(s);
+        }
+    }
+    // Month headings.
+    let (mut y, mut m) = (y0, m0);
+    loop {
+        let start = days_from_civil(y, m, 1);
+        if start >= last {
+            break;
+        }
+        let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
+        let next = days_from_civil(ny, nm, 1);
+        let (x0, x1) = (x_of(start), x_of(next.min(last)));
+        let text = if x1 - x0 > 50.0 { format!("{} {y}", month_name(m)) } else { month_name(m).to_string() };
+        let mut s = box_shape(doc.alloc_id(), &text, pos2((x0 + x1) / 2.0, top + 2.0), vec2((x1 - x0 - 2.0).max(4.0), 22.0), Color32::from_rgb(0x1B, 0x4F, 0x9C));
+        s.style.font_size = 10.0;
+        s.kind = ShapeKind::Rectangle;
+        s.lock.pos = true;
+        shapes.push(s);
+        (y, m) = (ny, nm);
+        if shapes.len() > 5000 {
+            break;
+        }
+    }
+    let mut seen: Vec<String> = Vec::new();
+    for (i, t) in tasks.iter().enumerate() {
+        let yc = top + 26.0 + i as f32 * row_h + row_h / 2.0;
+        let mut label = Shape::new(doc.alloc_id(), ShapeKind::Text, pos2(40.0 + label_w / 2.0, yc));
+        label.size = vec2(label_w - 10.0, row_h);
+        label.text = t.name.clone();
+        label.style.font_size = 10.5;
+        label.style.align = HAlign::Left;
+        label.style.text_color = Color32::from_gray(30);
+        shapes.push(label);
+        let fill = if t.owner.is_empty() { Color32::from_rgb(0x2B, 0x7C, 0xE0) } else { colour_for(&t.owner, &mut seen) };
+        let (x0, x1) = (x_of(t.start), x_of(t.end + 1));
+        let mut bar = if t.start == t.end {
+            // A milestone.
+            let mut d = Shape::new(doc.alloc_id(), ShapeKind::Diamond, pos2((x0 + x1) / 2.0, yc));
+            d.size = vec2(16.0, 16.0);
+            d.text.clear();
+            d.style.fill = fill;
+            d.style.line = Color32::from_rgb(fill.r() / 2, fill.g() / 2, fill.b() / 2);
+            d
+        } else {
+            let mut b = box_shape(doc.alloc_id(), "", pos2((x0 + x1) / 2.0, yc), vec2((x1 - x0).max(4.0), row_h - 10.0), fill);
+            b.kind = ShapeKind::Rectangle;
+            b
+        };
+        let (sy, ey) = (civil_from_days(t.start), civil_from_days(t.end));
+        for (l, v) in [("Task", t.name.clone()), ("Start", format!("{:04}-{:02}-{:02}", sy.0, sy.1, sy.2)), ("End", format!("{:04}-{:02}-{:02}", ey.0, ey.1, ey.2)), ("Owner", t.owner.clone()), ("Done", format!("{}%", t.done.round()))] {
+            if !v.is_empty() && v != "0%" {
+                bar.data.push(DataField { label: l.into(), value: v });
+            }
+        }
+        shapes.push(bar);
+        // How far along: a darker part of the bar.
+        if t.done > 0.0 && t.end > t.start {
+            let w = (x1 - x0) * t.done / 100.0;
+            let mut p = Shape::new(doc.alloc_id(), ShapeKind::Rectangle, pos2(x0 + w / 2.0, yc));
+            p.size = vec2(w.max(1.0), row_h - 10.0);
+            p.text.clear();
+            p.style.fill = Color32::from_rgba_unmultiplied(0, 0, 0, 90);
+            p.style.no_line = true;
+            shapes.push(p);
+        }
+    }
+    // Today.
+    let now = today();
+    if now >= origin && now <= last {
+        let mut line = Shape::new(doc.alloc_id(), ShapeKind::Rectangle, pos2(x_of(now) + ppd / 2.0, top + 26.0 + tasks.len() as f32 * row_h / 2.0));
+        line.size = vec2(2.0, tasks.len() as f32 * row_h + 4.0);
+        line.text.clear();
+        line.style.fill = Color32::from_rgb(0xD9, 0x3B, 0x3B);
+        line.style.no_line = true;
+        shapes.push(line);
+    }
+    let note = if skipped > 0 { format!(" {skipped} row(s) without a usable date were left out.") } else { String::new() };
+    shapes.push(banner(doc.alloc_id(), &format!("Generated Gantt chart from {source} \u{2014} {} tasks.{note} The red line is today. Run the wizard again to refresh; changes made on this page are replaced.", tasks.len())));
+    let height = top + 26.0 + tasks.len() as f32 * row_h + 80.0;
+    Ok(finish_page(format!("Gantt ({source})"), "gantt", source, shapes, conns, vec2(width, height)))
+}
+
+// ---------------------------------------------------------------- the window and the command
+
+impl App {
+    pub fn open_wizard(&mut self, kind: Kind) {
+        self.wizard = WizardState { open: Some(kind), ..Default::default() };
+    }
+
+    fn wizard_load(&mut self, path: std::path::PathBuf, table: &str) {
+        let tables = if crate::sqlite::looks_like_sqlite(&path) { crate::sqlite::tables(&path).unwrap_or_default() } else { Vec::new() };
+        let table = if table.is_empty() { tables.first().cloned().unwrap_or_default() } else { table.to_string() };
+        match crate::features2::read_table_in(&path, &table) {
+            Ok((h, r)) => {
+                let w = &mut self.wizard;
+                let v: Vec<Option<usize>> = match w.open {
+                    Some(Kind::Gantt) => vec![guess(&h, &["task", "activity", "name"]), guess(&h, &["start"]), guess(&h, &["end", "finish", "due"]), guess(&h, &["duration", "days"]), guess(&h, &["owner", "assigned", "resource"]), guess(&h, &["done", "progress", "complete"])],
+                    _ => vec![
+                        guess(&h, &["name", "employee", "person"]),
+                        guess(&h, &["manager", "boss", "reports to", "supervisor"]),
+                        guess(&h, &["title", "role", "position"]),
+                        guess(&h, &["department", "team", "unit"]),
+                        h.iter().position(|c| matches!(c.trim().to_lowercase().as_str(), "id" | "employee id" | "emp id" | "employee_id" | "empid")),
+                    ],
+                };
+                w.cols = [None; 6];
+                for (i, c) in v.into_iter().enumerate() {
+                    w.cols[i] = c;
+                }
+                w.path = path.display().to_string();
+                w.tables = tables;
+                w.table = table;
+                w.headers = h;
+                w.rows = r;
+                w.message.clear();
+            }
+            Err(e) => self.wizard.message = format!("Couldn't read the file: {e}"),
+        }
+    }
+
+    /// Build the chart from the table in the window.
+    pub fn run_wizard(&mut self) {
+        let Some(kind) = self.wizard.open else { return };
+        let source = std::path::Path::new(&self.wizard.path).file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "table".into());
+        let (rows, cols) = (self.wizard.rows.clone(), self.wizard.cols);
+        let mut scratch = self.doc.clone();
+        let made = match kind {
+            Kind::Org => org_chart(&mut scratch, &rows, cols, &source),
+            Kind::Gantt => gantt(&mut scratch, &rows, cols, &source),
+        };
+        let page = match made {
+            Ok(p) => p,
+            Err(e) => {
+                self.wizard.message = e;
+                return;
+            }
+        };
+        self.checkpoint();
+        self.doc.next_id = scratch.next_id;
+        let gen_kind = page.generated.as_ref().map(|g| g.kind.clone()).unwrap_or_default();
+        self.doc.pages.retain(|p| !p.generated.as_ref().is_some_and(|g| g.kind == gen_kind && g.source == source));
+        let mut name = page.name.clone();
+        let mut k = 2;
+        while self.doc.pages.iter().any(|q| q.name == name) {
+            name = format!("{} {k}", page.name);
+            k += 1;
+        }
+        self.doc.pages.push(Page { name, ..page });
+        let idx = self.doc.pages.len() - 1;
+        self.page = self.page.min(idx.saturating_sub(1));
+        self.switch_page(idx);
+        self.need_fit = true;
+        self.status = format!("{} built from the table", if kind == Kind::Org { "Org chart" } else { "Gantt chart" });
+        self.wizard.open = None;
+    }
+
+    pub fn wizard_window(&mut self, ctx: &egui::Context) {
+        let Some(kind) = self.wizard.open else { return };
+        let mut open = true;
+        let (mut pick, mut go, mut retable) = (false, false, false);
+        let title = if kind == Kind::Org { "Org Chart from a Table" } else { "Gantt Chart from a Table" };
+        egui::Window::new(title).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            ui.label(RichText::new(if kind == Kind::Org { "A table with a row per person: their name and their boss's name (or id), and optionally title and department." } else { "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done." }).size(11.0).color(Color32::from_gray(110)));
+            ui.horizontal(|ui| {
+                if ui.button("Choose a file...").on_hover_text("CSV, Excel or a SQLite database file").clicked() {
+                    pick = true;
+                }
+                ui.label(std::path::Path::new(&self.wizard.path).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| "no file chosen".into()));
+            });
+            if self.wizard.tables.len() > 1 {
+                let before = self.wizard.table.clone();
+                egui::ComboBox::from_id_salt("wiztable").selected_text(self.wizard.table.clone()).show_ui(ui, |ui| {
+                    for t in self.wizard.tables.clone() {
+                        ui.selectable_value(&mut self.wizard.table, t.clone(), t);
+                    }
+                });
+                retable = self.wizard.table != before;
+            }
+            if !self.wizard.headers.is_empty() {
+                let names: &[&str] = if kind == Kind::Org { &["Name", "Boss", "Title", "Department", "Id of each person"] } else { &["Task", "Start date", "End date", "Days (instead of end)", "Owner", "% done"] };
+                let headers = self.wizard.headers.clone();
+                egui::Grid::new("wizcols").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+                    for (i, label) in names.iter().enumerate() {
+                        ui.label(*label);
+                        let shown = self.wizard.cols[i].and_then(|c| headers.get(c).cloned()).unwrap_or_else(|| "(none)".into());
+                        egui::ComboBox::from_id_salt(("wizcol", i)).selected_text(shown).show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.wizard.cols[i], None, "(none)");
+                            for (c, h) in headers.iter().enumerate() {
+                                ui.selectable_value(&mut self.wizard.cols[i], Some(c), h);
+                            }
+                        });
+                        ui.end_row();
+                    }
+                });
+                ui.label(RichText::new(format!("{} rows", self.wizard.rows.len())).size(11.0).color(Color32::from_gray(110)));
+                if ui.add(crate::app::primary_button("Build the chart")).clicked() {
+                    go = true;
+                }
+            }
+            if !self.wizard.message.is_empty() {
+                ui.label(RichText::new(&self.wizard.message).size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
+            }
+        });
+        if pick {
+            if let Some(p) = rfd::FileDialog::new().set_title("Choose the table").add_filter("Table", &["csv", "xlsx", "xls", "ods", "sqlite", "sqlite3", "db", "db3"]).pick_file() {
+                self.wizard_load(p, "");
+            }
+        }
+        if retable {
+            let (p, t) = (std::path::PathBuf::from(self.wizard.path.clone()), self.wizard.table.clone());
+            self.wizard_load(p, &t);
+        }
+        if go {
+            self.run_wizard();
+        }
+        if !open {
+            self.wizard.open = None;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn table(rows: &[&[&str]]) -> Vec<Vec<String>> {
+        rows.iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect()
+    }
+
+    #[test]
+    fn dates_in_many_spellings_and_back() {
+        let d = |y, m, dd| days_from_civil(y, m, dd);
+        assert_eq!(parse_date("2026-11-09"), Some(d(2026, 11, 9)));
+        assert_eq!(parse_date("9/11/2026"), Some(d(2026, 11, 9)), "day first");
+        assert_eq!(parse_date("11/13/2026"), Some(d(2026, 11, 13)), "13 can't be a month");
+        assert_eq!(parse_date("13.11.2026"), Some(d(2026, 11, 13)));
+        assert_eq!(parse_date("9 Nov 2026"), Some(d(2026, 11, 9)));
+        assert_eq!(parse_date("November 9, 2026"), Some(d(2026, 11, 9)));
+        assert_eq!(parse_date("2026-11-09 08:30"), Some(d(2026, 11, 9)));
+        assert_eq!(parse_date("46335"), Some(d(2026, 11, 9)), "an Excel date number");
+        for bad in ["", "soon", "2026-13-01", "2026-02-30", "31/04/2026", "1899-01-01"] {
+            assert_eq!(parse_date(bad), None, "{bad}");
+        }
+        assert_eq!(civil_from_days(d(2024, 2, 29)), (2024, 2, 29));
+        assert_eq!(days_from_civil(1970, 1, 1), 0);
+        assert_eq!(parse_date("2024-02-29"), Some(d(2024, 2, 29)), "a leap day");
+    }
+
+    #[test]
+    fn an_org_chart_is_a_tree_of_people_with_titles_and_department_colours() {
+        let rows = table(&[
+            &["Ann", "", "CEO", "Exec"],
+            &["Bob", "Ann", "CTO", "Tech"],
+            &["Cy", "Ann", "CFO", "Money"],
+            &["Di", "Bob", "Engineer", "Tech"],
+            &["Ed", "bob", "Engineer", "Tech"],
+            &["Flo", "Nobody", "Contractor", ""],
+            &["", "", "", ""],
+        ]);
+        let mut doc = Document::blank();
+        let page = org_chart(&mut doc, &rows, [Some(0), Some(1), Some(2), Some(3), None, None], "staff").unwrap();
+        let by = |n: &str| page.shapes.iter().find(|s| s.text.starts_with(&format!("{n}\n")) || s.text == n).unwrap();
+        assert_eq!(page.generated.as_ref().map(|g| g.kind.as_str()), Some("org"));
+        assert_eq!(page.connectors.len(), 4, "Ann>Bob, Ann>Cy, Bob>Di, Bob>Ed; Flo's boss isn't known");
+        assert!(by("Ann").center.y < by("Bob").center.y && by("Bob").center.y < by("Di").center.y);
+        assert!((by("Bob").center.y - by("Cy").center.y).abs() < 0.1);
+        assert!(by("Di").center.x < by("Ed").center.x);
+        assert!(((by("Bob").center.x + by("Cy").center.x) / 2.0 - by("Ann").center.x).abs() < 0.1, "a boss sits over their team");
+        assert_eq!(by("Bob").style.fill, by("Di").style.fill, "same department, same colour");
+        assert_ne!(by("Bob").style.fill, by("Cy").style.fill);
+        assert!(by("Bob").text.contains("CTO") && by("Bob").data.iter().any(|d| d.label == "Department" && d.value == "Tech"));
+        assert!(page.shapes.iter().any(|s| s.text.contains("1 person(s) name a boss who isn't in the table")), "said so on the page");
+        // With an id column, the boss column holds ids.
+        let rows = table(&[&["Ann", "", "1"], &["Bob", "1", "2"], &["Cy", "2", "3"]]);
+        let p = org_chart(&mut doc, &rows, [Some(0), Some(1), None, None, Some(2), None], "ids").unwrap();
+        assert_eq!(p.connectors.len(), 2);
+        // Missing choices and empty tables are explained.
+        assert!(org_chart(&mut doc, &rows, [None; 6], "x").err().is_some_and(|e| e.contains("name")));
+        assert!(org_chart(&mut doc, &rows, [Some(0), None, None, None, None, None], "x").err().is_some_and(|e| e.contains("boss")));
+        assert!(org_chart(&mut doc, &[], [Some(0), Some(1), None, None, None, None], "x").is_err());
+        // A person who is their own boss, or a loop of bosses, doesn't hang it.
+        let rows = table(&[&["A", "B"], &["B", "A"], &["C", "C"]]);
+        assert!(org_chart(&mut doc, &rows, [Some(0), Some(1), None, None, None, None], "loop").is_ok());
+    }
+
+    #[test]
+    fn a_gantt_chart_puts_tasks_on_a_month_scale_with_milestones_and_progress() {
+        let rows = table(&[
+            &["Design", "2026-11-02", "2026-11-13", "", "Ann", "50"],
+            &["Build", "2026-11-16", "", "20", "Bob", "0%"],
+            &["Launch", "2026-12-10", "2026-12-10", "", "Ann", ""],
+            &["Broken", "someday", "2026-12-12", "", "", ""],
+        ]);
+        let mut doc = Document::blank();
+        let page = gantt(&mut doc, &rows, [Some(0), Some(1), Some(2), Some(3), Some(4), Some(5)], "plan").unwrap();
+        assert_eq!(page.generated.as_ref().map(|g| g.kind.as_str()), Some("gantt"));
+        let label = |n: &str| page.shapes.iter().find(|s| s.kind == ShapeKind::Text && s.text == n).unwrap();
+        assert!(label("Design").center.y < label("Build").center.y && label("Build").center.y < label("Launch").center.y);
+        assert!(page.shapes.iter().all(|s| s.text != "Broken"), "the row with no usable date is left out");
+        assert!(page.shapes.iter().any(|s| s.text.contains("1 row(s) without a usable date")));
+        let bars: Vec<&Shape> = page.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Task")).collect();
+        assert_eq!(bars.len(), 3);
+        let bar = |n: &str| *bars.iter().find(|s| s.data.iter().any(|d| d.label == "Task" && d.value == n)).unwrap();
+        // Widths follow the days: Design is 12 days, Build 20 days.
+        assert!(bar("Build").size.x > bar("Design").size.x * 1.5 && bar("Build").center.x > bar("Design").center.x);
+        assert_eq!(bar("Launch").kind, ShapeKind::Diamond, "a task of one day is a milestone");
+        assert_eq!(bar("Design").style.fill, bar("Launch").style.fill, "same owner, same colour");
+        assert!(page.shapes.iter().any(|s| s.text == "Nov 2026") && page.shapes.iter().any(|s| s.text == "Dec 2026"), "month headings");
+        // 50% done draws a darker half over the Design bar.
+        assert!(page.shapes.iter().any(|s| s.style.fill == Color32::from_rgba_unmultiplied(0, 0, 0, 90) && (s.size.x - bar("Design").size.x / 2.0).abs() < 1.0));
+        // Missing choices are explained.
+        assert!(gantt(&mut doc, &rows, [Some(0), None, None, None, None, None], "x").err().is_some_and(|e| e.contains("start")));
+        assert!(gantt(&mut doc, &rows, [Some(0), Some(1), None, None, None, None], "x").err().is_some_and(|e| e.contains("end date")));
+        assert!(gantt(&mut doc, &table(&[&["T", "never", "never"]]), [Some(0), Some(1), Some(2), None, None, None], "x").is_err());
+    }
+
+    #[test]
+    fn the_window_loads_a_file_guesses_columns_and_builds_a_replaceable_page() {
+        let dir = std::env::temp_dir();
+        let path = dir.join("ds_staff.csv");
+        std::fs::write(&path, "Employee,Manager,Job Title,Department\nAnn,,CEO,Exec\nBob,Ann,CTO,Tech\n").unwrap();
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.doc = Document::blank();
+        h.app.page = 0;
+        h.app.open_wizard(Kind::Org);
+        h.app.wizard_load(path.clone(), "");
+        assert_eq!(h.app.wizard.cols[..4], [Some(0), Some(1), Some(2), Some(3)], "guessed from the headers");
+        h.frame();
+        h.app.run_wizard();
+        assert_eq!(h.app.doc.pages.len(), 2, "{}", h.app.wizard.message);
+        assert!(h.app.wizard.open.is_none());
+        // Again: replaced, not added.
+        h.app.open_wizard(Kind::Org);
+        h.app.wizard_load(path, "");
+        h.app.run_wizard();
+        assert_eq!(h.app.doc.pages.len(), 2);
+        // Gantt from a database file made by the fixture helper: unreadable columns give a message, not a page.
+        h.app.open_wizard(Kind::Gantt);
+        h.app.wizard.rows = table(&[&["x"]]);
+        h.app.wizard.cols = [Some(0), None, None, None, None, None];
+        h.app.run_wizard();
+        assert_eq!(h.app.doc.pages.len(), 2);
+        assert!(!h.app.wizard.message.is_empty());
+    }
+}

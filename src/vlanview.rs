@@ -135,12 +135,12 @@ fn universe(page: &Page) -> BTreeSet<u16> {
 
 const NOTE_H: f32 = 26.0;
 
-fn is_device(s: &Shape) -> bool {
+pub(crate) fn is_device(s: &Shape) -> bool {
     !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note) && !s.text.starts_with("\u{2190} Back to ") && !(s.page_link.is_some() && s.data.is_empty() && s.kind == ShapeKind::RoundedRect)
 }
 
 /// A copy of a device for a generated page: its picture, name and data, none of its links or place.
-fn copy_device(src: &Shape, id: u64, centre: Pos2) -> Shape {
+pub(crate) fn copy_device(src: &Shape, id: u64, centre: Pos2) -> Shape {
     let mut s = src.clone();
     s.id = id;
     s.center = centre;
@@ -159,7 +159,7 @@ fn copy_device(src: &Shape, id: u64, centre: Pos2) -> Shape {
     s
 }
 
-fn container(id: u64, title: &str, rect: eframe::egui::Rect, data: Vec<DataField>) -> Shape {
+pub(crate) fn container(id: u64, title: &str, rect: eframe::egui::Rect, data: Vec<DataField>) -> Shape {
     let mut c = Shape::new(id, ShapeKind::Container, rect.center());
     c.size = rect.size();
     c.text = title.to_string();
@@ -167,7 +167,7 @@ fn container(id: u64, title: &str, rect: eframe::egui::Rect, data: Vec<DataField
     c
 }
 
-fn banner(id: u64, text: &str) -> Shape {
+pub(crate) fn banner(id: u64, text: &str) -> Shape {
     let mut n = Shape::new(id, ShapeKind::Text, pos2(500.0, 78.0));
     n.size = vec2(760.0, NOTE_H);
     n.text = text.to_string();
@@ -197,18 +197,18 @@ fn shelf(sizes: &[eframe::egui::Vec2], x0: f32, y0: f32, max_w: f32) -> (Vec<Pos
 }
 
 /// Container sized for `n` devices in a grid; returns (columns, size).
-fn grid_for(n: usize) -> (usize, eframe::egui::Vec2) {
+pub(crate) fn grid_for(n: usize) -> (usize, eframe::egui::Vec2) {
     let cols = ((n.max(1) as f32).sqrt().ceil() as usize).clamp(1, 4);
     let rows = n.max(1).div_ceil(cols);
     (cols, vec2(cols as f32 * 150.0 + 30.0, rows as f32 * 118.0 + 62.0))
 }
 
-fn cell_centre(rect: eframe::egui::Rect, i: usize, cols: usize) -> Pos2 {
+pub(crate) fn cell_centre(rect: eframe::egui::Rect, i: usize, cols: usize) -> Pos2 {
     let (r, c) = (i / cols, i % cols);
     pos2(rect.min.x + 15.0 + c as f32 * 150.0 + 75.0, rect.min.y + 48.0 + r as f32 * 118.0 + 40.0)
 }
 
-fn finish_page(name: String, kind: &str, source: &str, shapes: Vec<Shape>, connectors: Vec<Connector>, size: eframe::egui::Vec2) -> Page {
+pub(crate) fn finish_page(name: String, kind: &str, source: &str, shapes: Vec<Shape>, connectors: Vec<Connector>, size: eframe::egui::Vec2) -> Page {
     let mut p = Page::new(name);
     p.shapes = shapes;
     p.connectors = connectors;

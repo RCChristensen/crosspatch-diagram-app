@@ -158,6 +158,21 @@ impl App {
                     });
                 });
             }
+            // Effects.
+            ui.add_space(4.0);
+            ui.label(RichText::new("Effects").size(11.0).color(Color32::from_gray(110)));
+            egui::Grid::new("effects").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
+                for (label, id, value) in [("Glow", "fxglow", &mut st.glow), ("Soft edges", "fxsoft", &mut st.soft_edge), ("Bevel", "fxbevel", &mut st.bevel), ("3-D depth", "fxdepth", &mut st.depth)] {
+                    ui.label(label);
+                    egui::ComboBox::from_id_salt(id).selected_text(crate::effects::SIZES[(*value).min(3) as usize]).width(90.0).show_ui(ui, |ui| {
+                        for (i, n) in crate::effects::SIZES.iter().enumerate() {
+                            ui.selectable_value(value, i as u8, *n);
+                        }
+                    });
+                    ui.end_row();
+                }
+            });
+            ui.checkbox(&mut st.reflection, "Reflection");
             ui.add_space(6.0);
         }
 
@@ -257,7 +272,7 @@ impl App {
                 macro_rules! upd {
                     ($($f:ident),*) => { $( if st.$f != before.$f { s.$f = st.$f; } )* };
                 }
-                upd!(fill, line, line_width, pattern, text_color, font_size, bold, italic, align, shadow, no_fill, no_line, fill2, grad_vertical, shadow_size, fill_pattern);
+                upd!(fill, line, line_width, pattern, text_color, font_size, bold, italic, align, shadow, no_fill, no_line, fill2, grad_vertical, shadow_size, fill_pattern, glow, soft_edge, bevel, depth, reflection);
             });
         }
 

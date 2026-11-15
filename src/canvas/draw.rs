@@ -187,6 +187,22 @@ pub(super) fn draw_hover(app: &App, painter: &Painter, view: &View, hover: Optio
 
 pub(super) fn draw_drag_preview(app: &App, painter: &Painter, view: &View, pointer: Option<Pos2>, _shift: bool) {
     let Some(p) = pointer else { return };
+    if app.tool == Tool::Curve && !app.curve_pts.is_empty() {
+        // The curve so far, with the pointer as its next point; a ring marks the first point once it can close the loop.
+        let mut pts = app.curve_pts.clone();
+        let near_first = pts.len() >= 3 && pts[0].distance(p) * view.zoom <= crate::curves::CLOSE_PX;
+        if !near_first {
+            pts.push(p);
+        }
+        let v: Vec<Pos2> = crate::curves::curve_points(&pts, near_first).iter().map(|q| view.to_screen(*q)).collect();
+        painter.add(PathShape::line(v, Stroke::new(2.0, Color32::from_gray(40))));
+        for q in &app.curve_pts {
+            painter.circle(view.to_screen(*q), 3.5, Color32::WHITE, Stroke::new(1.5, SELECT));
+        }
+        if near_first {
+            painter.circle_stroke(view.to_screen(app.curve_pts[0]), 7.0, Stroke::new(1.5, SELECT));
+        }
+    }
     match &app.drag {
         Drag::Marquee { start } => {
             let r = Rect::from_two_pos(view.to_screen(*start), view.to_screen(p));
@@ -207,6 +223,15 @@ pub(super) fn draw_drag_preview(app: &App, painter: &Painter, view: &View, point
         Drag::Freehand { points } => {
             let mut v: Vec<Pos2> = points.iter().map(|q| view.to_screen(*q)).collect();
             v.push(view.to_screen(p));
+            painter.add(PathShape::line(v, Stroke::new(2.0, Color32::from_gray(40))));
+        }
+        Drag::Wall { start } => {
+            let (a, b) = (view.to_screen(*start), view.to_screen(p));
+            painter.line_segment([a, b], Stroke::new((crate::floorplan::WALL_THICKNESS * view.zoom).max(2.0), Color32::from_rgba_unmultiplied(0x4A, 0x4A, 0x4A, 170)));
+        }
+        Drag::Arc { start } => {
+            let flip = _shift;
+            let v: Vec<Pos2> = crate::curves::arc_points(*start, p, flip).iter().map(|q| view.to_screen(*q)).collect();
             painter.add(PathShape::line(v, Stroke::new(2.0, Color32::from_gray(40))));
         }
         Drag::Draw { kind, start } => {

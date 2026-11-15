@@ -60,13 +60,16 @@ impl App {
     // ---- Spreadsheet link ---------------------------------------------------------------
 
     pub fn link_data_dialog(&mut self) {
-        let Some(p) = rfd::FileDialog::new().set_title("Choose a spreadsheet").add_filter("Spreadsheet", &["csv", "xlsx", "xls", "ods"]).pick_file() else { return };
-        match read_table(&p) {
+        let Some(p) = rfd::FileDialog::new().set_title("Choose a spreadsheet or database").add_filter("Spreadsheet or database", &["csv", "xlsx", "xls", "ods", "sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
+        let tables = if crate::sqlite::looks_like_sqlite(&p) { crate::sqlite::tables(&p).unwrap_or_default() } else { Vec::new() };
+        let table = tables.first().cloned().unwrap_or_default();
+        match read_table_in(&p, &table) {
             Ok((headers, rows)) => {
                 let key = guess_key(&headers);
                 self.link.headers = headers;
                 self.link.rows = rows;
-                self.link.pending = Some(DataLink { path: p.display().to_string(), key_column: key.clone(), match_field: if self.data_labels().contains(&key) { key } else { String::new() } });
+                self.link.pending = Some(DataLink { path: p.display().to_string(), key_column: key.clone(), match_field: if self.data_labels().contains(&key) { key } else { String::new() }, table: table.clone(), add_missing: false });
+                self.link.tables = tables;
                 self.link.open = true;
             }
             Err(e) => self.status = format!("Couldn't read the spreadsheet: {e}"),
@@ -78,6 +81,7 @@ impl App {
         let Some(key_ix) = headers.iter().position(|h| h == &link.key_column) else { return 0 };
         self.checkpoint();
         let mut matched = 0;
+        let mut matched_rows: std::collections::HashSet<usize> = Default::default();
         for page in &mut self.doc.pages {
             for s in &mut page.shapes {
                 let key = if link.match_field.is_empty() {
@@ -88,7 +92,9 @@ impl App {
                 if key.is_empty() {
                     continue;
                 }
-                let Some(row) = rows.iter().find(|r| r.get(key_ix).is_some_and(|v| v.trim().eq_ignore_ascii_case(&key))) else { continue };
+                let Some(row_ix) = rows.iter().position(|r| r.get(key_ix).is_some_and(|v| v.trim().eq_ignore_ascii_case(&key))) else { continue };
+                let row = &rows[row_ix];
+                matched_rows.insert(row_ix);
                 matched += 1;
                 for (h, v) in headers.iter().zip(row) {
                     if h.trim().is_empty() {
@@ -101,9 +107,52 @@ impl App {
                 }
             }
         }
+        let added = if link.add_missing { self.add_shapes_for_rows(link, headers, rows, key_ix, &matched_rows) } else { 0 };
         self.doc.data_link = Some(link.clone());
-        self.status = format!("Linked data to {matched} shape(s)");
+        self.status = if added > 0 { format!("Linked data to {matched} shape(s) and added {added} new one(s) for rows that had none") } else { format!("Linked data to {matched} shape(s)") };
         matched
+    }
+
+    /// A new shape on the current page for each row that matched nothing, laid out in a grid under what is already there.
+    fn add_shapes_for_rows(&mut self, link: &DataLink, headers: &[String], rows: &[Vec<String>], key_ix: usize, matched: &std::collections::HashSet<usize>) -> usize {
+        // Rows are keyed by their key column: the same key twice makes one shape.
+        let mut seen: std::collections::HashSet<String> = Default::default();
+        let todo: Vec<usize> = (0..rows.len())
+            .filter(|i| !matched.contains(i))
+            .filter(|i| rows[*i].get(key_ix).is_some_and(|k| !k.trim().is_empty() && seen.insert(k.trim().to_lowercase())))
+            .take(crate::limits::MAX_ROW_SHAPES)
+            .collect();
+        if todo.is_empty() {
+            return 0;
+        }
+        let bottom = self.cur().shapes.iter().map(|s| s.bounds().max.y).fold(60.0f32, f32::max);
+        let left = self.cur().shapes.iter().map(|s| s.bounds().min.x).fold(f32::MAX, f32::min);
+        let left = if left.is_finite() && left < 1.0e5 { left.max(40.0) } else { 40.0 };
+        let top = if self.cur().shapes.is_empty() { 80.0 } else { bottom + 90.0 };
+        let cols = 6usize;
+        let mut ids = Vec::new();
+        for (n, ri) in todo.iter().enumerate() {
+            let row = &rows[*ri];
+            let id = self.doc.alloc_id();
+            let kind = guess_kind(headers, row);
+            let mut s = Shape::new(id, kind, pos2(left + 80.0 + (n % cols) as f32 * 170.0, top + 40.0 + (n / cols) as f32 * 110.0));
+            s.text = row.get(key_ix).map(|k| k.trim().to_string()).unwrap_or_default();
+            for (h, v) in headers.iter().zip(row) {
+                if !h.trim().is_empty() && !v.trim().is_empty() {
+                    s.data.push(DataField { label: h.clone(), value: v.clone() });
+                }
+            }
+            // The match field the link uses has to find this shape again at the next refresh.
+            if !link.match_field.is_empty() && !s.data.iter().any(|d| d.label == link.match_field) {
+                s.data.push(DataField { label: link.match_field.clone(), value: s.text.clone() });
+            }
+            self.theme_new_shape(&mut s);
+            ids.push(id);
+            self.cur_mut().shapes.push(s);
+        }
+        self.selection = ids.into_iter().map(Sel::Shape).collect();
+        self.need_fit = true;
+        todo.len()
     }
 
     pub fn refresh_data(&mut self) {
@@ -111,7 +160,7 @@ impl App {
             self.status = "No spreadsheet linked yet \u{2014} use Link Data first".into();
             return;
         };
-        match read_table(std::path::Path::new(&link.path)) {
+        match read_table_in(std::path::Path::new(&link.path), &link.table) {
             Ok((h, r)) => {
                 let n = self.apply_data_link(&link, &h, &r);
                 self.status = format!("Refreshed data from the spreadsheet ({n} shape(s))");
@@ -150,7 +199,26 @@ impl App {
                 });
                 ui.end_row();
             });
-            ui.label(RichText::new("Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes.").size(11.0).color(Color32::from_gray(110)));
+            if self.link.tables.len() > 1 {
+                let before = link.table.clone();
+                ui.horizontal(|ui| {
+                    ui.label("Database table:");
+                    egui::ComboBox::from_id_salt("dbtable").selected_text(&link.table).show_ui(ui, |ui| {
+                        for t in &self.link.tables {
+                            ui.selectable_value(&mut link.table, t.clone(), t);
+                        }
+                    });
+                });
+                if link.table != before {
+                    if let Ok((h, r)) = read_table_in(std::path::Path::new(&link.path), &link.table) {
+                        link.key_column = guess_key(&h);
+                        self.link.headers = h;
+                        self.link.rows = r;
+                    }
+                }
+            }
+            ui.checkbox(&mut link.add_missing, "Add a shape for every row that matches no shape yet").on_hover_text("Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page.");
+            ui.label(RichText::new("Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).").size(11.0).color(Color32::from_gray(110)));
             ui.add_space(6.0);
             if ui.add(crate::app::primary_button("Link Data")).clicked() {
                 apply = true;
@@ -175,6 +243,8 @@ impl App {
 #[derive(Default)]
 pub struct LinkState {
     pub open: bool,
+    /// The tables of a database file (empty for a spreadsheet).
+    pub tables: Vec<String>,
     pub pending: Option<DataLink>,
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
@@ -223,7 +293,33 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
 }
 
 /// Headers and rows from a CSV or Excel file (first sheet).
+#[cfg(test)]
 pub fn read_table(path: &std::path::Path) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
+    read_table_in(path, "")
+}
+
+/// A kind of shape for a row of device data: its Type / Role / Model / name mentions a switch, router, firewall or server.
+fn guess_kind(headers: &[String], row: &[String]) -> ShapeKind {
+    let text: String = headers.iter().zip(row).filter(|(h, _)| ["type", "role", "model", "device type", "kind", "category", "name", "hostname"].contains(&h.trim().to_lowercase().as_str())).map(|(_, v)| v.to_lowercase()).collect::<Vec<_>>().join(" ");
+    let has = |ws: &[&str]| ws.iter().any(|w| text.contains(w));
+    if has(&["firewall", "fortigate", "palo", "asa", "ftd"]) {
+        ShapeKind::Firewall
+    } else if has(&["router", "rtr", "isr", "asr"]) {
+        ShapeKind::Router
+    } else if has(&["switch", "sw-", "-sw", "catalyst", "c9", "nexus"]) {
+        ShapeKind::Switch
+    } else if has(&["server", "srv", "host", "vm"]) {
+        ShapeKind::Server
+    } else {
+        ShapeKind::Rectangle
+    }
+}
+
+/// Headers and rows of a spreadsheet, or of one table (the first when `table` is empty) of a database file.
+pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
+    if crate::sqlite::looks_like_sqlite(path) {
+        return crate::sqlite::read_table(path, Some(table).filter(|t| !t.is_empty()));
+    }
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let mut rows: Vec<Vec<String>> = if ext == "csv" || ext == "txt" {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;

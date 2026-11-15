@@ -429,3 +429,315 @@ fn the_approved_stencil_inputs_are_pinned_by_hash_and_the_list_matches_the_folde
         assert_eq!(found, listed.iter().map(|s| s.to_string()).collect::<Vec<_>>(), "installer/bundled-stencils.sha256 must list exactly the files in bundled-stencils/");
     }
 }
+
+
+#[test]
+fn a_bitmap_cannot_claim_a_palette_bigger_than_its_bit_depth_allows() {
+    // A 1x1, 8-bit bitmap header whose colour count says 4 billion: before the cap this tried to build a 12 GB palette.
+    let mut dib = vec![0u8; 40];
+    dib[0..4].copy_from_slice(&40u32.to_le_bytes());
+    dib[4..8].copy_from_slice(&1i32.to_le_bytes());
+    dib[8..12].copy_from_slice(&1i32.to_le_bytes());
+    dib[12..14].copy_from_slice(&1u16.to_le_bytes());
+    dib[14..16].copy_from_slice(&8u16.to_le_bytes());
+    dib[32..36].copy_from_slice(&u32::MAX.to_le_bytes());
+    dib.extend_from_slice(&[0u8; 1100]);
+    let t = std::time::Instant::now();
+    let _ = crate::emf::decode_dib(&dib, 0, 40 + 256 * 4);
+    let _ = crate::emf::dib_to_png(&dib);
+    assert!(t.elapsed().as_secs_f32() < 2.0, "{:?}", t.elapsed());
+}
+
+#[test]
+fn groups_nested_thousands_deep_are_cut_off_instead_of_overflowing_the_stack() {
+    let depth = 20_000;
+    let xml = format!("<Shape ID=\"1\">{}{}</Shape>", "<Shapes><Shape ID=\"2\">".repeat(depth), "</Shape></Shapes>".repeat(depth));
+    // Run on a small stack, as a worker thread would have: the old code needed far more than this for 20,000 levels.
+    let handle = std::thread::Builder::new().stack_size(512 * 1024).spawn(move || {
+        let doc = roxmltree::Document::parse(&xml).expect("the parser itself copes with deep nesting");
+        crate::limits::take_nesting_cut();
+        let levels = crate::vsdx_read::parse_shape_for_tests(doc.root_element());
+        (levels, crate::limits::take_nesting_cut())
+    });
+    let (levels, warned) = handle.unwrap().join().expect("no stack overflow");
+    assert!(levels <= 66, "the tree was cut at {levels} levels");
+    assert!(warned, "and the cut is noted so the person is told");
+    // The old .vdx converter is cut off the same way.
+    let vdx = format!("<VisioDocument><Pages><Page ID=\"0\"><Shapes>{}{}</Shapes></Page></Pages></VisioDocument>", "<Shape ID=\"2\"><Shapes>".repeat(depth), "</Shapes></Shape>".repeat(depth));
+    let h = std::thread::Builder::new().stack_size(512 * 1024).spawn(move || {
+        crate::limits::take_nesting_cut();
+        let _ = crate::vdx::to_vsdx(vdx.as_bytes());
+        crate::limits::take_nesting_cut()
+    }).unwrap();
+    assert!(h.join().expect("no stack overflow in the .vdx converter"), "and it notes the cut");
+}
+
+#[test]
+fn a_vdx_with_entity_definitions_is_refused() {
+    let bomb = "<?xml version=\"1.0\"?><!DOCTYPE VisioDocument [<!ENTITY a \"aaaaaaaaaa\"><!ENTITY b \"&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;\">]><VisioDocument><Pages><Page ID=\"0\" Name=\"&b;\"/></Pages></VisioDocument>";
+    let err = crate::vdx::to_vsdx(bomb.as_bytes()).expect_err("refused");
+    assert!(err.contains("not a Visio XML file"), "{err}");
+}
+
+#[test]
+fn a_compressed_drawio_body_is_not_unpacked_past_its_limit() {
+    use base64::Engine;
+    let zeros = vec![0u8; 3_000_000];
+    let packed = miniz_oxide::deflate::compress_to_vec(&zeros, 6);
+    assert!(packed.len() < 20_000, "a tiny file...");
+    let body = base64::engine::general_purpose::STANDARD.encode(&packed);
+    assert!(crate::drawio::inflate_body_for_tests(&body, 1_000_000).is_err(), "...that unpacks past the limit is refused");
+    assert!(crate::drawio::inflate_body_for_tests(&body, 10_000_000).is_ok(), "within the limit it is fine");
+}
+
+#[test]
+fn the_old_visio_decompressor_stops_at_its_cap() {
+    // Flag byte 0: eight back-references of 18 bytes each; endless copies of the zero window.
+    let mut input = Vec::new();
+    for _ in 0..50_000 {
+        input.push(0u8);
+        input.extend_from_slice(&[0x00, 0x0F].repeat(8));
+    }
+    let out = crate::vss_read::decompress_within(&input, 100_000);
+    assert!(out.len() > 100_000 && out.len() < 100_000 + 8 * 18 + 1, "{}", out.len());
+    assert_eq!(crate::vss_read::decompress_within(&[0xFF, b'h', b'i'], 100_000), b"hi");
+}
+
+
+#[test]
+fn a_reader_that_panics_gives_an_error_message_and_opening_a_deeply_nested_file_says_what_was_left_out() {
+    let r: Result<u32, String> = crate::limits::guard_parse(|| {
+        let v: Vec<u32> = Vec::new();
+        Ok(v[3])
+    });
+    let e = r.expect_err("the panic became an error");
+    assert!(e.contains("the reader failed on this file") && e.contains("index out of bounds"), "{e}");
+    assert_eq!(crate::limits::guard_parse(|| Ok::<_, String>(7)), Ok(7));
+    assert_eq!(crate::limits::guard_parse(|| Err::<u8, _>("plain error".to_string())), Err("plain error".to_string()));
+    // Through the real Open: a .vdx nested far too deeply opens with a visible note.
+    let mut h = crate::ui_tests::Harness::new();
+    let depth = 200;
+    let vdx = format!("<VisioDocument xmlns=\"http://schemas.microsoft.com/visio/2003/core\"><Pages><Page ID=\"0\" Name=\"P\"><PageSheet/><Shapes>{}{}</Shapes></Page></Pages></VisioDocument>", "<Shape ID=\"2\"><Shapes>".repeat(depth), "</Shapes></Shape>".repeat(depth));
+    let path = std::env::temp_dir().join(format!("ds_sec_deep_{}.vdx", std::process::id()));
+    std::fs::write(&path, vdx).unwrap();
+    h.app.open_path(path.clone());
+    assert!(h.app.status.starts_with("Opened ") && h.app.status.contains("some nested groups were not loaded"), "{}", h.app.status);
+    let _ = std::fs::remove_file(path);
+}
+
+
+// ---- non-finite numbers in file attributes (Rust's float parser accepts "NaN", "inf" and "infinity")
+
+/// Every number the drawing's shapes, lines and pages carry is a real, finite number.
+fn all_finite(doc: &Document) -> Result<(), String> {
+    let ok = |name: &str, v: f32| if v.is_finite() { Ok(()) } else { Err(format!("{name} is {v}")) };
+    for (pi, p) in doc.pages.iter().enumerate() {
+        let size = p.size();
+        ok("page width", size.x)?;
+        ok("page height", size.y)?;
+        for s in &p.shapes {
+            for (n, v) in [("size.x", s.size.x), ("size.y", s.size.y), ("x", s.center.x), ("y", s.center.y), ("angle", s.angle), ("font size", s.style.font_size), ("line width", s.style.line_width)] {
+                ok(&format!("page {pi} shape {} {n}", s.id), v)?;
+            }
+            for path in &s.paths {
+                for q in &path.pts {
+                    ok(&format!("page {pi} shape {} outline", s.id), q.x)?;
+                    ok(&format!("page {pi} shape {} outline", s.id), q.y)?;
+                }
+            }
+            for q in &s.custom_points {
+                ok("custom point", q.x)?;
+                ok("custom point", q.y)?;
+            }
+        }
+        for c in &p.connectors {
+            for q in &c.waypoints {
+                ok(&format!("page {pi} line {} bend", c.id), q.x)?;
+                ok(&format!("page {pi} line {} bend", c.id), q.y)?;
+            }
+            ok("line width", c.style.line_width)?;
+            ok("line font size", c.style.font_size)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn the_shared_number_reader_refuses_nan_and_infinity_and_keeps_real_numbers() {
+    // The premise: the language's own parser lets these through.
+    assert!("NaN".parse::<f32>().is_ok() && "inf".parse::<f32>().is_ok() && "infinity".parse::<f32>().is_ok());
+    for bad in ["NaN", "nan", "inf", "-inf", "infinity", "-Infinity", "+inf", "", "abc", "1e999"] {
+        assert_eq!(crate::limits::finite_f32(bad), None, "{bad}");
+    }
+    assert_eq!(crate::limits::finite_f32(" 12.5 "), Some(12.5));
+    assert_eq!(crate::limits::finite_f32("-3"), Some(-3.0));
+    assert_eq!(crate::limits::finite_f32("1e3"), Some(1000.0));
+}
+
+/// A .vsdx file's parts, one changed.
+fn change_part(bytes: &[u8], name: &str, f: impl Fn(String) -> String) -> Vec<u8> {
+    use std::io::{Read, Write};
+    let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for i in 0..z.len() {
+        let mut e = z.by_index(i).unwrap();
+        let n = e.name().unwrap().to_string();
+        let mut buf = Vec::new();
+        e.read_to_end(&mut buf).unwrap();
+        if n == name {
+            buf = f(String::from_utf8(buf).unwrap()).into_bytes();
+        }
+        out.start_file(n, zip::write::SimpleFileOptions::default()).unwrap();
+        out.write_all(&buf).unwrap();
+    }
+    out.finish().unwrap().into_inner()
+}
+
+/// Replace the value of the first `<Cell N="name" V="...">` after `after` in the text.
+fn poison(xml: &str, after: &str, name: &str, value: &str) -> String {
+    let start = xml.find(after).unwrap_or_else(|| panic!("no {after}"));
+    let key = format!("N=\"{name}\" V=\"");
+    let at = start + xml[start..].find(&key).unwrap_or_else(|| panic!("no cell {name}")) + key.len();
+    let end = at + xml[at..].find('"').unwrap();
+    format!("{}{}{}", &xml[..at], value, &xml[end..])
+}
+
+#[test]
+fn a_vsdx_whose_cells_say_nan_or_infinity_never_puts_them_in_the_drawing() {
+    let mut doc = Document::blank();
+    let mut s = crate::model::Shape::new(1, crate::model::ShapeKind::Rectangle, eframe::egui::pos2(300.0, 200.0));
+    s.text = "A".into();
+    s.size = eframe::egui::vec2(120.0, 60.0);
+    doc.pages[0].shapes.push(s);
+    let path = std::env::temp_dir().join(format!("ds_sec_nan_{}.vsdx", std::process::id()));
+    crate::vsdx_write::write(&doc, &path).unwrap();
+    let good = std::fs::read(&path).unwrap();
+    let before = crate::vsdx_read::read_bytes(&good).unwrap().doc;
+    assert_eq!(before.pages[0].shapes.len(), 1);
+    let bad = change_part(&good, "visio/pages/page1.xml", |x| {
+        let mut x = poison(&x, "<Shape ", "PinX", "NaN");
+        x = poison(&x, "<Shape ", "PinY", "inf");
+        x = poison(&x, "<Shape ", "Width", "infinity");
+        x = poison(&x, "<Shape ", "Height", "-inf");
+        x = poison(&x, "<Shape ", "Angle", "NaN");
+        // And a corner of its outline.
+        poison(&x, "T=\"LineTo\"", "X", "inf")
+    });
+    let after = crate::vsdx_read::read_bytes(&bad).expect("the file still opens").doc;
+    assert!(all_finite(&after).is_ok(), "{:?}", all_finite(&after));
+    assert!(!after.pages.is_empty());
+    let _ = std::fs::remove_file(path);
+}
+
+#[test]
+fn a_vdx_whose_numbers_say_nan_or_infinity_never_puts_them_in_the_drawing() {
+    let vdx = "<VisioDocument xmlns=\"http://schemas.microsoft.com/visio/2003/core\"><Pages><Page ID=\"0\" Name=\"P\"><PageSheet><PageProps><PageWidth>inf</PageWidth><PageHeight>NaN</PageHeight></PageProps></PageSheet><Shapes>\
+        <Shape ID=\"1\" Type=\"Shape\"><XForm><PinX>NaN</PinX><PinY>inf</PinY><Width>infinity</Width><Height>-inf</Height><Angle>NaN</Angle></XForm>\
+        <Char IX=\"0\"><Size>NaN</Size></Char><Geom IX=\"0\"><MoveTo IX=\"1\"><X>NaN</X><Y>0</Y></MoveTo><LineTo IX=\"2\"><X>inf</X><Y>1</Y></LineTo></Geom></Shape>\
+        <Shape ID=\"2\" Type=\"Shape\"><XForm><PinX>2</PinX><PinY>2</PinY><Width>1</Width><Height>1</Height></XForm><Geom IX=\"0\"><MoveTo IX=\"1\"><X>0</X><Y>0</Y></MoveTo><LineTo IX=\"2\"><X>1</X><Y>0</Y></LineTo><LineTo IX=\"3\"><X>1</X><Y>1</Y></LineTo></Geom></Shape>\
+        </Shapes></Page></Pages></VisioDocument>";
+    let vsdx = crate::vdx::to_vsdx(vdx.as_bytes()).expect("converts");
+    let doc = crate::vsdx_read::read_bytes(&vsdx).expect("reads").doc;
+    assert!(all_finite(&doc).is_ok(), "{:?}", all_finite(&doc));
+    assert!(doc.pages[0].shapes.iter().any(|s| (s.center.x - 2.0 * crate::model::PX_PER_INCH).abs() < 1.0), "the ordinary shape next to it is read as usual");
+}
+
+#[test]
+fn a_drawio_file_whose_attributes_say_nan_or_infinity_never_puts_them_in_the_drawing() {
+    let xml = "<mxfile><diagram name=\"P\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/>\
+        <mxCell id=\"a\" value=\"A\" style=\"rounded=0;fontSize=NaN;strokeWidth=inf;rotation=NaN;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"NaN\" y=\"inf\" width=\"infinity\" height=\"-inf\" as=\"geometry\"/></mxCell>\
+        <mxCell id=\"b\" value=\"B\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"200\" y=\"100\" width=\"80\" height=\"40\" as=\"geometry\"/></mxCell>\
+        <mxCell id=\"e\" edge=\"1\" source=\"a\" target=\"b\" parent=\"1\" style=\"exitX=NaN;exitY=inf;entryX=inf;entryY=NaN;strokeWidth=NaN;\"><mxGeometry relative=\"1\" as=\"geometry\"><Array as=\"points\"><mxPoint x=\"NaN\" y=\"inf\"/><mxPoint x=\"150\" y=\"90\"/></Array></mxGeometry></mxCell>\
+        </root></mxGraphModel></diagram></mxfile>";
+    let doc = crate::drawio::read_text(xml).expect("the file opens");
+    assert_eq!(doc.pages[0].shapes.len(), 2, "both shapes are kept");
+    assert!(all_finite(&doc).is_ok(), "{:?}", all_finite(&doc));
+    let b = doc.pages[0].shapes.iter().find(|s| s.text == "B").unwrap();
+    assert!((b.size.x - 80.0).abs() < 0.01, "an ordinary shape is read as usual");
+}
+
+
+// ---- huge but finite numbers: 1e38 is a real number to the parser but becomes infinity once it is turned into page pixels
+
+#[test]
+fn the_magnitude_limit_holds_geometry_but_not_other_numbers() {
+    assert_eq!(crate::limits::bounded_f32("1e38"), None);
+    assert_eq!(crate::limits::bounded_f32("-1e38"), None);
+    assert_eq!(crate::limits::bounded_f32("10000001"), None, "one past the limit");
+    assert_eq!(crate::limits::bounded_f32("10000000"), Some(1.0e7), "the limit itself");
+    assert_eq!(crate::limits::bounded_f32("-250.5"), Some(-250.5));
+    assert_eq!(crate::limits::bounded_f32("NaN"), None);
+    // The generic reader is unchanged: a big number is still a number there (flags, pattern numbers, transparency).
+    assert_eq!(crate::limits::finite_f32("1e38"), Some(1.0e38));
+}
+
+fn one_shape_vsdx() -> Vec<u8> {
+    let mut doc = Document::blank();
+    let mut s = crate::model::Shape::new(1, crate::model::ShapeKind::Rectangle, eframe::egui::pos2(300.0, 200.0));
+    s.text = "A".into();
+    s.size = eframe::egui::vec2(120.0, 60.0);
+    doc.pages[0].shapes.push(s);
+    let path = std::env::temp_dir().join(format!("ds_sec_big_{}.vsdx", std::process::id()));
+    crate::vsdx_write::write(&doc, &path).unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    let _ = std::fs::remove_file(path);
+    bytes
+}
+
+#[test]
+fn a_vsdx_with_cells_of_1e38_never_puts_infinity_in_the_drawing() {
+    let good = one_shape_vsdx();
+    for huge in ["1e38", "3e38", "-3e38", "10000001"] {
+        let bad = change_part(&good, "visio/pages/page1.xml", |x| {
+            let mut x = poison(&x, "<Shape ", "PinX", huge);
+            x = poison(&x, "<Shape ", "PinY", huge);
+            x = poison(&x, "<Shape ", "Width", huge);
+            x = poison(&x, "<Shape ", "Height", huge);
+            x = poison(&x, "<Shape ", "Angle", huge);
+            poison(&x, "T=\"LineTo\"", "X", huge)
+        });
+        let doc = crate::vsdx_read::read_bytes(&bad).expect("the file still opens").doc;
+        assert!(all_finite(&doc).is_ok(), "{huge}: {:?}", all_finite(&doc));
+        assert!(doc.pages[0].shapes.iter().all(|s| s.size.x.abs() < 1.0e10 && s.center.x.abs() < 1.0e10), "{huge}");
+    }
+    // A value at the limit is kept, and an ordinary one is read as usual.
+    let at_limit = change_part(&good, "visio/pages/page1.xml", |x| poison(&x, "<Shape ", "Width", "10000000"));
+    let doc = crate::vsdx_read::read_bytes(&at_limit).unwrap().doc;
+    assert!(all_finite(&doc).is_ok());
+    let normal = crate::vsdx_read::read_bytes(&good).unwrap().doc;
+    assert!((normal.pages[0].shapes[0].size.x - 120.0).abs() < 0.5 && (normal.pages[0].shapes[0].center.x - 300.0).abs() < 0.5, "{:?}", normal.pages[0].shapes[0].size);
+}
+
+#[test]
+fn a_vdx_with_numbers_of_1e38_never_puts_infinity_in_the_drawing() {
+    for huge in ["1e38", "-3e38", "10000001"] {
+        let vdx = format!("<VisioDocument xmlns=\"http://schemas.microsoft.com/visio/2003/core\"><Pages><Page ID=\"0\" Name=\"P\"><PageSheet><PageProps><PageWidth>{huge}</PageWidth><PageHeight>{huge}</PageHeight></PageProps></PageSheet><Shapes>\
+            <Shape ID=\"1\" Type=\"Shape\"><XForm><PinX>{huge}</PinX><PinY>{huge}</PinY><Width>{huge}</Width><Height>{huge}</Height><Angle>{huge}</Angle></XForm>\
+            <Char IX=\"0\"><Size>{huge}</Size></Char><Geom IX=\"0\"><MoveTo IX=\"1\"><X>0</X><Y>0</Y></MoveTo><LineTo IX=\"2\"><X>{huge}</X><Y>1</Y></LineTo></Geom></Shape>\
+            <Shape ID=\"2\" Type=\"Shape\"><XForm><PinX>2</PinX><PinY>2</PinY><Width>1</Width><Height>1</Height></XForm><Geom IX=\"0\"><MoveTo IX=\"1\"><X>0</X><Y>0</Y></MoveTo><LineTo IX=\"2\"><X>1</X><Y>0</Y></LineTo><LineTo IX=\"3\"><X>1</X><Y>1</Y></LineTo></Geom></Shape>\
+            </Shapes></Page></Pages></VisioDocument>");
+        let vsdx = crate::vdx::to_vsdx(vdx.as_bytes()).expect("converts");
+        let doc = crate::vsdx_read::read_bytes(&vsdx).expect("reads").doc;
+        assert!(all_finite(&doc).is_ok(), "{huge}: {:?}", all_finite(&doc));
+        assert!(doc.pages[0].shapes.iter().any(|s| (s.center.x - 2.0 * crate::model::PX_PER_INCH).abs() < 1.0), "{huge}: the ordinary shape is read as usual");
+    }
+}
+
+#[test]
+fn a_drawio_file_with_numbers_of_1e38_keeps_them_out_of_the_drawing() {
+    let xml = |huge: &str| {
+        format!("<mxfile><diagram name=\"P\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/>\
+            <mxCell id=\"a\" value=\"A\" style=\"fontSize={huge};strokeWidth={huge};rotation={huge};\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"{huge}\" y=\"{huge}\" width=\"{huge}\" height=\"{huge}\" as=\"geometry\"/></mxCell>\
+            <mxCell id=\"b\" value=\"B\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"200\" y=\"100\" width=\"80\" height=\"40\" as=\"geometry\"/></mxCell>\
+            <mxCell id=\"e\" edge=\"1\" source=\"a\" target=\"b\" parent=\"1\" style=\"strokeWidth={huge};exitX={huge};\"><mxGeometry relative=\"1\" as=\"geometry\"><Array as=\"points\"><mxPoint x=\"{huge}\" y=\"{huge}\"/></Array></mxGeometry></mxCell>\
+            </root></mxGraphModel></diagram></mxfile>")
+    };
+    for huge in ["1e38", "-3e38", "20000000"] {
+        let doc = crate::drawio::read_text(&xml(huge)).expect("opens");
+        assert_eq!(doc.pages[0].shapes.len(), 2, "{huge}");
+        assert!(all_finite(&doc).is_ok(), "{huge}: {:?}", all_finite(&doc));
+        let a = doc.pages[0].shapes.iter().find(|s| s.text == "A").unwrap();
+        assert!(a.size.x.abs() <= crate::limits::MAX_COORD && a.center.x.abs() <= crate::limits::MAX_COORD, "{huge}: kept within the limit ({:?})", a.size);
+        assert!((doc.pages[0].shapes.iter().find(|s| s.text == "B").unwrap().size.x - 80.0).abs() < 0.01);
+    }
+}

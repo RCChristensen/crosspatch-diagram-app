@@ -228,6 +228,21 @@ pub struct Style {
     /// Hatch pattern over the fill (0 none; see `FILL_PATTERNS`). Its ink is `fill2`, or the line colour.
     #[serde(default)]
     pub fill_pattern: u8,
+    /// Which font (see `fonts::CATALOGUE`); 0 is the default.
+    #[serde(default)]
+    pub font: u8,
+    /// Effects (0 none, 1 small, 2 medium, 3 large): a halo, a faded edge, a raised edge, a block behind.
+    #[serde(default)]
+    pub glow: u8,
+    #[serde(default)]
+    pub soft_edge: u8,
+    #[serde(default)]
+    pub bevel: u8,
+    #[serde(default)]
+    pub depth: u8,
+    /// A faint upside-down copy under the shape.
+    #[serde(default)]
+    pub reflection: bool,
 }
 
 pub const FILL_PATTERNS: [&str; 8] = ["Solid", "Horizontal lines", "Vertical lines", "Diagonal lines /", "Diagonal lines \\", "Cross-hatch", "Grid", "Dots"];
@@ -262,6 +277,12 @@ impl Default for Style {
             grad_vertical: true,
             shadow_size: 0,
             fill_pattern: 0,
+            font: 0,
+            glow: 0,
+            soft_edge: 0,
+            bevel: 0,
+            depth: 0,
+            reflection: false,
         }
     }
 }
@@ -315,6 +336,69 @@ pub struct Shape {
     /// points, and a missing or empty name means the point has none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub custom_point_names: Vec<String>,
+    /// Rich text: how each character of `text` differs from the shape's style, one entry per character. Empty (or the
+    /// wrong length, after the text was changed elsewhere) means the label is plain.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rich: Vec<CharStyle>,
+    /// A bullet in front of every line of the label.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub bullets: bool,
+    /// A number (1. 2. 3.) in front of every line of the label (instead of bullets).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub numbered: bool,
+    /// How far the label is moved in from the left, in steps of 14 pixels.
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub indent: u8,
+    /// Space between lines as a multiple of normal (0 means normal).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub line_spacing: f32,
+    /// ShapeSheet formulas by cell name ("Width", "Fill", "Data.Free"...): worked out again whenever anything they use changes.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub formulas: std::collections::BTreeMap<String, String>,
+    /// Resizing keeps the width-to-height proportions.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub keep_ratio: bool,
+    /// The shape grows and shrinks to fit its label.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub autosize: bool,
+}
+
+fn is_zero(v: &f32) -> bool {
+    *v == 0.0
+}
+
+fn is_zero_u8(v: &u8) -> bool {
+    *v == 0
+}
+
+/// How one character of a label differs from the shape's own text style (rich text).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct CharStyle {
+    #[serde(default)]
+    pub bold: bool,
+    #[serde(default)]
+    pub italic: bool,
+    #[serde(default)]
+    pub underline: bool,
+    #[serde(default)]
+    pub strike: bool,
+    /// Typewriter lettering.
+    #[serde(default)]
+    pub mono: bool,
+    #[serde(default)]
+    pub color: Option<Color32>,
+    /// Font size in points, instead of the shape's.
+    #[serde(default)]
+    pub size: Option<f32>,
+    /// Raised (1) or lowered (-1) and smaller: superscript and subscript.
+    #[serde(default)]
+    pub script: i8,
+}
+
+impl CharStyle {
+    pub fn is_plain(&self) -> bool {
+        *self == CharStyle::default()
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -445,6 +529,14 @@ impl Shape {
             link_url: None,
             custom_points: Vec::new(),
             custom_point_names: Vec::new(),
+            rich: Vec::new(),
+            bullets: false,
+            numbered: false,
+            indent: 0,
+            line_spacing: 0.0,
+            formulas: Default::default(),
+            keep_ratio: false,
+            autosize: false,
             lock: Lock::default(),
         }
     }
@@ -990,10 +1082,27 @@ pub enum ArrowHead {
     Diamond,
     Dot,
     Bar,
+    /// UML generalisation: a hollow triangle.
+    Triangle,
+    /// UML aggregation: a hollow diamond.
+    DiamondOpen,
+    /// Entity-relationship: many (crow's foot).
+    CrowMany,
+    /// Entity-relationship: exactly one (two bars).
+    CrowOne,
+    /// Entity-relationship: zero or many.
+    CrowZeroMany,
+    /// Entity-relationship: zero or one.
+    CrowZeroOne,
 }
 
 impl ArrowHead {
-    pub const ALL: [ArrowHead; 6] = [ArrowHead::None, ArrowHead::Filled, ArrowHead::Open, ArrowHead::Diamond, ArrowHead::Dot, ArrowHead::Bar];
+    pub const ALL: [ArrowHead; 12] = [ArrowHead::None, ArrowHead::Filled, ArrowHead::Open, ArrowHead::Diamond, ArrowHead::Dot, ArrowHead::Bar, ArrowHead::Triangle, ArrowHead::DiamondOpen, ArrowHead::CrowMany, ArrowHead::CrowOne, ArrowHead::CrowZeroMany, ArrowHead::CrowZeroOne];
+
+    /// Heads drawn as an outline over the line (the line stops at their base).
+    pub fn is_hollow(self) -> bool {
+        matches!(self, ArrowHead::Triangle | ArrowHead::DiamondOpen)
+    }
     pub fn label(self) -> &'static str {
         match self {
             ArrowHead::None => "None",
@@ -1002,6 +1111,12 @@ impl ArrowHead {
             ArrowHead::Diamond => "Diamond",
             ArrowHead::Dot => "Dot",
             ArrowHead::Bar => "Bar (T)",
+            ArrowHead::Triangle => "Hollow triangle (inheritance)",
+            ArrowHead::DiamondOpen => "Hollow diamond (aggregation)",
+            ArrowHead::CrowMany => "Many (crow's foot)",
+            ArrowHead::CrowOne => "Exactly one",
+            ArrowHead::CrowZeroMany => "Zero or many",
+            ArrowHead::CrowZeroOne => "Zero or one",
         }
     }
 }
@@ -1192,6 +1307,12 @@ pub struct Page {
     pub no_smart_routing: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub color_rules: Vec<ColorRule>,
+    /// Bars, icons and badges drawn on shapes from their data.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub data_visuals: Vec<crate::datavisuals::DataVisual>,
+    /// Rules Check Diagram tests the page against.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<crate::validate::Rule>,
     /// Show a legend of the link types and colour rules used on the page.
     #[serde(default)]
     pub show_legend: bool,
@@ -1223,6 +1344,12 @@ pub struct DataLink {
     pub key_column: String,
     /// Shape data field compared with the key column ("" means the shape's text).
     pub match_field: String,
+    /// For a database file: which table.
+    #[serde(default)]
+    pub table: String,
+    /// Add a new shape for every row that matches no shape yet.
+    #[serde(default)]
+    pub add_missing: bool,
 }
 
 impl Page {
@@ -1241,6 +1368,8 @@ impl Page {
             data_graphics: Vec::new(),
             no_smart_routing: false,
             color_rules: Vec::new(),
+            data_visuals: Vec::new(),
+            rules: Vec::new(),
             show_legend: false,
             title_block: None,
             header_footer: Default::default(),

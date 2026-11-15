@@ -88,6 +88,10 @@ pub fn read_capped(r: impl std::io::Read, cap: u64) -> Result<Vec<u8>, String> {
 pub const RACK_UNITS_MAX: u32 = 58;
 /// Attach points of your own on one shape (enough for a 48-port switch with room to spare).
 pub const MAX_CUSTOM_POINTS: usize = 96;
+/// New shapes one Link Data run adds for table rows that matched nothing.
+pub const MAX_ROW_SHAPES: usize = 2000;
+/// Points clicked for one curve before it must be finished.
+pub const MAX_CURVE_POINTS: usize = 500;
 /// Points kept from one freehand stroke while it is being drawn.
 pub const MAX_FREEHAND_POINTS: usize = 10_000;
 /// Bends on one line.
@@ -227,4 +231,51 @@ mod tests {
         assert!(p.shapes.iter().any(|s| s.text.contains("Showing the first 200 of 2999 VLANs")));
         assert!(p.size().y < 20_000.0, "the page stays a sane size: {:?}", p.size());
     }
+}
+
+
+thread_local! {
+    static NESTING_CUT: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// A reader calls this when it left out groups nested deeper than any real drawing.
+pub fn note_nesting_cut() {
+    NESTING_CUT.with(|c| c.set(true));
+}
+
+/// Was anything left out for nesting since the last call? (Resets the note.)
+pub fn take_nesting_cut() -> bool {
+    NESTING_CUT.with(|c| c.replace(false))
+}
+
+/// Run the step that reads a file from outside. A panic inside it (a malformed file the reader did not expect) comes back as
+/// an error with the panic's message, so opening a bad file shows a message instead of ending the app. (A stack overflow
+/// cannot be caught: the depth caps in the readers are what stop those.)
+pub fn guard_parse<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+        Ok(r) => r,
+        Err(payload) => {
+            let what = payload.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| payload.downcast_ref::<String>().cloned()).unwrap_or_else(|| "an unexpected error".into());
+            Err(format!("the reader failed on this file ({what})"))
+        }
+    }
+}
+
+
+/// A number from a file's text, or None. Rust's own float parser also accepts "NaN", "inf" and "infinity"; a file may not hand
+/// those to a size, a position or a colour, so they count as "no value" (the reader then keeps its default).
+pub fn finite_f32(text: &str) -> Option<f32> {
+    text.trim().parse::<f32>().ok().filter(|v| v.is_finite())
+}
+
+
+/// The largest magnitude a position, size, angle, font size or line width read from a file may have. Real drawings stay
+/// within a few hundred inches or pixels; a value like 1e38 is finite but turns into infinity as soon as it is converted
+/// to page pixels (times 96), so such values count as "no value" too.
+pub const MAX_COORD: f32 = 1.0e7;
+
+/// As `finite_f32`, and not beyond +/- `MAX_COORD`. For geometry-like values only; other numbers (flags, pattern numbers,
+/// transparency) use `finite_f32`.
+pub fn bounded_f32(text: &str) -> Option<f32> {
+    finite_f32(text).filter(|v| v.abs() <= MAX_COORD)
 }

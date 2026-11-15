@@ -402,6 +402,33 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                         cv.draw(&ring, true, Some(st.line), None);
                     }
                     ArrowHead::Bar => cv.draw(&[tip + n * head * 0.5, tip - n * head * 0.5], false, None, Some((st.line, st.line_width * 1.8, LinePattern::Solid))),
+                    ArrowHead::Triangle => cv.draw(&[tip, base + n * head * 0.45, base - n * head * 0.45], true, Some(Color32::WHITE), Some((st.line, st.line_width, LinePattern::Solid))),
+                    ArrowHead::DiamondOpen => {
+                        let mid = tip - d * head * 0.5;
+                        cv.draw(&[tip, mid + n * head * 0.4, tip - d * head, mid - n * head * 0.4], true, Some(Color32::WHITE), Some((st.line, st.line_width, LinePattern::Solid)));
+                    }
+                    ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne => {
+                        let ln = Some((st.line, st.line_width, LinePattern::Solid));
+                        let foot = matches!(kind, ArrowHead::CrowMany | ArrowHead::CrowZeroMany);
+                        if foot {
+                            for side in [1.0f32, 0.0, -1.0] {
+                                cv.draw(&[base, tip + n * head * 0.5 * side], false, None, ln);
+                            }
+                        }
+                        let bars: &[f32] = match kind {
+                            ArrowHead::CrowOne => &[0.3, 0.6],
+                            ArrowHead::CrowZeroOne => &[0.3],
+                            _ => &[],
+                        };
+                        for k in bars {
+                            cv.draw(&[tip - d * head * *k + n * head * 0.5, tip - d * head * *k - n * head * 0.5], false, None, ln);
+                        }
+                        if matches!(kind, ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne) {
+                            let c = tip - d * head * if foot { 1.4 } else { 0.75 };
+                            let ring: Vec<Pos2> = (0..16).map(|i| c + eframe::egui::vec2((i as f32 / 16.0 * std::f32::consts::TAU).cos(), (i as f32 / 16.0 * std::f32::consts::TAU).sin()) * head * 0.28).collect();
+                            cv.draw(&ring, true, Some(Color32::WHITE), ln);
+                        }
+                    }
                     _ => cv.draw(&tri, false, None, Some((st.line, st.line_width, LinePattern::Solid))),
                 }
             }
@@ -486,6 +513,18 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             let r = eframe::egui::Rect::from_min_size(pos2(at.x + (w - tw) / 2.0 - 4.0, at.y), eframe::egui::vec2(tw + 8.0, th));
             cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(Color32::WHITE), Some((Color32::from_rgb(0xC9, 0xD3, 0xE0), 0.75, LinePattern::Solid)));
             cv.text(&lines, &st, pos2(r.min.x, r.min.y + 2.0), r.width(), 0.0);
+        }
+        // Data visuals: bars, icons and badges drawn from shape data.
+        for s in crate::datavisuals::visible_shapes(page) {
+            for m in crate::datavisuals::shape_marks(page, s) {
+                match m {
+                    crate::datavisuals::Mark::Poly { pts, closed, fill, line } => cv.draw(&pts, closed, fill, line.map(|(c, w)| (c, w, LinePattern::Solid))),
+                    crate::datavisuals::Mark::Text { at, text, size, color, bold } => {
+                        let st = Style { font_size: size, text_color: color, align: HAlign::Center, bold, italic: false, ..Style::default() };
+                        cv.text(&[text], &st, pos2(at.x - 30.0, at.y - size * 0.6), 60.0, 0.0);
+                    }
+                }
+            }
         }
         let content = w.stream("", cv.out.as_bytes());
         let mut res = format!("<< /Font << /F1 {} 0 R /F2 {} 0 R /F3 {} 0 R /F4 {} 0 R >>", fonts[0], fonts[1], fonts[2], fonts[3]);

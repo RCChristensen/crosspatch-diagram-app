@@ -480,7 +480,13 @@ impl App {
             Sel::Conn(id) => self.cur().connector(id).map(|c| c.text.clone()),
         };
         if let Some(t) = text {
+            // Rich text: the label's own styles come along (typing over it with `initial` starts plain).
+            self.edit_rich = match (&initial, sel) {
+                (None, Sel::Shape(id)) => self.cur().shape(id).map(|s| s.rich.clone()).unwrap_or_default(),
+                _ => Vec::new(),
+            };
             self.edit_text = initial.unwrap_or(t);
+            self.edit_rich_text = self.edit_text.clone();
             self.editing = Some(sel);
             self.edit_focus = true;
         }
@@ -489,11 +495,18 @@ impl App {
     pub fn commit_edit(&mut self) {
         if let Some(sel) = self.editing.take() {
             let text = std::mem::take(&mut self.edit_text);
+            let rich = crate::richtext::reconcile(&std::mem::take(&mut self.edit_rich_text), &text, &std::mem::take(&mut self.edit_rich));
             let old = match sel {
                 Sel::Shape(id) => self.cur().shape(id).map(|s| s.text.clone()),
                 Sel::Conn(id) => self.cur().connector(id).map(|c| c.text.clone()),
             };
-            if old.is_none() || old.as_deref() == Some(text.as_str()) {
+            let old_rich = match sel {
+                Sel::Shape(id) => self.cur().shape(id).map(|s| s.rich.clone()).unwrap_or_default(),
+                Sel::Conn(_) => Vec::new(),
+            };
+            // (Only a shape's own label keeps rich text; a rich label that is replaced by typing over it starts plain.)
+            let rich = if matches!(sel, Sel::Shape(_)) { rich } else { Vec::new() };
+            if old.is_none() || (old.as_deref() == Some(text.as_str()) && old_rich == rich) {
                 return;
             }
             self.checkpoint();
@@ -502,6 +515,7 @@ impl App {
                 Sel::Shape(id) => {
                     if let Some(s) = page.shape_mut(id) {
                         s.text = text;
+                        s.rich = rich;
                     }
                 }
                 Sel::Conn(id) => {
@@ -533,7 +547,9 @@ impl App {
             self.import_stencils(vec![p]);
             return;
         }
-        let loaded: Result<(Document, String), String> = if ext == "vdx" || ext == "vtx" {
+        crate::limits::take_nesting_cut();
+        // Only the step that reads the file is guarded: a reader that panics on a malformed file gives an error message here.
+        let loaded: Result<(Document, String), String> = crate::limits::guard_parse(|| if ext == "vdx" || ext == "vtx" {
             std::fs::read(&p)
                 .map_err(|e| e.to_string())
                 .and_then(|b| crate::vdx::to_vsdx(&b))
@@ -556,9 +572,11 @@ impl App {
                 .map_err(|e| e.to_string())
                 .and_then(|s| serde_json::from_str::<Document>(&s).map_err(|e| e.to_string()))
                 .map(|d| (d, String::new()))
-        };
+        });
         match loaded {
             Ok((d, note)) => {
+                // Groups nested deeper than any real drawing were left out: say so.
+                let note = if crate::limits::take_nesting_cut() { format!("{note} \u{2014} some nested groups were not loaded (they are nested deeper than any real drawing)") } else { note };
                 // Already open? Just show that tab.
                 let same = |f: &Option<PathBuf>| f.as_ref().is_some_and(|f| f == &p);
                 if let Some(i) = (0..self.tabs.len()).find(|i| if *i == self.active_tab { same(&self.file) } else { self.tabs[*i].as_ref().is_some_and(|t| same(&t.file)) }) {
@@ -608,7 +626,7 @@ impl App {
     }
 
     /// Formats offered in the Save As / Export dialog (index order is used below).
-    fn save_formats() -> [crate::savepanel::Format; 10] {
+    fn save_formats() -> [crate::savepanel::Format; 11] {
         use crate::savepanel::Format;
         [
             Format { label: "Visio Drawing (.vsdx)", ext: "vsdx" },
@@ -621,6 +639,7 @@ impl App {
             Format { label: "TIFF Image", ext: "tiff" },
             Format { label: "Web Page (all pages)", ext: "html" },
             Format { label: "draw.io Diagram (.drawio)", ext: "drawio" },
+            Format { label: "AutoCAD DXF (this page)", ext: "dxf" },
         ]
     }
 
@@ -667,6 +686,11 @@ impl App {
             8 => std::fs::write(&p, crate::features4::web_page(&self.output_doc_foreground())).map_err(|e| e.to_string()),
             // Fields filled in and background pages underneath, as for every export.
             9 => crate::drawio_write::write(&self.output_doc_foreground(), &p),
+            10 => {
+                let out = self.output_doc_foreground();
+                let dxf = crate::dxf::page_to_dxf(&out.pages[self.page.min(out.pages.len() - 1)]);
+                std::fs::write(&p, dxf).map_err(|e| e.to_string())
+            }
             _ => {
                 let out = self.output_doc();
                 std::fs::write(&p, crate::export::page_to_svg(&out.pages[self.page], &out.images)).map_err(|e| e.to_string())
@@ -677,12 +701,14 @@ impl App {
             0 if res.is_ok() => crate::vsdx_check::validate(&p),
             // Every draw.io file is re-read and checked against what draw.io needs, and must open again here.
             9 if res.is_ok() => crate::drawio_check::validate(&p),
+            10 if res.is_ok() => std::fs::read_to_string(&p).map(|t| crate::dxf::validate(&t)).unwrap_or_else(|e| vec![e.to_string()]),
             _ => Vec::new(),
         };
         let verdict = match (idx, check.first()) {
             (0, None) if res.is_ok() => " \u{2014} checked: follows Visio's file rules".to_string(),
             (9, None) if res.is_ok() => " \u{2014} checked: meets draw.io's file requirements and opens again here".to_string(),
-            (0 | 9, Some(first)) => format!(" \u{2014} WARNING: the file check found {} problem(s), e.g. {first}", check.len()),
+            (10, None) if res.is_ok() => " \u{2014} outlines, lines and text of this page (fills and pictures are not exported); checked: well-formed DXF".to_string(),
+            (0 | 9 | 10, Some(first)) => format!(" \u{2014} WARNING: the file check found {} problem(s), e.g. {first}", check.len()),
             _ => String::new(),
         };
         match res {
@@ -705,6 +731,11 @@ impl App {
     /// Save a Visio copy without changing the current file.
     pub fn export_vsdx(&mut self) {
         self.save_dialog("Export", 0, false);
+    }
+
+    /// Save the current page for CAD programs (DXF).
+    pub fn save_dialog_dxf(&mut self) {
+        self.save_dialog("Export for AutoCAD (DXF)", 10, false);
     }
 
     /// Save a copy for draw.io / diagrams.net (the save panel opens with that format chosen).
@@ -790,6 +821,7 @@ impl App {
         self.selection = vec![Sel::Shape(id)];
         self.status = format!("Added {}", it.name);
         self.cur_mut().fit_containers();
+        self.snap_openings(&[id]);
         Some(id)
     }
 
@@ -1006,6 +1038,9 @@ impl App {
                     egui::Event::Paste(_) => actions.push("paste"),
                     // A picture on the clipboard doesn't produce a Paste event, so watch for the key too.
                     egui::Event::Key { key: Key::V, pressed: true, modifiers, .. } if modifiers.command && !modifiers.shift && !modifiers.alt => actions.push("paste"),
+                    egui::Event::Key { key: Key::Enter, pressed: true, .. } if self.tool == Tool::Curve && !self.curve_pts.is_empty() => actions.push("curvedone"),
+                    // While a curve is being clicked out, Backspace takes back its last point instead of deleting shapes.
+                    egui::Event::Key { key: Key::Delete | Key::Backspace, pressed: true, .. } if self.tool == Tool::Curve && !self.curve_pts.is_empty() => actions.push("curveundo"),
                     egui::Event::Key { key: Key::Delete | Key::Backspace, pressed: true, .. } => actions.push("delete"),
                     egui::Event::Key { key: Key::Escape, pressed: true, .. } => actions.push("escape"),
                     egui::Event::Key { key: Key::F2, pressed: true, .. } => actions.push("edit"),
@@ -1054,7 +1089,12 @@ impl App {
                 }
                 "paste" => self.paste_from_clipboard(),
                 "delete" => self.delete_selection(),
+                "curvedone" => self.finish_curve(false),
+                "curveundo" => {
+                    self.curve_pts.pop();
+                }
                 "escape" => {
+                    self.curve_pts.clear();
                     self.brush = None;
                     self.selection.clear();
                     self.tool = Tool::Pointer;

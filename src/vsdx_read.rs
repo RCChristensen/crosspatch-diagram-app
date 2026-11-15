@@ -162,7 +162,11 @@ fn parse_section(n: roxmltree::Node) -> Sec {
     }
 }
 
-fn parse_shape(n: roxmltree::Node, rel_map: &HashMap<String, (String, String)>) -> Raw {
+/// Groups nested deeper than this are cut off: real drawings stay far below it, and a file that nests thousands of levels
+/// would overflow the stack of every function that walks the tree.
+const MAX_SHAPE_DEPTH: u32 = 64;
+
+fn parse_shape(n: roxmltree::Node, rel_map: &HashMap<String, (String, String)>, depth: u32) -> Raw {
     let num = |a: &str| n.attribute(a).and_then(|v| v.parse::<u32>().ok());
     let mut r = Raw {
         id: num("ID").unwrap_or(0),
@@ -182,7 +186,11 @@ fn parse_shape(n: roxmltree::Node, rel_map: &HashMap<String, (String, String)>) 
                 r.text = Some(t.trim_end_matches(['\n', '\r']).replace('\r', "\n").replace('\u{2028}', "\n"));
             }
             "Shapes" => {
-                r.children = Some(c.children().filter(|s| s.tag_name().name() == "Shape").map(|s| parse_shape(s, rel_map)).collect());
+                if depth < MAX_SHAPE_DEPTH {
+                    r.children = Some(c.children().filter(|s| s.tag_name().name() == "Shape").map(|s| parse_shape(s, rel_map, depth + 1)).collect());
+                } else if c.children().any(|s| s.tag_name().name() == "Shape") {
+                    crate::limits::note_nesting_cut();
+                }
             }
             "ForeignData" => {
                 if let Some(id) = c.descendants().find(|d| d.tag_name().name() == "Rel").and_then(rel_id) {
@@ -193,6 +201,23 @@ fn parse_shape(n: roxmltree::Node, rel_map: &HashMap<String, (String, String)>) 
         }
     }
     r
+}
+
+/// How many levels of groups the tree parsed from `n` has (for tests).
+#[cfg(test)]
+pub(crate) fn parse_shape_for_tests(n: roxmltree::Node) -> u32 {
+    fn levels(r: &Raw) -> u32 {
+        1 + r.children.iter().flatten().map(levels).max().unwrap_or(0)
+    }
+    levels(&parse_shape(n, &HashMap::new(), 0))
+}
+
+/// Cells that hold a position, a size, an angle or a line width: these are held to `limits::MAX_COORD`.
+fn is_geometry_cell(name: &str) -> bool {
+    matches!(
+        name,
+        "PinX" | "PinY" | "Width" | "Height" | "Angle" | "LocPinX" | "LocPinY" | "BeginX" | "BeginY" | "EndX" | "EndY" | "LineWeight" | "TxtPinX" | "TxtPinY" | "TxtWidth" | "TxtHeight" | "TxtLocPinX" | "TxtLocPinY" | "TxtAngle" | "ShapeShdwOffsetX" | "ShapeShdwOffsetY"
+    )
 }
 
 fn find_in_tree(shapes: &[Raw], id: u32) -> Option<&Raw> {
@@ -316,7 +341,7 @@ impl Ctx {
     }
 
     fn num(&self, v: &View, name: &str) -> Option<f32> {
-        self.cell(v, name).and_then(|c| c.v.trim().parse::<f32>().ok())
+        self.cell(v, name).and_then(|c| if is_geometry_cell(name) { crate::limits::bounded_f32(&c.v) } else { crate::limits::finite_f32(&c.v) })
     }
 
     fn row_cell<'a>(&'a self, v: &View<'a>, sec: &str, name: &str) -> Option<&'a Cell> {
@@ -362,11 +387,11 @@ impl Ctx {
         }
         let rc = |name: &str| self.row_cell(v, "Character", name);
         st.text_color = rc("Color").and_then(|c| parse_color(&c.v)).unwrap_or(Color32::BLACK);
-        st.font_size = rc("Size").and_then(|c| c.v.parse::<f32>().ok()).map(|s| (s * 72.0).clamp(4.0, 120.0)).unwrap_or(12.0);
-        let bits = rc("Style").and_then(|c| c.v.parse::<f32>().ok()).unwrap_or(0.0) as u32;
+        st.font_size = rc("Size").and_then(|c| crate::limits::bounded_f32(&c.v)).map(|s| (s * 72.0).clamp(4.0, 120.0)).unwrap_or(12.0);
+        let bits = rc("Style").and_then(|c| crate::limits::finite_f32(&c.v)).unwrap_or(0.0) as u32;
         st.bold = bits & 1 != 0;
         st.italic = bits & 2 != 0;
-        st.align = match self.row_cell(v, "Paragraph", "HorzAlign").and_then(|c| c.v.parse::<f32>().ok()).unwrap_or(1.0) as i32 {
+        st.align = match self.row_cell(v, "Paragraph", "HorzAlign").and_then(|c| crate::limits::finite_f32(&c.v)).unwrap_or(1.0) as i32 {
             0 => HAlign::Left,
             2 => HAlign::Right,
             _ => HAlign::Center,
@@ -477,7 +502,7 @@ pub fn image_key(bytes: &[u8]) -> String {
 }
 
 fn f(row: &Row, n: &str) -> f32 {
-    row.cells.get(n).and_then(|c| c.v.trim().parse().ok()).unwrap_or(0.0)
+    row.cells.get(n).and_then(|c| crate::limits::bounded_f32(&c.v)).unwrap_or(0.0)
 }
 
 /// Circle through three points, sampled from a to c passing through b.
@@ -514,7 +539,7 @@ fn arc3(a: Pos2, b: Pos2, c: Pos2, out: &mut Vec<Pos2>) {
 
 fn numbers_in(formula: &str) -> Vec<f32> {
     let inner = formula.find('(').map(|i| &formula[i + 1..]).unwrap_or(formula);
-    inner.trim_end_matches(')').split(',').filter_map(|s| s.trim().parse::<f32>().ok()).collect()
+    inner.trim_end_matches(')').split(',').filter_map(crate::limits::bounded_f32).collect()
 }
 
 /// Turn geometry rows into polylines (shape-local inches, y up). Returns (points, closed, fill, line).
@@ -727,6 +752,12 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
                 (true, Some("Diamond")) => ArrowHead::Diamond,
                 (true, Some("Dot")) => ArrowHead::Dot,
                 (true, Some("Bar")) => ArrowHead::Bar,
+                (true, Some("Triangle")) => ArrowHead::Triangle,
+                (true, Some("DiamondOpen")) => ArrowHead::DiamondOpen,
+                (true, Some("CrowMany")) => ArrowHead::CrowMany,
+                (true, Some("CrowOne")) => ArrowHead::CrowOne,
+                (true, Some("CrowZeroMany")) => ArrowHead::CrowZeroMany,
+                (true, Some("CrowZeroOne")) => ArrowHead::CrowZeroOne,
                 (true, _) if code == 1.0 => ArrowHead::Open,
                 (true, _) => ArrowHead::Filled,
             }
@@ -738,7 +769,7 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
                 .take(crate::limits::MAX_BENDS)
                 .filter_map(|pair| {
                     let (x, y) = pair.split_once(',')?;
-                    let (x, y) = (x.trim().parse::<f32>().ok()?, y.trim().parse::<f32>().ok()?);
+                    let (x, y) = (crate::limits::bounded_f32(x)?, crate::limits::bounded_f32(y)?);
                     (x.is_finite() && y.is_finite()).then(|| pos2(x, y))
                 })
                 .collect();
@@ -853,6 +884,51 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
             }
         }
     }
+    // Effects (glow, soft edges, bevel, depth, reflection), kept in a hidden cell.
+    let fx = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsEffects")).and_then(|r| r.cells.get("Value")).map(|c| c.v.trim_matches('"').to_string());
+    if let Some(t) = fx {
+        let n: Vec<u8> = t.split(',').filter_map(|p| p.trim().parse::<u8>().ok()).collect();
+        if let [g, so, b, d, r] = n[..] {
+            (s.style.glow, s.style.soft_edge, s.style.bevel, s.style.depth, s.style.reflection) = (g.min(3), so.min(3), b.min(3), d.min(3), r != 0);
+        }
+    }
+    // The chosen font, by name.
+    let font = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsFont")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
+    if let Some(id) = font.and_then(|n| crate::fonts::id_of(n.trim_matches('"'))) {
+        s.style.font = id;
+    }
+    // Resize and auto-size switches kept in a hidden cell.
+    let flags = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsFlags")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
+    if let Some(f) = flags {
+        s.keep_ratio = f.contains("ratio;");
+        s.autosize = f.contains("autosize;");
+    }
+    // ShapeSheet formulas kept in a hidden cell.
+    let formulas = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsFormulas")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
+    if let Some(j) = formulas.filter(|j| j.len() <= 64 * 1024) {
+        if let Ok(m) = serde_json::from_str::<std::collections::BTreeMap<String, String>>(&j) {
+            s.formulas = m
+                .into_iter()
+                .filter(|(k, f)| k.chars().count() <= 80 && f.chars().count() <= crate::shapesheet::MAX_FORMULA_CHARS)
+                .take(crate::shapesheet::MAX_FORMULAS)
+                .collect();
+        }
+    }
+    // Rich text formatting kept in a hidden cell (the label's text itself is the file's own).
+    let rich = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsRich")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
+    if let Some(j) = rich.filter(|j| j.len() <= 4 * crate::richtext::MAX_RICH_CHARS * 8) {
+        let parsed = serde_json::from_str::<(Vec<CharStyle>, bool, f32, bool, u8)>(&j).ok().or_else(|| serde_json::from_str::<(Vec<CharStyle>, bool, f32)>(&j).ok().map(|(a, b, c)| (a, b, c, false, 0)));
+        if let Some((styles, bullets, spacing, numbered, indent)) = parsed {
+            s.numbered = numbered;
+            s.indent = indent.min(crate::richtext::MAX_INDENT);
+            // Only used when it still lines up with the text.
+            if styles.len() == s.text.chars().count() {
+                s.rich = styles;
+            }
+            s.bullets = bullets;
+            s.line_spacing = if spacing.is_finite() { spacing.clamp(0.0, 4.0) } else { 0.0 };
+        }
+    }
     // Connection points of your own (their real rows are in the file; the exact spots are kept here).
     let kept = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsPoints")).and_then(|r| r.cells.get("Value")).map(|c| c.v.trim_matches('"').to_string());
     if let Some(text) = kept {
@@ -861,7 +937,7 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
             .take(crate::limits::MAX_CUSTOM_POINTS)
             .filter_map(|pair| {
                 let (x, y) = pair.split_once(',')?;
-                let (x, y) = (x.trim().parse::<f32>().ok()?, y.trim().parse::<f32>().ok()?);
+                let (x, y) = (crate::limits::bounded_f32(x)?, crate::limits::bounded_f32(y)?);
                 (x.is_finite() && y.is_finite()).then(|| pos2(x.clamp(-0.5, 0.5), y.clamp(-0.5, 0.5)))
             })
             .collect();
@@ -882,7 +958,7 @@ fn parse_shapes_part(parts: &Parts, part: &str) -> (Vec<Raw>, Vec<(u32, String, 
         if let Ok(x) = roxmltree::Document::parse(&text) {
             let root = x.root_element();
             if let Some(sh) = root.children().find(|n| n.tag_name().name() == "Shapes") {
-                shapes = sh.children().filter(|s| s.tag_name().name() == "Shape").map(|s| parse_shape(s, &rm)).collect();
+                shapes = sh.children().filter(|s| s.tag_name().name() == "Shape").map(|s| parse_shape(s, &rm, 0)).collect();
             }
             for c in root.descendants().filter(|n| n.tag_name().name() == "Connect") {
                 let num = |a: &str| c.attribute(a).and_then(|v| v.parse::<u32>().ok());
@@ -965,7 +1041,7 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
             for pg in x.descendants().filter(|n| n.tag_name().name() == "Page") {
                 let name = pg.attribute("Name").or(pg.attribute("NameU")).unwrap_or("Page").to_string();
                 let sheet = pg.children().find(|c| c.tag_name().name() == "PageSheet").map(parse_cells).unwrap_or_default();
-                let num = |n: &str, d: f32| sheet.get(n).and_then(|c| c.v.parse::<f32>().ok()).unwrap_or(d);
+                let num = |n: &str, d: f32| sheet.get(n).and_then(|c| crate::limits::bounded_f32(&c.v)).unwrap_or(d);
                 let (pw, ph) = (num("PageWidth", 11.0), num("PageHeight", 8.5));
                 let Some(part) = pg.children().find(|c| c.tag_name().name() == "Rel").and_then(rel_id).and_then(|r| prels.get(&r).map(|(_, p)| p.clone())) else { continue };
                 let (raws, connects) = parse_shapes_part(&ctx.parts, &part);

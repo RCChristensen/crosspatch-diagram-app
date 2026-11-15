@@ -1,6 +1,6 @@
 # DiagramCraft roadmap
 
-Status as of 2026-11-09 (after the first round of bug fixes). Two parts: **what is left** (top), then **what is done** (below, grouped by area).
+Status as of 2026-11-15 (after the second roadmap round: shape operations, DXF export, per-area views, replace masks). Two parts: **what is left** (top), then **what is done** (below, grouped by area).
 
 ---
 
@@ -8,21 +8,21 @@ Status as of 2026-11-09 (after the first round of bug fixes). Two parts: **what 
 
 ## A. Feature list items 7–12
 All six are now built (see the done list). Small follow-ups noted there:
-- **Arc and curve tools** (item 11) — only the freehand pencil was built; true arc and curve (Bezier) tools are still open.
-- **Data-driven visuals** (item 9: icon sets, data bars, badges driven by shape data) — not started; waiting for your go-ahead.
+- ~~**Arc and curve tools** (item 11)~~ — done (see the latest round). Left: arcs are quarter-ellipses only (no arbitrary angles), and a curve's points can't be dragged after it is drawn (it is an ordinary shape; redraw it).
+- ~~**Data-driven visuals** (item 9)~~ — done (see the latest round). Left: Visio itself doesn't draw them (they come back when the file is reopened here), no legend entry for them, and the icon sets are our own four (no custom icon pictures).
 - **Cloud vendor icon sets** (AWS, Azure…) — started: our own vendor-neutral "Cloud Services" category (17 icons). Provider-branded artwork isn't drawn (it is the vendors' own); more neutral icons can be added on request.
-- **Dragging custom connection points** to new spots — today you add and remove them; moving one means removing and re-adding it.
+- ~~**Dragging custom connection points** to new spots~~ — done: hold Option and drag the green diamond. Same for numbered ports.
 
 ## B. Larger features not started
-13. **Shape operations** — union, combine, fragment, intersect, subtract.
-14. **Rich text in labels** — mixed fonts, colours, bold/underline inside one label; bullets and line spacing.
-15. **Build diagrams from a database or SharePoint** (today: CSV, Excel, CDP/LLDP, running configs).
+13. ~~**Shape operations**~~ — done (see the latest round): union, combine, fragment, intersect, subtract.
+14. **Rich text in labels** — mixed fonts, colours, bold/underline inside one label; bullets and line spacing. *Not started: a label is one plain string with one style everywhere (screen, PNG/SVG/PDF, .vsdx, draw.io), so this touches every one of them and needs its own round with the file formats checked.*
+15. **Build diagrams from a database or SharePoint** (today: CSV, Excel, CDP/LLDP, running configs). *Not started, and held on purpose: both need the app to reach the network (and a database driver, a new outside component), while the app is built with no network access and a short, reviewed list of outside components for the security review. Exporting a database query to CSV and using Link Data does the same job today.*
 16. ~~**Connect to a specific port on a faceplate**~~ — done (see the latest round): numbered ports on any device, and wall plates with named ports. Left: ports can't be dragged to new spots yet (remove and re-add), and a stencil's own artwork isn't read for port positions (you add the ports with the tool).
-17. **Export to DWG** (AutoCAD).
-18. **ShapeSheet** (formula-driven shapes), **macros and add-ins**, **pivot diagrams** — large.
+17. ~~**Export to DWG** (AutoCAD)~~ — done as **DXF** (see the latest round). DWG itself is Autodesk's closed binary format and can't be written without their licence; every CAD program opens DXF and can save it as DWG.
+18. **ShapeSheet** (formula-driven shapes), **macros and add-ins**, **pivot diagrams** — large; *not started. Macros and add-ins also run outside code, which the security review specifically limited, so they need a decision from you before any work.*
 
 ## C. Idea from Cisco's Network Sketcher not yet built
-- **Per-area views** — one page per site/area plus the overview (builds on page links). This is the only one of the Network Sketcher ideas kept.
+- ~~**Per-area views**~~ — done (Data > Generate View > Per-area views).
 
 ## D. Fixes and improvements found in the code review (mostly done)
 The review's list, most useful first. Struck-through items are fixed; items 8, 10 and 11 still have a little left.
@@ -46,10 +46,60 @@ The review's list, most useful first. Struck-through items are fixed; items 8, 1
 - **Distribution:** nothing set up for handing the app to others without macOS warnings (needs an Apple Developer ID certificate, about $99/year, plus Apple's notarization). Not needed for your own Mac.
 
 ## G. Ideas discussed, not started
-- **Sharing and updates** — put the project on GitHub (private) with automatic Mac builds per version, an "A newer version is available" notice in the app (or a shared-folder version file), later silent auto-update (needs the Apple Developer ID). Also check the vendor stencils may be redistributed before sharing beyond people you know.
-- **SharePoint** — open a .vsdx from SharePoint, edit here and save back with a "nobody changed it meanwhile" check; optional check-out locking. (True live co-editing with Visio isn't possible for third-party apps.)
+- **Sharing and updates** *(dropped: needs network access, which the app must not have)* — put the project on GitHub (private) with automatic Mac builds per version, an "A newer version is available" notice in the app (or a shared-folder version file), later silent auto-update (needs the Apple Developer ID). Also check the vendor stencils may be redistributed before sharing beyond people you know.
+- **SharePoint** *(dropped on your instruction: network access, and a lot of effort)* — open a .vsdx from SharePoint, edit here and save back with a "nobody changed it meanwhile" check; optional check-out locking. (True live co-editing with Visio isn't possible for third-party apps.)
 - **More built-in categories** — all the ones we listed are built (Cloud Services, Cabling & Telecom, Wireless & IoT, Security Tools, Data Centre, WAN, Voice & Video, Project & Timeline, plus Power & Facilities, Office & Floor Plan, Labeling and Generic). More can be added on request.
-- **Subnet mask on addresses that already have one** — typing just a mask (/24) only fills in addresses that have none; an address already written 10.1.0.5/16 is left as it is. Could offer "replace existing masks".
+- ~~**Subnet mask on addresses that already have one**~~ — done: the Set subnet window has "Replace masks the addresses already have".
+
+## H. Visio features we still don't have (gap list, 2026-11-15)
+Written from knowledge of Visio desktop and Visio for the web (no copy of Visio is available here to check against, so a few items may be off). Roughly most useful first within each group. Things already covered (flowcharts, network diagrams, racks, floor plans, containers and swimlanes, layers, comments, themes, shape data and data graphics, spreadsheet/database linking, shape operations, ShapeSheet-style formulas, pivot diagrams, macros, .vsdx/.vsd/.vdx open and .vsdx save, PNG/SVG/PDF/DXF/draw.io export) are not repeated.
+
+**Drawing and formatting**
+- ~~Choose a font~~ — done (2026-11-15): the font box lists Default and Monospace (inside egui) plus Arial, Times New Roman, Courier New, Georgia, Verdana, Trebuchet MS, Tahoma, Helvetica and Menlo when your Mac has them. Licensing is in `FONT-LICENSING.md`: nothing is copied; Mac fonts are read from macOS to draw on screen, exports carry only the font's name, the PDF embeds nothing. Left: font per word (a whole label has one font), a Visio file shows its own default font, PDF uses the standard Helvetica family, Calibri is not offered.
+- ~~Effects~~ — done (2026-11-15): Format panel > Effects: glow, soft edges, bevel and 3-D depth (small/medium/large), and reflection. Shown on the page and in PNG/SVG exports; PDF and Visio show the plain shape (DiagramCraft restores the effects when it reopens its own files). Left: true 3-D rotation and perspective, and effects on whole groups at once.
+- **Rounded line corners and custom dash patterns** — line corners can't be rounded; dashes come from a short fixed list.
+- **Text details** — now: underline, strike-through, superscript, subscript, numbered lists, bullets, indent, tabs (a wide space), line spacing, colours, sizes. Still missing: tab stops you can set and drag, text in columns, a text block you can move and turn separately from its shape, hanging indents.
+- ~~Fixed aspect ratio, "same size" and auto-size to text~~ — done (2026-11-15): Position menu > Make Same Size (width, height or both, to the first shape selected), Fit to Text, Auto-size to Text (follows the label), Lock Aspect Ratio (the resize handles keep the proportions).
+- **Snap and glue extras** — snapping to shape edges, centres and connection points while dragging, and gluing a line to a spot by dragging it onto a *connection point of a group member*; guides exist, dynamic guides (alignment hints) are only partly there.
+- ~~Auto Align & Space, and automatic page layouts~~ — done in part: Position > Layout places the selected shapes (or all) as a tree top-to-bottom or left-to-right, radial rings, circle or grid, following their lines. Left: Visio's compact-tree and flowchart-specific styles, and re-routing lines after a layout (they are re-drawn by the usual routing).
+- **Insert Container / callout styles gallery and Ink / pen input** — containers exist, the style galleries and handwriting input don't.
+- **Insert pictures with cropping, linked (not embedded) pictures, OLE objects and fields from other apps.**
+
+**Diagram types (Visio's templates and wizards)**
+- ~~Org chart wizard~~ — done: Data > Generate View > Org chart from a table (name, boss or id, title, department colours).
+- ~~Gantt chart and timeline wizards~~ — done for Gantt: Data > Generate View > Gantt chart from a table (task, start, end or days, owner colours, % done, milestones, today line). Left: a separate timeline wizard, task dependencies and critical path, drag-to-reschedule bars.
+- ~~UML, ERD and BPMN~~ — started (2026-11-15): three built-in shape sets (UML 17 shapes, Entity Relationship 8, BPMN 14), line ends for them (hollow triangle, hollow diamond, crow's feet: exactly one, many, zero or many, zero or one), and three starter templates (File > From Template). Left: UML class compartments don't grow with the text (the dividers stay at thirds), sequence-diagram lifelines don't stretch or snap to messages by themselves, no ERD-from-database, BPMN pools/lanes use the existing swimlane shape and have no message-flow or boundary-event rules, no BPMN/UML rule checking beyond Diagram Rules.
+- **Calendar, brainstorming, Venn and SWOT-style templates** — not started.
+- **Process-mapping features (Visio Plan 2)** — sub-process hyperlinking is there through page links, but "Create from Excel" flowcharts, Process Sync and Excel-data-driven process maps are not.
+- ~~Cloud provider icon sets~~ — done as far as it can be: the neutral Cloud Services set now has 36 icons (load balancer, auto scaling, secret store, data warehouse, topic, notification, search, machine learning, IoT hub, backup, registry, web application firewall, private link, cache, email, workflow, log analytics, batch jobs, data stream and more). **Provider-branded artwork (AWS, Azure, Google Cloud) is deliberately not drawn:** it is the owners' trademarked artwork; if you have the right to use their official icon packs, import them as stencils (Import Stencil).
+- ~~Floor plan specifics~~ — done (2026-11-15): Insert > Floor Plan has the Wall tool (drag along a wall; it straightens and meets the ends of other walls), Room Areas (each room's area under its name, in the page's scale) and Dimension Walls (self-measuring lines). The Floor Plan Parts shapes (wall, doors, double door, windows, sliding door, column, stairs, lift, room) include doors and windows that snap into the nearest wall as you drop or drag them (a door swings to the side you put it on). The floor-plan template now has outer walls, a door and windows. Left: walls that merge into clean corners, openings that cut the wall for real, automatic room detection from walls, furniture libraries.
+- ~~Electrical, P&ID and HVAC~~ — done as shape sets and starter templates (File > From Template): Electrical (17 symbols), Process & Instrumentation (13), HVAC (14), wired examples of each. Left: automatic wire routing and net lists, ISA tag numbering, bills of materials from symbols, civil, structural, mechanical and piping-isometric libraries, plant/site layout templates.
+
+**Data**
+- ~~Validation rules (Visio Plan 2 "Check diagram")~~ — done: Review > Check Diagram and Rules (lines in/out/total, data field present or forbidden, label present or unique, for any shape, one kind, shapes with a data value or with words in the label; presets for flowcharts and network devices). Left: rules written as code, and rules about what may connect to what.
+- **Linking several data sources to one page, automatic refresh on open, and linking to Excel ranges and SQL servers live** — one spreadsheet or database *file* per drawing, refreshed on demand.
+- **Data graphics designer** — Visio's icon sets, text callouts and bars are covered by Data Visuals in a simpler form; no callout layouts or gallery of saved looks.
+- **Shape reports with rules, Excel/XML export of reports** — Shape Data, cable, inventory and rack reports export to CSV/Excel; custom report designs don't exist.
+
+**Pages and documents**
+- **Page features** — page-level auto-size and Fit to Drawing, page rotation per page, page-level zoom regions, and custom paper sizes beyond the presets.
+- **Header/footer and background polish** — covered, but no per-page watermark or bates numbering.
+- **Document protection, restricted editing, digital signatures and information-rights management** — none (a security choice as much as a gap; use FileVault/disk images).
+- **Compare/merge two drawings** — version history compares saves of one drawing; two separate files can't be compared or merged.
+- **Print** — setup and preview exist; no print areas by selection, no booklet or poster-tile options beyond tiling.
+- **Accessibility** — alt text and the checker exist; no full reading-order editor.
+
+**Working together and the cloud** *(dropped on your instruction: they need network access)*
+- Co-authoring, Microsoft 365 / SharePoint / OneDrive / Teams integration, comments that notify people, sharing links, and Visio for the web's browser editing.
+
+**Extending Visio** *(not built on purpose: outside code)*
+- VBA and add-ins, the Visio SDK, custom stencil/template authoring (you asked not to build "save as my own stencil/template" for now).
+
+**File formats**
+- **Open .vsd/.vdx/.vstx/.vss** works; **save back to .vsd/.vdx** isn't offered (.vsdx only, which current Visio reads). Fidelity gaps already listed in section E (pattern fills, glued connector ends on sides, rich text formatting in Visio).
+- **Export to XPS, EMF/WMF, HTML image map with hyperlinks per shape, Autodesk DWG (closed format; DXF is offered).**
+
+**Still missing, biggest first:** UML/BPMN behaviours (stretching lifelines, growing class compartments, BPMN rule checks), rounded line corners and custom dashes, tab stops and text columns, true 3-D rotation, calendar/Venn/brainstorming templates, deeper engineering libraries (net lists, ISA tags, civil/structural/piping), smarter floor plans (clean wall corners, rooms from walls), linking several data sources to one page with auto-refresh, saving back to .vsd/.vdx, XPS/EMF/WMF export, comparing two drawings, document protection and signatures. **Not wanted or not possible by design:** SharePoint, co-authoring and every cloud feature (no network), add-ins/VBA (outside code), DWG (closed format; DXF offered).
 
 ## F. On hold or not wanted
 - **Multi-user (simultaneous) editing** — on hold, not recommended for now (needs an online service, conflict handling and accounts). Version history plus a shared folder covers most of the need; a lighter step later could be "check out" locking.
@@ -113,6 +163,33 @@ The review's list, most useful first. Struck-through items are fixed; items 8, 1
 - **Undo line snap** - right-click a line that just snapped straight > Undo line snap brings its narrow step back (offered only while the line's route hasn't been changed since; one Undo reverses it).
 - **Easier extra bends** - on a right-angle line, grab it anywhere along a long stretch (away from the round handle) and pull: the grabbed spot splits the stretch and a new step is pulled out there (the round handle still moves a whole stretch; a tiny pull snaps back). Selecting a line shows a hint in the status bar. **Curved lines stay curved**: with extra points they become a smooth curve through every point (leaving and entering the devices the right way), grab the curve anywhere to add a point, and the handles sit on the curve.
 - **Export to draw.io** - File > Export draw.io (or Save As > draw.io Diagram): every page becomes a diagram; shapes keep fill, line, gradient, font, rotation and flips; devices keep their data as custom properties (and web / page links); switches, routers, firewalls, servers and PCs use draw.io's Cisco shapes; icons, drawn lines and pictures travel as embedded SVG; lines are glued to their shapes at the right spot (including your own connection points) with their bends, arrows, dashes, port names, link type and link data; layers become draw.io layers; background pages and {page}/{date} fields are filled in, as for other exports. Every file is re-read and checked when saved (well-formed XML, structure, cells 0 and 1, unique ids, every parent/source/target real, geometry, styles, embedded pictures, page links) and must open again here with the same pages, shapes and lines; the status bar says so. The draw.io import now also reads port names, link data and bends. Limits: the title block, legend and rack rulers are drawn by DiagramCraft and are not exported as shapes; property names with spaces become underscores (IP address -> IP_address); the Cisco shape names were not tried in draw.io itself.
+
+## Added on 2026-11-14 (first roadmap round)
+- **Arc tool** — Home > Arc: drag corner to corner and a quarter-ellipse is drawn between the two points (Shift bulges it the other way). Becomes an ordinary editable shape; the tool stays on until Esc.
+- **Curve tool** — Home > Curve: click points one after another and a smooth curve passes through all of them (live preview); double-click or Return finishes, clicking the first point closes the loop, Backspace takes back the last point, Esc cancels.
+- **Move connection points** — Option-drag one of your own connection points (green diamond, or a numbered port) to a new spot on the shape; it sticks to a side when close to one, lines attached to it follow, one Undo puts it back.
+- **Data Visuals** — Data > Data Visuals: pick a data field and how to show it on each shape: a **data bar** over the shape (empty/full numbers set by you, turns amber then red at limits you choose), a **traffic light**, a **tick / warning / cross**, an **up / along / down arrow**, or a **badge** with the value. Numbers are judged by your limits ("high is bad" for CPU load, off for free space); words like Up, Down, Maintenance, OK, Failed by their meaning, and unknown words show nothing. Several visuals can sit on one shape (bars stack upwards, icons and badges run left from the top-right corner). They appear on screen, in PNG/SVG/PDF exports, and are kept in .diagram and .vsdx files (DiagramCraft restores them on reopening; Visio does not draw them).
+
+## Added on 2026-11-15 (second roadmap round)
+- **Shape operations** — Home > Arrange > Operations, with two or more shapes selected: **Union** (one merged outline), **Combine** (merge but cut out the overlaps), **Fragment** (every separate piece, overlaps included, as its own shape), **Intersect** (only the overlap) and **Subtract** (the other shapes cut out of the first one selected). Works on ordinary shapes (rectangles, ellipses, stars...), rotated shapes, and drawn shapes (freehand, arc, curve, earlier results). The result is an ordinary editable shape in the look of the first one selected (it keeps that shape's label, data and links); lines attached to the originals stay attached to the result. A result with a hole draws correctly in the app, picture/PDF exports and Visio files. Containers and locked shapes are refused with a message. One Undo puts the originals back.
+- **Export to AutoCAD (DXF)** — File > AutoCAD > Export DXF (or Save As > AutoCAD DXF): the current page's outlines, lines and text on three layers (Shapes, Connectors, Text) in their line colours, in paper inches, or real units (feet, metres...) when the page has a drawing scale. Fills, pictures and arrow heads are not exported. The file is checked after saving. (Not tested in AutoCAD itself, which isn't available here: checked for well-formed structure only.)
+- **Per-area views** — Data > Generate View > Per-area views > Split by (Site, Area, Location... any data field with two or more different values): one **overview** page (a box per area with its device count, opening that area's page, lines between linked areas with "N links") plus **one page per area** (its devices, the links among them with port names and data, and "To: <area>" boxes for links leaving the area, labelled with the far device and port). Devices with no value go in "(no area)". Every page has a Back button (area pages to the overview, the overview to your page). Generating again replaces them.
+- **Replace existing masks** — Set subnet window: tick "Replace masks the addresses already have" and 10.1.0.5/16 becomes 10.1.0.5/24 when you set /24 (addresses outside a typed subnet keep theirs and are counted).
+
+## Added on 2026-11-15 (third roadmap round: everything that needs no network)
+- **Rich text in labels** — edit a label (double-click, F2, or just type on a selected shape) and a small toolbar appears over it: **B**old, *I*talic, <u>U</u>nderline, strike-through, **M**onospace, bigger/smaller text, seven colours (and back to the shape's own), bullets on every line, line spacing (tap to step through 1, 1.15, 1.5, 2) and Clear. Select part of the text first to format just that part (Cmd-B, Cmd-I and Cmd-U work too); with nothing selected a button formats the whole label. Text you type inside formatted text takes the look around it. Shown on screen, in PNG/SVG exports and draw.io (as HTML), and kept in .diagram files and, hidden, in .vsdx files. PDF and Visio show the label plain.
+- **Pivot diagrams** — Data > Generate View > Pivot diagram: choose up to three data fields (Site, then Model, then Status...) and get a tree on a new generated page: a box counting all devices, a box per value of each field with its count, biggest groups first, optionally the devices themselves at the bottom. Generating again replaces it.
+- **ShapeSheet (formulas)** — right-click a shape > ShapeSheet (formulas)...: give its Width, Height, X, Y, Angle, Text, FontSize, LineWeight, Fill, Line or any data field a formula, e.g. Fill `=IF([Status]="Down","red","green")`, Text `="Ports "&[Used]&"/"&[Total]`, a data field `Data.Free` `=[Total]-[Used]`. Functions: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF (REF reads another shape by name, COUNT/SUM/AVG work over the page). Worked out again whenever anything changes; a mistake is shown in red in plain words and leaves the cell alone. Kept in .diagram and (hidden) .vsdx files. The evaluator is built into the app: nothing is run or loaded from outside.
+- **Macros** — Data > Macros: a saved list of plain commands run on the current page (`select where Status = Down`, `set fill red`, `bold on`, `set data Owner = NetOps`, `align`, `distribute`, `move`, `rotate`, `duplicate`, `delete`, `union`/`combine`/`fragment`/`intersect`/`subtract`...). Mistakes are caught with their line number before anything runs; one Undo undoes a whole macro. Saved in the app's own settings folder. Only the app's own commands exist, so a macro can do nothing you couldn't do by hand.
+- **Diagrams from a database file** — Data > Link Data now also takes SQLite database files (.sqlite, .db, .sqlite3, .db3): pick the table, match a column to a shape field, and tick **Add a shape for every row that matches no shape yet** to build the diagram from the table (a switch, router, firewall or server when its Type, Role, Model or name says so; laid out under what is on the page). Refresh Data reads the file again. Read-only, read directly by the app, no database library, no network; damaged files give an error (tested with scrambled and cut-short files).
+
+## Added on 2026-11-15 (fourth roadmap round: effects, text, icons, floor plans, engineering)
+- **Shape effects** (Format panel > Effects): glow, soft edges, bevel, 3-D depth, reflection. See section H.
+- **Text details**: superscript and subscript (x\u{b2} x\u{2082} on the editing toolbar), numbered lists, indent in/out, tabs, on top of the earlier bold/italic/underline/strike/colour/size/bullets/line spacing.
+- **Cloud Services** grew from 17 to 36 neutral icons.
+- **Floor plans**: Wall tool, doors and windows that snap into walls, Room Areas, Dimension Walls, and a Floor Plan Parts shape set; the floor-plan template has walls.
+- **Engineering shape sets and templates**: Electrical, Process & Instrumentation, HVAC; three wired starter templates.
+- **Licensing**: `LICENSING.md` (what the project has to comply with and what it does about each point), `installer/THIRD-PARTY-NOTICES.txt` (all 256 packages with their licences and licence texts, regenerated by `installer/make_third_party_notices.py` and put in the disk image), and the font notes in `FONT-LICENSING.md`.
 
 ## Added in the latest round
 - **Racks grow the page** - when a rack gets taller than its page (Rack size, dragging its edge, Make this a rack) the page grows instead (never smaller): extra height is added at the top and everything on the page slides down together, so nothing moves relative to anything else; every U stays 20 px. One Undo reverses the rack and the page. The status line says how much the page grew.

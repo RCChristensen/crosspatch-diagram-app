@@ -13,13 +13,25 @@ pub enum Template {
     Rack,
     FloorPlan,
     Flowchart,
+    Uml,
+    Erd,
+    Bpmn,
+    Electrical,
+    Pid,
+    Hvac,
 }
 
-pub const ALL: [(Template, &str, &str); 4] = [
+pub const ALL: [(Template, &str, &str); 10] = [
     (Template::Network, "Network diagram", "Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors."),
     (Template::Rack, "Rack layout", "Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Data > Rack Report lists what is in every U."),
     (Template::FloorPlan, "Floor plan", "A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place."),
     (Template::Flowchart, "Flowchart", "A small process flowchart and org chart to start from."),
+    (Template::Uml, "UML class diagram", "An abstract class with two subclasses (hollow-triangle inheritance) and an association with its counts. The UML shapes (class, interface, actor, use case, state, lifeline...) are in the Shapes panel."),
+    (Template::Erd, "Entity relationship diagram", "Customers, orders, order lines and products as tables, joined with crow's-foot lines (exactly one, zero or many). The Entity Relationship shapes are in the Shapes panel."),
+    (Template::Electrical, "Electrical circuit", "A small circuit: battery, switch, resistor, lamp and ground, wired with lines that end on the symbols' leads. The Electrical shapes (resistor, capacitor, inductor, diode, transformer, meters...) are in the Shapes panel."),
+    (Template::Pid, "Process and instrumentation (P&ID)", "A tank, valves, a pump, a heat exchanger and a control valve with its instrument bubble, piped together. The Process & Instrumentation shapes are in the Shapes panel."),
+    (Template::Hvac, "HVAC air path", "Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel."),
+    (Template::Bpmn, "BPMN process", "A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel."),
 ];
 
 fn put(doc: &mut Document, page: usize, kind: ShapeKind, at: eframe::egui::Pos2, text: &str) -> u64 {
@@ -180,7 +192,166 @@ fn floor_doc(doc: &mut Document) {
         cn.dimension = true;
         doc.pages[0].connectors.push(cn);
     }
+    // Outer walls around the 50 by 30 ft office, with a door and windows that snap into them.
+    let (w, h) = (50.0 * FT, 30.0 * FT);
+    let corners = [pos2(x0, y0), pos2(x0 + w, y0), pos2(x0 + w, y0 + h), pos2(x0, y0 + h)];
+    for i in 0..4 {
+        let id = doc.alloc_id();
+        if let Some(wall) = crate::floorplan::make_wall(id, corners[i], corners[(i + 1) % 4]) {
+            doc.pages[0].shapes.push(wall);
+        }
+    }
+    let set = crate::icons::floor_plan_icons();
+    for (name, at) in [("Door", pos2(x0 + 7.0 * FT, y0 + h - 34.0)), ("Window", pos2(x0 + 24.0 * FT, y0)), ("Window", pos2(x0 + 40.0 * FT, y0)), ("Window", pos2(x0 + w, y0 + 8.0 * FT))] {
+        if let Some(item) = set.items.iter().find(|i| i.name == name) {
+            let id = doc.alloc_id();
+            let mut s = item.shape.clone();
+            s.id = id;
+            s.center = at;
+            if s.size.x > s.size.y && name == "Window" && at.x >= x0 + w - 1.0 {
+                s.angle = 90.0;
+            }
+            doc.pages[0].shapes.push(s);
+        }
+    }
     doc.pages[0].refresh_dimensions();
+}
+
+/// A copy of a built-in diagram shape (by set and name) placed on a page, with its own text if given.
+fn place_shape(doc: &mut Document, set: &crate::stencils::CustomStencil, name: &str, at: eframe::egui::Pos2, text: Option<&str>) -> u64 {
+    let id = doc.alloc_id();
+    let mut s = set.items.iter().find(|i| i.name == name).map(|i| i.shape.clone()).unwrap_or_else(|| Shape::new(id, ShapeKind::Rectangle, at));
+    s.id = id;
+    s.center = at;
+    if let Some(t) = text {
+        // The label changes, so the formatting that went with the old one is dropped (except an underline on the whole label).
+        let underline = !s.rich.is_empty() && s.rich.iter().all(|c| c.underline);
+        s.text = t.into();
+        s.rich = if underline { vec![CharStyle { underline: true, ..CharStyle::default() }; t.chars().count()] } else { Vec::new() };
+    }
+    doc.pages[0].shapes.push(s);
+    id
+}
+
+#[allow(clippy::too_many_arguments)]
+fn join(doc: &mut Document, a: u64, b: u64, routing: Routing, start: ArrowHead, end: ArrowHead, text: &str, ends: (&str, &str)) {
+    let id = doc.alloc_id();
+    let mut c = Connector::new(id, End::Shape { shape: a }, End::Shape { shape: b }, routing);
+    (c.start_arrow, c.end_arrow) = (start, end);
+    c.text = text.into();
+    (c.start_label, c.end_label) = (ends.0.into(), ends.1.into());
+    c.style.line = Color32::from_gray(50);
+    doc.pages[0].connectors.push(c);
+}
+
+fn uml_doc(doc: &mut Document) {
+    let set = crate::icons::uml_icons();
+    doc.pages[0].name = "UML class diagram".into();
+    let animal = place_shape(doc, &set, "Abstract class", pos2(420.0, 200.0), Some("Animal\n- name: String\n+ speak(): void"));
+    let dog = place_shape(doc, &set, "Class", pos2(250.0, 380.0), Some("Dog\n- breed: String\n+ fetch(): void"));
+    let cat = place_shape(doc, &set, "Class", pos2(590.0, 380.0), Some("Cat\n- indoor: Boolean\n+ purr(): void"));
+    let owner = place_shape(doc, &set, "Class", pos2(900.0, 380.0), Some("Owner\n- name: String\n+ adopt(a: Animal)"));
+    let note = place_shape(doc, &set, "Note", pos2(900.0, 180.0), Some("An owner has one or more animals"));
+    join(doc, dog, animal, Routing::RightAngle, ArrowHead::None, ArrowHead::Triangle, "", ("", ""));
+    join(doc, cat, animal, Routing::RightAngle, ArrowHead::None, ArrowHead::Triangle, "", ("", ""));
+    join(doc, owner, cat, Routing::Straight, ArrowHead::None, ArrowHead::None, "owns", ("1", "1..*"));
+    join(doc, note, owner, Routing::Straight, ArrowHead::None, ArrowHead::None, "", ("", ""));
+    doc.pages[0].connectors.last_mut().map(|c| c.style.pattern = LinePattern::Dash);
+}
+
+fn erd_doc(doc: &mut Document) {
+    let set = crate::icons::er_icons();
+    doc.pages[0].name = "Entity relationship diagram".into();
+    let customer = place_shape(doc, &set, "Table", pos2(200.0, 250.0), Some("Customer\n# id (PK)\nname\nemail"));
+    let order = place_shape(doc, &set, "Table", pos2(520.0, 250.0), Some("Order\n# id (PK)\ncustomer_id (FK)\nplaced_on"));
+    let line = place_shape(doc, &set, "Table", pos2(840.0, 250.0), Some("OrderLine\n# id (PK)\norder_id (FK)\nproduct_id (FK)"));
+    let product = place_shape(doc, &set, "Table", pos2(840.0, 480.0), Some("Product\n# id (PK)\nname\nprice"));
+    for id in [customer, order, line, product] {
+        if let Some(s) = doc.pages[0].shape_mut(id) {
+            s.size = vec2(170.0, 80.0);
+        }
+    }
+    join(doc, customer, order, Routing::Straight, ArrowHead::CrowOne, ArrowHead::CrowZeroMany, "places", ("", ""));
+    join(doc, order, line, Routing::Straight, ArrowHead::CrowOne, ArrowHead::CrowMany, "contains", ("", ""));
+    join(doc, product, line, Routing::Straight, ArrowHead::CrowOne, ArrowHead::CrowZeroMany, "appears in", ("", ""));
+}
+
+fn bpmn_doc(doc: &mut Document) {
+    let set = crate::icons::bpmn_icons();
+    doc.pages[0].name = "BPMN process".into();
+    let start = place_shape(doc, &set, "Start event", pos2(120.0, 260.0), Some("Request received"));
+    let review = place_shape(doc, &set, "Task", pos2(300.0, 260.0), Some("Review request"));
+    let gate = place_shape(doc, &set, "Exclusive gateway", pos2(480.0, 260.0), Some("Approved?"));
+    let approve = place_shape(doc, &set, "Task", pos2(680.0, 160.0), Some("Carry out the request"));
+    let reject = place_shape(doc, &set, "Task", pos2(680.0, 360.0), Some("Tell the requester why not"));
+    let done = place_shape(doc, &set, "End event", pos2(900.0, 160.0), Some("Done"));
+    let closed = place_shape(doc, &set, "End event", pos2(900.0, 360.0), Some("Closed"));
+    for (a, b, t) in [(start, review, ""), (review, gate, ""), (gate, approve, "Yes"), (gate, reject, "No"), (approve, done, ""), (reject, closed, "")] {
+        join(doc, a, b, Routing::RightAngle, ArrowHead::None, ArrowHead::Filled, t, ("", ""));
+    }
+}
+
+/// Attach a line between two sides (0 top, 1 right, 2 bottom, 3 left) of two shapes.
+fn wire(doc: &mut Document, a: u64, a_side: usize, b: u64, b_side: usize, routing: Routing, width: f32, dashed: bool) {
+    let id = doc.alloc_id();
+    let mut c = Connector::new(id, End::Point { shape: a, idx: a_side }, End::Point { shape: b, idx: b_side }, routing);
+    (c.start_arrow, c.end_arrow) = (ArrowHead::None, ArrowHead::None);
+    c.style.line = Color32::from_gray(50);
+    c.style.line_width = width;
+    if dashed {
+        c.style.pattern = LinePattern::Dash;
+    }
+    doc.pages[0].connectors.push(c);
+}
+
+fn electrical_doc(doc: &mut Document) {
+    let set = crate::icons::electrical_icons();
+    doc.pages[0].name = "Electrical circuit".into();
+    let at = |x: f32| pos2(x, 260.0);
+    let battery = place_shape(doc, &set, "Battery", at(180.0), Some("9 V"));
+    let switch = place_shape(doc, &set, "Switch", at(360.0), Some("S1"));
+    let resistor = place_shape(doc, &set, "Resistor", at(540.0), Some("R1  330 \u{3a9}"));
+    let lamp = place_shape(doc, &set, "Lamp", at(720.0), Some("LP1"));
+    let amm = place_shape(doc, &set, "Ammeter", at(900.0), None);
+    let g1 = place_shape(doc, &set, "Ground", pos2(1020.0, 400.0), None);
+    let g2 = place_shape(doc, &set, "Ground", pos2(60.0, 400.0), None);
+    for pair in [(battery, switch), (switch, resistor), (resistor, lamp), (lamp, amm)] {
+        wire(doc, pair.0, 1, pair.1, 3, Routing::Straight, 1.6, false);
+    }
+    wire(doc, amm, 1, g1, 0, Routing::RightAngle, 1.6, false);
+    wire(doc, battery, 3, g2, 0, Routing::RightAngle, 1.6, false);
+}
+
+fn pid_doc(doc: &mut Document) {
+    let set = crate::icons::pid_icons();
+    doc.pages[0].name = "P&ID".into();
+    let at = |x: f32| pos2(x, 300.0);
+    let tank1 = place_shape(doc, &set, "Tank", at(120.0), Some("T-101"));
+    let gate = place_shape(doc, &set, "Gate valve", at(270.0), Some("V-101"));
+    let pump = place_shape(doc, &set, "Pump", at(420.0), Some("P-101"));
+    let check = place_shape(doc, &set, "Check valve", at(570.0), Some("V-102"));
+    let hx = place_shape(doc, &set, "Heat exchanger", at(720.0), Some("E-101"));
+    let control = place_shape(doc, &set, "Control valve", at(870.0), Some("FV-101"));
+    let tank2 = place_shape(doc, &set, "Tank", at(1020.0), Some("T-102"));
+    let bubble = place_shape(doc, &set, "Instrument", pos2(870.0, 140.0), Some("FIC\n101"));
+    for (a, b) in [(tank1, gate), (gate, pump), (pump, check), (check, hx), (hx, control), (control, tank2)] {
+        wire(doc, a, 1, b, 3, Routing::Straight, 2.2, false);
+    }
+    // The signal from the controller to its valve is dashed.
+    wire(doc, bubble, 2, control, 0, Routing::Straight, 1.0, true);
+}
+
+fn hvac_doc(doc: &mut Document) {
+    let set = crate::icons::hvac_icons();
+    doc.pages[0].name = "HVAC air path".into();
+    let at = |x: f32| pos2(x, 300.0);
+    let steps = [("Damper", "Outside air damper"), ("Air filter", "Filter"), ("Heating coil", "Heating coil"), ("Cooling coil", "Cooling coil"), ("Fan", "Supply fan"), ("VAV box", "VAV 2-1"), ("Diffuser", "Diffuser")];
+    let ids: Vec<u64> = steps.iter().enumerate().map(|(i, (shape, text))| place_shape(doc, &set, shape, at(120.0 + i as f32 * 150.0), Some(text))).collect();
+    for pair in ids.windows(2) {
+        wire(doc, pair[0], 1, pair[1], 3, Routing::Straight, 5.0, false);
+    }
+    let tstat = place_shape(doc, &set, "Thermostat", pos2(120.0 + 5.0 * 150.0, 130.0), Some("T"));
+    wire(doc, tstat, 2, ids[5], 0, Routing::Straight, 1.0, true);
 }
 
 /// A new document for a template.
@@ -191,6 +362,12 @@ pub fn build(t: Template) -> Document {
         Template::Rack => rack_doc(&mut doc),
         Template::FloorPlan => floor_doc(&mut doc),
         Template::Flowchart => doc = Document::sample(),
+        Template::Uml => uml_doc(&mut doc),
+        Template::Erd => erd_doc(&mut doc),
+        Template::Bpmn => bpmn_doc(&mut doc),
+        Template::Electrical => electrical_doc(&mut doc),
+        Template::Pid => pid_doc(&mut doc),
+        Template::Hvac => hvac_doc(&mut doc),
     }
     doc
 }
@@ -215,6 +392,11 @@ impl App {
         self.need_fit = true;
         if t == Template::Rack {
             self.snap_to_racks();
+        }
+        if t == Template::FloorPlan {
+            // Doors and windows line themselves up with the walls.
+            let openings: Vec<u64> = self.cur().shapes.iter().filter(|s| s.data.iter().any(|d| d.label == crate::icons::OPENING)).map(|s| s.id).collect();
+            self.snap_openings(&openings);
         }
         self.doc_name = ALL.iter().find(|a| a.0 == t).map(|a| a.1.to_string()).unwrap_or_else(|| "Drawing".into());
         self.status = format!("New {} \u{2014} edit it and save when you are ready", self.doc_name.to_lowercase());
@@ -314,6 +496,40 @@ mod tests {
         let texts: Vec<&str> = p.connectors.iter().filter(|c| c.dimension).map(|c| c.text.as_str()).collect();
         assert_eq!(texts, vec!["50'", "30'"], "{texts:?}");
         assert!(p.shapes.iter().filter(|s| s.kind == ShapeKind::Rectangle).count() >= 7);
+    }
+
+    #[test]
+    fn the_engineering_templates_are_wired_with_lines_that_end_on_the_symbols() {
+        for (t, parts) in [(Template::Electrical, 7), (Template::Pid, 8), (Template::Hvac, 8)] {
+            let mut app = app();
+            app.new_from_template(t);
+            let p = app.cur();
+            assert_eq!(p.shapes.len(), parts, "{t:?}");
+            assert!(p.connectors.len() >= parts - 2, "{t:?} is wired up");
+            assert!(p.connectors.iter().all(|c| c.from.glued_shape().is_some() && c.to.glued_shape().is_some()), "{t:?}: every line is on shapes at both ends");
+            assert!(p.shapes.iter().all(|s| s.kind == ShapeKind::Custom && !s.paths.is_empty()));
+        }
+        // The P&ID signal line to the control valve is dashed; the HVAC ducts are thick.
+        let pid = build(Template::Pid);
+        assert!(pid.pages[0].connectors.iter().any(|c| c.style.pattern == LinePattern::Dash));
+        assert!(build(Template::Hvac).pages[0].connectors.iter().any(|c| c.style.line_width >= 5.0));
+    }
+
+    #[test]
+    fn the_floor_plan_has_outer_walls_and_its_door_and_windows_sit_in_them() {
+        let mut app = app();
+        app.new_from_template(Template::FloorPlan);
+        let p = app.cur();
+        let walls: Vec<&Shape> = p.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Type" && d.value == "Wall")).collect();
+        assert_eq!(walls.len(), 4);
+        let openings: Vec<&Shape> = p.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == crate::icons::OPENING)).collect();
+        assert_eq!(openings.len(), 4);
+        for o in &openings {
+            // Its wall line is on a wall's centre line: the door's top edge, a window's middle.
+            let anchor = if o.size.y > 20.0 { o.to_page(pos2(0.0, -(o.size.y / 2.0 - 4.0))) } else { o.center };
+            let near = walls.iter().map(|w| { let (a, b) = crate::floorplan::wall_ends(w); let ab = b - a; let t = ((anchor - a).dot(ab) / ab.length_sq()).clamp(0.0, 1.0); (a + ab * t).distance(anchor) }).fold(f32::MAX, f32::min);
+            assert!(near < 1.0, "{} is {near} px off the wall", o.text);
+        }
     }
 
     #[test]

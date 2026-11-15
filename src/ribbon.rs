@@ -17,6 +17,8 @@ pub enum Icon {
     Ellipse,
     Line,
     Pencil,
+    Arc,
+    Curve,
     Paste,
     Cut,
     Copy,
@@ -92,6 +94,17 @@ fn draw_icon(p: &Painter, r: Rect, icon: Icon) {
             // A wavy hand-drawn line.
             let wave: Vec<Pos2> = (0..=16).map(|i| at(1.5 + i as f32 * 0.8, 8.0 + (i as f32 * 0.55).sin() * 4.0)).collect();
             p.add(PathShape::line(wave, blue));
+        }
+        Icon::Arc => {
+            let q: Vec<Pos2> = crate::curves::arc_points(at(2.0, 3.0), at(14.0, 13.0), false);
+            p.add(PathShape::line(q, blue));
+        }
+        Icon::Curve => {
+            let k: Vec<Pos2> = crate::curves::curve_points(&[at(1.5, 12.0), at(5.5, 4.0), at(10.0, 12.0), at(14.5, 4.0)], false);
+            p.add(PathShape::line(k, blue));
+            for q in [at(1.5, 12.0), at(5.5, 4.0), at(10.0, 12.0), at(14.5, 4.0)] {
+                p.circle_filled(q, 1.2 * u.max(0.8), IB);
+            }
         }
         Icon::Paste => {
             p.rect(rect(2.5, 3.0, 11.5, 15.0), 1.0, Color32::from_rgb(0xC8, 0x9B, 0x5A), st, k);
@@ -293,7 +306,7 @@ fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
     let resp = ui
         .vertical(|ui| {
             let inner = ui.horizontal(|ui| {
-                ui.set_min_height(70.0);
+                ui.set_min_height(92.0);
                 ui.spacing_mut().item_spacing.x = 2.0;
                 add(ui);
             });
@@ -430,7 +443,7 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
         });
 
     egui::Panel::top("ribbon")
-        .exact_size(92.0)
+        .exact_size(116.0)
         .frame(
             egui::Frame::new()
                 .fill(Color32::from_rgb(0xFB, 0xFB, 0xFB))
@@ -489,6 +502,11 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "draw.io", |ui| {
         if big_button(ui, Icon::Export, "Export draw.io", false, "Save a copy for draw.io / diagrams.net (.drawio): shapes, lines with their bends, port names, device data and icons; checked when saved").clicked() {
             app.export_drawio();
+        }
+    });
+    group(ui, "AutoCAD", |ui| {
+        if big_button(ui, Icon::Export, "Export DXF", false, "Save this page for AutoCAD and other CAD programs (.dxf): outlines, lines and text, in real units if the page has a scale. (DWG itself is Autodesk's closed format; a CAD program can save the DXF as DWG.)").clicked() {
+            app.export_dxf();
         }
     });
     group(ui, "Stencils", |ui| {
@@ -595,8 +613,15 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
         column(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
-                egui::ComboBox::from_id_salt("font").selected_text("Calibri").width(92.0).show_ui(ui, |ui| {
-                    let _ = ui.selectable_label(true, "Calibri");
+                egui::ComboBox::from_id_salt("font").selected_text(crate::fonts::entry(st.font).name).width(104.0).show_ui(ui, |ui| {
+                    for e in crate::fonts::offered() {
+                        if ui.selectable_label(st.font == e.id && has_sel, e.name).on_hover_text(e.licence).clicked() {
+                            let id = e.id;
+                            app.style_selection(|s| s.font = id);
+                        }
+                    }
+                    ui.separator();
+                    ui.label(egui::RichText::new("Fonts from your Mac are used as they are there;\nthey are not copied into drawings or exports.").size(10.0).color(Color32::from_gray(110)));
                 });
                 let mut size = st.font_size;
                 egui::ComboBox::from_id_salt("fsize").selected_text(format!("{size:.0}pt")).width(48.0).show_ui(ui, |ui| {
@@ -617,6 +642,12 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                 if ui.selectable_label(st.italic && has_sel, RichText::new(" I ").italics()).on_hover_text("Italic").clicked() {
                     let v = !st.italic;
                     app.style_selection(|s| s.italic = v);
+                }
+                if ui.selectable_label(has_sel && app.label_marked(crate::richtext::LabelMark::Underline), RichText::new(" U ").underline()).on_hover_text("Underline the whole label (select text while editing to underline just a part)").clicked() {
+                    app.toggle_label_mark(crate::richtext::LabelMark::Underline);
+                }
+                if ui.selectable_label(has_sel && app.label_marked(crate::richtext::LabelMark::Strike), RichText::new(" S ").strikethrough()).on_hover_text("Strike through the whole label").clicked() {
+                    app.toggle_label_mark(crate::richtext::LabelMark::Strike);
                 }
                 if ui.button(RichText::new("A+").size(12.0)).on_hover_text("Grow font").clicked() {
                     app.style_selection(|s| s.font_size = (s.font_size + 2.0).min(96.0));
@@ -660,6 +691,16 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
             }
             if small_button(ui, Icon::Pencil, "Freehand", app.tool == Tool::Freehand).on_hover_text("Draw a line by hand: drag on the page (finish near the start to close a loop). Esc or the Pointer tool stops.").clicked() {
                 app.tool = Tool::Freehand;
+            }
+        });
+        column(ui, |ui| {
+            if small_button(ui, Icon::Arc, "Arc", app.tool == Tool::Arc).on_hover_text("Drag corner to corner to draw a quarter-ellipse arc (Shift bulges it the other way). Esc or the Pointer tool stops.").clicked() {
+                app.tool = Tool::Arc;
+                app.curve_pts.clear();
+            }
+            if small_button(ui, Icon::Curve, "Curve", app.tool == Tool::Curve).on_hover_text("Click points one by one for a smooth curve through them; double-click or Return finishes, click the first point to close it, Esc cancels.").clicked() {
+                app.tool = Tool::Curve;
+                app.curve_pts.clear();
             }
         });
     });
@@ -741,6 +782,18 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
 
     group(ui, "Arrange", |ui| {
         column(ui, |ui| {
+            menu_small(ui, Icon::Group, "Operations", |ui| {
+                let enough = app.selected_shapes().len() >= 2;
+                if !enough {
+                    ui.label("Select two or more shapes first.");
+                }
+                for op in crate::shapeops::Op::ALL {
+                    if ui.add_enabled(enough, egui::Button::new(op.label())).on_hover_text(op.help()).clicked() {
+                        app.shape_operation(op);
+                        ui.close();
+                    }
+                }
+            });
             menu_small(ui, Icon::Align, "Align", |ui| {
                 for (how, name) in [("left", "Align Left"), ("center", "Align Center"), ("right", "Align Right"), ("top", "Align Top"), ("middle", "Align Middle"), ("bottom", "Align Bottom")] {
                     if ui.button(name).clicked() {
@@ -758,6 +811,39 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                     app.distribute(false);
                     ui.close();
                 }
+                ui.separator();
+                ui.menu_button("Make Same Size", |ui| {
+                    for (name, w, h) in [("Same Width", true, false), ("Same Height", false, true), ("Same Width and Height", true, true)] {
+                        if ui.button(name).on_hover_text("Every selected shape takes the size of the first one selected").clicked() {
+                            app.make_same_size(w, h);
+                            ui.close();
+                        }
+                    }
+                });
+                if ui.button("Fit to Text").on_hover_text("Resize the selected shapes to fit their labels").clicked() {
+                    app.fit_to_text();
+                    ui.close();
+                }
+                let (auto_on, ratio_on) = {
+                    let sel: Vec<&Shape> = app.selected_shapes().iter().filter_map(|id| app.cur().shape(*id)).collect();
+                    (!sel.is_empty() && sel.iter().all(|s| s.autosize), !sel.is_empty() && sel.iter().all(|s| s.keep_ratio))
+                };
+                if ui.checkbox(&mut { auto_on }, "Auto-size to Text").on_hover_text("The shape grows and shrinks with its label").clicked() {
+                    app.set_shape_flags(Some(!auto_on), None);
+                }
+                if ui.checkbox(&mut { ratio_on }, "Lock Aspect Ratio").on_hover_text("Resizing keeps the shape's proportions").clicked() {
+                    app.set_shape_flags(None, Some(!ratio_on));
+                }
+                ui.separator();
+                ui.menu_button("Layout", |ui| {
+                    ui.label(egui::RichText::new("Places the selected shapes (all if fewer than two) by how their lines connect them").size(11.0));
+                    for l in crate::arrange::Layout::ALL {
+                        if ui.button(l.label()).clicked() {
+                            app.apply_layout(l);
+                            ui.close();
+                        }
+                    }
+                });
                 ui.separator();
                 if ui.button("Rotate Right 90\u{B0}").clicked() {
                     app.rotate_selection(90.0);
@@ -829,6 +915,17 @@ fn insert_tab(app: &mut App, ui: &mut Ui) {
         let s = app.cur().size();
         pos2(s.x / 2.0, s.y / 2.0)
     };
+    group(ui, "Floor Plan", |ui| {
+        if big_button(ui, Icon::Line, "Wall", app.tool == Tool::Wall, "Drag along a wall: walls straighten and meet the ends of other walls. Doors and windows from Floor Plan Parts snap into them.").clicked() {
+            app.tool = Tool::Wall;
+        }
+        if big_button(ui, Icon::Size, "Room Areas", false, "Write each selected room's area under its name (all rooms if none are selected), in the page's drawing scale").clicked() {
+            app.label_room_areas();
+        }
+        if big_button(ui, Icon::Size, "Dimension Walls", false, "Add a self-measuring dimension line beside each selected wall (all walls if none are selected)").clicked() {
+            app.dimension_walls();
+        }
+    });
     group(ui, "Diagram Parts", |ui| {
         if big_button(ui, Icon::Container, "Container", false, "Insert a container to group shapes visually").clicked() {
             app.add_shape(ShapeKind::Container, center);
@@ -1000,6 +1097,31 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
                 app.generate_view("ip");
                 ui.close();
             }
+            if ui.button("Org chart from a table...").on_hover_text("Name and boss columns (CSV, Excel or a database file) become an org chart").clicked() {
+                app.open_wizard(crate::wizards::Kind::Org);
+                ui.close();
+            }
+            if ui.button("Gantt chart from a table...").on_hover_text("Task, start and end columns become bars on a month scale, with milestones and a today line").clicked() {
+                app.open_wizard(crate::wizards::Kind::Gantt);
+                ui.close();
+            }
+            if ui.button("Pivot diagram...").on_hover_text("Break the devices down by their data, level by level, as a tree with counts").clicked() {
+                app.pivot.open = true;
+                ui.close();
+            }
+            ui.separator();
+            let fields = crate::areaview::area_fields(app.cur());
+            ui.menu_button("Per-area views", |ui| {
+                if fields.is_empty() {
+                    ui.label("Give devices a data field such as Site or Area with two or more different values first.");
+                }
+                for f in &fields {
+                    if ui.button(format!("Split by {f}")).on_hover_text("An overview page plus one page per area, linked both ways").clicked() {
+                        app.generate_area_views(f);
+                        ui.close();
+                    }
+                }
+            });
         });
     });
     group(ui, "External Data", |ui| {
@@ -1014,6 +1136,12 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
         }
     });
     group(ui, "Display Data", |ui| {
+        if big_button(ui, Icon::Layout, "Macros", app.macros.open, "Run or write a saved list of commands (select where Status = Down, set fill red...) on this page").clicked() {
+            app.macros.open = !app.macros.open;
+        }
+        if big_button(ui, Icon::Callout, "Data Visuals", app.net.visuals_open, "Draw bars, icons and badges on shapes from their data (CPU load as a bar, Status as a tick or cross, a value in a badge)").clicked() {
+            app.net.visuals_open = !app.net.visuals_open;
+        }
         let labels = app.data_labels();
         menu_big(ui, Icon::Callout, "Data Graphics", "Show shape data fields under each shape", |ui| {
             if labels.is_empty() {
@@ -1104,6 +1232,14 @@ fn review_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "Proofing", |ui| {
         if big_button(ui, Icon::SelectAll, "Accessibility", app.access.is_some(), "Find pictures with no description, text that is hard to read, and very small text").clicked() {
             app.run_access_check();
+        }
+    });
+    group(ui, "Diagram Rules", |ui| {
+        if big_button(ui, Icon::SelectAll, "Check Diagram", app.validate.results_open, "Test this page against your own rules (every decision has two exits, every switch has an IP address...) and list what breaks them").clicked() {
+            app.check_diagram();
+        }
+        if big_button(ui, Icon::Layout, "Rules", app.validate.rules_open, "Write the rules this page is checked against").clicked() {
+            app.validate.rules_open = !app.validate.rules_open;
         }
     });
     group(ui, "Comments", |ui| {

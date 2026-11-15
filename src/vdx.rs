@@ -108,7 +108,12 @@ impl Ctx {
         }
     }
 
-    fn shape(&mut self, out: &mut String, s: roxmltree::Node, rels: &mut Vec<(String, String)>) {
+    fn shape(&mut self, out: &mut String, s: roxmltree::Node, rels: &mut Vec<(String, String)>, depth: u32) {
+        // Groups nested deeper than any real drawing are left out (they would overflow the stack).
+        if depth > 64 {
+            crate::limits::note_nesting_cut();
+            return;
+        }
         out.push_str("<Shape");
         for a in ["ID", "Type", "Master", "MasterShape", "LineStyle", "FillStyle", "TextStyle", "NameU", "Name", "Del"] {
             if let Some(v) = s.attribute(a) {
@@ -143,7 +148,7 @@ impl Ctx {
         if let Some(children) = s.children().find(|c| c.tag_name().name() == "Shapes") {
             out.push_str("<Shapes>");
             for c in children.children().filter(|c| c.tag_name().name() == "Shape") {
-                self.shape(out, c, rels);
+                self.shape(out, c, rels, depth + 1);
             }
             out.push_str("</Shapes>");
         }
@@ -156,7 +161,7 @@ impl Ctx {
         let mut out = format!("<?xml version=\"1.0\" encoding=\"utf-8\"?><{root_tag} {NS}><Shapes>");
         if let Some(shapes) = node.children().find(|c| c.tag_name().name() == "Shapes") {
             for s in shapes.children().filter(|c| c.tag_name().name() == "Shape") {
-                self.shape(&mut out, s, &mut rels);
+                self.shape(&mut out, s, &mut rels, 0);
             }
         }
         out.push_str("</Shapes>");
@@ -194,8 +199,8 @@ const IMAGE_REL: &str = "http://schemas.openxmlformats.org/officeDocument/2006/r
 pub fn to_vsdx(xml: &[u8]) -> Result<Vec<u8>, String> {
     let text = String::from_utf8_lossy(xml);
     let text = text.trim_start_matches('\u{feff}');
-    let opts = roxmltree::ParsingOptions { allow_dtd: true, ..Default::default() };
-    let doc = roxmltree::Document::parse_with_options(text, opts).map_err(|e| format!("not a Visio XML file ({e})"))?;
+    // No DTD: Visio's XML never has one, and entity definitions are a way to make a tiny file expand to gigabytes.
+    let doc = roxmltree::Document::parse(text).map_err(|e| format!("not a Visio XML file ({e})"))?;
     let root = doc.root_element();
     if root.tag_name().name() != "VisioDocument" {
         return Err("not a Visio XML drawing".into());

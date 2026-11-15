@@ -156,6 +156,9 @@ fn shape_style(s: &Shape, images: &std::collections::BTreeMap<String, String>) -
     }
     v.push(format!("fontColor={}", hex(st.text_color)));
     v.push(format!("fontSize={}", st.font_size.round().max(1.0)));
+    if let Some(n) = crate::fonts::export_name(st.font) {
+        v.push(format!("fontFamily={n}"));
+    }
     let bits = u8::from(st.bold) | (u8::from(st.italic) << 1);
     if bits != 0 {
         v.push(format!("fontStyle={bits}"));
@@ -190,6 +193,12 @@ fn arrow(h: ArrowHead) -> &'static str {
         ArrowHead::Diamond => "diamond",
         ArrowHead::Dot => "oval",
         ArrowHead::Bar => "dash",
+        ArrowHead::Triangle => "block",
+        ArrowHead::DiamondOpen => "diamond",
+        ArrowHead::CrowMany => "ERmany",
+        ArrowHead::CrowOne => "ERmandOne",
+        ArrowHead::CrowZeroMany => "ERzeroToMany",
+        ArrowHead::CrowZeroOne => "ERzeroToOne",
     }
 }
 
@@ -226,8 +235,8 @@ fn edge_style(c: &Connector, page: &Page) -> String {
     v.push(format!("strokeWidth={}", (c.style.line_width * 100.0).round() / 100.0));
     v.push(format!("startArrow={}", arrow(c.start_arrow)));
     v.push(format!("endArrow={}", arrow(c.end_arrow)));
-    v.push("startFill=1".into());
-    v.push("endFill=1".into());
+    v.push(format!("startFill={}", u8::from(!c.start_arrow.is_hollow())));
+    v.push(format!("endFill={}", u8::from(!c.end_arrow.is_hollow())));
     if c.style.pattern != LinePattern::Solid {
         v.push("dashed=1".into());
         if c.style.pattern == LinePattern::Dot {
@@ -236,6 +245,9 @@ fn edge_style(c: &Connector, page: &Page) -> String {
     }
     v.push(format!("fontColor={}", hex(c.style.text_color)));
     v.push(format!("fontSize={}", c.style.font_size.round().max(1.0)));
+    if let Some(n) = crate::fonts::export_name(c.style.font) {
+        v.push(format!("fontFamily={n}"));
+    }
     if let Some((x, y)) = end_anchor(page, &c.from) {
         v.push(format!("exitX={x:.4};exitY={y:.4};exitDx=0;exitDy=0"));
     }
@@ -283,7 +295,7 @@ fn write_page(out: &mut String, doc: &Document, pi: usize) {
         let (w, h) = (s.size.x.max(1.0), s.size.y.max(1.0));
         let geometry = format!("<mxGeometry x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" as=\"geometry\"/>", num(s.center.x - w / 2.0), num(s.center.y - h / 2.0), num(w), num(h));
         let link = s.page_link.as_deref().and_then(|n| page_ids.get(n)).map(|d| format!("data:page/id,{d}")).or_else(|| s.link_url.clone().filter(|u| crate::pagelinks::allowed_url(u)));
-        let label = html_label(&s.text);
+        let label = if crate::richtext::is_rich(s) { attr(&crate::richtext::html(&s.text, &s.rich, crate::richtext::Marks::of(s))) } else { html_label(&s.text) };
         if s.data.is_empty() && link.is_none() {
             let _ = writeln!(out, "        <mxCell id=\"{id}\" value=\"{label}\" style=\"{}\" vertex=\"1\" parent=\"{}\">{geometry}</mxCell>", attr(&shape_style(s, &doc.images)), parent_of(s.layer));
         } else {

@@ -116,6 +116,9 @@ STAGE=$(mktemp -d)
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 sed "s/__VERSION__/$VERSION/g" installer/README-install.txt > "$STAGE/Read me first.txt"
+cp installer/THIRD-PARTY-NOTICES.txt "$STAGE/Third-party notices.txt"
+cp FONT-LICENSING.md "$STAGE/Font licensing.txt"
+cp LICENSING.md "$STAGE/Licensing.txt"
 rm -f "$DMG"
 # (hdiutil now and then fails with a spurious "No space left on device" while the disk has plenty of room; a retry works.)
 for attempt in 1 2 3; do

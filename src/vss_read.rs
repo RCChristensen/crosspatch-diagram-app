@@ -45,11 +45,20 @@ pub fn f64_at(d: &[u8], o: usize) -> f64 {
 
 /// Visio's LZ77-style stream compression (4 KB window, flag byte per 8 items).
 pub fn decompress(input: &[u8]) -> Vec<u8> {
-    let mut out = Vec::with_capacity(input.len() * 3);
+    decompress_within(input, crate::limits::MAX_PART_BYTES)
+}
+
+/// As `decompress`, but stops once the output passes `cap` bytes.
+pub fn decompress_within(input: &[u8], cap: u64) -> Vec<u8> {
+    let mut out = Vec::with_capacity(input.len().saturating_mul(3).min(64 * 1024 * 1024));
     let mut window = [0u8; 4096];
     let mut pos = 0usize;
     let mut i = 0usize;
     while i < input.len() {
+        // No stream unpacks past the limit for one part of a file.
+        if out.len() as u64 > cap {
+            break;
+        }
         let flag = input[i];
         i += 1;
         let mut mask = 1u8;
@@ -192,18 +201,20 @@ fn chunks(data: &[u8]) -> Vec<Chunk> {
     out
 }
 
-fn walk(doc: &[u8], ptr: &Pointer, index: u32, depth: u32, seen: &mut std::collections::HashSet<u32>) -> Node {
+fn walk(doc: &[u8], ptr: &Pointer, index: u32, depth: u32, seen: &mut std::collections::HashSet<u32>, budget: &mut u64) -> Node {
     let mut node = Node { typ: ptr.typ, index, format: ptr.format, ..Default::default() };
-    if depth > 12 || !seen.insert(ptr.offset) {
+    if depth > 12 || !seen.insert(ptr.offset) || *budget == 0 {
         return node;
     }
     let (data, shift) = stream_bytes(doc, ptr);
+    // Streams may overlap in the file, so what they add up to once unpacked is counted, and stops at the limit for a whole file.
+    *budget = budget.saturating_sub(data.len() as u64);
     match ptr.format >> 4 {
         0x4 | 0x5 | 0x0 => {
             node.blob = data.clone();
             if ptr.format >> 4 == 0x5 && ptr.typ != 0x16 {
                 for (i, p) in pointers(&data, shift) {
-                    node.children.push(walk(doc, &p, i, depth + 1, seen));
+                    node.children.push(walk(doc, &p, i, depth + 1, seen, budget));
                 }
             }
         }
@@ -225,10 +236,11 @@ pub fn parse(bytes: &[u8]) -> Result<File, String> {
     }
     let trailer = read_pointer(&doc, 0x24);
     let mut seen = std::collections::HashSet::new();
+    let mut budget = crate::limits::MAX_ARCHIVE_TOTAL_BYTES / 2;
     let mut root = Node { typ: trailer.typ, format: trailer.format, ..Default::default() };
     let (data, shift) = stream_bytes(&doc, &trailer);
     for (i, p) in pointers(&data, shift) {
-        root.children.push(walk(&doc, &p, i, 1, &mut seen));
+        root.children.push(walk(&doc, &p, i, 1, &mut seen, &mut budget));
     }
     Ok(File { version, root })
 }

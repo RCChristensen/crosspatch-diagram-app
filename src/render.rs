@@ -2,7 +2,7 @@
 
 use crate::model::*;
 use eframe::egui::{
-    self, Align2, Color32, FontFamily, FontId, Mesh, Painter, Pos2, Rect, Shape as EShape, Stroke,
+    self, Align2, Color32, FontId, Mesh, Painter, Pos2, Rect, Shape as EShape, Stroke,
     Vec2, epaint::PathShape, pos2, text::LayoutJob, vec2,
 };
 
@@ -63,6 +63,10 @@ pub fn triangulate(pts: &[Pos2]) -> Vec<[usize; 3]> {
                     continue;
                 }
                 let p = pts[j];
+                // A point sitting exactly on a corner (where a slit joins a hole to the outline) doesn't block the ear.
+                if [a, b, c].iter().any(|q| q.distance(p) < 1e-4) {
+                    continue;
+                }
                 let d1 = cross(a, b, p);
                 let d2 = cross(b, c, p);
                 let d3 = cross(c, a, p);
@@ -221,7 +225,7 @@ pub fn text_job(text: &str, style: &Style, zoom: f32, wrap: f32, color: Color32)
     let size = (style.font_size * zoom * 1.05).max(1.0);
     let mut job = LayoutJob::simple(
         text.to_owned(),
-        FontId::new(size, FontFamily::Proportional),
+        FontId::new(size, crate::fonts::family(style.font)),
         color,
         wrap,
     );
@@ -331,16 +335,31 @@ fn draw_custom(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
             stroke_path(painter, &pts, true, Stroke::new((st.line_width * view.zoom).max(0.6), st.line.gamma_multiply(alpha)), st.pattern);
         }
     }
+    let fx = crate::effects::any(st) && alpha >= 1.0;
+    if fx {
+        for path in s.paths.iter().filter(|p| p.closed && p.fill && p.pts.len() >= 3) {
+            let pts: Vec<Pos2> = path.pts.iter().map(|p| to_s(*p)).collect();
+            crate::effects::behind(painter, &pts, st, view.zoom, alpha);
+        }
+    }
     for path in &s.paths {
         let pts: Vec<Pos2> = path.pts.iter().map(|p| to_s(*p)).collect();
         if path.closed && path.fill && !st.no_fill {
             let c = path.fill_color.unwrap_or(st.fill);
-            fill_polygon(painter, &pts, c.gamma_multiply(alpha));
+            if !(fx && crate::effects::soft_fill(painter, &pts, c.gamma_multiply(alpha), st, view.zoom)) {
+                fill_polygon(painter, &pts, c.gamma_multiply(alpha));
+            }
         }
         if path.line && !st.no_line {
             let c = path.line_color.unwrap_or(st.line);
             let w = (path.line_width.unwrap_or(st.line_width) * view.zoom).max(0.5);
             stroke_path(painter, &pts, path.closed, Stroke::new(w, c.gamma_multiply(alpha)), st.pattern);
+        }
+    }
+    if fx {
+        for path in s.paths.iter().filter(|p| p.closed && p.fill && p.pts.len() >= 3) {
+            let pts: Vec<Pos2> = path.pts.iter().map(|p| to_s(*p)).collect();
+            crate::effects::bevel(painter, &pts, st, view.zoom);
         }
     }
     for img in &s.images {
@@ -384,6 +403,9 @@ pub fn draw_shape(painter: &Painter, view: &View, s: &Shape, ghost: bool) {
         let sh: Vec<Pos2> = pts.iter().map(|p| *p + off).collect();
         fill_polygon(painter, &sh, Color32::from_black_alpha(55));
     }
+    if crate::effects::any(st) && !ghost {
+        crate::effects::behind(painter, &pts, st, view.zoom, alpha);
+    }
     // Multi-document back sheets go behind the main page.
     if s.kind == ShapeKind::MultiDocument {
         for d in &deco {
@@ -393,7 +415,10 @@ pub fn draw_shape(painter: &Painter, view: &View, s: &Shape, ghost: bool) {
             stroke_path(painter, &back, false, line, st.pattern);
         }
     }
-    if st.fill_pattern > 0 && !st.no_fill {
+    let faded = !ghost && crate::effects::soft_fill(painter, &pts, fill, st, view.zoom);
+    if faded {
+        // (the fill was drawn with soft edges)
+    } else if st.fill_pattern > 0 && !st.no_fill {
         fill_polygon(painter, &pts, fill);
         let ink = st.fill2.unwrap_or(st.line).gamma_multiply(alpha);
         let width = if st.fill_pattern == 7 { 1.8 } else { 0.8 };
@@ -407,6 +432,9 @@ pub fn draw_shape(painter: &Painter, view: &View, s: &Shape, ghost: bool) {
     }
     }
     stroke_path(painter, &pts, true, line, st.pattern);
+    if !ghost {
+        crate::effects::bevel(painter, &pts, st, view.zoom);
+    }
     if s.kind != ShapeKind::MultiDocument {
         for d in &deco {
             let dp: Vec<Pos2> = d.iter().map(|p| to_s(*p)).collect();
@@ -458,10 +486,15 @@ pub fn draw_shape_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
         draw_lane_title(painter, view, s, alpha);
         return;
     }
-    let tr = text_rect_local(s);
+    let tr = crate::richtext::indent_rect(s, text_rect_local(s));
     let wrap = (tr.width() * view.zoom).max(4.0);
     let color = s.style.text_color.gamma_multiply(alpha);
-    let galley = painter.layout_job(text_job(&s.text, &s.style, view.zoom, wrap, color));
+    let rich = crate::richtext::is_rich(s);
+    let galley = if rich {
+        painter.layout_job(crate::richtext::layout_job(&s.text, &s.rich, &s.style, crate::richtext::spacing(s), crate::richtext::Marks::of(s), view.zoom, wrap, color, crate::richtext::Pass::All))
+    } else {
+        painter.layout_job(text_job(&s.text, &s.style, view.zoom, wrap, color))
+    };
     let h = galley.size().y / view.zoom;
     let ax = match s.style.align {
         HAlign::Left => tr.min.x,
@@ -483,6 +516,11 @@ pub fn draw_shape_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
     for off in passes {
         let ts = egui::epaint::TextShape::new(pos + *off, galley.clone(), color).with_angle(a);
         painter.add(ts);
+    }
+    // Bold on part of a label: those runs are drawn once more a hair to the side.
+    if rich && !s.style.bold && s.rich.iter().any(|c| c.bold) {
+        let bold = painter.layout_job(crate::richtext::layout_job(&s.text, &s.rich, &s.style, crate::richtext::spacing(s), crate::richtext::Marks::of(s), view.zoom, wrap, color, crate::richtext::Pass::BoldOnly));
+        painter.add(egui::epaint::TextShape::new(pos + vec2(0.6, 0.0), bold, color).with_angle(a));
     }
 }
 
@@ -512,6 +550,38 @@ fn arrow_head(painter: &Painter, tip: Pos2, dir: Vec2, size: f32, color: Color32
         ArrowHead::Bar => {
             painter.add(PathShape::line(vec![tip + n * size * 0.5, tip - n * size * 0.5], Stroke::new(size * 0.2, color)));
         }
+        ArrowHead::Triangle => {
+            painter.add(EShape::convex_polygon(vec![tip, p1, p2], Color32::WHITE, Stroke::new((size * 0.14).max(1.0), color)));
+        }
+        ArrowHead::DiamondOpen => {
+            let mid = tip - d * size * 0.5;
+            painter.add(EShape::convex_polygon(vec![tip, mid + n * size * 0.4, tip - d * size, mid - n * size * 0.4], Color32::WHITE, Stroke::new((size * 0.14).max(1.0), color)));
+        }
+        ArrowHead::CrowMany | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne | ArrowHead::CrowOne => {
+            let st = Stroke::new((size * 0.13).max(1.0), color);
+            let foot = matches!(kind, ArrowHead::CrowMany | ArrowHead::CrowZeroMany);
+            // The foot: three prongs from a point on the line out to the entity's edge.
+            if foot {
+                let b = tip - d * size;
+                for side in [1.0f32, 0.0, -1.0] {
+                    painter.add(PathShape::line(vec![b, tip + n * size * 0.5 * side], st));
+                }
+            }
+            // Bars (exactly one, zero or one): across the line near the entity.
+            if matches!(kind, ArrowHead::CrowOne) {
+                for k in [0.3f32, 0.6] {
+                    painter.add(PathShape::line(vec![tip - d * size * k + n * size * 0.5, tip - d * size * k - n * size * 0.5], st));
+                }
+            }
+            if matches!(kind, ArrowHead::CrowZeroOne) {
+                painter.add(PathShape::line(vec![tip - d * size * 0.3 + n * size * 0.5, tip - d * size * 0.3 - n * size * 0.5], st));
+            }
+            // A ring for "zero".
+            if matches!(kind, ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne) {
+                let at = tip - d * size * if foot { 1.4 } else { 0.75 };
+                painter.circle(at, size * 0.28, Color32::WHITE, st);
+            }
+        }
         ArrowHead::None => {}
     }
 }
@@ -535,11 +605,11 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
     // Shorten line ends so arrow heads look crisp.
     let mut line_pts = pts.clone();
     let n = line_pts.len();
-    if matches!(c.end_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) {
+    if matches!(c.end_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.end_arrow.is_hollow() {
         let d = (pts[n - 1] - pts[n - 2]).normalized();
         line_pts[n - 1] = pts[n - 1] - d * head * 0.8;
     }
-    if matches!(c.start_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) {
+    if matches!(c.start_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.start_arrow.is_hollow() {
         let d = (pts[0] - pts[1]).normalized();
         line_pts[0] = pts[0] - d * head * 0.8;
     }

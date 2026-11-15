@@ -8,9 +8,13 @@ use crate::stencils::CustomStencil;
 use crate::vsdx_read::StencilItem;
 use eframe::egui::{Color32, Pos2, pos2, vec2};
 
+mod diagrams;
+mod engineering;
 mod facilities;
 mod services;
 
+pub use diagrams::*;
+pub use engineering::*;
 pub use facilities::*;
 pub use services::*;
 
