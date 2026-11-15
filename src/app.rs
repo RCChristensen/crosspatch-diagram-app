@@ -142,6 +142,7 @@ pub fn themes() -> Vec<Theme> {
     ]
 }
 
+#[allow(clippy::large_enum_variant)] // only one drag exists at a time, so the biggest variant costs nothing extra
 pub enum Drag {
     None,
     Move {
@@ -767,11 +768,10 @@ fn save_png(img: &egui::ColorImage, path: &std::path::Path, crop: Option<Rect>) 
         }
         None => buf,
     };
-    if let Some(dir) = path.parent() {
-        if !dir.as_os_str().is_empty() {
+    if let Some(dir) = path.parent()
+        && !dir.as_os_str().is_empty() {
             let _ = std::fs::create_dir_all(dir);
         }
-    }
     buf.save(path).map_err(|e| e.to_string())
 }
 

@@ -285,8 +285,8 @@ impl App {
             }
             if cancel {
                 self.folder_rename = None;
-            } else if commit {
-                if let Some((i, text, _)) = self.folder_rename.take() {
+            } else if commit
+                && let Some((i, text, _)) = self.folder_rename.take() {
                     self.folders.rename(i, &text);
                     // A folder with nothing in it collects the unfiled stencils named like it.
                     if self.folders.folders[i].members.is_empty() {
@@ -299,7 +299,6 @@ impl App {
                     self.folders.folders[i].open = true;
                     self.folders.save();
                 }
-            }
             return false;
         }
 
@@ -322,13 +321,12 @@ impl App {
                     vec![pos2(c.x - 4.5, c.y - 2.5), pos2(c.x + 4.5, c.y - 2.5), pos2(c.x, c.y + 3.5)]
                 };
                 ui.painter().add(egui::Shape::convex_polygon(tri, col, Stroke::NONE));
-                if enabled && a.clicked() {
-                    if self.folders.move_key(&builtins, &key, if is_up { -1 } else { 1 }) {
+                if enabled && a.clicked()
+                    && self.folders.move_key(&builtins, &key, if is_up { -1 } else { 1 }) {
                         self.folders.save();
                         self.status = format!("Moved the folder {}", key.trim_start_matches("folder:"));
                         changed = true;
                     }
-                }
                 a.on_hover_text(if is_up { "Move this folder up" } else { "Move this folder down" });
             }
             text_right = down.min.x - 6.0;
@@ -385,12 +383,11 @@ impl App {
         if start_rename {
             self.folder_rename = Some((fi, name.clone(), false));
         }
-        if let Some(d) = move_by {
-            if self.folders.move_key(&builtins, &key, d) {
+        if let Some(d) = move_by
+            && self.folders.move_key(&builtins, &key, d) {
                 self.folders.save();
                 return true;
             }
-        }
         if hide {
             self.folders.hide(&key);
             self.folders.save();

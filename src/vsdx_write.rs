@@ -104,6 +104,7 @@ fn text_sections(out: &mut String, st: &Style) {
 }
 
 /// One geometry section from a polyline in shape-local inches (y up).
+#[allow(clippy::too_many_arguments)] // a plain list of numbers or flags; grouping them into a struct would only move the same list elsewhere
 fn geometry(out: &mut String, ix: usize, pts: &[Pos2], closed: bool, fill: bool, line: bool, w: f32, h: f32) {
     if pts.len() < 2 {
         return;
@@ -130,6 +131,7 @@ fn geometry(out: &mut String, ix: usize, pts: &[Pos2], closed: bool, fill: bool,
     out.push_str("</Section>");
 }
 
+#[allow(clippy::too_many_arguments)] // a plain list of numbers or flags; grouping them into a struct would only move the same list elsewhere
 fn xform_cells(out: &mut String, cx: f32, cy: f32, w: f32, h: f32, angle: f32, flip_x: bool, flip_y: bool) {
     cell(out, "PinX", n(cx));
     cell(out, "PinY", n(cy));

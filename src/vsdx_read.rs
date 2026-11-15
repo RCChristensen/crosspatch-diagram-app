@@ -183,7 +183,7 @@ fn parse_shape(n: roxmltree::Node, rel_map: &HashMap<String, (String, String)>, 
             "Section" => r.sections.push(parse_section(c)),
             "Text" => {
                 let t: String = c.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect();
-                r.text = Some(t.trim_end_matches(['\n', '\r']).replace('\r', "\n").replace('\u{2028}', "\n"));
+                r.text = Some(t.trim_end_matches(['\n', '\r']).replace(['\r', '\u{2028}'], "\n"));
             }
             "Shapes" => {
                 if depth < MAX_SHAPE_DEPTH {
@@ -225,11 +225,10 @@ fn find_in_tree(shapes: &[Raw], id: u32) -> Option<&Raw> {
         if s.id == id {
             return Some(s);
         }
-        if let Some(ch) = &s.children {
-            if let Some(f) = find_in_tree(ch, id) {
+        if let Some(ch) = &s.children
+            && let Some(f) = find_in_tree(ch, id) {
                 return Some(f);
             }
-        }
     }
     None
 }
@@ -363,12 +362,11 @@ impl Ctx {
         }
         st.no_fill = n("FillPattern").map(|p| p == 0.0).unwrap_or(false);
         // Visio's linear gradient patterns: the background colour is the gradient's second colour.
-        if let Some(p) = n("FillPattern").filter(|p| (25.0..=40.0).contains(p)) {
-            if let Some(c2) = col("FillBkgnd") {
+        if let Some(p) = n("FillPattern").filter(|p| (25.0..=40.0).contains(p))
+            && let Some(c2) = col("FillBkgnd") {
                 st.fill2 = Some(c2);
                 st.grad_vertical = !(p == 25.0 || p == 26.0);
             }
-        }
         if let Some(c) = col("LineColor") {
             st.line = c;
         }
@@ -905,15 +903,14 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
     }
     // ShapeSheet formulas kept in a hidden cell.
     let formulas = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsFormulas")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
-    if let Some(j) = formulas.filter(|j| j.len() <= 64 * 1024) {
-        if let Ok(m) = serde_json::from_str::<std::collections::BTreeMap<String, String>>(&j) {
+    if let Some(j) = formulas.filter(|j| j.len() <= 64 * 1024)
+        && let Ok(m) = serde_json::from_str::<std::collections::BTreeMap<String, String>>(&j) {
             s.formulas = m
                 .into_iter()
                 .filter(|(k, f)| k.chars().count() <= 80 && f.chars().count() <= crate::shapesheet::MAX_FORMULA_CHARS)
                 .take(crate::shapesheet::MAX_FORMULAS)
                 .collect();
         }
-    }
     // Rich text formatting kept in a hidden cell (the label's text itself is the file's own).
     let rich = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsRich")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
     if let Some(j) = rich.filter(|j| j.len() <= 4 * crate::richtext::MAX_RICH_CHARS * 8) {
@@ -950,12 +947,13 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
     Some(Built::Shape(s))
 }
 
+#[allow(clippy::type_complexity)] // a one-off tuple, only read next to where it is made; a named type would add noise
 fn parse_shapes_part(parts: &Parts, part: &str) -> (Vec<Raw>, Vec<(u32, String, u32, String, Pos2)>) {
     let rm = rels(parts, part);
     let mut shapes = Vec::new();
     let mut connects = Vec::new();
-    if let Some(text) = xml_text(parts, part) {
-        if let Ok(x) = roxmltree::Document::parse(&text) {
+    if let Some(text) = xml_text(parts, part)
+        && let Ok(x) = roxmltree::Document::parse(&text) {
             let root = x.root_element();
             if let Some(sh) = root.children().find(|n| n.tag_name().name() == "Shapes") {
                 shapes = sh.children().filter(|s| s.tag_name().name() == "Shape").map(|s| parse_shape(s, &rm, 0)).collect();
@@ -967,7 +965,6 @@ fn parse_shapes_part(parts: &Parts, part: &str) -> (Vec<Raw>, Vec<(u32, String, 
                 }
             }
         }
-    }
     (shapes, connects)
 }
 
@@ -993,8 +990,8 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
     let mut ctx = Ctx { parts, masters: HashMap::new(), styles: HashMap::new(), images: BTreeMap::new(), skipped: 0 };
 
     // Style sheets.
-    if let Some(text) = xml_text(&ctx.parts, &doc_part) {
-        if let Ok(x) = roxmltree::Document::parse(&text) {
+    if let Some(text) = xml_text(&ctx.parts, &doc_part)
+        && let Ok(x) = roxmltree::Document::parse(&text) {
             for s in x.descendants().filter(|n| n.tag_name().name() == "StyleSheet") {
                 let num = |a: &str| s.attribute(a).and_then(|v| v.parse::<u32>().ok());
                 let Some(id) = num("ID") else { continue };
@@ -1008,14 +1005,13 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
                 );
             }
         }
-    }
 
     // Masters.
     let mut master_list: Vec<(u32, String)> = Vec::new();
     if let Some(mpart) = find_rel(&doc_rels, "/masters").cloned() {
         let mrels = rels(&ctx.parts, &mpart);
-        if let Some(text) = xml_text(&ctx.parts, &mpart) {
-            if let Ok(x) = roxmltree::Document::parse(&text) {
+        if let Some(text) = xml_text(&ctx.parts, &mpart)
+            && let Ok(x) = roxmltree::Document::parse(&text) {
                 for m in x.descendants().filter(|n| n.tag_name().name() == "Master") {
                     let Some(id) = m.attribute("ID").and_then(|v| v.parse::<u32>().ok()) else { continue };
                     let name = m.attribute("NameU").or(m.attribute("Name")).unwrap_or("Shape").to_string();
@@ -1027,7 +1023,6 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
                     }
                 }
             }
-        }
     }
 
     let mut doc = Document { pages: Vec::new(), next_id: 1, images: BTreeMap::new(), data_link: None };

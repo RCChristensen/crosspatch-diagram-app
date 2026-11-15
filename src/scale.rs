@@ -110,11 +110,10 @@ impl Page {
             })
             .collect();
         for (id, text) in updates {
-            if let Some(c) = self.connectors.iter_mut().find(|c| c.id == id) {
-                if c.text != text {
+            if let Some(c) = self.connectors.iter_mut().find(|c| c.id == id)
+                && c.text != text {
                     c.text = text;
                 }
-            }
         }
     }
 }

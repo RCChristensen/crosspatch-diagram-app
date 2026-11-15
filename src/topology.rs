@@ -307,14 +307,13 @@ fn parse_details(text: &str, local_hint: &str, topo: &mut Topology) {
                 }
             } else if value_after(line, "Management Addresses").is_some() {
                 in_mgmt = true;
-            } else if in_mgmt {
-                if let Some(v) = value_after(line, "IP:") {
+            } else if in_mgmt
+                && let Some(v) = value_after(line, "IP:") {
                     if ip.is_empty() {
                         ip = v.to_string();
                     }
                     in_mgmt = false;
                 }
-            }
         }
         if dev.is_empty() {
             dev = if !system_name.is_empty() { system_name } else { chassis };
@@ -456,7 +455,7 @@ fn linked_ports(topo: &Topology, name: &str) -> std::collections::HashSet<String
 fn guess_kind(d: &Device) -> ShapeKind {
     let p = d.platform.to_lowercase();
     let n = d.name.to_lowercase();
-    let caps: Vec<String> = d.caps.split(|c: char| c == ' ' || c == ',').filter(|c| !c.is_empty()).map(|c| c.to_string()).collect();
+    let caps: Vec<String> = d.caps.split([' ', ',']).filter(|c| !c.is_empty()).map(|c| c.to_string()).collect();
     if d.caps.eq_ignore_ascii_case("firewall") {
         return ShapeKind::Firewall;
     }
@@ -849,8 +848,7 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
     let mut tie_group: HashMap<usize, u64> = HashMap::new();
     // Every device first, with pictures shrunk to fit a box (keeping their proportions).
     let mut made: BTreeMap<usize, Node> = BTreeMap::new();
-    for i in 0..topo.devices.len() {
-        let d = &topo.devices[i];
+    for (i, d) in topo.devices.iter().enumerate() {
         let mut base = Shape::new(0, kinds[i], pos2(0.0, 0.0));
         if let Some(Some(item)) = picks.get(i) {
             for (key, data) in &item.images {
@@ -1111,6 +1109,7 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
     page_index
 }
 
+#[derive(Default)]
 pub struct TopoState {
     pub open: bool,
     pub text: String,
@@ -1142,11 +1141,6 @@ pub struct ReadCache {
     pub matched: std::rc::Rc<Vec<Option<(usize, usize)>>>,
 }
 
-impl Default for TopoState {
-    fn default() -> Self {
-        TopoState { open: false, text: String::new(), local: String::new(), note: String::new(), use_stencils: false, root_model: String::new(), root_ip: String::new(), include: Include::default(), was_open: false, attach_to: None, extra_text: String::new(), read_cache: None }
-    }
-}
 
 /// The ids of the two paste boxes in a builder window, so what the text boxes remember (their undo history keeps earlier
 /// versions of the text) can be cleared when the window closes.
@@ -1547,14 +1541,13 @@ impl App {
             }
           });
         });
-        if load {
-            if let Some(p) = rfd::FileDialog::new().add_filter("Text or CSV", &["txt", "log", "csv", "tsv", "out"]).pick_file() {
+        if load
+            && let Some(p) = rfd::FileDialog::new().add_filter("Text or CSV", &["txt", "log", "csv", "tsv", "out"]).pick_file() {
                 match std::fs::read_to_string(&p) {
                     Ok(t) => self.net.topo.text = t,
                     Err(e) => self.net.topo.note = format!("Couldn't read the file: {e}"),
                 }
             }
-        }
         if build && self.net.topo.attach_to.is_some() {
             // Opened from a device's right-click menu: add to the page, around that device.
             let root_id = self.net.topo.attach_to.unwrap_or(0);

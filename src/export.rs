@@ -428,7 +428,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             let key = Style { font_size: 9.0, text_color: Color32::from_gray(110), align: HAlign::Left, bold: false, italic: false, ..Style::default() };
             let val = Style { font_size: if i == 0 { 12.0 } else { 10.5 }, text_color: Color32::from_gray(20), align: HAlign::Left, bold: i == 0, italic: false, ..Style::default() };
             text_lines(&mut out, &[k.to_string()], r.min.x + 8.0, y0 + 10.0, &key, 0.0, r.min);
-            text_lines(&mut out, &[v.clone()], r.min.x + 78.0, y0 + 10.0, &val, 0.0, r.min);
+            text_lines(&mut out, std::slice::from_ref(v), r.min.x + 78.0, y0 + 10.0, &val, 0.0, r.min);
         }
     }
     // Data graphics: chosen shape data fields under each shape.
@@ -488,9 +488,7 @@ pub fn png_size(page: &Page, scale: f32) -> (u32, u32) {
 /// else can't pull your files into a picture.
 pub fn svg_options() -> resvg::usvg::Options<'static> {
     use resvg::usvg;
-    let mut opt = usvg::Options::default();
-    opt.image_href_resolver = usvg::ImageHrefResolver { resolve_data: usvg::ImageHrefResolver::default_data_resolver(), resolve_string: Box::new(|_, _| None) };
-    opt
+    usvg::Options { image_href_resolver: usvg::ImageHrefResolver { resolve_data: usvg::ImageHrefResolver::default_data_resolver(), resolve_string: Box::new(|_, _| None) }, ..Default::default() }
 }
 
 pub fn render_page(page: &Page, images: &BTreeMap<String, String>, scale: f32) -> Result<image::RgbaImage, String> {

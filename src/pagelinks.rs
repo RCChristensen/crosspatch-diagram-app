@@ -74,11 +74,10 @@ fn authority_ok(rest: &str) -> bool {
         None => (None, auth),
     };
     // A user name only: no password (user:password@), no option-like name.
-    if let Some(u) = user {
-        if u.is_empty() || !u.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_') || !u.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c)) {
+    if let Some(u) = user
+        && (u.is_empty() || !u.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '_') || !u.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c))) {
             return false;
         }
-    }
     let (host, port) = if let Some(v6) = hostport.strip_prefix('[') {
         let Some((h, after)) = v6.split_once(']') else { return false };
         if h.is_empty() || !h.chars().all(|c| c.is_ascii_hexdigit() || c == ':' || c == '.') {
@@ -309,11 +308,10 @@ impl App {
                             e.text = format!("ssh://{ip}");
                         }
                     }
-                    if let Some(h) = &host {
-                        if ui.small_button(format!("ssh://{h}")).clicked() {
+                    if let Some(h) = &host
+                        && ui.small_button(format!("ssh://{h}")).clicked() {
                             e.text = format!("ssh://{h}");
                         }
-                    }
                 });
             }
             if !e.error.is_empty() {

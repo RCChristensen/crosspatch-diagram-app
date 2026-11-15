@@ -119,7 +119,7 @@ fn field(s: &Shape, label: &str) -> String {
 }
 
 /// The rack that holds this point (the smallest one if racks overlap).
-fn rack_at<'a>(page: &'a Page, p: Pos2) -> Option<&'a Shape> {
+fn rack_at(page: &Page, p: Pos2) -> Option<&Shape> {
     page.shapes.iter().filter(|s| rack_units(s).is_some() && s.bounds().contains(p)).min_by(|a, b| (a.size.x * a.size.y).total_cmp(&(b.size.x * b.size.y)))
 }
 
@@ -470,7 +470,7 @@ mod tests {
         let bottom = b.max.y - 10.0;
         let edge = (bottom - (s1.center.y + s1.size.y / 2.0 + 1.0)) / U_H;
         assert!((edge - edge.round()).abs() < 0.01, "{edge}");
-        assert!(pos(&s1) >= 1 && pos(&s1) + 1 <= 12 && pos(&s2) > pos(&s1));
+        assert!(pos(&s1) >= 1 && pos(&s1) < 12 && pos(&s2) > pos(&s1));
         // Dragging it elsewhere in the rack and snapping again re-fits it.
         h.cur_mut().shape_mut(sw).unwrap().center.y -= 47.0;
         h.snap_to_racks();

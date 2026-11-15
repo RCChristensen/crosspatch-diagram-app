@@ -469,12 +469,11 @@ impl App {
 
     pub fn start_edit(&mut self, sel: Sel, initial: Option<String>) {
         self.commit_edit();
-        if let Sel::Shape(id) = sel {
-            if self.cur().shape(id).is_some_and(|s| s.lock.text) {
+        if let Sel::Shape(id) = sel
+            && self.cur().shape(id).is_some_and(|s| s.lock.text) {
                 self.status = "This shape's text is locked (right-click > Lock to change that)".into();
                 return;
             }
-        }
         let text = match sel {
             Sel::Shape(id) => self.cur().shape(id).map(|s| s.text.clone()),
             Sel::Conn(id) => self.cur().connector(id).map(|c| c.text.clone()),
@@ -964,16 +963,14 @@ impl App {
         }
         // Let connectors pick the best side after the move.
         for c in page.connectors.iter_mut() {
-            if let End::Point { shape, .. } | End::Edge { shape, .. } = c.from {
-                if ids.contains(&shape) {
+            if let End::Point { shape, .. } | End::Edge { shape, .. } = c.from
+                && ids.contains(&shape) {
                     c.from = End::Shape { shape };
                 }
-            }
-            if let End::Point { shape, .. } | End::Edge { shape, .. } = c.to {
-                if ids.contains(&shape) {
+            if let End::Point { shape, .. } | End::Edge { shape, .. } = c.to
+                && ids.contains(&shape) {
                     c.to = End::Shape { shape };
                 }
-            }
         }
         self.need_fit = true;
         self.status = "Re-laid out the page".into();
@@ -1116,12 +1113,11 @@ impl App {
             }
         }
         // Typing with one item selected starts editing its text.
-        if let Some(t) = typed {
-            if self.selection.len() == 1 && !t.trim().is_empty() {
+        if let Some(t) = typed
+            && self.selection.len() == 1 && !t.trim().is_empty() {
                 let s = self.selection[0];
                 self.start_edit(s, Some(t));
             }
-        }
     }
 }
 

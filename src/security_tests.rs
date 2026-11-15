@@ -303,7 +303,7 @@ fn an_svg_that_points_at_a_file_is_refused_and_its_bytes_never_enter_a_stencil()
     img.save(&canary).unwrap();
     let evil = dir.join("evil.svg");
     std::fs::write(&evil, format!("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='20' height='20'><image xlink:href='{}' width='20' height='20'/></svg>", canary.display())).unwrap();
-    let (stencils, report) = crate::stencils::import(&[evil.clone()]);
+    let (stencils, report) = crate::stencils::import(std::slice::from_ref(&evil));
     assert!(stencils.is_empty(), "{report}");
     assert!(report.contains("outside itself"), "{report}");
     // Other ways of pointing outside: a relative path, a web address, `href` without the namespace.

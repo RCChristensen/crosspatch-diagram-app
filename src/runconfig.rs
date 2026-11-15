@@ -412,8 +412,8 @@ pub fn parse(text: &str, hint: &str) -> Vec<DeviceConfig> {
             block = Block::Iface(idx);
             continue;
         }
-        if let Block::Iface(idx) = &block {
-            if indented || is_interface_command(&lower) {
+        if let Block::Iface(idx) = &block
+            && (indented || is_interface_command(&lower)) {
                 let idx = idx.clone();
                 if let Some(dev) = r.cur.as_mut() {
                     for i in idx {
@@ -424,7 +424,6 @@ pub fn parse(text: &str, hint: &str) -> Vec<DeviceConfig> {
                 }
                 continue;
             }
-        }
         if let Block::Vlan(ids) = &block {
             if lower.starts_with("name ") {
                 let name = t.get(5..).unwrap_or("").trim().to_string();
@@ -511,12 +510,11 @@ pub fn link_fields(a: Option<(&DeviceConfig, &Iface)>, b: Option<(&DeviceConfig,
     // What the two ends disagree about: said once, with each device's own value.
     let (name_a, name_b) = (a.map(|(c, _)| c.hostname.clone()).unwrap_or_default(), b.map(|(c, _)| c.hostname.clone()).unwrap_or_default());
     let mut mismatch: Vec<String> = Vec::new();
-    if let (Some(x), Some(y)) = (ea.as_ref().and_then(|e| e.mode), eb.as_ref().and_then(|e| e.mode)) {
-        if x != y {
+    if let (Some(x), Some(y)) = (ea.as_ref().and_then(|e| e.mode), eb.as_ref().and_then(|e| e.mode))
+        && x != y {
             let word = |m: Mode| if m == Mode::Trunk { "trunk" } else { "access" };
             mismatch.push(format!("mode: {name_a} {}, {name_b} {}", word(x), word(y)));
         }
-    }
     match mode {
         Some(Mode::Trunk) => {
             put("Mode", "trunk".into());
@@ -535,11 +533,10 @@ pub fn link_fields(a: Option<(&DeviceConfig, &Iface)>, b: Option<(&DeviceConfig,
                 (None, None) => "all".into(),
             };
             put("Allowed VLANs", allowed);
-            if let (Some(x), Some(y)) = (ea.as_ref().and_then(|e| e.native), eb.as_ref().and_then(|e| e.native)) {
-                if x != y {
+            if let (Some(x), Some(y)) = (ea.as_ref().and_then(|e| e.native), eb.as_ref().and_then(|e| e.native))
+                && x != y {
                     mismatch.push(format!("native VLAN: {name_a} {x}, {name_b} {y}"));
                 }
-            }
             put("Native VLAN", both().find_map(|e| e.native).map(|v| v.to_string()).unwrap_or_default());
         }
         Some(Mode::Access) => {
@@ -553,11 +550,10 @@ pub fn link_fields(a: Option<(&DeviceConfig, &Iface)>, b: Option<(&DeviceConfig,
     put("Port-channel", chans.join(" / "));
     put("Description", ea.as_ref().map(|e| e.description.clone()).unwrap_or_default());
     put("Far description", eb.as_ref().map(|e| e.description.clone()).filter(|d| Some(d) != ea.as_ref().map(|e| &e.description)).unwrap_or_default());
-    if let (Some(x), Some(y)) = (ea.as_ref().and_then(|e| e.addr), eb.as_ref().and_then(|e| e.addr)) {
-        if network(x.0, x.1) == network(y.0, y.1) {
+    if let (Some(x), Some(y)) = (ea.as_ref().and_then(|e| e.addr), eb.as_ref().and_then(|e| e.addr))
+        && network(x.0, x.1) == network(y.0, y.1) {
             put("Subnet", network(x.0, x.1));
         }
-    }
     let kind = match mode {
         Some(Mode::Trunk) => Some(LinkType::Trunk),
         Some(Mode::Access) => Some(LinkType::Access),
@@ -604,11 +600,10 @@ pub fn device_fields(cfg: &DeviceConfig, inc: crate::topology::Include, linked: 
         if !inc.descriptions || shown >= 40 || i.description.is_empty() || linked.contains(&i.name.to_lowercase()) || i.name.starts_with("Vlan") || i.name.starts_with("Loopback") {
             continue;
         }
-        if let (Some(m), Some(first)) = (member, crate::topology::port_numbers(&i.name).first()) {
-            if crate::topology::port_numbers(&i.name).len() >= 3 && *first != m {
+        if let (Some(m), Some(first)) = (member, crate::topology::port_numbers(&i.name).first())
+            && crate::topology::port_numbers(&i.name).len() >= 3 && *first != m {
                 continue;
             }
-        }
         let mut bits = vec![i.description.clone()];
         let e = effective(cfg, i);
         match e.mode {
@@ -689,11 +684,10 @@ pub fn merge_over(topo: &mut Topology, cfgs: Vec<DeviceConfig>, locked: usize) {
         for i in c.ifaces.iter().filter(|i| !i.shutdown && !i.description.is_empty()) {
             let Some((peer, mut port)) = find_peer(&i.description, &c.hostname, &names) else { continue };
             // A port-channel whose members are described as going to the same device is drawn as those member links.
-            if let Some(n) = i.channel_number() {
-                if c.ifaces.iter().any(|m| m.channel == Some(n) && find_peer(&m.description, &c.hostname, &names).is_some_and(|p| p.0 == peer)) {
+            if let Some(n) = i.channel_number()
+                && c.ifaces.iter().any(|m| m.channel == Some(n) && find_peer(&m.description, &c.hostname, &names).is_some_and(|p| p.0 == peer)) {
                     continue;
                 }
-            }
             if has_link_at(topo, &c.hostname, &i.name) {
                 continue;
             }

@@ -147,11 +147,10 @@ pub fn check(doc: &Document) -> Vec<Issue> {
                     } else if len <= 30 && u32::from(ip.addr) == u32::from(sub.network(len)) | !Cidr::mask(len) {
                         issues.push(Issue { page: pi, shape: s.id, error: false, message: format!("{}: {} is the broadcast address of {}/{len}", name_of(s), ip.addr, sub.network(len)) });
                     }
-                } else if let Some(len) = ip.len.filter(|l| *l <= 30) {
-                    if ip.addr == ip.network(len) {
+                } else if let Some(len) = ip.len.filter(|l| *l <= 30)
+                    && ip.addr == ip.network(len) {
                         issues.push(Issue { page: pi, shape: s.id, error: false, message: format!("{}: {}/{len} is a network address, not a host address", name_of(s), ip.addr) });
                     }
-                }
             }
         }
     }
@@ -249,13 +248,11 @@ pub fn parse_subnet_input(text: &str) -> Result<SubnetInput, String> {
     if toks.is_empty() {
         return Err(hint.into());
     }
-    if let [one] = toks[..] {
-        if !one.contains('/') || one.starts_with('/') {
-            if let Some(len) = parse_mask(one) {
+    if let [one] = toks[..]
+        && (!one.contains('/') || one.starts_with('/'))
+            && let Some(len) = parse_mask(one) {
                 return Ok(SubnetInput::Mask(len));
             }
-        }
-    }
     let mut out: Vec<Cidr> = Vec::new();
     let mut i = 0;
     while i < toks.len() {

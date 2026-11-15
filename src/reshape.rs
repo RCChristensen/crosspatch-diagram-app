@@ -489,13 +489,11 @@ impl App {
         self.checkpoint();
         let page = self.cur_mut();
         for id in leads {
-            if let Some(c) = page.connectors.iter_mut().find(|c| c.id == id) {
-                if let Some((snapped, dragged)) = c.snap_undo.take() {
-                    if snapped == c.waypoints {
+            if let Some(c) = page.connectors.iter_mut().find(|c| c.id == id)
+                && let Some((snapped, dragged)) = c.snap_undo.take()
+                    && snapped == c.waypoints {
                         c.waypoints = dragged;
                     }
-                }
-            }
         }
         self.status = "Line snap undone \u{2014} the narrow step is back".into();
     }

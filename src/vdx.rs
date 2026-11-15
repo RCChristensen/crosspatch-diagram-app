@@ -36,11 +36,10 @@ impl Ctx {
     /// Colour cells may hold an index into the file's own colour table.
     fn value(&self, cell: &str, v: &str) -> String {
         let colourish = cell.contains("Color") || cell.ends_with("Foregnd") || cell.ends_with("Bkgnd");
-        if colourish {
-            if let Some(rgb) = self.colors.get(v.trim()) {
+        if colourish
+            && let Some(rgb) = self.colors.get(v.trim()) {
                 return rgb.clone();
             }
-        }
         v.trim().to_string()
     }
 

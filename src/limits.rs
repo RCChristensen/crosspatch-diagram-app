@@ -207,7 +207,7 @@ mod tests {
         assert!(read_capped(&b"abcd"[..], 3).unwrap_err().contains("larger than"));
         assert_eq!(read_capped(&b""[..], 3).unwrap(), Vec::<u8>::new());
         // A drawing file with a part that unpacks past the cap is refused with a plain message, not a crash.
-        assert!(MAX_PART_BYTES >= 100 * 1024 * 1024 && MAX_ARCHIVE_PARTS >= 1000);
+        const _: () = assert!(MAX_PART_BYTES >= 100 * 1024 * 1024 && MAX_ARCHIVE_PARTS >= 1000);
         let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
         for k in 0..3 {
             z.start_file(format!("p{k}.xml"), zip::write::SimpleFileOptions::default()).unwrap();

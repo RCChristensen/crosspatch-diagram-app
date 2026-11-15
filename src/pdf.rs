@@ -287,7 +287,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         let k = 0.75;
         let mut cv = Canvas { out: String::new(), k, h: size.y * k, alphas: BTreeMap::new() };
         if page.background != Color32::WHITE {
-            let _ = write!(cv.out, "q {} rg 0 0 {:.2} {:.2} re f Q\n", rgb(page.background), size.x * k, size.y * k);
+            let _ = writeln!(cv.out, "q {} rg 0 0 {:.2} {:.2} re f Q", rgb(page.background), size.x * k, size.y * k);
         }
         let mut used_images: Vec<String> = Vec::new();
         for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
@@ -311,13 +311,12 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                     cv.draw(&pts, gp.closed, f, l);
                 }
                 for img in &s.images {
-                    if !image_ids.contains_key(&img.key) {
-                        if let Some((iw, ih, rgbd, alpha)) = picture(&doc.images, &img.key) {
+                    if !image_ids.contains_key(&img.key)
+                        && let Some((iw, ih, rgbd, alpha)) = picture(&doc.images, &img.key) {
                             let smask = w.stream(&format!("/Type /XObject /Subtype /Image /Width {iw} /Height {ih} /ColorSpace /DeviceGray /BitsPerComponent 8"), &alpha);
                             let id = w.stream(&format!("/Type /XObject /Subtype /Image /Width {iw} /Height {ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask {smask} 0 R"), &rgbd);
                             image_ids.insert(img.key.clone(), id);
                         }
-                    }
                     if image_ids.contains_key(&img.key) {
                         let [x0, y0, x1, y1] = img.rect;
                         let (tl, tr, bl) = (cv.p(np(&pos2(x0, y0))), cv.p(np(&pos2(x1, y0))), cv.p(np(&pos2(x0, y1))));
@@ -325,7 +324,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                             used_images.push(img.key.clone());
                             used_images.len() - 1
                         });
-                        let _ = write!(cv.out, "q {:.3} {:.3} {:.3} {:.3} {:.2} {:.2} cm /Im{n} Do Q\n", tr.0 - tl.0, tr.1 - tl.1, tl.0 - bl.0, tl.1 - bl.1, bl.0, bl.1);
+                        let _ = writeln!(cv.out, "q {:.3} {:.3} {:.3} {:.3} {:.2} {:.2} cm /Im{n} Do Q", tr.0 - tl.0, tr.1 - tl.1, tl.0 - bl.0, tl.1 - bl.1, bl.0, bl.1);
                     }
                 }
             } else {
@@ -459,7 +458,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             let tw = text_w(label, ls.font_size, false);
             let r = eframe::egui::Rect::from_center_size(*spot, eframe::egui::vec2(tw + 6.0, ls.font_size * 1.3));
             cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(Color32::WHITE), Some((*line, 0.75, LinePattern::Solid)));
-            cv.text(&[label.clone()], &ls, pos2(r.min.x, r.min.y + 0.5), r.width(), 0.0);
+            cv.text(std::slice::from_ref(label), &ls, pos2(r.min.x, r.min.y + 0.5), r.width(), 0.0);
         }
 
         // Legend of link types and colour rules.
@@ -497,7 +496,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 let key = Style { font_size: 9.0, text_color: Color32::from_gray(110), align: HAlign::Left, bold: false, italic: false, ..Style::default() };
                 let val = Style { font_size: if i == 0 { 12.0 } else { 10.5 }, text_color: Color32::from_gray(20), align: HAlign::Left, bold: i == 0, italic: false, ..Style::default() };
                 cv.text(&[k.to_string()], &key, pos2(r.min.x + 8.0, y0 + 4.0), 60.0, 0.0);
-                cv.text(&[v.clone()], &val, pos2(r.min.x + 78.0, y0 + 3.0), 215.0, 0.0);
+                cv.text(std::slice::from_ref(v), &val, pos2(r.min.x + 78.0, y0 + 3.0), 215.0, 0.0);
             }
         }
         // Data graphics: chosen shape data fields under each shape.

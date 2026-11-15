@@ -177,9 +177,7 @@ fn floor_doc(doc: &mut Document) {
         }
     }
     // Dimension lines that measure themselves in the page's scale.
-    let mut dims: Vec<(eframe::egui::Pos2, eframe::egui::Pos2)> = Vec::new();
-    dims.push((pos2(x0, y0 - 24.0), pos2(x0 + 50.0 * FT, y0 - 24.0)));
-    dims.push((pos2(x0 - 24.0, y0), pos2(x0 - 24.0, y0 + 30.0 * FT)));
+    let dims: Vec<(eframe::egui::Pos2, eframe::egui::Pos2)> = vec![(pos2(x0, y0 - 24.0), pos2(x0 + 50.0 * FT, y0 - 24.0)), (pos2(x0 - 24.0, y0), pos2(x0 - 24.0, y0 + 30.0 * FT))];
     for (a, b) in dims {
         let id = doc.alloc_id();
         let mut cn = Connector::new(id, End::Free(a), End::Free(b), Routing::Straight);
@@ -256,7 +254,9 @@ fn uml_doc(doc: &mut Document) {
     join(doc, cat, animal, Routing::RightAngle, ArrowHead::None, ArrowHead::Triangle, "", ("", ""));
     join(doc, owner, cat, Routing::Straight, ArrowHead::None, ArrowHead::None, "owns", ("1", "1..*"));
     join(doc, note, owner, Routing::Straight, ArrowHead::None, ArrowHead::None, "", ("", ""));
-    doc.pages[0].connectors.last_mut().map(|c| c.style.pattern = LinePattern::Dash);
+    if let Some(c) = doc.pages[0].connectors.last_mut() {
+        c.style.pattern = LinePattern::Dash;
+    }
 }
 
 fn erd_doc(doc: &mut Document) {
@@ -292,6 +292,7 @@ fn bpmn_doc(doc: &mut Document) {
 }
 
 /// Attach a line between two sides (0 top, 1 right, 2 bottom, 3 left) of two shapes.
+#[allow(clippy::too_many_arguments)] // a plain list of numbers or flags; grouping them into a struct would only move the same list elsewhere
 fn wire(doc: &mut Document, a: u64, a_side: usize, b: u64, b_side: usize, routing: Routing, width: f32, dashed: bool) {
     let id = doc.alloc_id();
     let mut c = Connector::new(id, End::Point { shape: a, idx: a_side }, End::Point { shape: b, idx: b_side }, routing);

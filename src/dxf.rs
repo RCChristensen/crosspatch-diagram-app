@@ -208,7 +208,7 @@ pub fn page_to_dxf(page: &Page) -> String {
 pub fn validate(text: &str) -> Vec<String> {
     let mut problems = Vec::new();
     let lines: Vec<&str> = text.lines().collect();
-    if lines.len() % 2 != 0 {
+    if !lines.len().is_multiple_of(2) {
         problems.push("odd number of lines".to_string());
     }
     for (i, pair) in lines.chunks(2).enumerate() {

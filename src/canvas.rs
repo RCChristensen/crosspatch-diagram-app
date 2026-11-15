@@ -74,8 +74,8 @@ fn hit_test(app: &App, view: &View, p: Pos2, hover: Option<u64>) -> Hit {
     let page = app.cur();
     let tol = 6.0 / view.zoom;
     let sel_shapes = app.selected_shapes();
-    if sel_shapes.len() == 1 && app.tool == Tool::Pointer {
-        if let Some(s) = page.shape(sel_shapes[0]) {
+    if sel_shapes.len() == 1 && app.tool == Tool::Pointer
+        && let Some(s) = page.shape(sel_shapes[0]) {
             if rotate_handle(s, view.zoom).distance(p) <= tol + 1.0 / view.zoom {
                 return Hit::Rotate(s.id);
             }
@@ -85,7 +85,6 @@ fn hit_test(app: &App, view: &View, p: Pos2, hover: Option<u64>) -> Hit {
                 }
             }
         }
-    }
     for cid in app.selected_conns() {
         if let Some(c) = page.connector(cid) {
             let ((a, _), (b, _)) = page.connector_ends(c);
@@ -97,17 +96,16 @@ fn hit_test(app: &App, view: &View, p: Pos2, hover: Option<u64>) -> Hit {
             }
         }
     }
-    if let ([cid], Tool::Pointer) = (&app.selected_conns()[..], app.tool) {
-        if let Some(lead) = page.reshape_lead(*cid) {
+    if let ([cid], Tool::Pointer) = (&app.selected_conns()[..], app.tool)
+        && let Some(lead) = page.reshape_lead(*cid) {
             for (pos, h) in page.reshape_handles(lead) {
                 if pos.distance(p) <= tol + 1.0 / view.zoom {
                     return Hit::Reshape(lead, h);
                 }
             }
         }
-    }
-    if let Some(hid) = hover {
-        if let Some(s) = page.shape(hid) {
+    if let Some(hid) = hover
+        && let Some(s) = page.shape(hid) {
             if app.tool == Tool::Pointer {
                 for (i, a) in auto_arrows(s, view.zoom).iter().enumerate() {
                     if a.distance(p) <= 9.0 / view.zoom {
@@ -121,7 +119,6 @@ fn hit_test(app: &App, view: &View, p: Pos2, hover: Option<u64>) -> Hit {
                 }
             }
         }
-    }
     for c in page.connectors.iter().rev().filter(|c| !page.layer_blocked(c.layer)) {
         let path = page.connector_path(c);
         if dist_to_polyline(p, &path) <= 5.0 / view.zoom {
@@ -273,14 +270,13 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     let prev_hover: Option<u64> = ui.data(|d| d.get_temp(hover_id())).flatten();
     let dragging = !matches!(app.drag, Drag::None);
     let mut hover: Option<u64> = None;
-    if let (Some(pp), false) = (pointer_page, dragging) {
-        if resp.contains_pointer() {
+    if let (Some(pp), false) = (pointer_page, dragging)
+        && resp.contains_pointer() {
             let under = app.cur().hit_shape(pp).filter(|id| app.cur().shape(*id).is_some_and(|s| !s.kind.is_container()));
             hover = under.or_else(|| {
                 prev_hover.filter(|id| app.cur().shape(*id).is_some_and(|s| s.bounds().expand((AUTO_GAP + 12.0) / view.zoom).contains(pp)))
             });
         }
-    }
     if dragging {
         hover = prev_hover;
     }
@@ -317,8 +313,8 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
 
 fn handle_drop(app: &mut App, resp: &Response, view: &View, painter: &Painter) {
     use crate::stencils::StencilDrop;
-    if let Some(drop) = resp.dnd_hover_payload::<StencilDrop>() {
-        if let Some(p) = resp.ctx.input(|i| i.pointer.hover_pos()) {
+    if let Some(drop) = resp.dnd_hover_payload::<StencilDrop>()
+        && let Some(p) = resp.ctx.input(|i| i.pointer.hover_pos()) {
             let ghost = match *drop {
                 StencilDrop::Builtin(k) => Some(Shape::new(0, k, view.to_page(p))),
                 StencilDrop::Custom(si, ii) => app.custom_stencils.get(si).and_then(|s| s.items.get(ii)).map(|it| {
@@ -332,9 +328,8 @@ fn handle_drop(app: &mut App, resp: &Response, view: &View, painter: &Painter) {
                 render::draw_shape(painter, view, &g, true);
             }
         }
-    }
-    if let Some(drop) = resp.dnd_release_payload::<StencilDrop>() {
-        if let Some(p) = resp.ctx.input(|i| i.pointer.hover_pos()) {
+    if let Some(drop) = resp.dnd_release_payload::<StencilDrop>()
+        && let Some(p) = resp.ctx.input(|i| i.pointer.hover_pos()) {
             app.commit_edit();
             match *drop {
                 StencilDrop::Builtin(k) => {
@@ -346,7 +341,6 @@ fn handle_drop(app: &mut App, resp: &Response, view: &View, painter: &Painter) {
             }
             app.tool = Tool::Pointer;
         }
-    }
 }
 
 fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View, hover: Option<u64>) {
@@ -444,21 +438,19 @@ fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View, hover: Opt
         };
     }
 
-    if resp.dragged_by(PointerButton::Primary) {
-        if let Some(cp) = cur {
+    if resp.dragged_by(PointerButton::Primary)
+        && let Some(cp) = cur {
             let p = view.to_page(cp);
             // Space while dragging a new line puts a bend where the pointer is.
-            if let Drag::NewConnector { start, bends, .. } = &mut app.drag {
-                if start.distance(p) * view.zoom >= 8.0 {
+            if let Drag::NewConnector { start, bends, .. } = &mut app.drag
+                && start.distance(p) * view.zoom >= 8.0 {
                     if bends.len() < crate::limits::MAX_BENDS && ui.input(|i| i.key_pressed(egui::Key::Space)) {
                         bends.push(if app.snap { pos2((p.x / 6.0).round() * 6.0, (p.y / 6.0).round() * 6.0) } else { p });
                     }
                     app.status = "Press Space to add a bend while you drag; let go on the device to finish".into();
                 }
-            }
             update_drag(app, p, view, mods.shift, mods.alt);
         }
-    }
 
     if resp.drag_stopped() {
         if let Some(cp) = cur.or(press_origin) {
@@ -541,11 +533,10 @@ fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View, hover: Opt
                     app.status = "Line selected: drag it anywhere to pull out a new bend; drag its round handle to move a whole stretch; right-click > Reset line path to start over".into();
                 }
             }
-            (_, Hit::Empty) => {
-                if !additive {
+            (_, Hit::Empty)
+                if !additive => {
                     app.selection.clear();
                 }
-            }
             _ => {}
         }
     }
@@ -1181,12 +1172,11 @@ fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
     if let Some(act) = action {
         apply_rich_action(app, act, if selected.is_some() { selected } else { app.edit_sel.filter(|(a, b)| b > a) });
         // Put the selection back and keep typing.
-        if let Some((a, b)) = app.edit_sel {
-            if let Some(mut st) = egui::TextEdit::load_state(&ctx, editor_id) {
+        if let Some((a, b)) = app.edit_sel
+            && let Some(mut st) = egui::TextEdit::load_state(&ctx, editor_id) {
                 st.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(a), egui::text::CCursor::new(b))));
                 st.store(&ctx, editor_id);
             }
-        }
         resp.request_focus();
         return;
     }
@@ -1195,12 +1185,11 @@ fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
         app.edit_focus = false;
     } else if on_toolbar && resp.lost_focus() {
         resp.request_focus();
-        if let Some((a, b)) = app.edit_sel {
-            if let Some(mut st) = egui::TextEdit::load_state(&ctx, editor_id) {
+        if let Some((a, b)) = app.edit_sel
+            && let Some(mut st) = egui::TextEdit::load_state(&ctx, editor_id) {
                 st.cursor.set_char_range(Some(egui::text::CCursorRange::two(egui::text::CCursor::new(a), egui::text::CCursor::new(b))));
                 st.store(&ctx, editor_id);
             }
-        }
     } else if resp.lost_focus() || ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         app.commit_edit();
     }

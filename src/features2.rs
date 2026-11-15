@@ -25,13 +25,12 @@ impl Page {
                     need.min.x = need.min.x.min(sb.min.x - SWIMLANE_HEADER - pad);
                 }
             }
-            if need != b {
-                if let Some(c) = self.shape_mut(id) {
+            if need != b
+                && let Some(c) = self.shape_mut(id) {
                     c.center = need.center();
                     c.size = need.size();
                     changed = true;
                 }
-            }
         }
         changed
     }
@@ -209,13 +208,12 @@ impl App {
                         }
                     });
                 });
-                if link.table != before {
-                    if let Ok((h, r)) = read_table_in(std::path::Path::new(&link.path), &link.table) {
+                if link.table != before
+                    && let Ok((h, r)) = read_table_in(std::path::Path::new(&link.path), &link.table) {
                         link.key_column = guess_key(&h);
                         self.link.headers = h;
                         self.link.rows = r;
                     }
-                }
             }
             ui.checkbox(&mut link.add_missing, "Add a shape for every row that matches no shape yet").on_hover_text("Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page.");
             ui.label(RichText::new("Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).").size(11.0).color(Color32::from_gray(110)));
@@ -224,8 +222,8 @@ impl App {
                 apply = true;
             }
         });
-        if apply {
-            if let Some(link) = self.link.pending.clone() {
+        if apply
+            && let Some(link) = self.link.pending.clone() {
                 let (h, r) = (self.link.headers.clone(), self.link.rows.clone());
                 let n = self.apply_data_link(&link, &h, &r);
                 if n > 0 && self.cur().data_graphics.is_empty() {
@@ -235,7 +233,6 @@ impl App {
                 }
                 open = false;
             }
-        }
         self.link.open = open;
     }
 }

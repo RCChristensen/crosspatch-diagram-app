@@ -20,13 +20,12 @@ fn percent_decode(s: &str) -> String {
     let mut out = Vec::with_capacity(b.len());
     let mut i = 0;
     while i < b.len() {
-        if b[i] == b'%' && i + 2 < b.len() {
-            if let Some(v) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok()) {
+        if b[i] == b'%' && i + 2 < b.len()
+            && let Some(v) = std::str::from_utf8(&b[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok()) {
                 out.push(v);
                 i += 3;
                 continue;
             }
-        }
         out.push(b[i]);
         i += 1;
     }
@@ -242,13 +241,11 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         }
         let (x, y, _, _) = cells[i].geometry().unwrap_or((0.0, 0.0, 0.0, 0.0));
         let mut p = pos2(x, y);
-        if depth < 50 {
-            if let Some(&pi) = cells[i].attr("parent").and_then(|pid| by_id.get(pid)) {
-                if cells[pi].attr("vertex") == Some("1") {
+        if depth < 50
+            && let Some(&pi) = cells[i].attr("parent").and_then(|pid| by_id.get(pid))
+                && cells[pi].attr("vertex") == Some("1") {
                     p += origin(pi, cells, by_id, abs, depth + 1).to_vec2();
                 }
-            }
-        }
         abs.insert(id, p);
         p
     }
@@ -277,8 +274,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
 
     let mut ids: HashMap<String, u64> = HashMap::new();
     let mut extent = vec2(0.0f32, 0.0);
-    for i in 0..cells.len() {
-        let c = &cells[i];
+    for c in &cells {
         if c.attr("vertex") != Some("1") || c.is_edge_label() {
             continue;
         }
@@ -292,12 +288,12 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         let mut s = Shape::new(id, kind, top_left + vec2(w, h) / 2.0);
         s.size = vec2(w, h);
         // Pictures embedded in the style.
-        if let Some(img) = st.get("image").and_then(|v| v.strip_prefix("data:image/")) {
-            if let Some((meta, data)) = img.split_once(',') {
+        if let Some(img) = st.get("image").and_then(|v| v.strip_prefix("data:image/"))
+            && let Some((meta, data)) = img.split_once(',') {
                 let ext = if meta.starts_with("svg") { "svg" } else if meta.starts_with("jpeg") || meta.starts_with("jpg") { "jpg" } else if meta.starts_with("gif") { "gif" } else { "png" };
                 let data = data.replace(['\n', ' '], "");
-                if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data.trim_end_matches('=')).or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(data.trim_end_matches('='))) {
-                    if let Some(item) = crate::stencils::picture_item(std::path::Path::new(&format!("picture.{ext}")), bytes) {
+                if let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data.trim_end_matches('=')).or_else(|_| base64::engine::general_purpose::STANDARD_NO_PAD.decode(data.trim_end_matches('=')))
+                    && let Some(item) = crate::stencils::picture_item(std::path::Path::new(&format!("picture.{ext}")), bytes) {
                         for (k, v) in item.images {
                             doc.images.entry(k).or_insert(v);
                         }
@@ -307,9 +303,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
                         p.size = size;
                         s = p;
                     }
-                }
             }
-        }
         let label = c.wrapper.attribute("label").or(c.attr("value")).unwrap_or("");
         s.text = clean_label(label, st.get("html").is_some_and(|v| v == "1") || label.contains('<'));
         // Custom properties on <object> elements become shape data.

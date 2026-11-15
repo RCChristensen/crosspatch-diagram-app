@@ -70,7 +70,7 @@ fn load_from(dirs: &[PathBuf]) -> (Vec<CustomStencil>, Vec<String>) {
             }
         }
     }
-    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    out.sort_by_key(|a| a.name.to_lowercase());
     out.dedup_by(|a, b| a.name == b.name);
     (out, unreadable)
 }
@@ -274,7 +274,7 @@ pub fn bundled() -> Vec<CustomStencil> {
     out.push(crate::icons::pid_icons());
     out.push(crate::icons::hvac_icons());
     out.push(crate::icons::floor_plan_icons());
-    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    out.sort_by_key(|a| a.name.to_lowercase());
     out
 }
 
@@ -381,12 +381,11 @@ fn import_sources(sources: Vec<(PathBuf, Vec<u8>)>, bundled: bool) -> (Vec<Custo
                 continue;
             }
             // A drawing that points at a file or address outside itself is refused, not drawn.
-            if ext == "svg" {
-                if let Some(target) = svg_outside_reference(&bytes) {
+            if ext == "svg"
+                && let Some(target) = svg_outside_reference(&bytes) {
                     problems.push(format!("{} refers to \"{target}\" outside itself, so it was not imported", pretty_name(f)));
                     continue;
                 }
-            }
             match picture_item(f, bytes) {
                 Some(item) => {
                     // Files from a ZIP or the bundle (relative paths) group by their top folder.
@@ -433,7 +432,7 @@ mod tests {
         save_in(&folder, &items[0]).unwrap();
         std::fs::write(folder.join("Broken one.json"), "{ not a stencil").unwrap();
         // "Restart": read everything back from disk.
-        let (back, unreadable) = load_from(&[folder.clone()]);
+        let (back, unreadable) = load_from(std::slice::from_ref(&folder));
         assert_eq!(back.len(), 1);
         assert_eq!(back[0].name, items[0].name);
         assert_eq!(back[0].items.len(), items[0].items.len());
@@ -457,7 +456,7 @@ mod tests {
         let img = image::RgbaImage::from_pixel(40, 20, image::Rgba([200, 30, 30, 255]));
         img.save(dir.join("edge-router.png")).unwrap();
         std::fs::write(dir.join("firewall.svg"), r##"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#e00"/></svg>"##).unwrap();
-        let (st, report) = import(&[dir.clone()]);
+        let (st, report) = import(std::slice::from_ref(&dir));
         assert_eq!(st.len(), 1, "{report}");
         assert_eq!(st[0].name, "Vendor Icons");
         assert_eq!(st[0].items.len(), 2);

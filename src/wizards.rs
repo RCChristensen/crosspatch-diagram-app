@@ -109,7 +109,7 @@ fn month_name(m: i64) -> &'static str {
 
 // ---------------------------------------------------------------- helpers
 
-fn cell<'a>(row: &'a [String], col: Option<usize>) -> &'a str {
+fn cell(row: &[String], col: Option<usize>) -> &str {
     col.and_then(|c| row.get(c)).map(|s| s.trim()).unwrap_or("")
 }
 
@@ -213,7 +213,6 @@ pub fn org_chart(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>;
         h = h.max(s.bounds().max.y + 60.0);
     }
     let note = if unknown_bosses > 0 { format!(" {unknown_bosses} person(s) name a boss who isn't in the table and sit at the top.") } else { String::new() };
-    let mut shapes = shapes;
     shapes.push(banner(doc.alloc_id(), &format!("Generated org chart from {source} \u{2014} {} people.{note} Run the wizard again to refresh; changes made on this page are replaced.", people.len())));
     Ok(finish_page(format!("Org chart ({source})"), "org", source, shapes, conns, vec2(w, h)))
 }
@@ -476,11 +475,10 @@ impl App {
                 ui.label(RichText::new(&self.wizard.message).size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
             }
         });
-        if pick {
-            if let Some(p) = rfd::FileDialog::new().set_title("Choose the table").add_filter("Table", &["csv", "xlsx", "xls", "ods", "sqlite", "sqlite3", "db", "db3"]).pick_file() {
+        if pick
+            && let Some(p) = rfd::FileDialog::new().set_title("Choose the table").add_filter("Table", &["csv", "xlsx", "xls", "ods", "sqlite", "sqlite3", "db", "db3"]).pick_file() {
                 self.wizard_load(p, "");
             }
-        }
         if retable {
             let (p, t) = (std::path::PathBuf::from(self.wizard.path.clone()), self.wizard.table.clone());
             self.wizard_load(p, &t);

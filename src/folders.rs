@@ -252,11 +252,10 @@ impl Folders {
             changed = true;
             let mut vendors: Vec<&str> = Vec::new();
             for (name, bundled) in stencils {
-                if let (true, Some(v)) = (*bundled, vendor_of(name)) {
-                    if !vendors.contains(&v) {
+                if let (true, Some(v)) = (*bundled, vendor_of(name))
+                    && !vendors.contains(&v) {
                         vendors.push(v);
                     }
-                }
             }
             for v in vendors {
                 if !self.folders.iter().any(|f| f.name.eq_ignore_ascii_case(v)) {
@@ -268,11 +267,10 @@ impl Folders {
             self.defaults_version = 1;
             changed = true;
             // The old per-vendor "CommScope" folder becomes "Racks".
-            if !self.folders.iter().any(|f| f.name.eq_ignore_ascii_case("Racks")) {
-                if let Some(f) = self.folders.iter_mut().find(|f| f.name.eq_ignore_ascii_case("CommScope")) {
+            if !self.folders.iter().any(|f| f.name.eq_ignore_ascii_case("Racks"))
+                && let Some(f) = self.folders.iter_mut().find(|f| f.name.eq_ignore_ascii_case("CommScope")) {
                     f.name = "Racks".into();
                 }
-            }
             // The standard folders come first, in this order, and take every stencil that fits.
             for (pos, (name, _)) in STANDARD_FOLDERS.iter().enumerate() {
                 let at = match self.folders.iter().position(|f| f.name.eq_ignore_ascii_case(name)) {
@@ -314,19 +312,17 @@ impl Folders {
             if filed.contains(name) {
                 continue;
             }
-            if let Some(target) = standard_folder_for(name) {
-                if let Some(f) = self.folders.iter_mut().find(|f| f.name == target) {
+            if let Some(target) = standard_folder_for(name)
+                && let Some(f) = self.folders.iter_mut().find(|f| f.name == target) {
                     f.members.push(name.clone());
                     changed = true;
                     continue;
                 }
-            }
-            if let Some(v) = vendor_of(name) {
-                if let Some(f) = self.folders.iter_mut().find(|f| f.name.eq_ignore_ascii_case(v)) {
+            if let Some(v) = vendor_of(name)
+                && let Some(f) = self.folders.iter_mut().find(|f| f.name.eq_ignore_ascii_case(v)) {
                     f.members.push(name.clone());
                     changed = true;
                 }
-            }
         }
         changed
     }

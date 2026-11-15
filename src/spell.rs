@@ -181,15 +181,14 @@ impl App {
         let p = &mut self.doc.pages[page];
         match sel {
             Sel::Shape(id) => {
-                if let Some(s) = p.shape_mut(id) {
-                    if !fix(&mut s.text) {
+                if let Some(s) = p.shape_mut(id)
+                    && !fix(&mut s.text) {
                         for d in &mut s.data {
                             if fix(&mut d.value) {
                                 break;
                             }
                         }
                     }
-                }
             }
             Sel::Conn(id) => {
                 if let Some(c) = p.connectors.iter_mut().find(|c| c.id == id) {

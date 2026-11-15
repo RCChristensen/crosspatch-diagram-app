@@ -40,8 +40,8 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     ui.close();
                 }
                 // Choose which side of a device a line attaches to (no zooming in to nudge it).
-                if let [Sel::Conn(cid)] = app.selection[..] {
-                    if let Some(c) = app.cur().connector(cid) {
+                if let [Sel::Conn(cid)] = app.selection[..]
+                    && let Some(c) = app.cur().connector(cid) {
                         let (from_ok, to_ok) = (c.from.glued_shape().is_some(), c.to.glued_shape().is_some());
                         for (label, start, ok) in [("Attach start to", true, from_ok), ("Attach end to", false, to_ok)] {
                             if ok {
@@ -56,7 +56,6 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                             }
                         }
                     }
-                }
                 if app.selection_can_undo_snap() && ui.button("Undo line snap").on_hover_text("Bring back the narrow step the line just snapped out").clicked() {
                     app.undo_line_snap();
                     ui.close();
@@ -95,23 +94,21 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                         }
                     });
                 }
-                if let [Sel::Shape(id)] = app.selection[..] {
-                    if ui.button("Alt text...").clicked() {
+                if let [Sel::Shape(id)] = app.selection[..]
+                    && ui.button("Alt text...").clicked() {
                         app.edit_alt_text(id);
                         ui.close();
                     }
-                }
             }
             // Formulas for one shape's size, text, colours and data.
-            if let [Sel::Shape(id)] = app.selection[..] {
-                if ui.button("ShapeSheet (formulas)...").on_hover_text("Give this shape formulas, e.g. a fill that turns red when Status is Down").clicked() {
+            if let [Sel::Shape(id)] = app.selection[..]
+                && ui.button("ShapeSheet (formulas)...").on_hover_text("Give this shape formulas, e.g. a fill that turns red when Status is Down").clicked() {
                     app.sheet.id = Some(id);
                     ui.close();
                 }
-            }
             // Add neighbors / a running config around the device that was right-clicked.
-            if let [Sel::Shape(id)] = app.selection[..] {
-                if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note)) {
+            if let [Sel::Shape(id)] = app.selection[..]
+                && app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note)) {
                     if ui.button("Add neighbors...").on_hover_text("Paste this device's show cdp / lldp neighbors: its neighbors are added around it").clicked() {
                         app.open_neighbors_for(id);
                         ui.close();
@@ -121,7 +118,6 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                         ui.close();
                     }
                 }
-            }
             // Set a device's subnet (CIDR or mask) by hand, for one device or several at once.
             if app.selected_shapes().iter().any(|id| app.cur().shape(*id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note))) && ui.button(if app.selected_shapes().len() > 1 { "Set subnet on all selected (CIDR or mask)..." } else { "Set subnet (CIDR or mask)..." }).clicked() {
                 app.start_subnet_edit();
@@ -133,8 +129,8 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                 ui.close();
             }
             // Connection points of your own on a single device.
-            if let [Sel::Shape(id)] = app.selection[..] {
-                if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
+            if let [Sel::Shape(id)] = app.selection[..]
+                && app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
                     if let Some((sid, idx)) = app.context_point.filter(|(sid, _)| *sid == id) {
                         if ui.button("Name this port...").on_hover_text("Gi1/0/12, Port 3...: a line that ends here shows this name").clicked() {
                             app.start_point_rename(sid, idx);
@@ -157,7 +153,6 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                         ui.close();
                     }
                 }
-            }
             // Things that belong on every page (a title box, a logo, the page number) live on a shared background page.
             if !app.selected_shapes().is_empty() && !app.cur().is_background && ui.button("Show on every page").on_hover_text("Moves the selection to a background page, so it appears on every page and is edited once").clicked() {
                 app.show_on_every_page();
@@ -165,18 +160,15 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
             }
             // Rack elevations: a container becomes a rack; equipment gets a height in rack units and snaps into the rack.
             if let [Sel::Shape(id)] = app.selection[..] {
-                match app.cur().shape(id).map(|s| s.kind) {
-                    Some(ShapeKind::Container | ShapeKind::Rectangle | ShapeKind::RoundedRect) => {
-                        ui.menu_button("Make this a rack", |ui| {
-                            for u in [6u32, 12, 24, 42, 45, 48] {
-                                if ui.button(format!("{u}U rack")).clicked() {
-                                    app.make_rack(id, u);
-                                    ui.close();
-                                }
+                if let Some(ShapeKind::Container | ShapeKind::Rectangle | ShapeKind::RoundedRect) = app.cur().shape(id).map(|s| s.kind) {
+                    ui.menu_button("Make this a rack", |ui| {
+                        for u in [6u32, 12, 24, 42, 45, 48] {
+                            if ui.button(format!("{u}U rack")).clicked() {
+                                app.make_rack(id, u);
+                                ui.close();
                             }
-                        });
-                    }
-                    _ => {}
+                        }
+                    });
                 }
                 if app.cur().shape(id).is_some_and(|s| crate::rack::rack_units(s).is_some()) {
                     ui.menu_button("Rack size (U)", |ui| crate::rack::rack_size_menu(app, ui, id));

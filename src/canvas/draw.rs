@@ -86,8 +86,8 @@ pub(super) fn draw_selection(app: &App, painter: &Painter, view: &View) {
         let sb = view.rect_to_screen(b).expand(4.0);
         dashed_closed(painter, &[sb.left_top(), sb.right_top(), sb.right_bottom(), sb.left_bottom()], Stroke::new(1.0, Color32::from_rgb(0x88, 0x99, 0xAA)));
     }
-    if let ([cid], Tool::Pointer) = (&app.selected_conns()[..], app.tool) {
-        if let Some(lead) = page.reshape_lead(*cid) {
+    if let ([cid], Tool::Pointer) = (&app.selected_conns()[..], app.tool)
+        && let Some(lead) = page.reshape_lead(*cid) {
             let blue = Color32::from_rgb(0x2B, 0x7C, 0xE0);
             for (pos, h) in page.reshape_handles(lead) {
                 let at = view.to_screen(pos);
@@ -101,7 +101,6 @@ pub(super) fn draw_selection(app: &App, painter: &Painter, view: &View) {
                 }
             }
         }
-    }
     for cid in app.selected_conns() {
         if let Some(c) = page.connector(cid) {
             let ((a, _), (b, _)) = page.connector_ends(c);
@@ -159,11 +158,10 @@ pub(super) fn draw_hover(app: &App, painter: &Painter, view: &View, hover: Optio
             Drag::NewConnector { from, .. } => from.glued_shape(),
             _ => None,
         };
-        if let End::Edge { shape, fx, fy } = glue_at(page, p, view.zoom, exclude) {
-            if shape == id {
+        if let End::Edge { shape, fx, fy } = glue_at(page, p, view.zoom, exclude)
+            && shape == id {
                 painter.circle(view.to_screen(s.edge_point(fx, fy)), 5.0, Color32::from_rgba_unmultiplied(0x4C, 0xAF, 0x50, 200), Stroke::new(1.5, Color32::WHITE));
             }
-        }
     }
     if app.tool == Tool::Pointer && !connecting && !s.kind.is_container() {
         for (i, a) in auto_arrows(s, view.zoom).iter().enumerate() {
@@ -308,10 +306,9 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
             left_painter.text(pos2(left.min.x + 2.0, y + 2.0), Align2::LEFT_TOP, j.to_string(), font.clone(), Color32::from_gray(90));
         }
     }
-    if let Some(p) = pointer {
-        if rect.contains(p) {
+    if let Some(p) = pointer
+        && rect.contains(p) {
             top_painter.line_segment([pos2(p.x, top.min.y), pos2(p.x, top.max.y)], Stroke::new(1.0, Color32::from_rgb(0xD0, 0x30, 0x30)));
             left_painter.line_segment([pos2(left.min.x, p.y), pos2(left.max.x, p.y)], Stroke::new(1.0, Color32::from_rgb(0xD0, 0x30, 0x30)));
         }
-    }
 }

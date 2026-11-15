@@ -150,11 +150,10 @@ pub fn validate(path: &Path) -> Vec<String> {
             if !ids.insert(id.clone()) {
                 problems.push(format!("{pn}: shape id {id} is used twice"));
             }
-            if let Some(nu) = sh.attribute("NameU") {
-                if !shape_names.insert(nu.to_string()) {
+            if let Some(nu) = sh.attribute("NameU")
+                && !shape_names.insert(nu.to_string()) {
                     problems.push(format!("{pn}: shape name {nu} is used twice"));
                 }
-            }
             let mut seen_other = false;
             for c in sh.children().filter(|c| c.is_element()) {
                 if c.tag_name().name() == "Cell" {
@@ -202,11 +201,10 @@ pub fn validate(path: &Path) -> Vec<String> {
         }
         for c in px.descendants().filter(|n| n.tag_name().name() == "Connect") {
             for k in ["FromSheet", "ToSheet"] {
-                if let Some(id) = c.attribute(k) {
-                    if !ids.contains(id) {
+                if let Some(id) = c.attribute(k)
+                    && !ids.contains(id) {
                         problems.push(format!("{pn}: a connection refers to shape {id}, which doesn't exist"));
                     }
-                }
             }
         }
     }

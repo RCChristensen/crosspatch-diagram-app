@@ -46,11 +46,10 @@ impl App {
         if page.is_background || page.background_page == background {
             return;
         }
-        if let Some(name) = &background {
-            if !self.doc.pages.iter().any(|p| p.is_background && &p.name == name) {
+        if let Some(name) = &background
+            && !self.doc.pages.iter().any(|p| p.is_background && &p.name == name) {
                 return;
             }
-        }
         self.checkpoint();
         self.doc.pages[idx].background_page = background.clone();
         self.status = match background {

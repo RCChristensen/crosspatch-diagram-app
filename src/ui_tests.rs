@@ -580,7 +580,7 @@ fn excel_workbook_has_cable_list_inventory_and_shape_data() {
     assert_eq!(rows.len(), 4, "header and three links");
     assert!(rows.iter().any(|r| r.contains(&"Te1/0/10".to_string()) && r.contains(&"Trunk".to_string())));
     let inv = wb.worksheet_range("Inventory").unwrap();
-    assert!(inv.rows().any(|r| r.iter().any(|c| c.to_string() == "C9300-48P")));
+    assert!(inv.rows().any(|r| r.iter().any(|c| c == "C9300-48P")));
     let data = wb.worksheet_range("Shape data").unwrap();
     assert!(data.rows().count() >= 5, "a row per device");
 }
@@ -1386,8 +1386,8 @@ fn custom_line_paths_survive_saving_to_visio_and_pass_the_file_check() {
     let (_, _, id) = reshape_demo(&mut h);
     let bends = {
         let page = h.app.cur();
-        let b = page.bend_points(page.connector(id).unwrap());
-        b
+        
+        page.bend_points(page.connector(id).unwrap())
     };
     let ends = {
         let page = h.app.cur();

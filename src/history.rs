@@ -141,7 +141,7 @@ pub fn list(root: &Path, file: &Path) -> Vec<Version> {
             })
         })
         .collect();
-    out.sort_by(|a, b| b.id.cmp(&a.id));
+    out.sort_by_key(|v| std::cmp::Reverse(v.id));
     out
 }
 
@@ -292,6 +292,7 @@ impl App {
             return;
         }
         let mut open = true;
+        #[allow(clippy::type_complexity)] // a one-off tuple, only read next to where it is made; a named type would add noise
         let (mut save_note, mut restore, mut as_new, mut delete_sel, mut pick): (Option<String>, Option<usize>, Option<usize>, Option<usize>, Option<usize>) = (None, None, None, None, None);
         let current = self.doc.clone();
         egui::Window::new("Version history").open(&mut open).default_width(560.0).default_height(420.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
@@ -339,15 +340,14 @@ impl App {
                 ui.label(RichText::new(&h.message).size(11.0).color(Color32::from_gray(100)));
             }
         });
-        if let Some(i) = pick {
-            if let Some(h) = &mut self.history {
+        if let Some(i) = pick
+            && let Some(h) = &mut self.history {
                 h.selected = Some(i);
                 h.summary = match load(&h.versions[i]) {
                     Ok(old) => changes(&old, &current),
                     Err(e) => vec![format!("Couldn't read this version: {e}")],
                 };
             }
-        }
         if let Some(note) = save_note {
             self.save_version(&note);
             if let Some(h) = &mut self.history {

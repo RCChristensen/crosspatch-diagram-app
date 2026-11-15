@@ -94,7 +94,7 @@ pub fn guard_quit() -> bool {
 /// Ask the system to open an address (a web page, an ssh:// link, a mail address) in whatever program handles it. This goes
 /// through the system's own opener rather than starting another program, which is what the app sandbox allows. Returns
 /// whether the system took it.
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", not(test)))] // only the real program opens links; tests only note what would have been opened
 pub fn open_address(url: &str) -> bool {
     use objc2_app_kit::NSWorkspace;
     use objc2_foundation::{NSString, NSURL};
@@ -113,7 +113,7 @@ pub fn open_file(path: &std::path::Path) -> bool {
     NSWorkspace::sharedWorkspace().openURL(&u)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(test)))]
 pub fn open_address(url: &str) -> bool {
     std::process::Command::new("xdg-open").arg(url).spawn().is_ok()
 }

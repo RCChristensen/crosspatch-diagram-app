@@ -262,13 +262,12 @@ impl Parser<'_> {
     }
 
     fn eat_op(&mut self, ops: &[&str]) -> Option<&'static str> {
-        if let Some(Tok::Op(o)) = self.peek() {
-            if ops.contains(o) {
+        if let Some(Tok::Op(o)) = self.peek()
+            && ops.contains(o) {
                 let o = *o;
                 self.at += 1;
                 return Some(o);
             }
-        }
         None
     }
 
@@ -670,11 +669,10 @@ impl App {
                         let before = f.clone();
                         ui.vertical(|ui| {
                             ui.label(RichText::new(cur).monospace());
-                            if !f.trim().is_empty() {
-                                if let Err(e) = eval(&f, &page, &shape) {
+                            if !f.trim().is_empty()
+                                && let Err(e) = eval(&f, &page, &shape) {
                                     ui.label(RichText::new(format!("Formula {e}")).size(10.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
                                 }
-                            }
                         });
                         ui.add(egui::TextEdit::singleline(&mut f).desired_width(340.0).hint_text("=").font(egui::TextStyle::Monospace));
                         if f != before {

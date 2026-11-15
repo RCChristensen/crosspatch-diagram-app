@@ -1487,8 +1487,8 @@ impl Page {
     /// Polyline for a connector in page coordinates.
     pub fn connector_path(&self, c: &Connector) -> Vec<Pos2> {
         // A parallel connector is its lead's route, moved sideways.
-        if let Some((lead, gap)) = c.parallel {
-            if let Some(l) = self.connector(lead).filter(|l| l.parallel.is_none() && l.id != c.id) {
+        if let Some((lead, gap)) = c.parallel
+            && let Some(l) = self.connector(lead).filter(|l| l.parallel.is_none() && l.id != c.id) {
                 let lead_path = self.connector_path(l);
                 let ((a, _), (b, _)) = self.connector_ends(c);
                 if let Some(at_end) = c.bundle_end {
@@ -1513,7 +1513,6 @@ impl Page {
                     return p;
                 }
             }
-        }
         self.connector_path_alone(c)
     }
 
@@ -1674,11 +1673,10 @@ pub fn route(routing: Routing, a: Pos2, da: Vec2, b: Pos2, db: Vec2) -> Vec<Pos2
 fn simplify(pts: Vec<Pos2>) -> Vec<Pos2> {
     let mut out: Vec<Pos2> = Vec::with_capacity(pts.len());
     for p in pts {
-        if let Some(last) = out.last() {
-            if last.distance(p) < 0.5 {
+        if let Some(last) = out.last()
+            && last.distance(p) < 0.5 {
                 continue;
             }
-        }
         if out.len() >= 2 {
             let a = out[out.len() - 2];
             let b = out[out.len() - 1];
@@ -1856,7 +1854,7 @@ mod jump_tests {
     fn horizontal_run_hops_over_vertical_line() {
         let h = vec![pos2(0.0, 50.0), pos2(200.0, 50.0)];
         let v = vec![pos2(100.0, 0.0), pos2(100.0, 100.0)];
-        let j = with_jumps(&h, &[v.clone()], 5.0);
+        let j = with_jumps(&h, std::slice::from_ref(&v), 5.0);
         assert!(j.len() > 2);
         let top = j.iter().map(|p| p.y).fold(f32::MAX, f32::min);
         assert!((top - 45.0).abs() < 0.01, "hop rises by the radius");

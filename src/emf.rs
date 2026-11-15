@@ -581,14 +581,13 @@ fn handle(rd: &mut Renderer, t: u32, r: &R) {
             if matches!(kind, 5 | 6) {
                 rd.dc.cur = *pts.last().unwrap();
             }
-            if !in_path {
-                if let Some(p) = own.finish() {
+            if !in_path
+                && let Some(p) = own.finish() {
                     if kind == 3 {
                         rd.fill(&p);
                     }
                     rd.stroke(&p);
                 }
-            }
         }
         7 | 8 | 90 | 91 => {
             let np = (r.u32(24) as usize).min(100_000);
@@ -731,6 +730,18 @@ fn handle(rd: &mut Renderer, t: u32, r: &R) {
     }
 }
 
+/// A Windows DIB (bitmap without file header) as PNG bytes.
+pub fn dib_to_png(d: &[u8]) -> Option<Vec<u8>> {
+    let hsize = u32::from_le_bytes(d.get(0..4)?.try_into().ok()?) as usize;
+    let bpp = u16::from_le_bytes(d.get(14..16)?.try_into().ok()?) as usize;
+    let used = u32::from_le_bytes(d.get(32..36)?.try_into().ok()?) as usize;
+    let pal = if bpp <= 8 { if used > 0 { used.min(1 << bpp) } else { 1 << bpp } } else { 0 };
+    let comp = u32::from_le_bytes(d.get(16..20)?.try_into().ok()?);
+    let bits = hsize + pal * 4 + if comp == 3 && hsize == 40 { 12 } else { 0 };
+    let pix = decode_dib(d, 0, bits)?;
+    pix.encode_png().ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -768,16 +779,4 @@ mod tests {
         assert_eq!(img.get_pixel(50, 40).0, [255, 0, 0, 255]);
         assert_eq!(img.get_pixel(5, 95).0[3], 0, "outside stays transparent");
     }
-}
-
-/// A Windows DIB (bitmap without file header) as PNG bytes.
-pub fn dib_to_png(d: &[u8]) -> Option<Vec<u8>> {
-    let hsize = u32::from_le_bytes(d.get(0..4)?.try_into().ok()?) as usize;
-    let bpp = u16::from_le_bytes(d.get(14..16)?.try_into().ok()?) as usize;
-    let used = u32::from_le_bytes(d.get(32..36)?.try_into().ok()?) as usize;
-    let pal = if bpp <= 8 { if used > 0 { used.min(1 << bpp) } else { 1 << bpp } } else { 0 };
-    let comp = u32::from_le_bytes(d.get(16..20)?.try_into().ok()?);
-    let bits = hsize + pal * 4 + if comp == 3 && hsize == 40 { 12 } else { 0 };
-    let pix = decode_dib(d, 0, bits)?;
-    pix.encode_png().ok()
 }

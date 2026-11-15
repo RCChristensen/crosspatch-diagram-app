@@ -137,11 +137,10 @@ impl App {
             }
         }
         let fix = |e: &mut End| {
-            if let End::Point { shape, idx } = *e {
-                if idx >= 4 && with.contains(&shape) {
+            if let End::Point { shape, idx } = *e
+                && idx >= 4 && with.contains(&shape) {
                     *e = End::Shape { shape };
                 }
-            }
         };
         for c in &mut page.connectors {
             fix(&mut c.from);

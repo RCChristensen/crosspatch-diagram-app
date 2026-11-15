@@ -368,7 +368,7 @@ fn grabbing_a_long_stretch_adds_a_bend_and_the_line_becomes_straight_through_its
     let (o2, _) = pg.reshape_begin(cid, pg.reshape_body_handle(cid, g, 6.0).unwrap(), g).unwrap();
     assert_eq!(o2.len(), 1, "a straight right-angle line gets its first bend");
     // Short stretches and curves still behave as before.
-    assert!(matches!(page.reshape_handles(id).iter().find(|(_, hd)| matches!(hd, Handle::Segment(_))), Some(_)));
+    assert!(page.reshape_handles(id).iter().find(|(_, hd)| matches!(hd, Handle::Segment(_))).is_some());
 }
 
 fn max_turn_degrees(path: &[Pos2]) -> f32 {

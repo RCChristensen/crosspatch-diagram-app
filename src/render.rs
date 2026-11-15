@@ -14,10 +14,10 @@ pub struct View {
 }
 
 impl View {
-    pub fn to_screen(&self, p: Pos2) -> Pos2 {
+    pub fn to_screen(self, p: Pos2) -> Pos2 {
         self.origin + p.to_vec2() * self.zoom
     }
-    pub fn to_page(&self, p: Pos2) -> Pos2 {
+    pub fn to_page(self, p: Pos2) -> Pos2 {
         ((p - self.origin) / self.zoom).to_pos2()
     }
     pub fn rect_to_screen(&self, r: Rect) -> Rect {
@@ -141,7 +141,7 @@ pub fn hatch(poly: &[Pos2], pattern: u8, spacing: f32) -> Vec<[Pos2; 2]> {
                 }
             }
             ts.sort_by(f32::total_cmp);
-            for pair in ts.chunks_exact(2) {
+            for pair in ts.as_chunks::<2>().0 {
                 if pattern == 7 {
                     let mut t = (pair[0] / spacing).ceil() * spacing;
                     while t < pair[1] {

@@ -240,12 +240,11 @@ impl App {
             });
         });
         self.privacy_confirm = confirm;
-        if purge_one {
-            if let Some(f) = self.file.clone() {
+        if purge_one
+            && let Some(f) = self.file.clone() {
                 let n = crate::history::delete_all_for(&self.history_root, &f);
                 self.status = format!("Deleted {n} saved version{} of this drawing", if n == 1 { "" } else { "s" });
             }
-        }
         if purge {
             self.purge_saved_copies();
             self.privacy_confirm = false;

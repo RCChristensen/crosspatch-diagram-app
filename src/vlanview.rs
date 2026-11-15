@@ -88,7 +88,7 @@ pub fn link_vlans(c: &Connector) -> LinkVlans {
             _ => None,
         }
     };
-    LinkVlans { mode, allowed: allowed_text.map(|t| parse_vlans(t)).unwrap_or(None), native, access }
+    LinkVlans { mode, allowed: allowed_text.map(parse_vlans).unwrap_or(None), native, access }
 }
 
 /// VLANs written on a device itself ("VLANs": 10,20).
@@ -366,6 +366,7 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
     if subnets.is_empty() && unplaced.is_empty() {
         return Err("No IP addresses found. Give devices an IP address, ideally with its mask (10.1.0.5/24), or a Subnet field.".into());
     }
+    #[allow(clippy::type_complexity)] // a one-off tuple, only read next to where it is made; a named type would add noise
     let mut groups: Vec<(String, Option<SubnetKey>, Vec<(u64, Option<Cidr>)>)> = subnets.iter().map(|(k, m)| (key_text(*k), Some(*k), m.iter().map(|(id, a)| (*id, Some(*a))).collect())).collect();
     if !unplaced.is_empty() {
         groups.push(("Subnet not set".into(), None, unplaced.iter().map(|id| (*id, None)).collect()));

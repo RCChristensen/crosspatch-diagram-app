@@ -114,11 +114,10 @@ pub fn validate_text(text: &str) -> Vec<String> {
             } else if ids.insert(id.clone(), i).is_some() {
                 problems.push(format!("{pn}: the id \"{id}\" is used twice"));
             }
-            if let Some(o) = c.1 {
-                if o.attribute("label").is_none() {
+            if let Some(o) = c.1
+                && o.attribute("label").is_none() {
                     problems.push(format!("{pn}: \"{id}\" has properties but no label"));
                 }
-            }
         }
         match ids.get("0").map(|i| cells[*i].0) {
             Some(z) if z.attribute("parent").is_none() => {}
@@ -218,11 +217,10 @@ pub fn validate_text(text: &str) -> Vec<String> {
         }
         // Page links point at a diagram that exists.
         for c in &cells {
-            if let Some(l) = c.1.and_then(|o| o.attribute("link")).and_then(|l| l.strip_prefix("data:page/id,")) {
-                if !diagrams.iter().any(|d| d.attribute("id") == Some(l)) {
+            if let Some(l) = c.1.and_then(|o| o.attribute("link")).and_then(|l| l.strip_prefix("data:page/id,"))
+                && !diagrams.iter().any(|d| d.attribute("id") == Some(l)) {
                     problems.push(format!("{pn}: \"{}\" links to a page \"{l}\" that isn't in the file", id_of(c)));
                 }
-            }
         }
     }
     problems

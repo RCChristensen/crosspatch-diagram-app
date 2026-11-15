@@ -35,6 +35,7 @@ impl Layout {
 }
 
 /// How big a shape needs to be to show its label on its own lines, never smaller than a small box.
+#[allow(clippy::manual_clamp)] // kept as max/min on purpose: unlike clamp, it turns a NaN into a number instead of passing it on
 pub fn fit_size(s: &Shape) -> Vec2 {
     let size = s.style.font_size;
     let lines: Vec<&str> = if s.text.is_empty() { vec![""] } else { s.text.lines().collect() };
@@ -103,7 +104,7 @@ pub fn compute(ids: &[u64], edges: &[(u64, u64)], sizes: &HashMap<u64, Vec2>, la
             }
             let mut x0 = 0.0f32;
             for root in &t.roots {
-                place(root, x0, &t, &width, &start, &level_main, depth_of, down, &cross, &mut out);
+                place(root, x0, &t, &width, &start, &level_main, depth_of, down, &mut out);
                 x0 += width[root] + GAP * 1.5;
             }
         }
@@ -120,6 +121,7 @@ pub fn compute(ids: &[u64], edges: &[(u64, u64)], sizes: &HashMap<u64, Vec2>, la
             // Several roots share the circle; a single root sits in the middle.
             let single = t.roots.len() == 1;
             let mut pos: HashMap<u64, Pos2> = HashMap::new();
+            #[allow(clippy::too_many_arguments)] // a plain list of numbers or flags; grouping them into a struct would only move the same list elsewhere
             fn go(id: u64, a0: f32, a1: f32, t: &Tree, leaves: &HashMap<u64, f32>, ring: f32, single: bool, pos: &mut HashMap<u64, Pos2>) {
                 let d = t.depth[&id] + usize::from(!single);
                 let mid = (a0 + a1) / 2.0;
@@ -189,7 +191,7 @@ fn tree(ids: &[u64], edges: &[(u64, u64)]) -> Tree {
         while let Some(p) = queue.pop_front() {
             for c in follow.get(&p).cloned().unwrap_or_default() {
                 if seen.insert(c) {
-                    t.children.get_mut(&p).map(|v| v.push(c));
+                    if let Some(v) = t.children.get_mut(&p) { v.push(c) }
                     t.depth.insert(c, t.depth[&p] + 1);
                     t.order.push(c);
                     queue.push_back(c);
@@ -212,7 +214,7 @@ fn tree(ids: &[u64], edges: &[(u64, u64)]) -> Tree {
 }
 
 #[allow(clippy::too_many_arguments)]
-fn place(id: &u64, x0: f32, t: &Tree, width: &HashMap<u64, f32>, start: &[f32], level_main: &[f32], depth: &HashMap<u64, usize>, down: bool, cross: &dyn Fn(&u64) -> f32, out: &mut HashMap<u64, Pos2>) {
+fn place(id: &u64, x0: f32, t: &Tree, width: &HashMap<u64, f32>, start: &[f32], level_main: &[f32], depth: &HashMap<u64, usize>, down: bool, out: &mut HashMap<u64, Pos2>) {
     let d = depth[id];
     let mid_main = start[d] + level_main[d] / 2.0;
     let kids = &t.children[id];
@@ -220,7 +222,7 @@ fn place(id: &u64, x0: f32, t: &Tree, width: &HashMap<u64, f32>, start: &[f32], 
     let mut x = x0 + (width[id] - used) / 2.0;
     let mut mids = Vec::new();
     for c in kids {
-        place(c, x, t, width, start, level_main, depth, down, cross, out);
+        place(c, x, t, width, start, level_main, depth, down, out);
         mids.push(if down { out[c].x } else { out[c].y });
         x += width[c] + GAP;
     }
