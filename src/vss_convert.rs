@@ -188,8 +188,9 @@ impl Aff {
     }
 }
 
+/// A position, size, angle or line width from a record: as is if it is a finite number within `limits::MAX_COORD`, else 0.
 fn fin(v: f64) -> f64 {
-    if v.is_finite() { v } else { 0.0 }
+    crate::limits::bounded_f64(v).unwrap_or(0.0)
 }
 
 /// Local -> parent transform plus width and height (inches).
@@ -274,7 +275,7 @@ fn geometry(v: &VShape, w: f64, h: f64) -> Vec<Poly> {
             }
             0x90 => {
                 let (cx, cy, ang, ecc) = (fin(f64_at(d, 19)), fin(f64_at(d, 28)), fin(f64_at(d, 37)), f64_at(d, 46));
-                let ecc = if !ecc.is_finite() || ecc.abs() < 1e-9 { 1.0 } else { ecc };
+                let ecc = if !ecc.is_finite() || ecc.abs() < 1e-9 || ecc.abs() > crate::limits::MAX_COORD as f64 { 1.0 } else { ecc };
                 let (s, c) = ang.sin_cos();
                 let fwd = |p: (f64, f64)| ((p.0 * c + p.1 * s) / ecc, -p.0 * s + p.1 * c);
                 let back = |p: (f64, f64)| {
@@ -309,6 +310,16 @@ fn text_of(v: &VShape) -> String {
     let Some((_, d)) = v.props.iter().find(|(t, _)| *t == 0x0e) else { return String::new() };
     let units: Vec<u16> = d.get(8..).unwrap_or(&[]).chunks(2).filter(|c| c.len() == 2).map(|c| u16::from_le_bytes([c[0], c[1]])).collect();
     String::from_utf16_lossy(&units).replace(['\u{fffc}', '\0'], "").replace('\r', "\n").trim().to_string()
+}
+
+/// Paper inches per drawing unit: page scale / drawing scale. A scale that is zero, negative or not a finite number, or a
+/// ratio that is not finite, is not above zero or is beyond anything a drawing uses (1 to a million either way), is read as 1.
+fn scale_ratio(page_scale: f64, drawing_scale: f64) -> f64 {
+    if !(page_scale.is_finite() && drawing_scale.is_finite()) || page_scale <= 0.0 || drawing_scale <= 0.0 {
+        return 1.0;
+    }
+    let ratio = page_scale / drawing_scale;
+    if ratio.is_finite() && ratio > 0.0 && (1.0e-6..=1.0e6).contains(&ratio) { ratio } else { 1.0 }
 }
 
 struct Ctx {
@@ -575,8 +586,7 @@ pub fn convert(bytes: &[u8]) -> Result<Converted, String> {
                 .map(|(_, d)| {
                     // Page properties: width, height, shadow x/y, page scale, drawing scale.
                     let (page_scale, drawing_scale) = (f64_at(d, 37), f64_at(d, 46));
-                    let ratio = if page_scale.is_finite() && drawing_scale.is_finite() && page_scale > 0.0 && drawing_scale > 0.0 { page_scale / drawing_scale } else { 1.0 };
-                    (f64_at(d, 1), f64_at(d, 10), ratio)
+                    (f64_at(d, 1), f64_at(d, 10), scale_ratio(page_scale, drawing_scale))
                 })
                 .filter(|(w, h, _)| *w > 0.01 && *h > 0.01 && *w < 100_000.0 && *h < 100_000.0)
                 .unwrap_or((11.0, 8.5, 1.0));
@@ -634,5 +644,60 @@ mod finite_tests {
         assert_eq!(line_width_pt(0.0), 0.1);
         // A short record (nothing to read) is a thin line, not a crash.
         assert!(line_width_pt(line_of(&[]).width_in).is_finite());
+    }
+}
+
+
+#[cfg(test)]
+mod size_tests {
+    use super::*;
+
+    fn rec(typ_values: &[(usize, f64)], len: usize) -> Vec<u8> {
+        let mut d = vec![0u8; len];
+        for (o, v) in typ_values {
+            d[*o..*o + 8].copy_from_slice(&v.to_le_bytes());
+        }
+        d
+    }
+
+    #[test]
+    fn the_page_scale_ratio_is_one_unless_both_scales_make_a_sane_ratio() {
+        assert_eq!(scale_ratio(1.0, 48.0), 1.0 / 48.0);
+        assert_eq!(scale_ratio(2.0, 1.0), 2.0);
+        assert_eq!(scale_ratio(1.0, 1.0), 1.0);
+        for (p, d) in [(1.0, 0.0), (1.0, -2.0), (-1.0, 2.0), (0.0, 1.0), (f64::NAN, 1.0), (1.0, f64::NAN), (f64::INFINITY, 1.0), (1.0, f64::INFINITY), (1e300, 1e-300), (1e-300, 1e300), (1.0, 1e-300), (1e300, 1.0), (1.0, 1e9)] {
+            assert_eq!(scale_ratio(p, d), 1.0, "{p} / {d}");
+        }
+    }
+
+    #[test]
+    fn positions_sizes_and_angles_of_nan_infinity_or_1e300_in_a_record_never_reach_the_drawing() {
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY, 1e300, -1e300, f64::MAX, 1.0e7 + 1.0] {
+            // The shape's transform record: pin, size, local pin and angle all bad.
+            let xf = rec(&[(1, bad), (10, bad), (19, bad), (28, bad), (37, bad), (46, bad), (55, bad)], 70);
+            let v = VShape { props: vec![(0x9b, xf)], ..Default::default() };
+            let (aff, w, h) = xform(&v);
+            let all = [aff.a, aff.b, aff.c, aff.d, aff.e, aff.f, w, h];
+            assert!(all.iter().all(|n| n.is_finite()), "{bad}: {all:?}");
+            assert!(all.iter().all(|n| n.abs() <= 3.0 * crate::limits::MAX_COORD as f64), "{bad}: {all:?}");
+            // Geometry rows: a move, a line, a bow and an ellipse arc with bad numbers.
+            let row = |t: u32| (t, rec(&[(1, bad), (10, bad), (19, bad), (28, bad), (37, bad), (46, bad)], 60));
+            let geom = VShape { props: vec![row(0x8a), row(0x8b), row(0x8c), row(0x90), (0x8a, rec(&[(1, 0.0), (10, 0.0)], 20)), (0x8b, rec(&[(1, 1.0), (10, 1.0)], 20))], ..Default::default() };
+            for (pts, _, _, _) in geometry(&geom, 1.0, 1.0) {
+                assert!(pts.iter().all(|p| p.0.is_finite() && p.1.is_finite() && p.0.abs() <= 1.0e8 && p.1.abs() <= 1.0e8), "{bad}: {pts:?}");
+            }
+            // Line width, as stored and as drawn.
+            let ln = line_of(&rec(&[(1, bad)], 20));
+            assert!(ln.width_in.is_finite() && ln.width_in.abs() <= crate::limits::MAX_COORD as f64);
+            assert!((0.1..=12.0).contains(&line_width_pt(ln.width_in)), "{bad}");
+        }
+        // Ordinary numbers are as before.
+        let xf = rec(&[(1, 2.0), (10, 3.0), (19, 1.0), (28, 0.5), (37, 0.5), (46, 0.25), (55, 0.0)], 70);
+        let (aff, w, h) = xform(&VShape { props: vec![(0x9b, xf)], ..Default::default() });
+        assert_eq!((w, h), (1.0, 0.5));
+        assert!((aff.e - 1.5).abs() < 1e-9 && (aff.f - 2.75).abs() < 1e-9, "{} {}", aff.e, aff.f);
+        assert_eq!(crate::limits::bounded_f64(1.0e7), Some(1.0e7));
+        assert_eq!(crate::limits::bounded_f64(1.0e7 + 1.0), None);
+        assert_eq!(crate::limits::bounded_f64(f64::NAN), None);
     }
 }

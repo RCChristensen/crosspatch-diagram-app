@@ -279,3 +279,10 @@ pub const MAX_COORD: f32 = 1.0e7;
 pub fn bounded_f32(text: &str) -> Option<f32> {
     finite_f32(text).filter(|v| v.abs() <= MAX_COORD)
 }
+
+
+/// A number already read from a file as f64 (the old binary Visio format stores them that way), or None if it is not
+/// finite or lies beyond +/- `MAX_COORD`. The same rule as `bounded_f32`.
+pub fn bounded_f64(v: f64) -> Option<f64> {
+    (v.is_finite() && v.abs() <= MAX_COORD as f64).then_some(v)
+}
