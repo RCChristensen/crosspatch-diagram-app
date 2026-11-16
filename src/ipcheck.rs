@@ -479,7 +479,7 @@ impl App {
                 }
             });
         });
-        self.subnet_edit = Some(e.clone());
+        self.subnet_edit = Some(e);
         if apply {
             // (apply_subnet_edit reads the window's text from self.subnet_edit)
             self.apply_subnet_edit();

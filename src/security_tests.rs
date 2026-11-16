@@ -741,3 +741,19 @@ fn a_drawio_file_with_numbers_of_1e38_keeps_them_out_of_the_drawing() {
         assert!((doc.pages[0].shapes.iter().find(|s| s.text == "B").unwrap().size.x - 80.0).abs() < 0.01);
     }
 }
+
+#[test]
+fn new_comments_and_title_blocks_never_take_the_mac_user_name() {
+    // The macOS account name must not end up in a drawing the person shares.
+    let me = std::env::var("USER").unwrap_or_default();
+    let mut h = crate::ui_tests::Harness::new();
+    h.app.add_comment();
+    h.app.toggle_title_block();
+    let page = h.app.cur();
+    assert!(page.comments.last().is_some_and(|c| c.author.is_empty()), "an anonymous comment");
+    assert!(page.title_block.as_ref().is_some_and(|t| t.author.is_empty()), "a blank author in the title block");
+    if me.len() > 2 {
+        let json = serde_json::to_string(&h.app.doc).unwrap();
+        assert!(!json.contains(&me), "the drawing does not contain the account name");
+    }
+}

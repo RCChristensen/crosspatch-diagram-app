@@ -37,6 +37,21 @@ fn cell_f(out: &mut String, name: &str, v: f32, f: &str) {
     let _ = write!(out, "<Cell N=\"{}\" V=\"{}\" F=\"{}\"/>", name, n(v), esc(f));
 }
 
+/// Visio's own fill pattern number for one of our hatches (see `FILL_PATTERNS`), or None for the dots, which stay a solid fill in
+/// Visio. Visio's numbering is written from memory of its pattern list (2 horizontal, 3 vertical, 4 and 5 diagonal, 6 grid,
+/// 7 diagonal cross): not checked against a copy of Visio, which is not available here.
+fn visio_hatch(pattern: u8) -> Option<u8> {
+    match pattern {
+        1 => Some(2),
+        2 => Some(3),
+        3 => Some(5),
+        4 => Some(4),
+        5 => Some(7),
+        6 => Some(6),
+        _ => None,
+    }
+}
+
 fn style_cells(out: &mut String, st: &Style, one_d: bool) {
     cell(out, "LineWeight", n(st.line_width / 72.0));
     cell(out, "LineColor", hex(st.line));
@@ -47,14 +62,25 @@ fn style_cells(out: &mut String, st: &Style, one_d: bool) {
             LinePattern::Solid => 1,
             LinePattern::Dash => 2,
             LinePattern::Dot => 3,
+            LinePattern::DashDot => 4,
+            LinePattern::LongDash => 7,
         }
     };
     cell(out, "LinePattern", pat.to_string());
     if !one_d {
-        cell(out, "FillForegnd", hex(st.fill));
+        if st.no_fill || visio_hatch(st.fill_pattern).is_none() {
+            cell(out, "FillForegnd", hex(st.fill));
+        }
         cell(out, "FillForegndTrans", n(1.0 - st.fill.a() as f32 / 255.0));
         // A gradient is Visio's linear gradient pattern (25 left to right, 27 top to bottom) with the second colour as the background.
         match st.fill2 {
+            // A hatch is Visio's own pattern: the lines are the foreground colour, the space between them the background.
+            _ if !st.no_fill && visio_hatch(st.fill_pattern).is_some() => {
+                let ink = st.fill2.unwrap_or(st.line);
+                cell(out, "FillForegnd", hex(ink));
+                cell(out, "FillBkgnd", hex(st.fill));
+                cell(out, "FillPattern", visio_hatch(st.fill_pattern).unwrap_or(1).to_string());
+            }
             Some(c2) if !st.no_fill && st.fill_pattern > 0 => {
                 cell(out, "FillBkgnd", hex(c2));
                 cell(out, "FillPattern", "1");
@@ -87,20 +113,78 @@ fn property_row(out: &mut String, row_name: &str, label: &str, value: &str) {
 }
 
 fn text_sections(out: &mut String, st: &Style) {
-    let bits = (st.bold as u32) | ((st.italic as u32) << 1);
-    let _ = write!(
-        out,
-        "<Section N=\"Character\"><Row IX=\"0\"><Cell N=\"Font\" V=\"Calibri\"/><Cell N=\"Color\" V=\"{}\"/><Cell N=\"Style\" V=\"{}\"/><Cell N=\"Size\" V=\"{}\" U=\"PT\"/></Row></Section>",
-        hex(st.text_color),
-        bits,
-        n(st.font_size / 72.0)
-    );
+    text_sections_for(out, st, None, None);
+}
+
+/// The font name Visio is told to use for a style: the font chosen here, else Visio's usual Calibri.
+fn visio_font(st: &Style) -> &'static str {
+    match st.font {
+        0 => "Calibri",
+        1 => "Courier New",
+        id => crate::fonts::entry(id).name,
+    }
+}
+
+/// A label's formatted runs, when Visio can be told about them: the label has per-letter formatting that lines up with its text,
+/// no fields (whose shown text differs from the stored one), and not an unreasonable number of runs.
+fn visio_runs(s: &Shape) -> Option<Vec<(String, CharStyle)>> {
+    if s.rich.is_empty() || s.rich.len() != s.text.chars().count() || crate::fields::has_fields(&s.text) {
+        return None;
+    }
+    let runs = crate::richtext::runs(&s.text, &s.rich);
+    (runs.len() > 1 || runs.iter().any(|(_, c)| !c.is_plain())).then_some(runs).filter(|r| r.len() <= 400)
+}
+
+/// The label's text with a run marker (`<cp IX>`) in front of each formatted run: run `k` uses Character row `k + 1`.
+fn runs_xml(runs: &[(String, CharStyle)]) -> String {
+    runs.iter().enumerate().map(|(k, (t, _))| format!("<cp IX=\"{}\"/>{}", k + 1, esc(t))).collect()
+}
+
+/// The Character and Paragraph sections. Row 0 is the shape's own text style; a label with formatted runs adds one row per run
+/// (the runs' own bold, italic, underline, strike-through, colour, size, script and typewriter lettering).
+fn text_sections_for(out: &mut String, st: &Style, shape: Option<&Shape>, runs: Option<&[(String, CharStyle)]>) {
+    let font = visio_font(st);
+    let row = |out: &mut String, ix: usize, font: &str, color: Color32, bold: bool, italic: bool, underline: bool, strike: bool, size: f32, script: i8| {
+        let bits = (bold as u32) | ((italic as u32) << 1) | ((underline as u32) << 2);
+        let _ = write!(out, "<Row IX=\"{ix}\"><Cell N=\"Font\" V=\"{}\"/><Cell N=\"Color\" V=\"{}\"/><Cell N=\"Style\" V=\"{bits}\"/><Cell N=\"Size\" V=\"{}\" U=\"PT\"/>", esc(font), hex(color), n(size / 72.0));
+        if strike {
+            out.push_str("<Cell N=\"Strikethru\" V=\"1\"/>");
+        }
+        if script != 0 {
+            let _ = write!(out, "<Cell N=\"Pos\" V=\"{}\"/>", if script > 0 { 1 } else { 2 });
+        }
+        out.push_str("</Row>");
+    };
+    out.push_str("<Section N=\"Character\">");
+    row(out, 0, font, st.text_color, st.bold, st.italic, false, false, st.font_size, 0);
+    if let Some(runs) = runs {
+        for (k, (_, c)) in runs.iter().enumerate() {
+            let font = if c.mono { "Courier New" } else { font };
+            row(out, k + 1, font, c.color.unwrap_or(st.text_color), crate::richtext::run_bold(st, c), st.italic || c.italic, c.underline, c.strike, crate::richtext::run_size(st, c), c.script);
+        }
+    }
+    out.push_str("</Section>");
     let a = match st.align {
         HAlign::Left => 0,
         HAlign::Center => 1,
         HAlign::Right => 2,
     };
-    let _ = write!(out, "<Section N=\"Paragraph\"><Row IX=\"0\"><Cell N=\"HorzAlign\" V=\"{a}\"/></Row></Section>");
+    let _ = write!(out, "<Section N=\"Paragraph\"><Row IX=\"0\"><Cell N=\"HorzAlign\" V=\"{a}\"/>");
+    if let Some(s) = shape {
+        // Line spacing as a multiple of the letter size (Visio writes it as a negative number), bullets with a hanging indent,
+        // and the indent steps. Numbered lists stay plain text in Visio.
+        if s.line_spacing > 0.0 {
+            let _ = write!(out, "<Cell N=\"SpLine\" V=\"{}\"/>", n(-crate::richtext::spacing(s)));
+        }
+        let left = s.indent.min(crate::richtext::MAX_INDENT) as f32 * crate::richtext::INDENT_PX / PX_PER_INCH;
+        if s.bullets && !s.numbered {
+            let hang = 14.0 / PX_PER_INCH;
+            let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/><Cell N=\"IndFirst\" V=\"{}\"/><Cell N=\"Bullet\" V=\"1\"/><Cell N=\"BulletStr\" V=\"\u{2022}\"/>", n(left + hang), n(-hang));
+        } else if left > 0.0 {
+            let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/>", n(left));
+        }
+    }
+    out.push_str("</Row></Section>");
 }
 
 /// One geometry section from a polyline in shape-local inches (y up).
@@ -331,6 +415,30 @@ struct PageOut {
     rels: Vec<(String, String)>,
 }
 
+/// Two outline spots (as fractions of the shape's size) that are the same point for Visio's purposes.
+fn same_spot(a: (f32, f32), b: (f32, f32)) -> bool {
+    (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() < 1e-3
+}
+
+/// For each shape, the distinct outline spots that line ends are glued to (in the order they are first used).
+fn edge_spots_of(page: &Page) -> HashMap<u64, Vec<(f32, f32)>> {
+    let mut spots: HashMap<u64, Vec<(f32, f32)>> = HashMap::new();
+    for c in &page.connectors {
+        for e in [&c.from, &c.to] {
+            if let End::Edge { shape, fx, fy } = *e {
+                if page.shape(shape).is_none() || !(fx.is_finite() && fy.is_finite()) {
+                    continue;
+                }
+                let list = spots.entry(shape).or_default();
+                if !list.iter().any(|s| same_spot(*s, (fx, fy))) && list.len() < crate::limits::MAX_CUSTOM_POINTS {
+                    list.push((fx, fy));
+                }
+            }
+        }
+    }
+    spots
+}
+
 fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fields::FieldCtx) -> PageOut {
     let size = page.size();
     let ph = size.y / PX_PER_INCH;
@@ -340,6 +448,10 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
     let mut ids: HashMap<u64, u32> = HashMap::new();
     let mut next = 1u32;
     let _ = write!(out, "{HEAD}<PageContents {NS}><Shapes>");
+
+    // A line end dropped on a spot of a shape's side has no connection point in Visio. Each such spot is written as an extra
+    // connection point of its own (after the usual ones), so the line stays glued exactly there.
+    let edge_spots = edge_spots_of(page);
 
     for s in &page.shapes {
         let vid = next;
@@ -387,7 +499,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         }
         let kind = serde_json::to_string(&s.kind).unwrap_or_default();
         let kind = kind.trim_matches('"');
-        let base_fill = if ruled.is_some() { format!("<Row N=\"dsBaseFill\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", hex(s.style.fill)) } else { String::new() };
+        let base_fill = if ruled.is_some() || visio_hatch(s.style.fill_pattern).is_some() { format!("<Row N=\"dsBaseFill\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", hex(s.style.fill)) } else { String::new() };
         // A label with fields shows its value in Visio; the fields themselves are kept for when it's reopened here.
         let ds_pattern = if s.style.fill_pattern > 0 { format!("<Row N=\"dsPattern\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.fill_pattern) } else { String::new() };
         let ds_points = if s.custom_points.is_empty() { String::new() } else { format!("<Row N=\"dsPoints\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.custom_points.iter().take(crate::limits::MAX_CUSTOM_POINTS).map(|p| format!("{:.4},{:.4}", p.x, p.y)).collect::<Vec<_>>().join(";")) };
@@ -442,11 +554,21 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             }
             out.push_str("</Section>");
         }
-        text_sections(&mut out, &s.style);
+        let runs = visio_runs(s);
+        text_sections_for(&mut out, &s.style, Some(s), runs.as_deref());
         out.push_str("<Section N=\"Connection\">");
         for (i, p) in s.local_connection_points().iter().enumerate() {
             let l = local(pos2(p.x / PX_PER_INCH, p.y / PX_PER_INCH));
             let _ = write!(out, "<Row T=\"Connection\" IX=\"{i}\">");
+            cell_f(&mut out, "X", l.x, &format!("Width*{}", n(l.x / w.max(1e-6))));
+            cell_f(&mut out, "Y", l.y, &format!("Height*{}", n(l.y / h.max(1e-6))));
+            out.push_str("<Cell N=\"DirX\" V=\"0\" U=\"IN\"/><Cell N=\"DirY\" V=\"0\" U=\"IN\"/><Cell N=\"Type\" V=\"0\"/><Cell N=\"AutoGen\" V=\"0\"/><Cell N=\"Prompt\" V=\"\" F=\"No Formula\"/>");
+            out.push_str("</Row>");
+        }
+        let first_extra = s.local_connection_points().len();
+        for (k, (fx, fy)) in edge_spots.get(&s.id).into_iter().flatten().enumerate() {
+            let l = local(pos2(fx * s.size.x / PX_PER_INCH, fy * s.size.y / PX_PER_INCH));
+            let _ = write!(out, "<Row T=\"Connection\" IX=\"{}\">", first_extra + k);
             cell_f(&mut out, "X", l.x, &format!("Width*{}", n(l.x / w.max(1e-6))));
             cell_f(&mut out, "Y", l.y, &format!("Height*{}", n(l.y / h.max(1e-6))));
             out.push_str("<Cell N=\"DirX\" V=\"0\" U=\"IN\"/><Cell N=\"DirY\" V=\"0\" U=\"IN\"/><Cell N=\"Type\" V=\"0\"/><Cell N=\"AutoGen\" V=\"0\"/><Cell N=\"Prompt\" V=\"\" F=\"No Formula\"/>");
@@ -471,7 +593,9 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
                 geometry(&mut out, i, &pts, p.closed, p.fill, p.line, w, h);
             }
         }
-        if !s.text.is_empty() {
+        if let Some(runs) = &runs {
+            let _ = write!(out, "<Text>{}</Text>", runs_xml(runs));
+        } else if !s.text.is_empty() {
             let _ = write!(out, "<Text>{}</Text>", esc(&crate::fields::resolve(&s.text, fctx)));
         }
         if needs_group {
@@ -544,12 +668,15 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         cell(&mut out, "LocPinY", "0");
         cell(&mut out, "Angle", n(ang));
         let glue = |e: &End, at: Pos2| -> Option<(u32, usize)> {
-            // A spot on the outline has no Visio connection point: it is written in place, unglued.
             let sid = match e {
-                End::Point { shape, .. } | End::Shape { shape } => *shape,
-                End::Free(_) | End::Edge { .. } => return None,
+                End::Point { shape, .. } | End::Shape { shape } | End::Edge { shape, .. } => *shape,
+                End::Free(_) => return None,
             };
             let s = page.shape(sid)?;
+            if let End::Edge { fx, fy, .. } = e {
+                let k = edge_spots.get(&sid)?.iter().position(|(x, y)| same_spot((*x, *y), (*fx, *fy)))?;
+                return Some((*ids.get(&sid)?, s.local_connection_points().len() + k));
+            }
             let idx = s.connection_points().iter().enumerate().min_by(|x, y| x.1.distance(at).total_cmp(&y.1.distance(at)))?.0;
             Some((*ids.get(&sid)?, idx))
         };
@@ -563,6 +690,9 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             }
         }
         cell(&mut out, "ObjType", "2");
+        if c.rounded {
+            cell(&mut out, "Rounding", n(crate::routing::CORNER_RADIUS / PX_PER_INCH));
+        }
         if c.routing == Routing::Curved {
             cell(&mut out, "ConLineRouteExt", "2");
         }

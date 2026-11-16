@@ -287,6 +287,11 @@ fn big_button(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> 
 }
 
 fn small_button(ui: &mut Ui, icon: Icon, label: &str, active: bool) -> Response {
+    small_button_drawn(ui, label, active, |p, r| draw_icon(p, r, icon))
+}
+
+/// A small ribbon button whose 16-pixel picture is painted by `draw`.
+fn small_button_drawn(ui: &mut Ui, label: &str, active: bool, draw: impl FnOnce(&Painter, Rect)) -> Response {
     let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(11.5), Color32::from_gray(40));
     let w = galley.size().x + 28.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 21.0), Sense::click());
@@ -296,7 +301,7 @@ fn small_button(ui: &mut Ui, icon: Icon, label: &str, active: bool) -> Response 
     } else if resp.hovered() {
         p.rect_filled(rect, 3.0, ACCENT_LIGHT);
     }
-    draw_icon(p, Rect::from_min_size(rect.min + vec2(4.0, 2.5), vec2(16.0, 16.0)), icon);
+    draw(p, Rect::from_min_size(rect.min + vec2(4.0, 2.5), vec2(16.0, 16.0)));
     p.galley(pos2(rect.min.x + 24.0, rect.center().y - galley.size().y / 2.0), galley, Color32::from_gray(40));
     resp
 }
@@ -401,6 +406,148 @@ fn menu_small(ui: &mut Ui, icon: Icon, label: &str, add: impl FnOnce(&mut Ui)) {
     });
 }
 
+/// The shapes the Shapes drop-down offers to draw, in groups.
+const DRAWABLE_SHAPES: &[(&str, &[ShapeKind])] = &[
+    (
+        "Basic",
+        &[
+            ShapeKind::Rectangle,
+            ShapeKind::RoundedRect,
+            ShapeKind::Square,
+            ShapeKind::Ellipse,
+            ShapeKind::Circle,
+            ShapeKind::Triangle,
+            ShapeKind::RightTriangle,
+            ShapeKind::Diamond,
+            ShapeKind::Pentagon,
+            ShapeKind::Hexagon,
+            ShapeKind::Octagon,
+            ShapeKind::Star,
+            ShapeKind::Cross,
+            ShapeKind::Parallelogram,
+            ShapeKind::Trapezoid,
+        ],
+    ),
+    (
+        "Arrows",
+        &[ShapeKind::ArrowRight, ShapeKind::ArrowLeft, ShapeKind::ArrowUp, ShapeKind::ArrowDown, ShapeKind::ArrowLeftRight, ShapeKind::Chevron, ShapeKind::Pentagon5Arrow],
+    ),
+    (
+        "Flowchart",
+        &[
+            ShapeKind::Process,
+            ShapeKind::Decision,
+            ShapeKind::Terminator,
+            ShapeKind::Data,
+            ShapeKind::Document,
+            ShapeKind::MultiDocument,
+            ShapeKind::PredefinedProcess,
+            ShapeKind::ManualInput,
+            ShapeKind::Preparation,
+            ShapeKind::Database,
+            ShapeKind::OnPageRef,
+            ShapeKind::OffPageRef,
+            ShapeKind::Delay,
+            ShapeKind::Display,
+        ],
+    ),
+    ("Callouts and notes", &[ShapeKind::Note, ShapeKind::Callout, ShapeKind::Cloud, ShapeKind::Container]),
+];
+
+/// One drop-down of every shape that can be drawn on the page. The button shows the shape last picked; choosing a shape
+/// makes the Shapes tool draw it, by dragging out its size, until the Pointer tool or Esc.
+fn shapes_menu(app: &mut App, ui: &mut Ui) {
+    let kind = app.draw_kind;
+    let label = format!("{} {SYM_OPEN}", kind.label());
+    let resp = small_button_drawn(ui, &label, app.tool == Tool::Shape, |p, r| render::draw_stencil_icon(p, r, kind, Color32::from_rgb(0xDD, 0xE8, 0xF7), Color32::from_gray(70)))
+        .on_hover_text("Pick a shape, then drag on the page to draw it. Esc or the Pointer tool stops.");
+    egui::Popup::menu(&resp).show(|ui| {
+        if let Some(k) = shape_grid(ui, Some(app.draw_kind)) {
+            app.draw_kind = k;
+            app.tool = Tool::Shape;
+        }
+    });
+}
+
+/// The grid of drawable shapes, in groups; the one clicked, if any. `current` is shown pressed.
+fn shape_grid(ui: &mut Ui, current: Option<ShapeKind>) -> Option<ShapeKind> {
+    ui.set_min_width(200.0);
+    let mut picked = None;
+    for (title, kinds) in DRAWABLE_SHAPES {
+        ui.label(RichText::new(*title).size(11.0).strong().color(Color32::from_gray(90)));
+        for row in kinds.chunks(6) {
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
+                for &k in row {
+                    let (r, resp) = ui.allocate_exact_size(vec2(30.0, 26.0), Sense::click());
+                    let p = ui.painter();
+                    if current == Some(k) {
+                        p.rect(r, 3.0, Color32::from_rgb(0xC9, 0xDA, 0xF2), Stroke::new(1.0, Color32::from_rgb(0x9A, 0xB8, 0xE3)), egui::StrokeKind::Inside);
+                    } else if resp.hovered() {
+                        p.rect_filled(r, 3.0, ACCENT_LIGHT);
+                    }
+                    render::draw_stencil_icon(p, r.shrink(3.0), k, Color32::from_rgb(0xDD, 0xE8, 0xF7), Color32::from_gray(70));
+                    if resp.on_hover_text(k.label()).clicked() {
+                        picked = Some(k);
+                    }
+                }
+            });
+        }
+        ui.add_space(2.0);
+    }
+    picked
+}
+
+/// Home > Shape Styles > Named Styles: apply, update and delete saved looks, and save a new one from the selected shape.
+fn named_styles_menu(app: &mut App, ui: &mut Ui) {
+    menu_small(ui, Icon::Fill, "Styles", |ui| {
+        ui.set_min_width(230.0);
+        let names: Vec<String> = app.doc.named_styles.iter().map(|n| n.name.clone()).collect();
+        if names.is_empty() {
+            ui.label(RichText::new("No named styles yet. Format a shape, then save its look below.").size(11.0).color(Color32::from_gray(110)));
+        }
+        let mut action: Option<(&str, String)> = None;
+        for name in &names {
+            ui.horizontal(|ui| {
+                if ui.button(name).on_hover_text("Give the selected shapes this look").clicked() {
+                    action = Some(("apply", name.clone()));
+                }
+                if ui.small_button("\u{21BB}").on_hover_text("Update this style from the selected shape, and restyle everything that uses it").clicked() {
+                    action = Some(("update", name.clone()));
+                }
+                if ui.small_button("\u{2715}").on_hover_text("Delete this style (shapes keep their look)").clicked() {
+                    action = Some(("delete", name.clone()));
+                }
+            });
+        }
+        ui.separator();
+        let id = ui.scope_id().with("new_style_name");
+        let mut text: String = ui.data_mut(|d| d.get_temp_mut_or_insert_with(id, String::new).clone());
+        ui.add(egui::TextEdit::singleline(&mut text).hint_text("Name for the selected shape's look").desired_width(180.0).char_limit(crate::namedstyles::MAX_NAME));
+        ui.data_mut(|d| d.insert_temp(id, text.clone()));
+        if ui.button("Save the selected shape's look").clicked() {
+            action = Some(("save", text.clone()));
+        }
+        match action {
+            Some(("apply", n)) => app.apply_named_style(&n),
+            Some(("update", n)) => app.update_named_style(&n),
+            Some(("delete", n)) => app.delete_named_style(&n),
+            Some(("save", n)) => {
+                app.save_named_style(&n);
+                ui.data_mut(|d| d.insert_temp(id, String::new()));
+            }
+            _ => {}
+        }
+    });
+    menu_small(ui, Icon::Rect, "Replace Shape", |ui| {
+        ui.label(RichText::new("Swap the selected shapes for:").size(11.0).color(Color32::from_gray(110)));
+        if let Some(k) = shape_grid(ui, None) {
+            app.replace_shapes(k);
+            ui.close();
+        }
+    });
+}
+
 fn menu_big(ui: &mut Ui, icon: Icon, label: &str, tip: &str, add: impl FnOnce(&mut Ui)) {
     let resp = big_button(ui, icon, &format!("{label} {SYM_OPEN}"), false, tip);
     egui::Popup::menu(&resp).show(|ui| {
@@ -483,6 +630,11 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
             app.save(true);
         }
     });
+    group(ui, "Help", |ui| {
+        if big_button(ui, Icon::SelectAll, "Help & Privacy", app.help_tab.is_some(), "Getting started, the keyboard shortcuts, and what the app does with your files (it never uses the network)").clicked() {
+            app.help_tab = Some(crate::help::HelpTab::Start);
+        }
+    });
     group(ui, "History", |ui| {
         if big_button(ui, Icon::RotateR, "Version History", app.history.is_some(), "See the copies kept each time you saved, what changed, and bring one back").clicked() {
             app.open_history();
@@ -502,6 +654,14 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "draw.io", |ui| {
         if big_button(ui, Icon::Export, "Export draw.io", false, "Save a copy for draw.io / diagrams.net (.drawio): shapes, lines with their bends, port names, device data and icons; checked when saved").clicked() {
             app.export_drawio();
+        }
+    });
+    group(ui, "Calendar", |ui| {
+        if big_button(ui, Icon::Export, "Export Calendar", false, "Save the notes typed into the day boxes of a calendar page (File > From Template > Calendar) as events in a .ics file. Open that file in Calendar: it asks which calendar to add them to, so nothing is added without your say-so. DiagramCraft itself never connects to a calendar or the network.").clicked() {
+            app.export_calendar();
+        }
+        if big_button(ui, Icon::Export, "Add to Calendar", false, "Open this calendar page's notes in the Calendar app. Calendar shows the events and asks which calendar to add them to; nothing is added unless you confirm there. DiagramCraft itself never connects to a calendar or the network.").clicked() {
+            app.add_to_calendar();
         }
     });
     group(ui, "AutoCAD", |ui| {
@@ -680,12 +840,7 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
             app.tool = Tool::Text;
         }
         column(ui, |ui| {
-            if small_button(ui, Icon::Rect, "Rectangle", app.tool == Tool::Rectangle).clicked() {
-                app.tool = Tool::Rectangle;
-            }
-            if small_button(ui, Icon::Ellipse, "Ellipse", app.tool == Tool::Ellipse).clicked() {
-                app.tool = Tool::Ellipse;
-            }
+            shapes_menu(app, ui);
             if small_button(ui, Icon::Line, "Line", app.tool == Tool::Line).clicked() {
                 app.tool = Tool::Line;
             }
@@ -758,8 +913,8 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                     }
                 });
                 ui.menu_button("Dashes", |ui| {
-                    for (pat, name) in [(LinePattern::Solid, "Solid"), (LinePattern::Dash, "Dash"), (LinePattern::Dot, "Dot")] {
-                        if ui.button(name).clicked() {
+                    for pat in LinePattern::ALL {
+                        if ui.button(pat.label()).clicked() {
                             app.style_selection(|s| s.pattern = pat);
                             ui.close();
                         }
@@ -778,6 +933,7 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                 app.style_selection(|s| s.shadow = !shadow_on);
             }
         });
+        column(ui, |ui| named_styles_menu(app, ui));
     });
 
     group(ui, "Arrange", |ui| {
@@ -1040,6 +1196,47 @@ fn design_tab(app: &mut App, ui: &mut Ui) {
                 }
             }
         });
+        menu_big(ui, Icon::Size, "Custom Size", "Type a page size in inches, or fit the page to the drawing", |ui| {
+            let id = ui.scope_id().with("custom_page_size");
+            let (mut w, mut h) = ui.data_mut(|d| *d.get_temp_mut_or_insert_with(id, || (8.5_f32, 11.0_f32)));
+            ui.horizontal(|ui| {
+                ui.label("Width");
+                ui.add(egui::DragValue::new(&mut w).range(crate::pagesetup::MIN_INCHES..=crate::pagesetup::MAX_INCHES).speed(0.1).suffix(" in"));
+                ui.label("Height");
+                ui.add(egui::DragValue::new(&mut h).range(crate::pagesetup::MIN_INCHES..=crate::pagesetup::MAX_INCHES).speed(0.1).suffix(" in"));
+            });
+            ui.data_mut(|d| d.insert_temp(id, (w, h)));
+            if ui.button("Use this size").clicked() {
+                app.set_custom_page_size(w, h);
+                ui.close();
+            }
+            ui.separator();
+            if ui.button("Fit Page to Drawing").on_hover_text("Move everything to the top-left and make the page just big enough, with a half-inch margin").clicked() {
+                app.fit_page_to_drawing();
+                ui.close();
+            }
+        });
+        menu_big(ui, Icon::Background, "Watermark", "Big pale text slanting across this page, behind everything: DRAFT, CONFIDENTIAL...", |ui| {
+            for word in crate::watermark::PRESETS {
+                if ui.selectable_label(app.cur().watermark == word, word).clicked() {
+                    app.set_watermark(word);
+                    ui.close();
+                }
+            }
+            ui.separator();
+            let id = ui.scope_id().with("watermark_text");
+            let mut text: String = ui.data_mut(|d| d.get_temp_mut_or_insert_with(id, String::new).clone());
+            let resp = ui.add(egui::TextEdit::singleline(&mut text).hint_text("Your own words").desired_width(150.0).char_limit(crate::watermark::MAX_CHARS));
+            ui.data_mut(|d| d.insert_temp(id, text.clone()));
+            if (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) || ui.button("Use these words").clicked() {
+                app.set_watermark(&text);
+                ui.close();
+            }
+            if ui.button("Remove watermark").clicked() {
+                app.set_watermark("");
+                ui.close();
+            }
+        });
         menu_big(ui, Icon::Background, "Background", "Page background colour", |ui| {
             color_palette(ui, |c| {
                 app.checkpoint();
@@ -1103,6 +1300,14 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
             }
             if ui.button("Gantt chart from a table...").on_hover_text("Task, start and end columns become bars on a month scale, with milestones and a today line").clicked() {
                 app.open_wizard(crate::wizards::Kind::Gantt);
+                ui.close();
+            }
+            if ui.button("Diagram from text...").on_hover_text("Type lines like A[Start] --> B{Ready?} and get a flowchart (a small Mermaid-style language, read offline)").clicked() {
+                app.open_text_diagram();
+                ui.close();
+            }
+            if ui.button("Timeline from a table...").on_hover_text("Event and date columns become markers on one line in date order, with names on stems above and below").clicked() {
+                app.open_wizard(crate::wizards::Kind::Timeline);
                 ui.close();
             }
             if ui.button("Pivot diagram...").on_hover_text("Break the devices down by their data, level by level, as a tree with counts").clicked() {
@@ -1234,6 +1439,11 @@ fn review_tab(app: &mut App, ui: &mut Ui) {
             app.run_access_check();
         }
     });
+    group(ui, "Compare", |ui| {
+        if big_button(ui, Icon::Layout, "Compare Drawings", app.compare.open, "Pick another drawing file and list what was added, taken out and changed compared with this one. Nothing in either drawing is changed.").clicked() {
+            app.compare_dialog();
+        }
+    });
     group(ui, "Diagram Rules", |ui| {
         if big_button(ui, Icon::SelectAll, "Check Diagram", app.validate.results_open, "Test this page against your own rules (every decision has two exits, every switch has an IP address...) and list what breaks them").clicked() {
             app.check_diagram();
@@ -1278,6 +1488,12 @@ fn view_tab(app: &mut App, ui: &mut Ui) {
         let full = ui.ctx().input(|i| i.viewport().fullscreen).unwrap_or(false);
         if big_button(ui, Icon::Fit, "Full Screen", full, "Fill the whole screen, or go back to a normal window").clicked() {
             ui.ctx().send_viewport_cmd(egui::ViewportCommand::Fullscreen(!full));
+        }
+    });
+    group(ui, "Present", |ui| {
+        if big_button(ui, Icon::Fit, "Present", false, "Show the drawing full screen, one page at a time: arrow keys or Space turn the pages, Esc ends. Nothing can be edited while presenting.").clicked() {
+            let ctx = ui.ctx().clone();
+            app.start_presenting(&ctx);
         }
     });
     group(ui, "Show", |ui| {

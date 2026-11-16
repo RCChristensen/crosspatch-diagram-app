@@ -199,14 +199,14 @@ pub fn stroke_path(painter: &Painter, pts: &[Pos2], closed: bool, stroke: Stroke
                 painter.add(PathShape::line(pts.to_vec(), stroke));
             }
         }
-        LinePattern::Dash | LinePattern::Dot => {
+        _ => {
             let mut v = pts.to_vec();
             if closed {
                 v.push(pts[0]);
             }
-            let w = stroke.width.max(1.0);
-            let (d, g) = if pattern == LinePattern::Dash { (w * 5.0, w * 3.0) } else { (w, w * 2.0) };
-            painter.extend(EShape::dashed_line(&v, stroke, d, g));
+            if let Some((dashes, gaps)) = pattern.dashes_and_gaps(stroke.width.max(1.0)) {
+                painter.extend(EShape::dashed_line_with_offset(&v, stroke, &dashes, &gaps, 0.0));
+            }
         }
     }
 }
@@ -512,16 +512,25 @@ pub fn draw_shape_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
     let local = vec2(ax, ay);
     let page = s.center + vec2(local.x * cs - local.y * sn, local.x * sn + local.y * cs);
     let pos = view.to_screen(page);
-    let passes: &[Vec2] = if s.style.bold { &[Vec2::ZERO, vec2(0.6, 0.0)] } else { &[Vec2::ZERO] };
-    for off in passes {
-        let ts = egui::epaint::TextShape::new(pos + *off, galley.clone(), color).with_angle(a);
+    let thick = bold_thickness(s.style.font_size * view.zoom);
+    let passes: &[f32] = if s.style.bold { &[0.0, 0.5, 1.0] } else { &[0.0] };
+    for k in passes {
+        let ts = egui::epaint::TextShape::new(pos + vec2(thick * k, 0.0), galley.clone(), color).with_angle(a);
         painter.add(ts);
     }
     // Bold on part of a label: those runs are drawn once more a hair to the side.
     if rich && !s.style.bold && s.rich.iter().any(|c| c.bold) {
         let bold = painter.layout_job(crate::richtext::layout_job(&s.text, &s.rich, &s.style, crate::richtext::spacing(s), crate::richtext::Marks::of(s), view.zoom, wrap, color, crate::richtext::Pass::BoldOnly));
-        painter.add(egui::epaint::TextShape::new(pos + vec2(0.6, 0.0), bold, color).with_angle(a));
+        for k in [0.5, 1.0] {
+            painter.add(egui::epaint::TextShape::new(pos + vec2(thick * k, 0.0), bold.clone(), color).with_angle(a));
+        }
     }
+}
+
+/// How far (in screen pixels) bold lettering is smeared sideways to fake a heavier weight: about 6% of the letter size, so it
+/// is plainly bolder at any zoom (the fonts we ship have no bold weight of their own).
+fn bold_thickness(font_px: f32) -> f32 {
+    (font_px * 0.06).clamp(0.8, 3.0)
 }
 
 fn arrow_head(painter: &Painter, tip: Pos2, dir: Vec2, size: f32, color: Color32, kind: ArrowHead) {
@@ -595,6 +604,13 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
     if path.len() < 2 {
         return;
     }
+    let rounded_path;
+    let path = if c.rounded {
+        rounded_path = crate::routing::rounded(path, crate::routing::CORNER_RADIUS);
+        &rounded_path[..]
+    } else {
+        path
+    };
     let pts: Vec<Pos2> = path.iter().map(|p| view.to_screen(*p)).collect();
     let w = (c.style.line_width * view.zoom).max(0.8);
     let head = (7.0 + c.style.line_width * 2.0) * view.zoom;
@@ -626,7 +642,9 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
         painter.rect_filled(r, 2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 235));
         painter.galley(r.min + vec2(3.0, 1.0), galley.clone(), c.style.text_color);
         if c.style.bold {
-            painter.galley(r.min + vec2(3.6, 1.0), galley, c.style.text_color);
+            let thick = bold_thickness(c.style.font_size * view.zoom);
+            painter.galley(r.min + vec2(3.0 + thick * 0.5, 1.0), galley.clone(), c.style.text_color);
+            painter.galley(r.min + vec2(3.0 + thick, 1.0), galley, c.style.text_color);
         }
     }
 }

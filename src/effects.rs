@@ -253,7 +253,7 @@ mod tests {
         let l = lighting(&sq);
         // Edges: top, right, bottom, left.
         assert_eq!(l, vec![1.0, -1.0, -1.0, 1.0]);
-        let mut rev = sq.clone();
+        let mut rev = sq;
         rev.reverse();
         let lr = lighting(&rev);
         // Reversed order: bottom(0), right(1), top(2), left(3) => dark, dark, light, light.

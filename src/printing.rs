@@ -16,11 +16,13 @@ pub struct PrintSetup {
     pub tile: bool,
     /// Print "Sheet 2-1 of 6" in the margin of tiled sheets.
     pub labels: bool,
+    /// Print only the selected shapes (and the lines between them) from the page on screen, on a page cut to fit them.
+    pub selection_only: bool,
 }
 
 impl Default for PrintSetup {
     fn default() -> Self {
-        PrintSetup { paper: PaperSize::Letter, margin_in: 0.5, fit: true, percent: 100.0, tile: false, labels: true }
+        PrintSetup { paper: PaperSize::Letter, margin_in: 0.5, fit: true, percent: 100.0, tile: false, labels: true, selection_only: false }
     }
 }
 
@@ -94,7 +96,18 @@ impl App {
             self.status = "Couldn't prepare printing: no private place to put the PDF".into();
             return;
         };
-        match crate::pdf::write_print(&self.output_doc_foreground(), &path, &self.print_setup) {
+        let mut doc = self.output_doc_foreground();
+        let sel = self.selection.clone();
+        let selection_page = if self.print_setup.selection_only { selection_page(&doc.pages[self.page.min(doc.pages.len() - 1)], &sel) } else { None };
+        if self.print_setup.selection_only && selection_page.is_none() {
+            self.status = "Select something on the page first, or untick \"Only the selected shapes\"".into();
+            let _ = std::fs::remove_file(&path);
+            return;
+        }
+        if let Some(page) = selection_page {
+            doc.pages = vec![page];
+        }
+        match crate::pdf::write_print(&doc, &path, &self.print_setup) {
             Ok(()) => {
                 crate::macwin::open_file(&path);
                 self.status = "Opened the drawing in Preview \u{2014} press \u{2318}P there to print".into();
@@ -125,6 +138,10 @@ impl App {
         let tex = self.print_ui.as_ref().and_then(|p| p.tex.as_ref().map(|t| t.1.clone()));
         let page_px = self.cur().size();
         let pages = self.doc.pages.len();
+        let has_selection = !self.selection.is_empty();
+        if !has_selection {
+            self.print_setup.selection_only = false;
+        }
         egui::Window::new("Print").open(&mut open).collapsible(false).default_width(640.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
@@ -147,6 +164,7 @@ impl App {
                         ui.checkbox(&mut setup.tile, "Tile a big page across several sheets");
                     });
                     ui.checkbox(&mut setup.labels, "Mark tiles (\"Sheet 1-2 of 6\")");
+                    ui.add_enabled(has_selection, egui::Checkbox::new(&mut setup.selection_only, "Only the selected shapes")).on_hover_text("Print just what is selected on this page, on a sheet cut to fit it");
                     ui.add_space(6.0);
                     let l = layout(page_px, &setup);
                     ui.label(format!("This page: {} sheet{} at {:.0}%. {} page{} in the drawing.", l.sheets(), if l.sheets() == 1 { "" } else { "s" }, l.scale * 100.0, pages, if pages == 1 { "" } else { "s" }));
@@ -173,6 +191,21 @@ impl App {
             self.print_ui = None;
         }
     }
+}
+
+/// A copy of the page holding only the selected shapes, the selected lines and the lines between selected shapes, moved to the
+/// top-left and cut to fit them with a quarter-inch margin. None if nothing that is selected is on the page.
+pub fn selection_page(page: &Page, selection: &[Sel]) -> Option<Page> {
+    let shapes: Vec<u64> = selection.iter().filter_map(|s| if let Sel::Shape(id) = s { Some(*id) } else { None }).collect();
+    let conns: Vec<u64> = selection.iter().filter_map(|s| if let Sel::Conn(id) = s { Some(*id) } else { None }).collect();
+    let mut out = page.clone();
+    out.shapes.retain(|s| shapes.contains(&s.id));
+    out.connectors.retain(|c| conns.contains(&c.id) || (c.from.glued_shape().is_some_and(|f| shapes.contains(&f)) && c.to.glued_shape().is_some_and(|t| shapes.contains(&t))));
+    out.comments.clear();
+    // A line cut loose from a shape that is not printed must not pull a ghost of it along.
+    out.connectors.retain(|c| [&c.from, &c.to].iter().all(|e| e.glued_shape().is_none_or(|s| out.shapes.iter().any(|x| x.id == s))));
+    crate::pagesetup::fit_page(&mut out, 0.25)?;
+    Some(out)
 }
 
 /// The sheets of paper, with the page on them; tiled pages show their cut lines.
@@ -269,5 +302,31 @@ mod tests {
         // Fit: one sheet per page.
         crate::pdf::write_print(&doc, &path, &PrintSetup::default()).unwrap();
         assert!(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("/Count 1"));
+    }
+}
+
+#[cfg(test)]
+mod selection_tests {
+    use super::*;
+
+    #[test]
+    fn printing_the_selection_keeps_only_it_and_cuts_the_page_to_fit() {
+        let doc = crate::templates::build(crate::templates::Template::Bpmn);
+        let page = &doc.pages[0];
+        let pick: Vec<Sel> = ["Review request", "Approved?", "Carry out the request"].iter().map(|t| Sel::Shape(page.shapes.iter().find(|s| s.text == *t).unwrap().id)).collect();
+        let cut = selection_page(page, &pick).unwrap();
+        assert_eq!(cut.shapes.len(), 3);
+        // Review>Approved and Approved>Carry out are between selected shapes; the others touch shapes left out.
+        assert_eq!(cut.connectors.len(), 2);
+        let b = crate::pagesetup::drawing_bounds(&cut).unwrap();
+        assert!((b.min.x - 24.0).abs() < 0.01 && (b.min.y - 24.0).abs() < 0.01, "a quarter inch from the corner: {b:?}");
+        assert!(cut.size().x < page.size().x && cut.size().x >= b.max.x);
+        assert!(page.shapes.len() > 3, "the drawing itself is untouched");
+        // Nothing selected on this page: nothing to print.
+        assert!(selection_page(page, &[]).is_none());
+        assert!(selection_page(page, &[Sel::Shape(99_999)]).is_none());
+        // A line selected on its own brings no ghost of a shape that is left out.
+        let conn = Sel::Conn(page.connectors[0].id);
+        assert!(selection_page(page, &[conn]).is_none() || selection_page(page, &[conn]).unwrap().connectors.is_empty());
     }
 }

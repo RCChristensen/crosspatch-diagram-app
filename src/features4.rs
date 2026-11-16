@@ -64,9 +64,40 @@ pub fn web_page(doc: &Document) -> String {
     for (i, p) in doc.pages.iter().enumerate() {
         let svg = export::page_to_svg(p, &doc.images);
         let svg = svg.find("<svg").map(|at| &svg[at..]).unwrap_or(&svg);
+        // Shapes that link to another page of the drawing, or to a web or ssh address, are clickable: a see-through box over each.
+        let svg = match svg.rfind("</svg>") {
+            Some(end) => format!("{}{}{}", &svg[..end], link_boxes(doc, p), &svg[end..]),
+            None => svg.to_string(),
+        };
         out.push_str(&format!("<section id=\"page-{}\"><h2>{}</h2>\n{}\n</section>\n", i + 1, esc(&p.name), svg));
     }
     out.push_str("</body></html>\n");
+    out
+}
+
+/// Clickable boxes for the shapes of a page that have a link: a page link goes to that page's section of the web page, an address
+/// opens in a new tab (only addresses the app itself would open: web, ssh and mail).
+pub fn link_boxes(doc: &Document, page: &Page) -> String {
+    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
+    let mut out = String::new();
+    for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
+        let target = if let Some(url) = s.link_url.as_ref().filter(|u| crate::pagelinks::allowed_url(u)) {
+            Some((esc(url), true))
+        } else {
+            s.page_link.as_ref().and_then(|name| doc.pages.iter().position(|p| &p.name == name)).map(|i| (format!("#page-{}", i + 1), false))
+        };
+        let Some((href, external)) = target else { continue };
+        let b = s.bounds();
+        out.push_str(&format!(
+            "<a href=\"{href}\"{}><rect x=\"{:.1}\" y=\"{:.1}\" width=\"{:.1}\" height=\"{:.1}\" fill=\"#000\" fill-opacity=\"0\" style=\"cursor:pointer\"><title>{}</title></rect></a>",
+            if external { " target=\"_blank\" rel=\"noopener noreferrer\"" } else { "" },
+            b.min.x,
+            b.min.y,
+            b.width(),
+            b.height(),
+            esc(s.text.lines().next().unwrap_or("")),
+        ));
+    }
     out
 }
 
@@ -487,4 +518,29 @@ fn image_pixels(doc: &Document, s: &Shape) -> Option<egui::Vec2> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(doc.images.get(key)?).ok()?;
     let img = image::load_from_memory(&bytes).ok()?;
     Some(vec2(img.width() as f32, img.height() as f32))
+}
+
+#[cfg(test)]
+mod link_tests {
+    use super::*;
+    use eframe::egui::pos2;
+
+    #[test]
+    fn linked_shapes_are_clickable_in_the_web_page_and_unsafe_addresses_are_not() {
+        let mut doc = Document::blank();
+        doc.pages.push(Page::new("Second".to_string()));
+        let (a, b, c) = (doc.alloc_id(), doc.alloc_id(), doc.alloc_id());
+        let mut sa = Shape::new(a, ShapeKind::Rectangle, pos2(100.0, 100.0));
+        sa.link_url = Some("https://example.com/a?x=1&y=2".into());
+        sa.text = "Docs".into();
+        let mut sb = Shape::new(b, ShapeKind::Rectangle, pos2(300.0, 100.0));
+        sb.page_link = Some("Second".into());
+        let mut sc = Shape::new(c, ShapeKind::Rectangle, pos2(500.0, 100.0));
+        sc.link_url = Some("javascript:alert(1)".into());
+        doc.pages[0].shapes.extend([sa, sb, sc]);
+        let html = web_page(&doc);
+        assert!(html.contains("href=\"https://example.com/a?x=1&amp;y=2\" target=\"_blank\" rel=\"noopener noreferrer\""), "{html}");
+        assert!(html.contains("href=\"#page-2\"") && !html.contains("javascript:"));
+        assert_eq!(html.matches("<a href=\"").count(), 2 + 2, "two links plus the two page names in the navigation");
+    }
 }

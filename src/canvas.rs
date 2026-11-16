@@ -206,7 +206,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     let page_rect = view.rect_to_screen(Rect::from_min_size(Pos2::ZERO, page_size));
     painter.rect_filled(page_rect.translate(vec2(3.0, 3.0)), 0.0, Color32::from_black_alpha(40));
     painter.rect_filled(page_rect, 0.0, app.cur().background);
-    if app.show_grid && !app.hide_chrome_for_export {
+    if app.show_grid && !app.hide_chrome_for_export && !app.presenting {
         draw_grid(&painter, &view, page_rect, page_size, app.cur().background);
     }
     painter.rect_stroke(page_rect, 0.0, Stroke::new(1.0, Color32::from_gray(190)), egui::StrokeKind::Outside);
@@ -217,6 +217,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     if let Some(bi) = app.background_index(app.page) {
         crate::background::draw_background(&page_painter, &view, &app.doc.pages[bi], &field_ctx);
     }
+    crate::watermark::draw(&page_painter.with_clip_rect(page_rect.intersect(rect)), &view, app.cur());
     {
         let page = app.cur();
         for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
@@ -283,15 +284,18 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     ui.data_mut(|d| d.insert_temp(hover_id(), hover));
 
     // --- Interaction -------------------------------------------------------------------
-    handle_drop(app, &resp, &view, &page_painter);
-    handle_mouse(app, ui, &resp, &view, hover);
+    if !app.presenting {
+        handle_drop(app, &resp, &view, &page_painter);
+        handle_mouse(app, ui, &resp, &view, hover);
+    }
 
     // --- Overlays ------------------------------------------------------------------------
-    if !app.hide_chrome_for_export {
+    if !app.hide_chrome_for_export && !app.presenting {
         draw_selection(app, &page_painter, &view);
         crate::features2::draw_data_graphics(app, &page_painter, &view);
         crate::datavisuals::draw_data_visuals(app, &page_painter, &view);
         app.draw_rule_problems(&page_painter, &view);
+        app.draw_compare_marks(&page_painter, &view);
         crate::fields::draw_header_footer(&page_painter, &view, app.cur(), &field_ctx);
         crate::pagelinks::draw_badges(app, &page_painter, &view);
         crate::shapetools::draw_lock_marks(&page_painter, &view, app.cur());
@@ -359,8 +363,7 @@ fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View, hover: Opt
         let hit = hit_test(app, view, start, hover);
         let own_point = hover.and_then(|id| app.cur().shape(id).filter(|s| !s.lock.pos).and_then(|s| s.custom_point_near(start, 6.0 / view.zoom)).map(|i| (id, i)));
         app.drag = match app.tool {
-            Tool::Rectangle => Drag::Draw { kind: Some(ShapeKind::Rectangle), start },
-            Tool::Ellipse => Drag::Draw { kind: Some(ShapeKind::Ellipse), start },
+            Tool::Shape => Drag::Draw { kind: Some(app.draw_kind), start },
             Tool::Line => Drag::Draw { kind: None, start },
             Tool::Freehand => Drag::Freehand { points: vec![start] },
             Tool::Arc => Drag::Arc { start },
@@ -1317,7 +1320,7 @@ fn set_cursor(app: &App, ui: &Ui, resp: &Response, view: &View, hover: Option<u6
         let p = ui.input(|i| i.pointer.hover_pos())?;
         let pp = view.to_page(p);
         Some(match app.tool {
-            Tool::Connector | Tool::Rectangle | Tool::Ellipse | Tool::Line | Tool::Freehand | Tool::Arc | Tool::Curve | Tool::Wall => CursorIcon::Crosshair,
+            Tool::Connector | Tool::Shape | Tool::Line | Tool::Freehand | Tool::Arc | Tool::Curve | Tool::Wall => CursorIcon::Crosshair,
             Tool::Text => CursorIcon::Text,
             Tool::Pan => CursorIcon::Grab,
             Tool::Pointer => match hit_test(app, view, pp, hover) {

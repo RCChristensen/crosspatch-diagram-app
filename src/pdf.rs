@@ -169,14 +169,9 @@ impl Canvas {
         if let Some((c, w, pat)) = line {
             let w = (w * 0.75).max(0.2);
             let _ = write!(self.out, "{} RG {w:.2} w 1 j ", rgb(c));
-            match pat {
-                LinePattern::Solid => {}
-                LinePattern::Dash => {
-                    let _ = write!(self.out, "[{:.1} {:.1}] 0 d ", w * 5.0, w * 3.0);
-                }
-                LinePattern::Dot => {
-                    let _ = write!(self.out, "[{:.1} {:.1}] 0 d ", w, w * 2.0);
-                }
+            if let Some(l) = pat.lengths() {
+                let list: Vec<String> = l.iter().map(|x| format!("{:.1}", x * w)).collect();
+                let _ = write!(self.out, "[{}] 0 d ", list.join(" "));
             }
         }
         self.path(pts, closed);
@@ -289,6 +284,11 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         if page.background != Color32::WHITE {
             let _ = writeln!(cv.out, "q {} rg 0 0 {:.2} {:.2} re f Q", rgb(page.background), size.x * k, size.y * k);
         }
+        if !page.watermark.is_empty() {
+            let (anchor, px, width) = crate::watermark::pdf_anchor(page);
+            let st = Style { font_size: px, text_color: Color32::from_gray(205), align: HAlign::Left, bold: true, italic: false, ..Style::default() };
+            cv.text(std::slice::from_ref(&page.watermark), &st, anchor, width, crate::watermark::ANGLE);
+        }
         let mut used_images: Vec<String> = Vec::new();
         for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
             // Colour-by-data rules (pictures get a coloured outline).
@@ -378,6 +378,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             if path.len() < 2 {
                 continue;
             }
+            let path = if c.rounded { crate::routing::rounded(&path, crate::routing::CORNER_RADIUS) } else { path };
             let st = &c.style;
             cv.draw(&path, false, None, Some((st.line, st.line_width, st.pattern)));
             let head = 7.0 + st.line_width * 2.0;

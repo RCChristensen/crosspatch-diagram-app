@@ -11,6 +11,16 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
 /// Text for use inside an XML attribute.
+/// draw.io's `dashPattern` for a line pattern (its own default dash is the plain Dash, so that one has none).
+fn dash_pattern(p: LinePattern) -> Option<&'static str> {
+    match p {
+        LinePattern::Dot => Some("1 3"),
+        LinePattern::LongDash => Some("12 4"),
+        LinePattern::DashDot => Some("8 3 1 3"),
+        LinePattern::Solid | LinePattern::Dash => None,
+    }
+}
+
 fn attr(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 8);
     for c in s.chars() {
@@ -146,8 +156,8 @@ fn shape_style(s: &Shape, images: &std::collections::BTreeMap<String, String>) -
         }
         if st.pattern != LinePattern::Solid {
             v.push("dashed=1".into());
-            if st.pattern == LinePattern::Dot {
-                v.push("dashPattern=1 3".into());
+            if let Some(p) = dash_pattern(st.pattern) {
+                v.push(format!("dashPattern={p}"));
             }
         }
         if st.shadow {
@@ -239,9 +249,12 @@ fn edge_style(c: &Connector, page: &Page) -> String {
     v.push(format!("endFill={}", u8::from(!c.end_arrow.is_hollow())));
     if c.style.pattern != LinePattern::Solid {
         v.push("dashed=1".into());
-        if c.style.pattern == LinePattern::Dot {
-            v.push("dashPattern=1 3".into());
+        if let Some(p) = dash_pattern(c.style.pattern) {
+            v.push(format!("dashPattern={p}"));
         }
+    }
+    if c.rounded {
+        v.push("rounded=1".into());
     }
     v.push(format!("fontColor={}", hex(c.style.text_color)));
     v.push(format!("fontSize={}", c.style.font_size.round().max(1.0)));

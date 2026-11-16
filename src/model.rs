@@ -192,6 +192,39 @@ pub enum LinePattern {
     Solid,
     Dash,
     Dot,
+    LongDash,
+    DashDot,
+}
+
+impl LinePattern {
+    pub const ALL: [LinePattern; 5] = [LinePattern::Solid, LinePattern::Dash, LinePattern::Dot, LinePattern::LongDash, LinePattern::DashDot];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            LinePattern::Solid => "Solid",
+            LinePattern::Dash => "Dash",
+            LinePattern::Dot => "Dot",
+            LinePattern::LongDash => "Long dash",
+            LinePattern::DashDot => "Dash-dot",
+        }
+    }
+
+    /// Alternating dash and gap lengths, in line widths (dash, gap, dash, gap...), or None for a solid line.
+    pub fn lengths(self) -> Option<&'static [f32]> {
+        match self {
+            LinePattern::Solid => None,
+            LinePattern::Dash => Some(&[5.0, 3.0]),
+            LinePattern::Dot => Some(&[1.0, 2.0]),
+            LinePattern::LongDash => Some(&[10.0, 4.0]),
+            LinePattern::DashDot => Some(&[6.0, 3.0, 1.0, 3.0]),
+        }
+    }
+
+    /// The dash lengths and the gap lengths for a line `w` wide, as two lists.
+    pub fn dashes_and_gaps(self, w: f32) -> Option<(Vec<f32>, Vec<f32>)> {
+        let l = self.lengths()?;
+        Some((l.iter().step_by(2).map(|x| x * w).collect(), l.iter().skip(1).step_by(2).map(|x| x * w).collect()))
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -325,6 +358,9 @@ pub struct Shape {
     /// A web page, SSH session or mail address the shape opens (a Visio hyperlink).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link_url: Option<String>,
+    /// The named style this shape was given (see `Document::named_styles`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub style_name: Option<String>,
     /// What can't be changed: position, size, text.
     #[serde(default, skip_serializing_if = "Lock::is_none")]
     pub lock: Lock,
@@ -527,6 +563,7 @@ impl Shape {
             layer: None,
             page_link: None,
             link_url: None,
+            style_name: None,
             custom_points: Vec::new(),
             custom_point_names: Vec::new(),
             rich: Vec::new(),
@@ -1152,6 +1189,9 @@ pub struct Connector {
     /// this link's last stretch is moved from the lead's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bundle_end: Option<bool>,
+    /// Bends are drawn with rounded corners (a line with bends only; the route itself is unchanged).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub rounded: bool,
     /// A dimension line: its label is its own length in the page's drawing scale.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dimension: bool,
@@ -1245,6 +1285,7 @@ impl Connector {
             waypoints: Vec::new(),
             snap_undo: None,
             dimension: false,
+            rounded: false,
         }
     }
 }
@@ -1335,6 +1376,9 @@ pub struct Page {
     /// The background page (by name) this page shows underneath its own content.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub background_page: Option<String>,
+    /// Big pale text slanting across the page behind everything ("DRAFT", "CONFIDENTIAL"); empty for none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub watermark: String,
 }
 
 /// A spreadsheet linked to shape data: rows are matched to shapes by a key column.
@@ -1378,6 +1422,7 @@ impl Page {
             generated: None,
             is_background: false,
             background_page: None,
+            watermark: String::new(),
         }
     }
 
@@ -1730,6 +1775,16 @@ pub struct Document {
     pub images: std::collections::BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data_link: Option<DataLink>,
+    /// Looks saved under a name (Home > Shape Styles > Named Styles).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub named_styles: Vec<NamedStyle>,
+}
+
+/// A look (fill, line, text) kept under a name, so one click applies it and one change restyles everything that uses it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct NamedStyle {
+    pub name: String,
+    pub style: Style,
 }
 
 impl Document {
@@ -1739,6 +1794,7 @@ impl Document {
             next_id: 1,
             images: Default::default(),
             data_link: None,
+            named_styles: Vec::new(),
         }
     }
 

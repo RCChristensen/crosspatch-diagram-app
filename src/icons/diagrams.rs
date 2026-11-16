@@ -142,11 +142,82 @@ fn uml_activation() -> StencilItem {
 
 /// The "UML" stencil.
 pub fn uml_icons() -> CustomStencil {
-    CustomStencil {
-        name: "UML".into(),
-        items: vec![uml_class(), uml_abstract_class(), uml_interface(), uml_actor(), uml_use_case(), uml_package(), uml_component(), uml_node(), uml_note(), uml_state(), uml_initial(), uml_final(), uml_decision(), uml_fork(), uml_object(), uml_lifeline(), uml_activation()],
-        bundled: true,
+    let mut items = vec![uml_class(), uml_abstract_class(), uml_interface(), uml_actor(), uml_use_case(), uml_package(), uml_component(), uml_node(), uml_note(), uml_state(), uml_initial(), uml_final(), uml_decision(), uml_fork(), uml_object(), uml_lifeline(), uml_activation()];
+    for it in &mut items {
+        it.shape.data.push(DataField { label: UML_ELEMENT.into(), value: it.name.clone() });
     }
+    CustomStencil { name: "UML".into(), items, bundled: true }
+}
+
+/// The shape data field that says which UML element a shape is (a class's compartments follow its text).
+pub const UML_ELEMENT: &str = "UML element";
+
+/// Is this a class box (three compartments: name, attributes, methods)?
+pub fn is_uml_class(s: &Shape) -> bool {
+    s.paths.len() == 3 && s.data.iter().any(|d| d.label == UML_ELEMENT && matches!(d.value.as_str(), "Class" | "Abstract class"))
+}
+
+/// Line of a class label that is an operation (has brackets) rather than an attribute.
+fn is_method(line: &str) -> bool {
+    line.contains('(')
+}
+
+fn is_member(line: &str) -> bool {
+    let t = line.trim_start();
+    t.starts_with(['+', '-', '#', '~', '/']) || t.contains(':') || is_method(t)
+}
+
+/// Make a class box fit its label: it grows or shrinks to the number of lines, the two dividers sit between the name, the
+/// attributes and the methods (an empty compartment keeps one blank line), and it is widened for a long line. Attributes are
+/// listed before methods. Returns whether anything changed. (Formatted labels keep their own line order and get no blank line.)
+pub fn fit_class_to_text(s: &mut Shape) -> bool {
+    if !is_uml_class(s) {
+        return false;
+    }
+    let mut name: Vec<String> = Vec::new();
+    let (mut attrs, mut methods): (Vec<String>, Vec<String>) = (Vec::new(), Vec::new());
+    let mut in_members = false;
+    for line in s.text.lines() {
+        if !in_members && is_member(line) {
+            in_members = true;
+        }
+        if !in_members {
+            name.push(line.to_string());
+        } else if line.trim().is_empty() {
+            continue;
+        } else if is_method(line) {
+            methods.push(line.to_string());
+        } else {
+            attrs.push(line.to_string());
+        }
+    }
+    if name.is_empty() {
+        name.push(String::new());
+    }
+    let plain = s.rich.is_empty();
+    if plain {
+        // An empty compartment is one blank line, so there is room to type into.
+        let rebuilt: Vec<String> = name.iter().cloned().chain(if attrs.is_empty() { vec![String::new()] } else { attrs.clone() }).chain(if methods.is_empty() { vec![String::new()] } else { methods.clone() }).collect();
+        s.text = rebuilt.join("\n");
+    }
+    let lines: Vec<&str> = s.text.lines().collect();
+    let total = lines.len().max(3) as f32;
+    let (n_name, n_attr) = if plain { (name.len() as f32, attrs.len().max(1) as f32) } else { (name.len() as f32, attrs.len() as f32) };
+    let line_h = s.style.font_size * 1.3;
+    let height = (total * line_h + 14.0).max(40.0);
+    let top = (height - total * line_h) / 2.0;
+    let (d1, d2) = (top + n_name * line_h, top + (n_name + n_attr) * line_h);
+    let frac = |y: f32| y / height - 0.5;
+    let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32;
+    let width = s.size.x.max(longest * s.style.font_size * 0.6 + 16.0).min(800.0);
+    let before = (s.size, s.paths[1].pts.clone(), s.paths[2].pts.clone());
+    s.size = eframe::egui::vec2(width, height);
+    for (ix, y) in [(1, frac(d1)), (2, frac(d2))] {
+        for p in &mut s.paths[ix].pts {
+            p.y = y;
+        }
+    }
+    before != (s.size, s.paths[1].pts.clone(), s.paths[2].pts.clone())
 }
 
 // ---------------------------------------------------------------- Entity Relationship
@@ -274,17 +345,66 @@ fn outline_open(v: &[Pt]) -> GeomPath {
 }
 
 /// The "BPMN" stencil.
+/// The shape data field that says which BPMN element a shape is, so the BPMN check can tell a start event from a task.
+pub const BPMN_ELEMENT: &str = "BPMN element";
+
 pub fn bpmn_icons() -> CustomStencil {
-    CustomStencil {
-        name: "BPMN".into(),
-        items: vec![bpmn_start(), bpmn_message_start(), bpmn_timer_start(), bpmn_intermediate(), bpmn_end(), bpmn_task(), bpmn_subprocess(), bpmn_exclusive(), bpmn_parallel(), bpmn_inclusive(), bpmn_data_object(), bpmn_data_store(), bpmn_message(), bpmn_annotation()],
-        bundled: true,
+    let mut items = vec![bpmn_start(), bpmn_message_start(), bpmn_timer_start(), bpmn_intermediate(), bpmn_end(), bpmn_task(), bpmn_subprocess(), bpmn_exclusive(), bpmn_parallel(), bpmn_inclusive(), bpmn_data_object(), bpmn_data_store(), bpmn_message(), bpmn_annotation()];
+    for it in &mut items {
+        it.shape.data.push(DataField { label: BPMN_ELEMENT.into(), value: it.name.clone() });
     }
+    CustomStencil { name: "BPMN".into(), items, bundled: true }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn class() -> Shape {
+        uml_icons().items.into_iter().find(|i| i.name == "Class").unwrap().shape
+    }
+
+    #[test]
+    fn a_class_box_grows_with_its_text_and_keeps_its_dividers_between_the_compartments() {
+        let mut s = class();
+        let plain_h = s.size.y;
+        s.text = "Order\n- id: Int\n- placed: Date\n- total: Money\n+ pay(card): Receipt\n+ cancel(): void".into();
+        assert!(fit_class_to_text(&mut s));
+        assert!(s.size.y > plain_h + 30.0, "five members need a taller box: {}", s.size.y);
+        // The dividers sit after the 1st line and after the 4th (name | 3 attributes | 2 methods), in fractions of the height.
+        let line_h = s.style.font_size * 1.3;
+        let top = (s.size.y - 6.0 * line_h) / 2.0;
+        for (ix, lines) in [(1usize, 1.0f32), (2, 4.0)] {
+            let want = (top + lines * line_h) / s.size.y - 0.5;
+            assert!(s.paths[ix].pts.iter().all(|p| (p.y - want).abs() < 0.001), "divider {ix}");
+        }
+        // Fitting again changes nothing.
+        assert!(!fit_class_to_text(&mut s));
+        // Methods typed before attributes are listed after them; an empty compartment keeps a blank line.
+        s.text = "Thing\n+ run(): void".into();
+        fit_class_to_text(&mut s);
+        assert_eq!(s.text, "Thing\n\n+ run(): void");
+        // A long line widens the box; other shapes are left alone.
+        s.text = "Thing\n- a_very_long_attribute_name_indeed: SomeLongTypeName".into();
+        let w = s.size.x;
+        fit_class_to_text(&mut s);
+        assert!(s.size.x > w);
+        let mut other = uml_icons().items.into_iter().find(|i| i.name == "Actor").unwrap().shape;
+        assert!(!fit_class_to_text(&mut other));
+    }
+
+    #[test]
+    fn editing_a_class_label_in_the_app_refits_the_box() {
+        let mut app = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, vec![], false);
+        let mut s = class();
+        s.id = app.doc.alloc_id();
+        let id = s.id;
+        app.cur_mut().shapes.push(s);
+        app.start_edit(crate::app::Sel::Shape(id), None);
+        app.edit_text = "Cat\n- name: String\n- age: Int\n- owner: Person\n- tail: Tail\n+ meow(): void".into();
+        app.commit_edit();
+        assert!(app.cur().shape(id).unwrap().size.y > 90.0);
+    }
 
     fn all() -> Vec<CustomStencil> {
         vec![uml_icons(), er_icons(), bpmn_icons()]

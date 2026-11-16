@@ -515,6 +515,8 @@ impl App {
                     if let Some(s) = page.shape_mut(id) {
                         s.text = text;
                         s.rich = rich;
+                        // A UML class box grows and shifts its dividers with what is typed in it.
+                        crate::icons::fit_class_to_text(s);
                     }
                 }
                 Sel::Conn(id) => {
@@ -548,30 +550,7 @@ impl App {
         }
         crate::limits::take_nesting_cut();
         // Only the step that reads the file is guarded: a reader that panics on a malformed file gives an error message here.
-        let loaded: Result<(Document, String), String> = crate::limits::guard_parse(|| if ext == "vdx" || ext == "vtx" {
-            std::fs::read(&p)
-                .map_err(|e| e.to_string())
-                .and_then(|b| crate::vdx::to_vsdx(&b))
-                .and_then(|z| crate::vsdx_read::read_bytes(&z))
-                .map(|v| (v.doc, format!(" {SYM_DASH} read from Visio XML 2003; saving writes a new .vsdx")))
-        } else if ext == "vsd" {
-            std::fs::read(&p).map_err(|e| e.to_string()).and_then(|b| crate::vss_convert::convert(&b)).map(|v| {
-                let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
-                (v.doc, format!("{note} {SYM_DASH} read from the older Visio format; saving writes a new .vsdx"))
-            })
-        } else if ext == "drawio" || (ext == "xml" && std::fs::read_to_string(&p).is_ok_and(|t| crate::drawio::looks_like_drawio(&t))) {
-            crate::drawio::read(&p).map(|d| (d, format!(" {SYM_DASH} imported from draw.io; saving writes a new .vsdx")))
-        } else if matches!(ext.as_str(), "vsdx" | "vsdm" | "vstx" | "vstm") {
-            crate::vsdx_read::read(&p).map(|v| {
-                let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
-                (v.doc, note)
-            })
-        } else {
-            std::fs::read_to_string(&p)
-                .map_err(|e| e.to_string())
-                .and_then(|s| serde_json::from_str::<Document>(&s).map_err(|e| e.to_string()))
-                .map(|d| (d, String::new()))
-        });
+        let loaded = Self::load_file(&p, &ext);
         match loaded {
             Ok((d, note)) => {
                 // Groups nested deeper than any real drawing were left out: say so.
@@ -608,6 +587,35 @@ impl App {
         }
     }
 
+    /// Read a drawing file of any supported kind: the document and a note about how it was read. Only this step is guarded, so a
+    /// reader that panics on a malformed file gives an error message instead of ending the program.
+    pub(crate) fn load_file(p: &std::path::Path, ext: &str) -> Result<(Document, String), String> {
+        crate::limits::guard_parse(|| if ext == "vdx" || ext == "vtx" {
+            std::fs::read(p)
+                .map_err(|e| e.to_string())
+                .and_then(|b| crate::vdx::to_vsdx(&b))
+                .and_then(|z| crate::vsdx_read::read_bytes(&z))
+                .map(|v| (v.doc, format!(" {SYM_DASH} read from Visio XML 2003; saving writes a new .vsdx")))
+        } else if ext == "vsd" {
+            std::fs::read(p).map_err(|e| e.to_string()).and_then(|b| crate::vss_convert::convert(&b)).map(|v| {
+                let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
+                (v.doc, format!("{note} {SYM_DASH} read from the older Visio format; saving writes a new .vsdx"))
+            })
+        } else if ext == "drawio" || (ext == "xml" && std::fs::read_to_string(p).is_ok_and(|t| crate::drawio::looks_like_drawio(&t))) {
+            crate::drawio::read(p).map(|d| (d, format!(" {SYM_DASH} imported from draw.io; saving writes a new .vsdx")))
+        } else if matches!(ext, "vsdx" | "vsdm" | "vstx" | "vstm") {
+            crate::vsdx_read::read(p).map(|v| {
+                let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
+                (v.doc, note)
+            })
+        } else {
+            std::fs::read_to_string(p)
+                .map_err(|e| e.to_string())
+                .and_then(|s| serde_json::from_str::<Document>(&s).map_err(|e| e.to_string()))
+                .map(|d| (d, String::new()))
+        })
+    }
+
     pub fn open_dialog(&mut self) {
         let picked = rfd::FileDialog::new()
             .add_filter("All drawings", &["vsdx", "vsdm", "vstx", "diagram", "vsd", "vdx", "vtx", "vssx", "vss", "vsx", "drawio", "xml"])
@@ -625,7 +633,7 @@ impl App {
     }
 
     /// Formats offered in the Save As / Export dialog (index order is used below).
-    fn save_formats() -> [crate::savepanel::Format; 11] {
+    fn save_formats() -> [crate::savepanel::Format; 12] {
         use crate::savepanel::Format;
         [
             Format { label: "Visio Drawing (.vsdx)", ext: "vsdx" },
@@ -639,6 +647,7 @@ impl App {
             Format { label: "Web Page (all pages)", ext: "html" },
             Format { label: "draw.io Diagram (.drawio)", ext: "drawio" },
             Format { label: "AutoCAD DXF (this page)", ext: "dxf" },
+            Format { label: "Calendar file (.ics, this calendar page)", ext: "ics" },
         ]
     }
 
@@ -690,6 +699,7 @@ impl App {
                 let dxf = crate::dxf::page_to_dxf(&out.pages[self.page.min(out.pages.len() - 1)]);
                 std::fs::write(&p, dxf).map_err(|e| e.to_string())
             }
+            11 => crate::ics::page_to_ics(self.cur()).and_then(|t| std::fs::write(&p, t).map_err(|e| e.to_string())),
             _ => {
                 let out = self.output_doc();
                 std::fs::write(&p, crate::export::page_to_svg(&out.pages[self.page], &out.images)).map_err(|e| e.to_string())
@@ -706,6 +716,7 @@ impl App {
         let verdict = match (idx, check.first()) {
             (0, None) if res.is_ok() => " \u{2014} checked: follows Visio's file rules".to_string(),
             (9, None) if res.is_ok() => " \u{2014} checked: meets draw.io's file requirements and opens again here".to_string(),
+            (11, _) if res.is_ok() => " \u{2014} open it in Calendar, which asks which calendar to add the events to".to_string(),
             (10, None) if res.is_ok() => " \u{2014} outlines, lines and text of this page (fills and pictures are not exported); checked: well-formed DXF".to_string(),
             (0 | 9 | 10, Some(first)) => format!(" \u{2014} WARNING: the file check found {} problem(s), e.g. {first}", check.len()),
             _ => String::new(),
@@ -735,6 +746,11 @@ impl App {
     /// Save the current page for CAD programs (DXF).
     pub fn save_dialog_dxf(&mut self) {
         self.save_dialog("Export for AutoCAD (DXF)", 10, false);
+    }
+
+    /// Save the notes on this calendar page as events in an .ics file.
+    pub fn save_dialog_ics(&mut self) {
+        self.save_dialog("Export calendar notes (.ics)", 11, false);
     }
 
     /// Save a copy for draw.io / diagrams.net (the save panel opens with that format chosen).
@@ -977,7 +993,7 @@ impl App {
     }
 
     pub fn handle_shortcuts(&mut self, ctx: &egui::Context) {
-        if ctx.egui_wants_keyboard_input() || self.editing.is_some() {
+        if ctx.egui_wants_keyboard_input() || self.editing.is_some() || self.presenting {
             return;
         }
         let cmd = |k: Key| KeyboardShortcut::new(Modifiers::COMMAND, k);

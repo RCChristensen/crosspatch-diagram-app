@@ -19,9 +19,13 @@ pub enum Template {
     Electrical,
     Pid,
     Hvac,
+    Calendar,
+    Venn,
+    Swot,
+    Brainstorm,
 }
 
-pub const ALL: [(Template, &str, &str); 10] = [
+pub const ALL: [(Template, &str, &str); 14] = [
     (Template::Network, "Network diagram", "Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors."),
     (Template::Rack, "Rack layout", "Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Data > Rack Report lists what is in every U."),
     (Template::FloorPlan, "Floor plan", "A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place."),
@@ -31,6 +35,10 @@ pub const ALL: [(Template, &str, &str); 10] = [
     (Template::Electrical, "Electrical circuit", "A small circuit: battery, switch, resistor, lamp and ground, wired with lines that end on the symbols' leads. The Electrical shapes (resistor, capacitor, inductor, diode, transformer, meters...) are in the Shapes panel."),
     (Template::Pid, "Process and instrumentation (P&ID)", "A tank, valves, a pump, a heat exchanger and a control valve with its instrument bubble, piped together. The Process & Instrumentation shapes are in the Shapes panel."),
     (Template::Hvac, "HVAC air path", "Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel."),
+    (Template::Calendar, "Calendar (this month)", "A month planner for the current month: a title, the days of the week, and one box per day with its date in the corner. Type plans, deadlines or notes into the day boxes; colour a box to mark a day. Weekend boxes are shaded."),
+    (Template::Venn, "Venn diagram", "Three overlapping, see-through circles with a title for each and a label where they all meet. Rename the sets, resize or move a circle to change the overlaps, and type items into the text boxes."),
+    (Template::Swot, "SWOT analysis", "Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organisation, opportunities and threats about the outside."),
+    (Template::Brainstorm, "Brainstorm (mind map)", "A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic."),
     (Template::Bpmn, "BPMN process", "A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel."),
 ];
 
@@ -276,6 +284,171 @@ fn erd_doc(doc: &mut Document) {
     join(doc, product, line, Routing::Straight, ArrowHead::CrowOne, ArrowHead::CrowZeroMany, "appears in", ("", ""));
 }
 
+/// A month planner: the month's name, the seven weekday names and a box for each day, Sunday first.
+pub(crate) fn calendar_doc(doc: &mut Document, year: i64, month: i64) {
+    const MONTHS: [&str; 12] = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const DAYS: [&str; 7] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    let (cw, ch) = (130.0, 90.0);
+    let (x0, y0) = (80.0, 150.0);
+    let name = format!("{} {year}", MONTHS[(month - 1).clamp(0, 11) as usize]);
+    doc.pages[0].name = name.clone();
+    doc.pages[0].landscape = true;
+    let title = put(doc, 0, ShapeKind::Text, pos2(x0 + cw * 3.5, 80.0), &name);
+    if let Some(s) = doc.pages[0].shape_mut(title) {
+        s.size = vec2(cw * 7.0, 50.0);
+        s.style.font_size = 30.0;
+        s.style.bold = true;
+    }
+    for (i, d) in DAYS.iter().enumerate() {
+        let id = put(doc, 0, ShapeKind::Rectangle, pos2(x0 + cw * (i as f32 + 0.5), y0 - 22.0), d);
+        if let Some(s) = doc.pages[0].shape_mut(id) {
+            s.size = vec2(cw, 34.0);
+            s.style.fill = Color32::from_rgb(0x2B, 0x57, 0xA7);
+            s.style.text_color = Color32::WHITE;
+            s.style.bold = true;
+        }
+    }
+    let first = crate::wizards::days_from_civil(year, month, 1);
+    let next = if month >= 12 { crate::wizards::days_from_civil(year + 1, 1, 1) } else { crate::wizards::days_from_civil(year, month + 1, 1) };
+    // 1970-01-01 was a Thursday; 0 is Sunday.
+    let lead = (first + 4).rem_euclid(7);
+    for day in 0..(next - first) {
+        let slot = lead + day;
+        let (col, row) = (slot % 7, slot / 7);
+        let id = put(doc, 0, ShapeKind::Rectangle, pos2(x0 + cw * (col as f32 + 0.5), y0 + ch * (row as f32 + 0.5)), &(day + 1).to_string());
+        if let Some(s) = doc.pages[0].shape_mut(id) {
+            s.size = vec2(cw, ch);
+            s.style.fill = if col == 0 || col == 6 { Color32::from_rgb(0xEE, 0xF1, 0xF6) } else { Color32::WHITE };
+            s.style.line = Color32::from_gray(150);
+            s.style.line_width = 1.0;
+            s.style.text_color = Color32::from_gray(60);
+            s.style.align = HAlign::Left;
+        }
+    }
+}
+
+/// Set a shape's size, fill and text colour in one go.
+fn restyle(doc: &mut Document, id: u64, size: eframe::egui::Vec2, fill: Color32, text: Color32) {
+    if let Some(s) = doc.pages[0].shape_mut(id) {
+        s.size = size;
+        s.style.fill = fill;
+        s.style.text_color = text;
+    }
+}
+
+fn venn_doc(doc: &mut Document) {
+    doc.pages[0].name = "Venn diagram".into();
+    doc.pages[0].landscape = true;
+    let title = put(doc, 0, ShapeKind::Text, pos2(520.0, 50.0), "Venn diagram");
+    if let Some(s) = doc.pages[0].shape_mut(title) {
+        s.size = vec2(500.0, 44.0);
+        s.style.font_size = 26.0;
+        s.style.bold = true;
+    }
+    let d = 300.0;
+    // Colours with some see-through, so the overlaps show.
+    for (centre, colour, name, items) in [
+        (pos2(400.0, 280.0), (0x2B, 0x57, 0xA7), "Set A", "Only in A"),
+        (pos2(620.0, 280.0), (0xD9, 0x53, 0x2B), "Set B", "Only in B"),
+        (pos2(510.0, 460.0), (0x2E, 0x9E, 0x5B), "Set C", "Only in C"),
+    ] {
+        let id = put(doc, 0, ShapeKind::Circle, centre, "");
+        restyle(doc, id, vec2(d, d), Color32::from_rgba_unmultiplied(colour.0, colour.1, colour.2, 90), Color32::from_gray(30));
+        if let Some(s) = doc.pages[0].shape_mut(id) {
+            s.style.line = Color32::from_rgb(colour.0, colour.1, colour.2);
+            s.style.line_width = 2.0;
+        }
+        // The set's name and its own items sit on the outer part of its circle.
+        let out = (centre - pos2(510.0, 380.0)).normalized();
+        let at = centre + out * 85.0;
+        let t = put(doc, 0, ShapeKind::Text, at, &format!("{name}\n{items}"));
+        restyle(doc, t, vec2(110.0, 50.0), Color32::TRANSPARENT, Color32::from_gray(30));
+    }
+    let all = put(doc, 0, ShapeKind::Text, pos2(510.0, 340.0), "All three");
+    restyle(doc, all, vec2(80.0, 30.0), Color32::TRANSPARENT, Color32::from_gray(30));
+    if let Some(s) = doc.pages[0].shape_mut(all) {
+        s.style.bold = true;
+    }
+    for (at, label) in [(pos2(510.0, 235.0), "A and B"), (pos2(430.0, 400.0), "A and C"), (pos2(590.0, 400.0), "B and C")] {
+        let t = put(doc, 0, ShapeKind::Text, at, label);
+        restyle(doc, t, vec2(70.0, 26.0), Color32::TRANSPARENT, Color32::from_gray(60));
+        if let Some(s) = doc.pages[0].shape_mut(t) {
+            s.style.font_size = 10.0;
+        }
+    }
+}
+
+fn swot_doc(doc: &mut Document) {
+    doc.pages[0].name = "SWOT analysis".into();
+    doc.pages[0].landscape = true;
+    let title = put(doc, 0, ShapeKind::Text, pos2(520.0, 50.0), "SWOT analysis");
+    if let Some(s) = doc.pages[0].shape_mut(title) {
+        s.size = vec2(500.0, 44.0);
+        s.style.font_size = 26.0;
+        s.style.bold = true;
+    }
+    let (w, h) = (400.0, 250.0);
+    for (col, row, name, colour, hint) in [
+        (0, 0, "Strengths", (0x2E, 0x9E, 0x5B), "What do we do well?\nWhat do we have that others don't?"),
+        (1, 0, "Weaknesses", (0xD9, 0x53, 0x2B), "What could we do better?\nWhere are we short of people, money or time?"),
+        (0, 1, "Opportunities", (0x2B, 0x57, 0xA7), "What changes could help us?\nWhat are others not doing?"),
+        (1, 1, "Threats", (0x8E, 0x44, 0xAD), "What could get in our way?\nWhat are others doing that worries us?"),
+    ] {
+        let centre = pos2(120.0 + w * (col as f32 + 0.5) + 10.0 * col as f32, 130.0 + h * (row as f32 + 0.5) + 10.0 * row as f32);
+        let head = put(doc, 0, ShapeKind::Rectangle, pos2(centre.x, centre.y - h / 2.0 + 18.0), name);
+        restyle(doc, head, vec2(w, 36.0), Color32::from_rgb(colour.0, colour.1, colour.2), Color32::WHITE);
+        if let Some(s) = doc.pages[0].shape_mut(head) {
+            s.style.bold = true;
+            s.style.font_size = 16.0;
+        }
+        let body = put(doc, 0, ShapeKind::Rectangle, pos2(centre.x, centre.y + 18.0), hint);
+        restyle(doc, body, vec2(w, h - 36.0), Color32::from_rgba_unmultiplied(colour.0, colour.1, colour.2, 40), Color32::from_gray(70));
+        if let Some(s) = doc.pages[0].shape_mut(body) {
+            s.style.align = HAlign::Left;
+            s.style.line = Color32::from_rgb(colour.0, colour.1, colour.2);
+            s.bullets = true;
+        }
+    }
+}
+
+fn brainstorm_doc(doc: &mut Document) {
+    doc.pages[0].name = "Brainstorm".into();
+    doc.pages[0].landscape = true;
+    let centre = pos2(520.0, 400.0);
+    let topic = put(doc, 0, ShapeKind::Ellipse, centre, "Topic");
+    restyle(doc, topic, vec2(170.0, 90.0), Color32::from_rgb(0x2B, 0x57, 0xA7), Color32::WHITE);
+    if let Some(s) = doc.pages[0].shape_mut(topic) {
+        s.style.bold = true;
+        s.style.font_size = 18.0;
+    }
+    let colours = [(0xD9, 0x53, 0x2B), (0x2E, 0x9E, 0x5B), (0x8E, 0x44, 0xAD), (0xE0, 0xA3, 0x1B), (0x17, 0x8F, 0xA8)];
+    for (i, c) in colours.iter().enumerate() {
+        let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / 5.0;
+        let dir = vec2(a.cos(), a.sin());
+        let colour = Color32::from_rgb(c.0, c.1, c.2);
+        let branch = put(doc, 0, ShapeKind::RoundedRect, centre + dir * vec2(260.0, 190.0), &format!("Branch {}", i + 1));
+        restyle(doc, branch, vec2(130.0, 46.0), colour, Color32::WHITE);
+        join(doc, topic, branch, Routing::Curved, ArrowHead::None, ArrowHead::None, "", ("", ""));
+        if let Some(l) = doc.pages[0].connectors.last_mut() {
+            l.style.line = colour;
+            l.style.line_width = 3.0;
+        }
+        for k in 0..2 {
+            let side = if k == 0 { -1.0 } else { 1.0 };
+            let off = vec2(-dir.y, dir.x) * side * 62.0 + dir * 110.0;
+            let idea = put(doc, 0, ShapeKind::RoundedRect, centre + dir * vec2(260.0, 190.0) + off, "Idea");
+            restyle(doc, idea, vec2(110.0, 36.0), Color32::from_rgba_unmultiplied(c.0, c.1, c.2, 50), Color32::from_gray(40));
+            if let Some(s) = doc.pages[0].shape_mut(idea) {
+                s.style.line = colour;
+            }
+            join(doc, branch, idea, Routing::Straight, ArrowHead::None, ArrowHead::None, "", ("", ""));
+            if let Some(l) = doc.pages[0].connectors.last_mut() {
+                l.style.line = colour;
+            }
+        }
+    }
+}
+
 fn bpmn_doc(doc: &mut Document) {
     let set = crate::icons::bpmn_icons();
     doc.pages[0].name = "BPMN process".into();
@@ -369,6 +542,13 @@ pub fn build(t: Template) -> Document {
         Template::Electrical => electrical_doc(&mut doc),
         Template::Pid => pid_doc(&mut doc),
         Template::Hvac => hvac_doc(&mut doc),
+        Template::Venn => venn_doc(&mut doc),
+        Template::Swot => swot_doc(&mut doc),
+        Template::Brainstorm => brainstorm_doc(&mut doc),
+        Template::Calendar => {
+            let (y, m, _) = crate::wizards::today_ymd();
+            calendar_doc(&mut doc, y, m);
+        }
     }
     doc
 }
@@ -384,6 +564,10 @@ impl App {
             self.new_tab();
         }
         self.doc = build(t);
+        if let (Template::Calendar, Some((y, m))) = (t, self.calendar_month) {
+            self.doc = Document::blank();
+            calendar_doc(&mut self.doc, y.clamp(1900, 2200), m.clamp(1, 12));
+        }
         self.page = 0;
         self.undo.clear();
         self.redo.clear();
@@ -420,6 +604,20 @@ impl App {
                             ui.set_width(400.0);
                             ui.label(RichText::new(name).strong().size(14.0));
                             ui.label(RichText::new(about).size(11.5).color(Color32::from_gray(80)));
+                            if t == Template::Calendar {
+                                // Which month: this one unless changed here.
+                                let (mut y, mut m) = self.calendar_month.unwrap_or_else(|| {
+                                    let (y, m, _) = crate::wizards::today_ymd();
+                                    (y, m)
+                                });
+                                ui.horizontal(|ui| {
+                                    ui.label("Month");
+                                    ui.add(egui::DragValue::new(&mut m).range(1..=12).speed(0.1));
+                                    ui.label("Year");
+                                    ui.add(egui::DragValue::new(&mut y).range(1900..=2200).speed(0.2));
+                                });
+                                self.calendar_month = Some((y, m));
+                            }
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             if ui.add(egui::Button::new(RichText::new("Use this").color(Color32::WHITE)).fill(ACCENT)).clicked() {
@@ -459,6 +657,62 @@ mod tests {
             let back = crate::vsdx_read::read(&path).unwrap().doc;
             assert_eq!(back.pages.len(), app.doc.pages.len(), "{name}");
             assert!(!back.pages[0].shapes.is_empty(), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_venn_swot_and_brainstorm_templates_fit_their_pages_and_have_what_they_promise() {
+        for t in [Template::Venn, Template::Swot, Template::Brainstorm] {
+            let doc = build(t);
+            let p = &doc.pages[0];
+            let right = p.shapes.iter().map(|s| s.bounds().max.x).fold(0.0, f32::max);
+            let bottom = p.shapes.iter().map(|s| s.bounds().max.y).fold(0.0, f32::max);
+            let (left, top) = (p.shapes.iter().map(|s| s.bounds().min.x).fold(f32::MAX, f32::min), p.shapes.iter().map(|s| s.bounds().min.y).fold(f32::MAX, f32::min));
+            assert!(left >= 0.0 && top >= 0.0 && right <= p.size().x && bottom <= p.size().y, "{t:?} fits the page: {left},{top} to {right},{bottom} on {:?}", p.size());
+        }
+        let venn = build(Template::Venn);
+        let circles: Vec<&Shape> = venn.pages[0].shapes.iter().filter(|s| s.kind == ShapeKind::Circle).collect();
+        assert_eq!(circles.len(), 3);
+        assert!(circles.iter().all(|c| c.style.fill.a() < 255), "see-through, so the overlaps show");
+        assert!(circles.iter().enumerate().all(|(i, a)| circles.iter().skip(i + 1).all(|b| a.center.distance(b.center) < a.size.x)), "every pair overlaps");
+        let swot = build(Template::Swot);
+        for word in ["Strengths", "Weaknesses", "Opportunities", "Threats"] {
+            assert!(swot.pages[0].shapes.iter().any(|s| s.text == word), "{word}");
+        }
+        let mind = build(Template::Brainstorm);
+        assert_eq!(mind.pages[0].connectors.len(), 15, "five branches and ten ideas, each joined");
+    }
+
+    #[test]
+    fn the_calendar_template_can_be_made_for_any_month() {
+        let mut a = app();
+        a.calendar_month = Some((2028, 2));
+        a.new_from_template(Template::Calendar);
+        assert_eq!(a.cur().name, "February 2028");
+        assert_eq!(a.cur().shapes.iter().filter(|s| s.text.parse::<u32>().is_ok()).count(), 29);
+        a.calendar_month = Some((2026, 99));
+        a.new_from_template(Template::Calendar);
+        assert_eq!(a.cur().name, "December 2026", "a month out of range is held to December");
+    }
+
+    #[test]
+    fn the_calendar_has_a_box_for_every_day_in_the_right_weekday_column() {
+        // November 2026 starts on a Sunday and has 30 days; February 2028 (a leap year) starts on a Tuesday and has 29.
+        for (y, m, days, lead) in [(2026, 11, 30, 0), (2028, 2, 29, 2), (2026, 12, 31, 2)] {
+            let mut doc = Document::blank();
+            calendar_doc(&mut doc, y, m);
+            let p = &doc.pages[0];
+            let right = p.shapes.iter().map(|s| s.bounds().max.x).fold(0.0, f32::max);
+            let bottom = p.shapes.iter().map(|s| s.bounds().max.y).fold(0.0, f32::max);
+            assert!(right <= p.size().x && bottom <= p.size().y, "{y}-{m} fits the page: {right} x {bottom} on {:?}", p.size());
+            let boxes: Vec<&Shape> = p.shapes.iter().filter(|s| s.text.parse::<u32>().is_ok()).collect();
+            assert_eq!(boxes.len(), days, "{y}-{m}");
+            let first = boxes.iter().find(|s| s.text == "1").unwrap();
+            let left = boxes.iter().map(|s| s.center.x).fold(f32::MAX, f32::min);
+            assert!(((first.center.x - left) / first.size.x - lead as f32).abs() < 0.01, "the 1st sits in column {lead}");
+            // A week later is the same weekday, one row down.
+            let ninth = boxes.iter().find(|s| s.text == "8").unwrap();
+            assert!((ninth.center.x - first.center.x).abs() < 0.01 && (ninth.center.y - first.center.y - first.size.y).abs() < 0.01);
         }
     }
 

@@ -2166,3 +2166,174 @@ fn option_dragging_a_connection_point_moves_it_and_lines_on_it_follow() {
     assert_eq!(h.app.cur().shape(id).unwrap().custom_points[0], before, "one Undo puts it back");
 }
 
+
+#[test]
+fn the_shapes_tool_draws_whichever_shape_was_picked_in_the_drop_down() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.frame();
+    assert_eq!(h.app.draw_kind, ShapeKind::Rectangle, "a rectangle until another is picked");
+    for (i, kind) in [ShapeKind::Rectangle, ShapeKind::Hexagon, ShapeKind::Star, ShapeKind::Database, ShapeKind::ArrowRight].into_iter().enumerate() {
+        h.app.draw_kind = kind;
+        h.app.tool = Tool::Shape;
+        let from = h.screen(pos2(100.0 + i as f32 * 200.0, 100.0));
+        h.drag(from, from + vec2(120.0, 80.0));
+        let drawn = h.app.cur().shapes.last().unwrap();
+        assert_eq!(drawn.kind, kind);
+        assert!(drawn.size.x > 40.0 && drawn.size.y > 30.0, "{kind:?} was dragged out to size: {:?}", drawn.size);
+        assert_eq!(h.app.cur().shapes.len(), i + 1);
+    }
+    h.key(Key::Escape, Modifiers::NONE);
+    assert_eq!(h.app.tool, Tool::Pointer, "Esc puts the pointer back");
+    assert_eq!(h.app.draw_kind, ShapeKind::ArrowRight, "the last shape is remembered for next time");
+}
+
+#[test]
+fn a_visio_file_carries_edge_glue_real_hatches_and_formatted_text() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    let (a, b, c) = (h.app.doc.alloc_id(), h.app.doc.alloc_id(), h.app.doc.alloc_id());
+    let mut sa = Shape::new(a, ShapeKind::Rectangle, pos2(150.0, 150.0));
+    let sb = Shape::new(b, ShapeKind::Rectangle, pos2(450.0, 150.0));
+    let mut sc = Shape::new(c, ShapeKind::Rectangle, pos2(300.0, 350.0));
+    // A hatched shape: blue lines over yellow.
+    sa.style.fill = egui::Color32::from_rgb(255, 255, 0);
+    sa.style.fill2 = Some(egui::Color32::from_rgb(0, 0, 255));
+    sa.style.fill_pattern = 3;
+    // A label with formatted runs, a bullet, line spacing and a chosen font.
+    sc.text = "plain bold under".into();
+    sc.rich = crate::richtext::runs("plain bold under", &[]).into_iter().flat_map(|(t, _)| t.chars().collect::<Vec<_>>()).enumerate().map(|(i, _)| CharStyle { bold: (6..10).contains(&i), underline: i >= 11, ..CharStyle::default() }).collect();
+    sc.bullets = true;
+    sc.line_spacing = 1.5;
+    sc.style.font = 2;
+    h.app.cur_mut().shapes.extend([sa, sb, sc]);
+    // A line glued to a spot on the side of the first shape (a quarter of the way along its top), and one to a usual point.
+    let mut edge = Connector::new(h.app.doc.alloc_id(), End::Edge { shape: a, fx: 0.25, fy: -0.5 }, End::Point { shape: b, idx: 3 }, Routing::Straight);
+    edge.id = h.app.doc.alloc_id();
+    h.app.cur_mut().connectors.push(edge);
+    let path = std::env::temp_dir().join("ds_fidelity.vsdx");
+    crate::vsdx_write::write(&h.app.doc, &path).unwrap();
+    assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
+    let xml = String::from_utf8(from_zip(&path, "visio/pages/page1.xml")).unwrap();
+    // The spot is its own connection point (after the four usual ones) and the line is glued to it.
+    assert!(xml.contains("<Row T=\"Connection\" IX=\"4\">"), "an extra connection point");
+    assert!(xml.contains("FromCell=\"BeginX\"") && xml.contains("ToCell=\"Connections.X5\""), "the begin end is glued to it");
+    assert!(xml.contains("ToCell=\"Connections.X4\""), "the end on a usual point is glued as before");
+    // The hatch is Visio's own pattern: lines in the foreground, the fill behind them.
+    assert!(xml.contains("<Cell N=\"FillPattern\" V=\"5\"/>"), "{}", xml.matches("FillPattern").count());
+    assert!(xml.contains("<Cell N=\"FillForegnd\" V=\"#0000ff\"/>") && xml.contains("<Cell N=\"FillBkgnd\" V=\"#ffff00\"/>"));
+    // Formatted runs, spacing, bullet and font.
+    assert!(xml.contains("<cp IX=\"2\"/>bold") && xml.contains("<cp IX=\"4\"/>under"), "runs are marked in the text");
+    assert!(xml.contains("<Cell N=\"Font\" V=\"Arial\"/>"));
+    assert!(xml.contains("<Cell N=\"Style\" V=\"4\"/>") && xml.contains("<Cell N=\"Style\" V=\"1\"/>"), "underline and bold rows");
+    assert!(xml.contains("<Cell N=\"SpLine\" V=\"-1.5\"/>") && xml.contains("<Cell N=\"Bullet\" V=\"1\"/>"));
+
+    // Reopened here, everything is as it was.
+    let back = crate::vsdx_read::read(&path).unwrap().doc;
+    let p = &back.pages[0];
+    let spot = p.connectors.iter().find_map(|c| if let End::Edge { fx, fy, .. } = c.from { Some((fx, fy)) } else { None }).expect("the edge spot comes back as an edge spot");
+    assert!((spot.0 - 0.25).abs() < 0.01 && (spot.1 + 0.5).abs() < 0.01, "{spot:?}");
+    let ra = p.shapes.iter().find(|s| s.style.fill_pattern == 3).expect("hatch kept");
+    assert_eq!(ra.style.fill, egui::Color32::from_rgb(255, 255, 0));
+    assert_eq!(ra.style.fill2, Some(egui::Color32::from_rgb(0, 0, 255)));
+    let rc = p.shapes.iter().find(|s| s.text == "plain bold under").unwrap();
+    assert!(rc.rich[7].bold && !rc.rich[0].bold && rc.rich[12].underline);
+    assert!(rc.bullets && rc.line_spacing == 1.5 && rc.style.font == 2);
+    assert!(!rc.style.bold, "the first run's look did not become the whole label's");
+}
+
+#[test]
+fn new_dash_patterns_and_rounded_corners_draw_export_and_survive_saving() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    let (a, b) = (h.app.doc.alloc_id(), h.app.doc.alloc_id());
+    h.app.cur_mut().shapes.push(Shape::new(a, ShapeKind::Rectangle, pos2(150.0, 150.0)));
+    h.app.cur_mut().shapes.push(Shape::new(b, ShapeKind::Rectangle, pos2(450.0, 350.0)));
+    let patterns = [LinePattern::LongDash, LinePattern::DashDot];
+    for (i, pat) in patterns.into_iter().enumerate() {
+        let mut c = Connector::new(h.app.doc.alloc_id(), End::Point { shape: a, idx: i + 1 }, End::Point { shape: b, idx: 0 }, Routing::RightAngle);
+        c.style.pattern = pat;
+        c.rounded = i == 0;
+        h.app.cur_mut().connectors.push(c);
+    }
+    h.frame();
+    // The picture export draws each pattern's own dashes and rounds only the line that asks for it.
+    let svg = crate::export::page_to_svg(h.app.cur(), &h.app.doc.images);
+    let w = 1.5_f32;
+    assert!(svg.contains(&format!("stroke-dasharray=\"{} {}\"", 10.0 * w, 4.0 * w)), "long dash");
+    assert!(svg.contains(&format!("stroke-dasharray=\"{} {} {} {}\"", 6.0 * w, 3.0 * w, w, 3.0 * w)), "dash-dot");
+    // A Visio file and a draw.io file keep both.
+    let path = std::env::temp_dir().join("ds_dashes.vsdx");
+    crate::vsdx_write::write(&h.app.doc, &path).unwrap();
+    assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
+    let back = crate::vsdx_read::read(&path).unwrap().doc;
+    let got: Vec<(LinePattern, bool)> = back.pages[0].connectors.iter().map(|c| (c.style.pattern, c.rounded)).collect();
+    assert_eq!(got, vec![(LinePattern::LongDash, true), (LinePattern::DashDot, false)]);
+    let dpath = std::env::temp_dir().join("ds_dashes.drawio");
+    crate::drawio_write::write(&h.app.doc, &dpath).unwrap();
+    let again = crate::drawio::read(&dpath).unwrap();
+    let got: Vec<(LinePattern, bool)> = again.pages[0].connectors.iter().map(|c| (c.style.pattern, c.rounded)).collect();
+    assert_eq!(got, vec![(LinePattern::LongDash, true), (LinePattern::DashDot, false)]);
+    crate::pdf::write(&h.app.doc, &std::env::temp_dir().join("ds_dashes.pdf")).unwrap();
+    // The drawing file keeps them too.
+    let json = serde_json::to_string(&h.app.doc).unwrap();
+    let doc: Document = serde_json::from_str(&json).unwrap();
+    assert!(doc.pages[0].connectors[0].rounded && doc.pages[0].connectors[1].style.pattern == LinePattern::DashDot);
+}
+
+/// How long the main jobs take on a big drawing. The limits are generous (they only catch something becoming unusable); the real
+/// times are printed with `cargo test big_drawings -- --nocapture`.
+#[test]
+fn big_drawings_of_thousands_of_shapes_stay_usable() {
+    use std::time::Instant;
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    let n = 5000usize;
+    let mut ids = Vec::new();
+    for i in 0..n {
+        let id = h.app.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(100.0 + (i % 100) as f32 * 120.0, 100.0 + (i / 100) as f32 * 80.0));
+        s.text = format!("Box {i}");
+        h.app.cur_mut().shapes.push(s);
+        ids.push(id);
+    }
+    for w in ids.windows(2).take(2500) {
+        let c = Connector::new(h.app.doc.alloc_id(), End::Shape { shape: w[0] }, End::Shape { shape: w[1] }, Routing::Straight);
+        h.app.cur_mut().connectors.push(c);
+    }
+    let time = |label: &str, limit: f32, f: &mut dyn FnMut()| {
+        let t = Instant::now();
+        f();
+        let secs = t.elapsed().as_secs_f32();
+        eprintln!("{label}: {secs:.2}s");
+        assert!(secs < limit, "{label} took {secs:.1}s, more than {limit}s");
+    };
+    time("draw 3 frames", 30.0, &mut || {
+        for _ in 0..3 {
+            h.frame();
+        }
+    });
+    let page = h.app.cur().clone();
+    time("route every line", 20.0, &mut || {
+        let _ = page.connector_paths();
+    });
+    time("picture export (SVG)", 20.0, &mut || {
+        let _ = crate::export::page_to_svg(&page, &h.app.doc.images);
+    });
+    time("save as Visio", 30.0, &mut || {
+        crate::vsdx_write::write(&h.app.doc, &std::env::temp_dir().join("ds_big.vsdx")).unwrap();
+    });
+    time("open the Visio file again", 30.0, &mut || {
+        let back = crate::vsdx_read::read(&std::env::temp_dir().join("ds_big.vsdx")).unwrap().doc;
+        assert_eq!(back.pages[0].shapes.len(), n);
+    });
+    time("find text in every shape", 5.0, &mut || {
+        h.app.feat.find = "Box 4999".into();
+        h.app.find_next();
+    });
+    time("select all and move", 10.0, &mut || {
+        h.app.selection = h.app.cur().shapes.iter().map(|s| Sel::Shape(s.id)).collect();
+        h.key(Key::ArrowRight, Modifiers::NONE);
+        h.frame();
+    });
+}

@@ -112,10 +112,16 @@ pub fn print_dir() -> PathBuf {
 /// A new, uniquely named PDF in the printing folder, readable by this account only (the file name has nothing from the
 /// drawing's title in it).
 pub fn new_print_file() -> std::io::Result<PathBuf> {
+    new_private_temp("print", "pdf")
+}
+
+/// A new, empty, uniquely named file with this extension in the temporary folder the app clears when it starts and quits,
+/// readable by this account only. Used for what is handed to another program (Preview, Calendar).
+pub fn new_private_temp(prefix: &str, ext: &str) -> std::io::Result<PathBuf> {
     let dir = print_dir();
     create_private_dir(&dir)?;
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-    let path = dir.join(format!("print-{}-{stamp}.pdf", std::process::id()));
+    let path = dir.join(format!("{prefix}-{}-{stamp}.{ext}", std::process::id()));
     write_private(&path, b"")?;
     Ok(path)
 }

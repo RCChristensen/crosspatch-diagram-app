@@ -18,6 +18,7 @@ pub enum Kind {
     #[default]
     Org,
     Gantt,
+    Timeline,
 }
 
 #[derive(Default)]
@@ -30,6 +31,8 @@ pub struct WizardState {
     pub rows: Vec<Vec<String>>,
     /// Chosen columns by position (None: not used). Org: name, boss, title, department, id. Gantt: task, start, end, days, owner, done.
     pub cols: [Option<usize>; 6],
+    /// Gantt: the column that names the tasks each task waits for.
+    pub depends: Option<usize>,
     pub message: String,
 }
 
@@ -99,8 +102,19 @@ pub fn parse_date(text: &str) -> Option<i64> {
     None
 }
 
+/// Seconds since 1970-01-01 00:00 UTC now (0 if the clock is before that).
+pub fn unix_secs() -> i64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
+}
+
+/// Today as days since 1970-01-01.
 fn today() -> i64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| (d.as_secs() / 86_400) as i64).unwrap_or(0)
+    unix_secs().div_euclid(86_400)
+}
+
+/// Today's date as (year, month, day).
+pub fn today_ymd() -> (i64, i64, i64) {
+    civil_from_days(today())
 }
 
 fn month_name(m: i64) -> &'static str {
@@ -217,10 +231,143 @@ pub fn org_chart(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>;
     Ok(finish_page(format!("Org chart ({source})"), "org", source, shapes, conns, vec2(w, h)))
 }
 
+// ---------------------------------------------------------------- timeline
+
+/// A timeline page: events as markers on one line, in date order, with their names on stems above and below. `cols`: event, date,
+/// details, group (events of one group share a colour).
+pub fn timeline(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6], source: &str) -> Result<Page, String> {
+    let Some(name_col) = cols[0] else { return Err("Choose the column that holds each event's name".into()) };
+    let Some(date_col) = cols[1] else { return Err("Choose the column that holds each event's date".into()) };
+    let mut events: Vec<(i64, String, String, String)> = Vec::new();
+    let mut skipped = 0;
+    for r in rows.iter().filter(|r| !cell(r, Some(name_col)).is_empty()).take(MAX_ROWS) {
+        match parse_date(cell(r, Some(date_col))) {
+            Some(d) => events.push((d, cell(r, Some(name_col)).to_string(), cell(r, cols[2]).to_string(), cell(r, cols[3]).to_string())),
+            None => skipped += 1,
+        }
+    }
+    if events.is_empty() {
+        return Err("No event has a usable date (dates like 2026-11-09 or 9/11/2026)".into());
+    }
+    events.sort_by_key(|e| e.0);
+    let n = events.len();
+    let (first, last) = (events[0].0, events[n - 1].0);
+    let (left, axis_y) = (120.0f32, 420.0f32);
+    let length = (n as f32 * 120.0).clamp(900.0, 6000.0);
+    // Dates run in proportion; if every event is on one day they are spread evenly.
+    let x_of = |i: usize, d: i64| if last > first { left + (d - first) as f32 / (last - first) as f32 * length } else { left + length * i as f32 / n.max(2).saturating_sub(1) as f32 };
+    let mut shapes: Vec<Shape> = Vec::new();
+    let mut axis = Shape::new(doc.alloc_id(), ShapeKind::Rectangle, pos2(left + length / 2.0, axis_y));
+    axis.size = vec2(length + 80.0, 5.0);
+    axis.text.clear();
+    axis.style.fill = Color32::from_gray(90);
+    axis.style.no_line = true;
+    axis.lock.pos = true;
+    shapes.push(axis);
+    let mut seen: Vec<String> = Vec::new();
+    let mut last_x = [f32::MIN; 6];
+    for (i, (d, name, details, group)) in events.iter().enumerate() {
+        let x = x_of(i, *d);
+        let colour = if group.is_empty() { Color32::from_rgb(0x2B, 0x7C, 0xE0) } else { colour_for(group, &mut seen) };
+        // Alternate above and below, on three levels, taking the first slot on that side that is not crowded.
+        let side = i % 2;
+        let level = (0..3).find(|l| x - last_x[side * 3 + l] > 150.0).unwrap_or((i / 2) % 3);
+        last_x[side * 3 + level] = x;
+        let reach = 60.0 + level as f32 * 62.0;
+        let dir = if side == 0 { -1.0 } else { 1.0 };
+        let mut stem = Shape::new(doc.alloc_id(), ShapeKind::Rectangle, pos2(x, axis_y + dir * reach / 2.0));
+        stem.size = vec2(2.0, reach);
+        stem.text.clear();
+        stem.style.fill = colour;
+        stem.style.no_line = true;
+        shapes.push(stem);
+        let (y, m, dd) = civil_from_days(*d);
+        let date = format!("{y:04}-{m:02}-{dd:02}");
+        let mut label = box_shape(doc.alloc_id(), &if details.is_empty() { format!("{name}\n{date}") } else { format!("{name}\n{date}\n{details}") }, pos2(x, axis_y + dir * (reach + 26.0)), vec2(140.0, if details.is_empty() { 44.0 } else { 58.0 }), Color32::from_rgba_unmultiplied(colour.r(), colour.g(), colour.b(), 40));
+        label.style.text_color = Color32::from_gray(25);
+        label.style.line = colour;
+        label.data = vec![DataField { label: "Event".into(), value: name.clone() }, DataField { label: "Date".into(), value: date }];
+        if !details.is_empty() {
+            label.data.push(DataField { label: "Details".into(), value: details.clone() });
+        }
+        if !group.is_empty() {
+            label.data.push(DataField { label: "Group".into(), value: group.clone() });
+        }
+        shapes.push(label);
+        let mut dot = Shape::new(doc.alloc_id(), ShapeKind::Circle, pos2(x, axis_y));
+        dot.size = vec2(16.0, 16.0);
+        dot.text.clear();
+        dot.style.fill = colour;
+        dot.style.line = Color32::WHITE;
+        dot.style.line_width = 2.0;
+        shapes.push(dot);
+    }
+    let note = if skipped > 0 { format!(" {skipped} row(s) without a usable date were left out.") } else { String::new() };
+    shapes.push(banner(doc.alloc_id(), &format!("Generated timeline from {source} \u{2014} {n} events.{note} Run the wizard again to refresh; changes made on this page are replaced.")));
+    let width = left + length + 160.0;
+    Ok(finish_page(format!("Timeline ({source})"), "timeline", source, shapes, Vec::new(), vec2(width, axis_y + 340.0)))
+}
+
 // ---------------------------------------------------------------- Gantt chart
 
 /// A Gantt chart page. `cols`: task, start, end, days, owner, done.
+#[cfg(test)] // the program itself always goes through `gantt_with`
 pub fn gantt(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6], source: &str) -> Result<Page, String> {
+    gantt_with(doc, rows, cols, None, source)
+}
+
+/// Longest chain of dependent tasks by their lengths in days (the critical path): the task numbers in order, and its length.
+/// `after[i]` lists the tasks task `i` waits for. Dependencies that would make a loop are ignored.
+pub fn critical_path(days: &[i64], after: &[Vec<usize>]) -> (Vec<usize>, i64) {
+    let n = days.len();
+    // Visit tasks so that every one comes after what it waits for (a depth-first walk that skips loops).
+    let mut order: Vec<usize> = Vec::new();
+    let mut state = vec![0u8; n];
+    fn visit(i: usize, after: &[Vec<usize>], state: &mut [u8], order: &mut Vec<usize>) {
+        if state[i] != 0 {
+            return;
+        }
+        state[i] = 1;
+        for &p in &after[i] {
+            if p < state.len() && state[p] != 1 {
+                visit(p, after, state, order);
+            }
+        }
+        state[i] = 2;
+        order.push(i);
+    }
+    for i in 0..n {
+        visit(i, after, &mut state, &mut order);
+    }
+    let pos: Vec<usize> = {
+        let mut p = vec![0; n];
+        for (k, &i) in order.iter().enumerate() {
+            p[i] = k;
+        }
+        p
+    };
+    let mut finish = vec![0i64; n];
+    let mut via: Vec<Option<usize>> = vec![None; n];
+    for &i in &order {
+        let best = after[i].iter().copied().filter(|&p| p < n && pos[p] < pos[i]).max_by_key(|&p| finish[p]);
+        finish[i] = days[i].max(1) + best.map_or(0, |p| finish[p]);
+        via[i] = best;
+    }
+    let Some(end) = (0..n).max_by_key(|&i| finish[i]) else { return (Vec::new(), 0) };
+    let mut chain = vec![end];
+    while let Some(p) = via[*chain.last().unwrap_or(&end)] {
+        chain.push(p);
+        if chain.len() > n {
+            break;
+        }
+    }
+    chain.reverse();
+    (chain, finish[end])
+}
+
+/// A Gantt chart page with an optional "depends on" column (task names, separated by ; or ,): each dependency is an arrow from
+/// the task that comes first to the one that waits, and the longest chain of dependent tasks is drawn in red.
+pub fn gantt_with(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6], depends: Option<usize>, source: &str) -> Result<Page, String> {
     let Some(task_col) = cols[0] else { return Err("Choose the column that holds each task's name".into()) };
     let Some(start_col) = cols[1] else { return Err("Choose the column that holds each task's start date".into()) };
     if cols[2].is_none() && cols[3].is_none() {
@@ -232,6 +379,7 @@ pub fn gantt(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6],
         end: i64,
         owner: String,
         done: f32,
+        waits_for: Vec<String>,
     }
     let mut tasks: Vec<Task> = Vec::new();
     let mut skipped = 0;
@@ -246,7 +394,8 @@ pub fn gantt(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6],
             continue;
         };
         let done = cell(r, cols[5]).trim_end_matches('%').trim().parse::<f32>().ok().map(|d| if d <= 1.0 && !cell(r, cols[5]).contains('%') && d > 0.0 { d * 100.0 } else { d }).unwrap_or(0.0).clamp(0.0, 100.0);
-        tasks.push(Task { name: cell(r, Some(task_col)).to_string(), start, end: end.max(start), owner: cell(r, cols[4]).to_string(), done });
+        let waits_for = cell(r, depends).split([';', ',']).map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect();
+        tasks.push(Task { name: cell(r, Some(task_col)).to_string(), start, end: end.max(start), owner: cell(r, cols[4]).to_string(), done, waits_for });
     }
     if tasks.is_empty() {
         return Err("No task has a usable start and end (dates like 2026-11-09 or 9/11/2026, or a start and a number of days)".into());
@@ -261,7 +410,8 @@ pub fn gantt(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6],
     let (label_w, top, row_h) = (230.0f32, 130.0f32, 30.0f32);
     let x_of = |day: i64| label_w + 40.0 + (day - origin) as f32 * ppd;
     let width = x_of(last) + 60.0;
-    let (mut shapes, conns): (Vec<Shape>, Vec<Connector>) = (Vec::new(), Vec::new());
+    let (mut shapes, mut conns): (Vec<Shape>, Vec<Connector>) = (Vec::new(), Vec::new());
+    let mut bar_ids: Vec<u64> = Vec::new();
     // Stripes under the rows.
     for i in 0..tasks.len() {
         if i % 2 == 0 {
@@ -326,6 +476,7 @@ pub fn gantt(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6],
                 bar.data.push(DataField { label: l.into(), value: v });
             }
         }
+        bar_ids.push(bar.id);
         shapes.push(bar);
         // How far along: a darker part of the bar.
         if t.done > 0.0 && t.end > t.start {
@@ -348,7 +499,44 @@ pub fn gantt(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6],
         line.style.no_line = true;
         shapes.push(line);
     }
+    // Dependencies: an arrow from each task to the ones waiting for it, and the longest chain in red.
+    let mut after: Vec<Vec<usize>> = vec![Vec::new(); tasks.len()];
+    for (i, t) in tasks.iter().enumerate() {
+        for name in &t.waits_for {
+            if let Some(p) = tasks.iter().position(|o| o.name.trim().eq_ignore_ascii_case(name)).filter(|p| *p != i)
+                && !after[i].contains(&p)
+            {
+                after[i].push(p);
+            }
+        }
+    }
+    let links = after.iter().map(Vec::len).sum::<usize>();
+    let mut critical_note = String::new();
+    if links > 0 {
+        let days: Vec<i64> = tasks.iter().map(|t| t.end - t.start + 1).collect();
+        let (chain, length) = critical_path(&days, &after);
+        let on_path = |a: usize, b: usize| chain.windows(2).any(|w| w[0] == a && w[1] == b);
+        for (i, preds) in after.iter().enumerate() {
+            for &p in preds {
+                let mut c = Connector::new(doc.alloc_id(), End::Point { shape: bar_ids[p], idx: 1 }, End::Point { shape: bar_ids[i], idx: 3 }, Routing::RightAngle);
+                let critical = on_path(p, i);
+                c.style.line = if critical { Color32::from_rgb(0xD9, 0x3B, 0x3B) } else { Color32::from_gray(110) };
+                c.style.line_width = if critical { 2.2 } else { 1.0 };
+                c.rounded = true;
+                conns.push(c);
+            }
+        }
+        for &i in &chain {
+            if let Some(s) = shapes.iter_mut().find(|s| s.id == bar_ids[i]) {
+                s.style.line = Color32::from_rgb(0xD9, 0x3B, 0x3B);
+                s.style.line_width = 2.5;
+                s.data.push(DataField { label: "Critical path".into(), value: "yes".into() });
+            }
+        }
+        critical_note = format!(" {links} dependenc{}; the critical path (red) is {} task{} and {length} day{} long.", if links == 1 { "y" } else { "ies" }, chain.len(), if chain.len() == 1 { "" } else { "s" }, if length == 1 { "" } else { "s" });
+    }
     let note = if skipped > 0 { format!(" {skipped} row(s) without a usable date were left out.") } else { String::new() };
+    let note = format!("{note}{critical_note}");
     shapes.push(banner(doc.alloc_id(), &format!("Generated Gantt chart from {source} \u{2014} {} tasks.{note} The red line is today. Run the wizard again to refresh; changes made on this page are replaced.", tasks.len())));
     let height = top + 26.0 + tasks.len() as f32 * row_h + 80.0;
     Ok(finish_page(format!("Gantt ({source})"), "gantt", source, shapes, conns, vec2(width, height)))
@@ -368,6 +556,7 @@ impl App {
             Ok((h, r)) => {
                 let w = &mut self.wizard;
                 let v: Vec<Option<usize>> = match w.open {
+                    Some(Kind::Timeline) => vec![guess(&h, &["event", "milestone", "name", "title"]), guess(&h, &["date", "when", "start", "day"]), guess(&h, &["detail", "description", "note"]), guess(&h, &["group", "category", "type", "team"])],
                     Some(Kind::Gantt) => vec![guess(&h, &["task", "activity", "name"]), guess(&h, &["start"]), guess(&h, &["end", "finish", "due"]), guess(&h, &["duration", "days"]), guess(&h, &["owner", "assigned", "resource"]), guess(&h, &["done", "progress", "complete"])],
                     _ => vec![
                         guess(&h, &["name", "employee", "person"]),
@@ -377,6 +566,7 @@ impl App {
                         h.iter().position(|c| matches!(c.trim().to_lowercase().as_str(), "id" | "employee id" | "emp id" | "employee_id" | "empid")),
                     ],
                 };
+                w.depends = if w.open == Some(Kind::Gantt) { guess(&h, &["depends", "predecessor", "after", "waits"]) } else { None };
                 w.cols = [None; 6];
                 for (i, c) in v.into_iter().enumerate() {
                     w.cols[i] = c;
@@ -400,7 +590,8 @@ impl App {
         let mut scratch = self.doc.clone();
         let made = match kind {
             Kind::Org => org_chart(&mut scratch, &rows, cols, &source),
-            Kind::Gantt => gantt(&mut scratch, &rows, cols, &source),
+            Kind::Gantt => gantt_with(&mut scratch, &rows, cols, self.wizard.depends, &source),
+            Kind::Timeline => timeline(&mut scratch, &rows, cols, &source),
         };
         let page = match made {
             Ok(p) => p,
@@ -424,7 +615,7 @@ impl App {
         self.page = self.page.min(idx.saturating_sub(1));
         self.switch_page(idx);
         self.need_fit = true;
-        self.status = format!("{} built from the table", if kind == Kind::Org { "Org chart" } else { "Gantt chart" });
+        self.status = format!("{} built from the table", match kind { Kind::Org => "Org chart", Kind::Gantt => "Gantt chart", Kind::Timeline => "Timeline" });
         self.wizard.open = None;
     }
 
@@ -432,9 +623,9 @@ impl App {
         let Some(kind) = self.wizard.open else { return };
         let mut open = true;
         let (mut pick, mut go, mut retable) = (false, false, false);
-        let title = if kind == Kind::Org { "Org Chart from a Table" } else { "Gantt Chart from a Table" };
+        let title = match kind { Kind::Org => "Org Chart from a Table", Kind::Gantt => "Gantt Chart from a Table", Kind::Timeline => "Timeline from a Table" };
         egui::Window::new(title).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new(if kind == Kind::Org { "A table with a row per person: their name and their boss's name (or id), and optionally title and department." } else { "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done." }).size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(match kind { Kind::Org => "A table with a row per person: their name and their boss's name (or id), and optionally title and department.", Kind::Gantt => "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done.", Kind::Timeline => "A table with a row per event: its name and its date; optionally some details and a group (one colour per group)." }).size(11.0).color(Color32::from_gray(110)));
             ui.horizontal(|ui| {
                 if ui.button("Choose a file...").on_hover_text("CSV, Excel or a SQLite database file").clicked() {
                     pick = true;
@@ -451,7 +642,7 @@ impl App {
                 retable = self.wizard.table != before;
             }
             if !self.wizard.headers.is_empty() {
-                let names: &[&str] = if kind == Kind::Org { &["Name", "Boss", "Title", "Department", "Id of each person"] } else { &["Task", "Start date", "End date", "Days (instead of end)", "Owner", "% done"] };
+                let names: &[&str] = match kind { Kind::Org => &["Name", "Boss", "Title", "Department", "Id of each person"], Kind::Gantt => &["Task", "Start date", "End date", "Days (instead of end)", "Owner", "% done"], Kind::Timeline => &["Event", "Date", "Details", "Group"] };
                 let headers = self.wizard.headers.clone();
                 egui::Grid::new("wizcols").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                     for (i, label) in names.iter().enumerate() {
@@ -466,6 +657,19 @@ impl App {
                         ui.end_row();
                     }
                 });
+                if kind == Kind::Gantt {
+                    ui.horizontal(|ui| {
+                        ui.label("Depends on");
+                        let shown = self.wizard.depends.and_then(|c| headers.get(c).cloned()).unwrap_or_else(|| "(none)".into());
+                        egui::ComboBox::from_id_salt("wizdepends").selected_text(shown).show_ui(ui, |ui| {
+                            ui.selectable_value(&mut self.wizard.depends, None, "(none)");
+                            for (c, h) in headers.iter().enumerate() {
+                                ui.selectable_value(&mut self.wizard.depends, Some(c), h);
+                            }
+                        });
+                    });
+                    ui.label(RichText::new("Names of the tasks that must finish first, separated by ; or ,").size(10.5).color(Color32::from_gray(120)));
+                }
                 ui.label(RichText::new(format!("{} rows", self.wizard.rows.len())).size(11.0).color(Color32::from_gray(110)));
                 if ui.add(crate::app::primary_button("Build the chart")).clicked() {
                     go = true;
@@ -498,6 +702,99 @@ mod tests {
 
     fn table(rows: &[&[&str]]) -> Vec<Vec<String>> {
         rows.iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect()
+    }
+
+    #[test]
+    fn the_critical_path_is_the_longest_chain_and_loops_are_ignored() {
+        // 0 (3 days) -> 1 (2) -> 3 (4); 0 -> 2 (10) -> 3: the way through task 2 is longest.
+        let after = vec![vec![], vec![0], vec![0], vec![1, 2]];
+        assert_eq!(critical_path(&[3, 2, 10, 4], &after), (vec![0, 2, 3], 17));
+        // No dependencies: the single longest task.
+        assert_eq!(critical_path(&[3, 9, 4], &[vec![], vec![], vec![]]), (vec![1], 9));
+        // A loop (0 waits for 1, 1 waits for 0) does not hang or panic.
+        let (chain, len) = critical_path(&[2, 3], &[vec![1], vec![0]]);
+        assert!(!chain.is_empty() && len >= 3);
+        // A nonsense reference is skipped.
+        assert_eq!(critical_path(&[2], &[vec![7]]).0, vec![0]);
+        assert_eq!(critical_path(&[], &[]), (Vec::new(), 0));
+    }
+
+    #[test]
+    fn a_gantt_with_dependencies_draws_arrows_and_marks_the_critical_path_red() {
+        let rows = table(&[
+            &["Design", "2026-03-01", "2026-03-05", "Design"],
+            &["Build", "2026-03-06", "2026-03-20", "Design"],
+            &["Docs", "2026-03-06", "2026-03-08", "design"],
+            &["Ship", "2026-03-21", "2026-03-22", "Build; Docs"],
+            &["Party", "2026-03-23", "2026-03-23", "Nobody"],
+        ]);
+        let mut doc = Document::blank();
+        let page = gantt_with(&mut doc, &rows, [Some(0), Some(1), Some(2), None, None, None], Some(3), "plan").unwrap();
+        assert_eq!(page.connectors.len(), 4, "Design>Build, Design>Docs, Build>Ship, Docs>Ship; a name that matches nothing is skipped");
+        let red = |c: &Connector| c.style.line == Color32::from_rgb(0xD9, 0x3B, 0x3B);
+        assert_eq!(page.connectors.iter().filter(|c| red(c)).count(), 2, "Design>Build>Ship is the longest chain");
+        let critical: Vec<&str> = page.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Critical path")).map(|s| s.data[0].value.as_str()).collect();
+        assert_eq!(critical, ["Design", "Build", "Ship"]);
+        // Each arrow runs from the right side of the earlier bar to the left side of the later one.
+        for c in &page.connectors {
+            let (End::Point { shape: a, idx: 1 }, End::Point { shape: b, idx: 3 }) = (c.from, c.to) else { panic!("{c:?}") };
+            let (a, b) = (page.shapes.iter().find(|s| s.id == a).unwrap(), page.shapes.iter().find(|s| s.id == b).unwrap());
+            assert!(a.bounds().max.x <= b.bounds().min.x + 1.0, "the earlier task ends before the later one starts");
+        }
+        assert!(page.shapes.iter().any(|s| s.text.contains("critical path (red) is 3 tasks and 22 days")), "{:?}", page.shapes.iter().map(|s| &s.text).filter(|t| t.contains("Generated")).collect::<Vec<_>>());
+        // Without the column nothing changes.
+        let plain = gantt_with(&mut doc, &rows, [Some(0), Some(1), Some(2), None, None, None], None, "plan").unwrap();
+        assert!(plain.connectors.is_empty());
+    }
+
+    #[test]
+    fn a_timeline_puts_events_in_date_order_with_room_for_every_label() {
+        let rows = table(&[
+            &["Kick-off", "2026-03-01", "All hands", "Project"],
+            &["Beta", "2026-06-15", "", "Release"],
+            &["Design done", "2026-03-20", "", "Project"],
+            &["No date", "soon", "", ""],
+            &["Launch", "2026-09-01", "Press day", "Release"],
+            &["Same week", "2026-03-02", "", "Project"],
+            &["Same week too", "2026-03-02", "", "Project"],
+        ]);
+        let mut doc = Document::blank();
+        let page = timeline(&mut doc, &rows, [Some(0), Some(1), Some(2), Some(3), None, None], "plan").unwrap();
+        let labels: Vec<&Shape> = page.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Event")).collect();
+        assert_eq!(labels.len(), 6, "the row without a date is left out");
+        let order: Vec<&str> = labels.iter().map(|s| s.data[0].value.as_str()).collect();
+        assert_eq!(&order[..2], ["Kick-off", "Same week"], "earliest first: {order:?}");
+        assert_eq!(*order.last().unwrap(), "Launch");
+        // Dates are in proportion: the beta is about 3/4 of the way... between kick-off and launch.
+        let x = |name: &str| labels.iter().find(|s| s.data[0].value == name).unwrap().center.x;
+        let share = (x("Beta") - x("Kick-off")) / (x("Launch") - x("Kick-off"));
+        assert!((share - 106.0 / 184.0).abs() < 0.01, "{share}");
+        // No two labels overlap.
+        for (i, a) in labels.iter().enumerate() {
+            for b in &labels[i + 1..] {
+                assert!(!a.bounds().intersects(b.bounds()), "{} overlaps {}", a.data[0].value, b.data[0].value);
+            }
+        }
+        // Events of one group share a colour; an unusable table is explained.
+        let fill = |name: &str| labels.iter().find(|s| s.data[0].value == name).unwrap().style.fill;
+        assert_eq!(fill("Kick-off"), fill("Design done"));
+        assert_ne!(fill("Kick-off"), fill("Beta"));
+        assert!(timeline(&mut doc, &table(&[&["a", "never"]]), [Some(0), Some(1), None, None, None, None], "x").is_err());
+        assert!(timeline(&mut doc, &rows, [None; 6], "x").is_err());
+        // Events all on one day are spread out instead of piled up.
+        let same = table(&[&["a", "2026-01-01"], &["b", "2026-01-01"], &["c", "2026-01-01"]]);
+        let p = timeline(&mut doc, &same, [Some(0), Some(1), None, None, None, None], "x").unwrap();
+        let xs: Vec<f32> = p.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Event")).map(|s| s.center.x).collect();
+        assert!(xs[0] < xs[1] && xs[1] < xs[2]);
+    }
+
+    #[test]
+    fn today_is_one_date_everywhere() {
+        let (y, m, d) = today_ymd();
+        assert!((2026..2200).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d));
+        assert_eq!(crate::features::today(), format!("{y:04}-{m:02}-{d:02}"), "the header date and the calendar agree");
+        assert_eq!(days_from_civil(y, m, d), today());
+        assert!(unix_secs() > 1_700_000_000);
     }
 
     #[test]

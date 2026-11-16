@@ -446,7 +446,7 @@ impl App {
 
     pub fn toggle_title_block(&mut self) {
         self.checkpoint();
-        let author = std::env::var("USER").unwrap_or_default();
+        let author = String::new(); // never taken from the Mac account; the person types it in the title block
         let page = self.cur_mut();
         page.title_block = match page.title_block.take() {
             Some(_) => None,

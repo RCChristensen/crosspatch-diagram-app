@@ -15,6 +15,17 @@ pub fn looks_like_drawio(text: &str) -> bool {
     head.contains("<mxfile") || head.contains("<mxGraphModel")
 }
 
+/// The line pattern for a draw.io `dashPattern` (numbers in pixels: dash, gap, dash, gap...); none given is the plain dash.
+fn dash_of(pattern: Option<&String>) -> LinePattern {
+    let n: Vec<f32> = pattern.map(|p| p.split_whitespace().filter_map(|x| x.parse::<f32>().ok()).filter(|x| x.is_finite()).collect()).unwrap_or_default();
+    match n.as_slice() {
+        [d, _] if *d <= 2.0 => LinePattern::Dot,
+        [d, _] if *d >= 10.0 => LinePattern::LongDash,
+        [_, _, _, _] => LinePattern::DashDot,
+        _ => LinePattern::Dash,
+    }
+}
+
 fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());
@@ -353,7 +364,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
             s.style.line_width = wd;
         }
         if st.get("dashed").is_some_and(|v| v == "1") {
-            s.style.pattern = LinePattern::Dash;
+            s.style.pattern = dash_of(st.get("dashPattern"));
         }
         s.style.shadow = st.get("shadow").is_some_and(|v| v == "1");
         s.style.align = match st.get("align").map(String::as_str) {
@@ -409,8 +420,9 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
         conn.style.line = color(&st, "strokeColor").flatten().unwrap_or(Color32::BLACK);
         conn.style.line_width = st.get("strokeWidth").and_then(|v| crate::limits::bounded_f32(v)).unwrap_or(1.0);
         if st.get("dashed").is_some_and(|v| v == "1") {
-            conn.style.pattern = LinePattern::Dash;
+            conn.style.pattern = dash_of(st.get("dashPattern"));
         }
+        conn.rounded = st.get("rounded").is_some_and(|v| v == "1");
         let label = c.wrapper.attribute("label").or(c.attr("value")).unwrap_or("");
         conn.text = clean_label(label, true);
         conn.layer = c.attr("parent").and_then(|p| layer_of.get(p).copied().flatten());
@@ -465,7 +477,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
 pub fn read_text(text: &str) -> Result<Document, String> {
     let xml = roxmltree::Document::parse(text).map_err(|e| format!("not a draw.io file: {e}"))?;
     let root = xml.root_element();
-    let mut doc = Document { pages: Vec::new(), next_id: 1, images: Default::default(), data_link: None };
+    let mut doc = Document { pages: Vec::new(), next_id: 1, images: Default::default(), data_link: None, named_styles: Vec::new() };
     match root.tag_name().name() {
         "mxGraphModel" => {
             let page = read_model(root, "Page-1".into(), &mut doc);

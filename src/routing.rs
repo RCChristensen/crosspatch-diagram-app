@@ -221,3 +221,58 @@ mod tests {
         assert!(blocked(&[a, b], &[wall]));
     }
 }
+
+
+/// How far from a bend a rounded corner starts, in page pixels.
+pub const CORNER_RADIUS: f32 = 12.0;
+
+/// The line with every bend replaced by a smooth corner: each corner starts up to `radius` before the bend (never more than half
+/// of either neighbouring stretch) and curves to the same distance after it. The ends stay where they are.
+pub fn rounded(pts: &[Pos2], radius: f32) -> Vec<Pos2> {
+    if pts.len() < 3 || radius.is_nan() || radius <= 0.0 {
+        return pts.to_vec();
+    }
+    let mut out = vec![pts[0]];
+    for i in 1..pts.len() - 1 {
+        let (a, b, c) = (pts[i - 1], pts[i], pts[i + 1]);
+        let (la, lc) = (a.distance(b), c.distance(b));
+        let r = radius.min(la / 2.0).min(lc / 2.0);
+        if r < 0.5 || la < 1e-3 || lc < 1e-3 {
+            out.push(b);
+            continue;
+        }
+        let (p, q) = (b + (a - b) / la * r, b + (c - b) / lc * r);
+        // A quadratic curve from p to q with the bend as its control point.
+        for k in 0..=6 {
+            let t = k as f32 / 6.0;
+            let u = 1.0 - t;
+            out.push(pos2(u * u * p.x + 2.0 * u * t * b.x + t * t * q.x, u * u * p.y + 2.0 * u * t * b.y + t * t * q.y));
+        }
+    }
+    out.push(pts[pts.len() - 1]);
+    out
+}
+
+#[cfg(test)]
+mod rounded_tests {
+    use super::*;
+
+    #[test]
+    fn a_right_angle_gets_a_smooth_corner_and_keeps_its_ends() {
+        let pts = [pos2(0.0, 0.0), pos2(100.0, 0.0), pos2(100.0, 100.0)];
+        let r = rounded(&pts, 12.0);
+        assert_eq!((r[0], *r.last().unwrap()), (pts[0], pts[2]));
+        assert!(r.len() > 5, "the corner is made of several points");
+        // No point comes closer than the corner's curve allows: the bend itself is cut off.
+        assert!(r.iter().all(|p| p.distance(pos2(100.0, 0.0)) > 2.0));
+        // The curve starts 12 px before the bend and ends 12 px after it.
+        assert!(r.iter().any(|p| (p.x - 88.0).abs() < 0.01 && p.y.abs() < 0.01) && r.iter().any(|p| (p.x - 100.0).abs() < 0.01 && (p.y - 12.0).abs() < 0.01));
+        // A short stretch limits the corner to half its length.
+        let tight = rounded(&[pos2(0.0, 0.0), pos2(100.0, 0.0), pos2(100.0, 10.0)], 12.0);
+        assert!(tight.iter().any(|p| (p.y - 5.0).abs() < 0.01 && (p.x - 100.0).abs() < 0.01));
+        // Straight lines and bad radii are left alone.
+        assert_eq!(rounded(&pts[..2], 12.0), pts[..2].to_vec());
+        assert_eq!(rounded(&pts, 0.0), pts.to_vec());
+        assert_eq!(rounded(&pts, f32::NAN), pts.to_vec());
+    }
+}

@@ -375,6 +375,8 @@ impl Ctx {
         st.pattern = match pat as i32 {
             0 | 1 => LinePattern::Solid,
             3 | 10 | 16 => LinePattern::Dot,
+            4..=6 => LinePattern::DashDot,
+            7..=9 => LinePattern::LongDash,
             _ => LinePattern::Dash,
         };
         st.line_width = (n("LineWeight").unwrap_or(0.75 / 72.0) * 72.0).clamp(0.1, 24.0);
@@ -781,6 +783,7 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
                 Routing::Straight
             };
         }
+        conn.rounded = ctx.num(v, "Rounding").is_some_and(|r| r > 0.0);
         conn.dimension = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsDimension")).is_some();
         conn.start_arrow = head("BeginArrow", "dsArrowStart");
         conn.end_arrow = head("EndArrow", "dsArrowEnd");
@@ -848,7 +851,10 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
     // A hatch pattern kept for reopening here (its ink is the fill's second colour).
     if let Some(p) = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsPattern")).and_then(|r| r.cells.get("Value")).and_then(|c| c.v.trim_matches('"').parse::<u8>().ok()) {
         s.style.fill_pattern = p.min(7);
-        s.style.fill2 = ctx.cell(v, "FillBkgnd").and_then(|c| parse_color(&c.v));
+        // Hatches are written as Visio's own pattern (lines in the foreground colour, the fill behind them in the background,
+        // the fill itself kept in dsBaseFill); earlier files have a plain solid pattern with the lines' colour in the background.
+        let hatched = ctx.num(v, "FillPattern").is_some_and(|n| n > 1.5 && n < 24.5);
+        s.style.fill2 = ctx.cell(v, if hatched { "FillForegnd" } else { "FillBkgnd" }).and_then(|c| parse_color(&c.v));
     }
     // A web, SSH or mail address (Visio's Address) becomes the shape's link.
     s.link_url = v
@@ -1025,7 +1031,7 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
             }
     }
 
-    let mut doc = Document { pages: Vec::new(), next_id: 1, images: BTreeMap::new(), data_link: None };
+    let mut doc = Document { pages: Vec::new(), next_id: 1, images: BTreeMap::new(), data_link: None, named_styles: Vec::new() };
     // Visio page ids and the background page each page names (resolved to names once every page is read).
     let mut page_ids: HashMap<String, String> = HashMap::new();
     let mut back_of: Vec<(usize, String)> = Vec::new();
@@ -1103,11 +1109,14 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
                     let is_begin = from_cell.starts_with("Begin");
                     let at = if is_begin { b } else { e };
                     let end = if to_cell.starts_with("Connections") {
-                        let idx = page
-                            .shape(sid)
-                            .map(|s| s.connection_points().iter().enumerate().min_by(|a, b| a.1.distance(at).total_cmp(&b.1.distance(at))).map(|x| x.0).unwrap_or(0))
-                            .unwrap_or(0);
-                        End::Point { shape: sid, idx }
+                        let nearest = page.shape(sid).and_then(|s| {
+                            let (idx, d) = s.connection_points().iter().enumerate().map(|(i, p)| (i, p.distance(at))).min_by(|a, b| a.1.total_cmp(&b.1))?;
+                            // An end glued to a spot that is none of the shape's usual points but lies on its outline (the writer
+                            // adds such spots as extra connection points) is that spot again, not the nearest usual point.
+                            let (_, off_outline, fx, fy) = s.nearest_edge(at);
+                            Some(if d > 2.0 && off_outline < 2.0 { End::Edge { shape: sid, fx, fy } } else { End::Point { shape: sid, idx } })
+                        });
+                        nearest.unwrap_or(End::Point { shape: sid, idx: 0 })
                     } else {
                         End::Shape { shape: sid }
                     };

@@ -28,10 +28,9 @@ fn esc(s: &str) -> String {
 }
 
 fn dash(p: LinePattern, w: f32) -> String {
-    match p {
-        LinePattern::Solid => String::new(),
-        LinePattern::Dash => format!(" stroke-dasharray=\"{} {}\"", w * 5.0, w * 3.0),
-        LinePattern::Dot => format!(" stroke-dasharray=\"{} {}\"", w, w * 2.0),
+    match p.lengths() {
+        None => String::new(),
+        Some(l) => format!(" stroke-dasharray=\"{}\"", l.iter().map(|x| (x * w).to_string()).collect::<Vec<_>>().join(" ")),
     }
 }
 
@@ -275,6 +274,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">", w = size.x, h = size.y);
     let _ = writeln!(out, "<rect width=\"100%\" height=\"100%\" fill=\"{}\"/>", color(page.background));
+    out.push_str(&crate::watermark::svg(page));
 
     for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
         // Colour-by-data rules (pictures get a coloured outline instead).
@@ -348,6 +348,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         if path.len() < 2 {
             continue;
         }
+        let path = if c.rounded { crate::routing::rounded(&path, crate::routing::CORNER_RADIUS) } else { path };
         let st = &c.style;
         let marker_end = if c.end_arrow != ArrowHead::None { format!(" marker-end=\"url(#a{})\"", c.id) } else { String::new() };
         let marker_start = if c.start_arrow != ArrowHead::None { format!(" marker-start=\"url(#s{})\"", c.id) } else { String::new() };

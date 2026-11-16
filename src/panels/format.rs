@@ -191,10 +191,10 @@ impl App {
             ui.add(egui::Slider::new(&mut st.line_width, 0.25..=8.0).suffix(" pt").step_by(0.25));
             ui.end_row();
             ui.label("Dash type");
-            egui::ComboBox::from_id_salt("dash").selected_text(format!("{:?}", st.pattern)).show_ui(ui, |ui| {
-                ui.selectable_value(&mut st.pattern, LinePattern::Solid, "Solid");
-                ui.selectable_value(&mut st.pattern, LinePattern::Dash, "Dash");
-                ui.selectable_value(&mut st.pattern, LinePattern::Dot, "Dot");
+            egui::ComboBox::from_id_salt("dash").selected_text(st.pattern.label()).show_ui(ui, |ui| {
+                for p in LinePattern::ALL {
+                    ui.selectable_value(&mut st.pattern, p, p.label());
+                }
             });
             ui.end_row();
         });
@@ -204,6 +204,7 @@ impl App {
             let mut routing = c.routing;
             let mut sa = c.start_arrow;
             let mut ea = c.end_arrow;
+            let mut rounded = c.rounded;
             egui::Grid::new("conn").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label("Routing");
                 egui::ComboBox::from_id_salt("route").selected_text(routing_label(routing)).show_ui(ui, |ui| {
@@ -211,6 +212,9 @@ impl App {
                     ui.selectable_value(&mut routing, Routing::Straight, "Straight");
                     ui.selectable_value(&mut routing, Routing::Curved, "Curved");
                 });
+                ui.end_row();
+                ui.label("Corners");
+                ui.checkbox(&mut rounded, "Rounded").on_hover_text("Draw the bends of this line with rounded corners");
                 ui.end_row();
                 for (label, v) in [("Begin arrow", &mut sa), ("End arrow", &mut ea)] {
                     ui.label(label);
@@ -222,7 +226,7 @@ impl App {
                     ui.end_row();
                 }
             });
-            if routing != c.routing || sa != c.start_arrow || ea != c.end_arrow {
+            if routing != c.routing || sa != c.start_arrow || ea != c.end_arrow || rounded != c.rounded {
                 self.checkpoint();
                 let conns = self.selected_conns();
                 for c in self.cur_mut().connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
@@ -232,6 +236,7 @@ impl App {
                     c.routing = routing;
                     c.start_arrow = sa;
                     c.end_arrow = ea;
+                    c.rounded = rounded;
                 }
             }
         }

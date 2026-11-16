@@ -123,6 +123,31 @@ pub fn presets() -> Vec<(&'static str, Vec<Rule>)> {
             ],
         ),
         (
+            "BPMN basics",
+            {
+                let of = |name: &str| Applies::Data { field: crate::icons::BPMN_ELEMENT.into(), value: name.into() };
+                let mut rules = Vec::new();
+                // Events: a process starts with nothing before it and ends with nothing after it.
+                for start in ["Start event", "Message start event", "Timer start event"] {
+                    rules.push(Rule { n: 0, ..Rule::new(of(start), Test::MaxIn) });
+                    rules.push(Rule { n: 1, ..Rule::new(of(start), Test::MinOut) });
+                }
+                rules.push(Rule { n: 1, ..Rule::new(of("End event"), Test::MinIn) });
+                rules.push(Rule { n: 0, ..Rule::new(of("End event"), Test::MaxOut) });
+                // Work and the steps between: something leads in, something leads out.
+                for step in ["Task", "Sub-process", "Intermediate event"] {
+                    rules.push(Rule { n: 1, ..Rule::new(of(step), Test::MinIn) });
+                    rules.push(Rule { n: 1, ..Rule::new(of(step), Test::MinOut) });
+                    rules.push(Rule::new(of(step), Test::NeedsLabel));
+                }
+                // A gateway that has only one way in and one way out is not deciding or joining anything.
+                for gate in ["Exclusive gateway", "Parallel gateway", "Inclusive gateway"] {
+                    rules.push(Rule { n: 3, ..Rule::new(of(gate), Test::MinLines) });
+                }
+                rules
+            },
+        ),
+        (
             "Network devices",
             vec![
                 Rule { field: "IP address".into(), ..Rule::new(Applies::Kind(ShapeKind::Switch), Test::NeedsField) },
@@ -478,5 +503,36 @@ mod tests {
         assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
         let again = crate::vsdx_read::read(&path).unwrap().doc;
         assert_eq!(again.pages[0].rules, h.app.cur().rules);
+    }
+}
+
+#[cfg(test)]
+mod bpmn_tests {
+    use super::*;
+
+    fn rules() -> Vec<Rule> {
+        presets().into_iter().find(|p| p.0 == "BPMN basics").unwrap().1
+    }
+
+    #[test]
+    fn the_bpmn_starter_template_passes_the_bpmn_rules_and_a_broken_one_does_not() {
+        let doc = crate::templates::build(crate::templates::Template::Bpmn);
+        let (issues, more) = check(&doc.pages[0], &rules());
+        assert!(issues.is_empty() && more == 0, "{issues:?}");
+        // Cut the line out of the gateway: it, and the task it fed, are now wrong.
+        let mut broken = doc.pages[0].clone();
+        let gate = broken.shapes.iter().find(|s| s.text == "Approved?").unwrap().id;
+        broken.connectors.retain(|c| c.from.glued_shape() != Some(gate));
+        let (issues, _) = check(&broken, &rules());
+        let texts: Vec<&str> = issues.iter().map(|i| i.text.as_str()).collect();
+        assert!(texts.iter().any(|t| t.contains("Approved?") && t.contains("needs at least 3")), "{texts:?}");
+        assert!(texts.iter().any(|t| t.contains("Carry out the request") && t.contains("coming in")), "{texts:?}");
+        // A start event with a line coming into it breaks the first rule.
+        let mut loopy = doc.pages[0].clone();
+        let start = loopy.shapes.iter().find(|s| s.text == "Request received").unwrap().id;
+        let task = loopy.shapes.iter().find(|s| s.text == "Review request").unwrap().id;
+        let id = 900;
+        loopy.connectors.push(Connector::new(id, End::Shape { shape: task }, End::Shape { shape: start }, Routing::Straight));
+        assert!(check(&loopy, &rules()).0.iter().any(|i| i.text.contains("Request received") && i.text.contains("coming in")));
     }
 }

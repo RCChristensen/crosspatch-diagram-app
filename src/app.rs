@@ -50,8 +50,8 @@ pub enum Tool {
     Pointer,
     Connector,
     Text,
-    Rectangle,
-    Ellipse,
+    /// Draw the shape chosen in the Shapes drop-down (`App::draw_kind`) by dragging it out on the page.
+    Shape,
     Line,
     /// Draw a line by hand.
     Freehand,
@@ -220,6 +220,8 @@ pub struct App {
     pub redo: Vec<(Document, usize)>,
     pub selection: Vec<Sel>,
     pub tool: Tool,
+    /// The shape the Shapes tool draws: the last one picked in the Home > Shapes drop-down.
+    pub draw_kind: ShapeKind,
     pub zoom: f32,
     pub pan: Vec2,
     pub need_fit: bool,
@@ -272,6 +274,13 @@ pub struct App {
     pub pivot: crate::pivot::PivotState,
     pub wizard: crate::wizards::WizardState,
     pub validate: crate::validate::ValidateState,
+    pub compare: crate::compare::CompareState,
+    /// Presentation mode: full screen, one page at a time, nothing editable.
+    pub presenting: bool,
+    pub help_tab: Option<crate::help::HelpTab>,
+    pub text_diagram: crate::textdiagram::TextDiagramState,
+    /// The (year, month) the Calendar template is made for; None means this month.
+    pub calendar_month: Option<(i64, i64)>,
     pub macros: crate::macros::MacroState,
     pub sheet: crate::shapesheet::SheetState,
     pub sheet_undo_for: Option<u64>,
@@ -374,6 +383,7 @@ impl App {
             redo: Vec::new(),
             selection: Vec::new(),
             tool: Tool::Pointer,
+            draw_kind: ShapeKind::Rectangle,
             zoom: 1.0,
             pan: Vec2::ZERO,
             need_fit: true,
@@ -421,6 +431,11 @@ impl App {
             pivot: Default::default(),
             wizard: Default::default(),
             validate: Default::default(),
+            compare: Default::default(),
+            presenting: false,
+            help_tab: None,
+            text_diagram: Default::default(),
+            calendar_month: None,
             macros: Default::default(),
             sheet: Default::default(),
             sheet_undo_for: None,
@@ -689,6 +704,14 @@ impl App {
             ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - DiagramCraft", self.doc_title())));
         }
 
+        if self.presenting {
+            // The show: only the page, full screen. (Windows opened before it stay closed.)
+            self.presentation_keys(&ctx);
+            egui::CentralPanel::no_frame().show(ui, |ui| {
+                crate::canvas::canvas(self, ui);
+            });
+            return;
+        }
         self.quick_access_bar(ui);
         crate::ribbon::ribbon(self, ui);
         self.tab_bar(ui);
@@ -703,6 +726,9 @@ impl App {
         self.pivot_window(&ctx);
         self.wizard_window(&ctx);
         self.validate_windows(&ctx);
+        self.compare_window(&ctx);
+        self.help_window(&ctx);
+        self.text_diagram_window(&ctx);
         self.macros_window(&ctx);
         self.recalc_formulas();
         self.sheet_window(&ctx);

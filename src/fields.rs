@@ -1,4 +1,4 @@
-//! Text fields that fill themselves in ({page}, {pages}, {date}, {file}, {pagename}) and page
+//! Text fields that fill themselves in ({page}, {pages}, {bates}, {date}, {file}, {pagename}) and page
 //! headers and footers. Fields work in any label, in headers and footers, and in every export.
 
 use crate::app::*;
@@ -7,7 +7,7 @@ use crate::render::View;
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, RichText, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
-pub const TOKENS: [(&str, &str); 6] = [("{page}", "page number"), ("{pages}", "number of pages"), ("{date}", "today's date"), ("{file}", "file name"), ("{pagename}", "page name"), ("{scale}", "drawing scale")];
+pub const TOKENS: [(&str, &str); 7] = [("{bates}", "running page number, 000001"), ("{page}", "page number"), ("{pages}", "number of pages"), ("{date}", "today's date"), ("{file}", "file name"), ("{pagename}", "page name"), ("{scale}", "drawing scale")];
 
 /// Text printed at the top and bottom of every page: left, centre and right.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -40,7 +40,7 @@ pub fn resolve(text: &str, ctx: &FieldCtx) -> String {
     if !has_fields(text) {
         return text.to_string();
     }
-    text.replace("{pages}", &ctx.pages.to_string()).replace("{pagename}", &ctx.page_name).replace("{page}", &ctx.page_no.to_string()).replace("{date}", &ctx.date).replace("{file}", &ctx.file).replace("{scale}", &ctx.scale)
+    text.replace("{bates}", &format!("{:06}", ctx.page_no)).replace("{pages}", &ctx.pages.to_string()).replace("{pagename}", &ctx.page_name).replace("{page}", &ctx.page_no.to_string()).replace("{date}", &ctx.date).replace("{file}", &ctx.file).replace("{scale}", &ctx.scale)
 }
 
 /// The header and footer texts with where each goes on a page of this size.
@@ -214,6 +214,7 @@ mod tests {
         assert_eq!(resolve("VLAN {10}", &ctx()), "VLAN {10}");
         assert_eq!(resolve("plain", &ctx()), "plain");
         assert!(has_fields("x {page}") && !has_fields("{nothing}"));
+        assert_eq!(resolve("DOC-{bates}", &ctx()), "DOC-000002", "Bates numbers run page by page, six digits");
     }
 
     #[test]

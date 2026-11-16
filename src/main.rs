@@ -1,3 +1,6 @@
+// Every `unsafe` block says why it is sound.
+#![warn(clippy::undocumented_unsafe_blocks)]
+
 mod access;
 #[cfg(test)]
 mod appicon;
@@ -32,6 +35,14 @@ mod shapesheet;
 mod pivot;
 mod richtext;
 mod dxf;
+mod compare;
+mod help;
+mod ics;
+mod namedstyles;
+mod pagesetup;
+mod presentation;
+mod textdiagram;
+mod watermark;
 mod shapeops;
 mod datavisuals;
 mod freehand;

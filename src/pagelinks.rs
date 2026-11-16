@@ -485,17 +485,17 @@ impl App {
         if old == *new_name {
             return old;
         }
-        self.doc.pages[idx].name = new_name.to_string();
+        self.doc.pages[idx].name = new_name.clone();
         for p in &mut self.doc.pages {
             if let Some(g) = p.generated.as_mut().filter(|g| g.source == old) {
-                g.source = new_name.to_string();
+                g.source = new_name.clone();
             }
             if p.background_page.as_deref() == Some(old.as_str()) {
-                p.background_page = Some(new_name.to_string());
+                p.background_page = Some(new_name.clone());
             }
             for s in &mut p.shapes {
                 if s.page_link.as_deref() == Some(old.as_str()) {
-                    s.page_link = Some(new_name.to_string());
+                    s.page_link = Some(new_name.clone());
                     // A back button is named after the page it leads to.
                     if s.text.starts_with("\u{2190} Back to ") {
                         s.text = format!("\u{2190} Back to {new_name}");

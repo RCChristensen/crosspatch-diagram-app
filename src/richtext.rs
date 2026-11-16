@@ -1,9 +1,10 @@
 //! Rich text in labels: bold, italic, underline, strike-through, typewriter lettering, colour and size on
 //! any part of a label, plus bullets and line spacing for the whole label. Each shape keeps one `CharStyle`
 //! per character of its text. Editing keeps them lined up (characters typed take the look of the one before
-//! them), and the screen, the picture exports (PNG, SVG), draw.io and the .diagram file show them. PDF and
-//! Visio show the label in its single plain style (Visio files keep the formatting hidden so DiagramCraft
-//! restores it when the file is reopened here).
+//! them), and the screen, the picture exports (PNG, SVG), draw.io and the .diagram file show them. PDF shows
+//! the label in its single plain style. Visio files get the runs as Character rows (bold, italic, underline,
+//! strike-through, colour, size, script, typewriter lettering), line spacing, bullets and indent; numbered lists
+//! stay plain there. The exact formatting is also kept hidden so DiagramCraft restores it when the file is reopened here.
 
 use crate::model::*;
 use eframe::egui::{self, Color32, FontFamily, FontId, Stroke, text::{LayoutJob, TextFormat}};
