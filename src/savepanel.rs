@@ -81,6 +81,7 @@ mod mac {
     impl FormatTarget {
         fn new(mtm: MainThreadMarker) -> Retained<Self> {
             let this = Self::alloc(mtm).set_ivars(());
+            // SAFETY: `init` is NSObject's initialiser, sent once to the object just allocated with its (empty) ivars set.
             unsafe { msg_send![super(this), init] }
         }
     }
@@ -108,6 +109,8 @@ mod mac {
         popup.addItemWithTitle(&NSString::from_str("Visio"));
         popup.addItemWithTitle(&NSString::from_str("PNG"));
         let target = FormatTarget::new(mtm);
+        // SAFETY: `formatChanged:` is a one-argument method of `FormatTarget`; the target is a local that outlives the panel's use of it
+        // (a control does not keep its target alive).
         unsafe {
             popup.setTarget(Some(&target));
             popup.setAction(Some(sel!(formatChanged:)));
@@ -117,6 +120,7 @@ mod mac {
         panel.setNameFieldStringValue(&NSString::from_str("Drawing1.vsdx"));
         let before = panel.nameFieldStringValue().to_string();
         popup.selectItemAtIndex(1);
+        // SAFETY: calls the `formatChanged:` method defined above, with a pop-up button as its one argument.
         let _: () = unsafe { msg_send![&*target, formatChanged: &*popup] };
         let after = panel.nameFieldStringValue().to_string();
         PANEL.with(|p| *p.borrow_mut() = None);
@@ -143,6 +147,8 @@ mod mac {
         }
         popup.selectItemAtIndex(default as isize);
         let target = FormatTarget::new(mtm);
+        // SAFETY: `formatChanged:` is a one-argument method of `FormatTarget`; the target is a local that outlives the panel's use of it
+        // (a control does not keep its target alive).
         unsafe {
             popup.setTarget(Some(&target));
             popup.setAction(Some(sel!(formatChanged:)));
@@ -156,6 +162,7 @@ mod mac {
         let resp = panel.runModal();
         let idx = (popup.indexOfSelectedItem().max(0) as usize).min(formats.len() - 1);
         // The popup stays alive inside the panel, so it must not be left pointing at the target that is about to go.
+        // SAFETY: clears the target before it is dropped, so the pop-up never points at a freed object.
         unsafe { popup.setTarget(None) };
         drop(target);
         PANEL.with(|p| *p.borrow_mut() = None);

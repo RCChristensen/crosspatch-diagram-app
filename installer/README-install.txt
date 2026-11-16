@@ -32,6 +32,10 @@ Third-party notices
   screen and are never copied into the app, drawings or exports (exports name the font; the PDF uses the standard PDF fonts).
   Details: FONT-LICENSING.md in the source.
 
+Licence
+  DiagramCraft is Copyright (c) 2026 Richard Christensen. All rights reserved; see "Licence.txt" in this disk image. The open-source
+  and font parts it contains keep their own licences ("Third-party notices.txt", "Software bill of materials.txt").
+
 Uninstall
   Drag DiagramCraft from Applications to the Bin. To remove its saved settings and copies too, delete the folder
   ~/Library/Containers/app.diagramcraft.DiagramCraft (and, if you used an earlier version, ~/Library/Application Support/DiagramCraft).

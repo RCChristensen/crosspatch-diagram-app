@@ -57,13 +57,42 @@ LOCK_BEFORE=$(sha Cargo.lock)
 echo "Building $NAME $VERSION (release, locked)..."
 # Paths on the builder's Mac are not written into the program.
 # (Passed with the unit separator, because these folders may have spaces in their names.)
-export CARGO_ENCODED_RUSTFLAGS="$(printf '%s\x1f%s' "--remap-path-prefix=$HOME=~" "--remap-path-prefix=$PWD=.")"
+# (The Cargo and Rust folders are remapped too, in case they are not inside the home folder.)
+RUSTC_SYSROOT=$(rustc --print sysroot)
+export CARGO_ENCODED_RUSTFLAGS="$(printf '%s\x1f%s\x1f%s\x1f%s' "--remap-path-prefix=$HOME=~" "--remap-path-prefix=$PWD=." "--remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=~/.cargo" "--remap-path-prefix=$RUSTC_SYSROOT=/rust")"
 cargo build --release --locked
 if [ "$(sha Cargo.lock)" != "$LOCK_BEFORE" ]; then
     echo "ERROR: Cargo.lock changed during the build. A release must build from the committed lock file." >&2
     exit 1
 fi
 EXE_BUILT="target/release/diagramcraft"
+
+# --- 2b. Nothing personal in the program: the user name, home folder, Mac name, build folder and git e-mail must not appear in it.
+echo "Checking the program for personal details..."
+PERSONAL_NOTE="checked: none of the user name, home folder, build folder, Mac name or e-mail address is in the program"
+LEAKS=0
+for needle in "$HOME" "$PWD" "$(id -un)" "$(hostname -s 2>/dev/null)" "$(hostname 2>/dev/null)" "$(git config user.email 2>/dev/null)" "$(git log -1 --format=%ae 2>/dev/null)" "/Users/"; do
+    [ ${#needle} -lt 4 ] && continue
+    if strings -a "$EXE_BUILT" | grep -q -F -- "$needle"; then
+        echo "ERROR: the program contains \"$needle\"." >&2
+        LEAKS=1
+    fi
+done
+[ "$LEAKS" = "0" ] || { echo "ERROR: personal details are in the built program; not packaging it." >&2; exit 1; }
+
+# --- 2c. Software bill of materials: every package that went into the program, its version, licence and source, from the locked
+#         dependency tree (read offline from Cargo.lock and the local registry copy).
+SBOM_FILE=$(mktemp)
+{
+    echo "SOFTWARE BILL OF MATERIALS for $NAME $VERSION"
+    echo "Every Rust package built into the program, from the locked dependency tree (Cargo.lock sha256 $(sha Cargo.lock))."
+    echo "Format: package version | licence | source"
+    echo "Built with: $(rustc -V)"
+    echo
+    cargo tree --locked --edges normal --prefix none --format '{p} | {l} | {r}' | sed 's/ (\*)$//' | LC_ALL=C sort -u
+} > "$SBOM_FILE"
+SBOM_COUNT=$(grep -c ' | ' "$SBOM_FILE" || true)
+echo "Bill of materials: $SBOM_COUNT packages."
 
 REBUILD_NOTE="not attempted (set REBUILD_CHECK=1)"
 if [ "${REBUILD_CHECK:-0}" = "1" ]; then
@@ -116,7 +145,9 @@ STAGE=$(mktemp -d)
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 sed "s/__VERSION__/$VERSION/g" installer/README-install.txt > "$STAGE/Read me first.txt"
+cp LICENSE "$STAGE/Licence.txt"
 cp installer/THIRD-PARTY-NOTICES.txt "$STAGE/Third-party notices.txt"
+cp "$SBOM_FILE" "$STAGE/Software bill of materials.txt"
 cp FONT-LICENSING.md "$STAGE/Font licensing.txt"
 cp LICENSING.md "$STAGE/Licensing.txt"
 rm -f "$DMG"
@@ -159,7 +190,9 @@ SOURCE_HASH=$( (find src installer build.rs Cargo.toml Cargo.lock deny.toml -typ
     echo "cargo:                 $(cargo -V)"
     echo "macOS SDK:             $(xcrun --show-sdk-version 2>/dev/null || echo unknown)"
     echo "built on macOS:        $(sw_vers -productVersion) ($(uname -m))"
-    echo "build command:         cargo build --release --locked   --remap-path-prefix=\$HOME=~ --remap-path-prefix=\$PWD=. (via CARGO_ENCODED_RUSTFLAGS)"
+    echo "build command:         cargo build --release --locked   --remap-path-prefix=\$HOME=~ --remap-path-prefix=\$PWD=. (and the Cargo and Rust folders; via CARGO_ENCODED_RUSTFLAGS)"
+    echo "personal details:      $PERSONAL_NOTE"
+    echo "bill of materials:     $SBOM_COUNT packages, sha256 $(sha "$SBOM_FILE")   (in the disk image as Software bill of materials.txt)"
     echo "dependency checks:     $AUDIT_NOTE"
     echo "clean rebuild:         $REBUILD_NOTE"
     echo "signing:               $SIGN_NOTE"

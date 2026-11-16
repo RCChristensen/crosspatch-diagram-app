@@ -36,10 +36,36 @@ into the app, drawings or exports.
   of them. "UML" and "BPMN" are used as names of notations only.
 * draw.io / diagrams.net and AutoCAD DXF export write open file formats; "AutoCAD" and "draw.io" are named to say what
   opens the file. DWG (closed) is not written.
+* "Diagram from text" reads a small flowchart language written in the style of Mermaid. No Mermaid code, text or artwork is used; the
+  program's own reader understands the few forms listed in its window. "Mermaid" is named only to say which style it follows.
+* "Calendar", "Preview", "Mac" and "macOS" are Apple's names. Add to Calendar and Print hand a file to those programs through the
+  system; the app uses no Apple artwork. The iCalendar (.ics) format is an open standard (RFC 5545).
+* Bates numbers, SWOT, Venn and similar are general terms; the templates are the project's own drawings.
 
 ## 5. The app's own code and icon
-* The code and the app icon are the project's own work. Pick a licence for the source before it is shared (the
-  `Cargo.toml` marks the crate private, which is right for now). *
+* The code and the app icon are the project's own work, owned by Richard Christensen (written in free time, on the owner's account).
+  The licence chosen on 2026-11-15 is **private, all rights reserved**: the `LICENSE` file says so, `Cargo.toml` points at it (and
+  marks the crate private), the app's Info.plist carries the copyright line, and the disk image has "Licence.txt" and a licence
+  paragraph in its read-me. Anyone given a copy may run it; nobody may copy, change or share it without written permission. To
+  open it up later, replace `LICENSE` with MIT or Apache-2.0 (every package it contains allows that) and say so in the read-me.
+  This is a practical checklist, not legal advice.
+* **Making sure it really is yours** (free time is the usual test, but it is not the only one):
+  1. Read your employment agreement for an *invention or IP assignment* clause and an *outside activities / moonlighting* policy. Some
+     contracts claim work that relates to the employer's business, or that used its equipment, accounts or confidential information,
+     even if done at home. This app is a diagramming tool and a network-diagram tool: if your employer works in networking or
+     software, ask HR or read the clause closely, and get any permission in writing if in doubt. A lawyer's half-hour is cheap
+     compared with finding out after you have shipped it.
+  2. Keep it separate from work: only your own devices and accounts, no employer data, files, configs or screenshots in the drawings
+     and test data (the tests here use made-up names and addresses), and no work time.
+  3. **Use a personal email address for the project's history.** The commits so far are signed with a work address
+    , which ties the project to your employer in the record and in anything you publish. Switch it with
+     `git config user.email "<personal address>"` in this folder for new commits; the old commits can be rewritten to it before
+     the history is shared with anyone (ask and it can be done locally).
+  4. Keep the evidence of when it was made: the git history (dates), and this folder.
+  5. Check the name "DiagramCraft" (a web and trademark search) before you give the app to others; the copyright line does not protect a name.
+  6. A copyright notice is enough to hold the copyright (done); registering it (in the US, with the Copyright Office) is only needed if
+     you ever want to sue for infringement.
+  7. If you sell or share it: add terms of use (the `LICENSE` file is a start), and decide about support and liability.
 
 ## 6. Distribution
 * Sending the disk image to other people: item 3 first. The app is only ad-hoc signed; a Developer ID certificate and
@@ -51,3 +77,5 @@ into the app, drawings or exports.
 ## 7. Keeping this true
 * When a dependency is added or updated: run `cargo deny check`, regenerate the third-party notices, and look at the licence.
 * When a stencil, icon or font is added: record where it came from and its licence here or in `FONT-LICENSING.md`.
+* Each release's disk image carries "Licence.txt" (this app's own terms), a software bill of materials (every package, version, licence and source) next to the licence
+  texts; the release script writes it from the locked dependency tree.

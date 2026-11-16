@@ -74,12 +74,16 @@ pub fn guard_quit() -> bool {
     let Some(mtm) = MainThreadMarker::new() else { return false };
     let Some(delegate) = NSApplication::sharedApplication(mtm).delegate() else { return false };
     let obj: *const AnyObject = objc2::rc::Retained::as_ptr(&delegate).cast();
+    // SAFETY: `obj` points at the application delegate, which `delegate` (a retained reference held to the end of this function) keeps alive.
     let cls: &AnyClass = unsafe { &*obj }.class();
     let selector = sel!(applicationShouldTerminate:);
     if cls.instance_method(selector).is_some() {
         return true;
     }
+    // SAFETY: `should_terminate` has exactly the shape of an `applicationShouldTerminate:` method (self, selector, sender) -> NSUInteger,
+    // and `Imp` is a function pointer of that shape.
     let imp: Imp = unsafe { std::mem::transmute::<extern "C" fn(*mut AnyObject, objc2::runtime::Sel, *mut AnyObject) -> usize, Imp>(should_terminate) };
+    // SAFETY: adds one method to the delegate's class, which has none of that name (checked above); the type encoding "Q@:@" matches `should_terminate`.
     unsafe {
         objc2::ffi::class_addMethod(cls as *const AnyClass as *mut AnyClass, selector, imp, c"Q@:@".as_ptr());
     }
@@ -136,6 +140,8 @@ pub fn bring_to_front() -> bool {
     let app = NSApplication::sharedApplication(mtm);
     let windows = app.windows();
     let mut any = false;
+    // SAFETY: plain Objective-C messages to the shared application, a running-application object and its windows, sent on the main thread
+    // (`mtm` proves it) with the argument types those methods declare.
     unsafe {
         let _: () = msg_send![&*app, unhide: std::ptr::null::<AnyObject>()];
         let _: () = msg_send![&*app, activateIgnoringOtherApps: Bool::YES];
@@ -178,6 +184,7 @@ pub fn stop_window_restoration() -> bool {
     let Some(mtm) = MainThreadMarker::new() else { return false };
     let windows = NSApplication::sharedApplication(mtm).windows();
     for w in windows.iter() {
+        // SAFETY: `setRestorable:` takes one BOOL and is sent to a live window on the main thread.
         unsafe {
             let _: () = msg_send![&*w, setRestorable: Bool::NO];
         }

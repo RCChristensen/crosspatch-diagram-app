@@ -31,6 +31,6 @@
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>DiagramCraft __VERSION__</string>
+	<string>Copyright © 2026 Richard Christensen. All rights reserved.</string>
 </dict>
 </plist>

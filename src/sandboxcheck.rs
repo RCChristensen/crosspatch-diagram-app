@@ -21,23 +21,32 @@ fn real_home() -> Option<PathBuf> {
     }
 }
 
+/// `text` with the signed-in user's home folder (and so their user name) written as `~`, so the report can be shared.
+fn anonymous(text: &str, home: Option<&Path>) -> String {
+    match home.map(|h| h.to_string_lossy().to_string()).filter(|h| h.len() > 1) {
+        Some(h) => text.replace(&h, "~"),
+        None => text.to_string(),
+    }
+}
+
 fn readable(p: &Path) -> bool {
     std::fs::read_dir(p).is_ok() || std::fs::File::open(p).is_ok()
 }
 
 pub fn run() -> i32 {
     let mut bad = 0;
+    let real = real_home();
+    let home_env = std::env::var("HOME").unwrap_or_default();
     let mut line = |ok: bool, what: &str, detail: String| {
         if !ok {
             bad += 1;
         }
+        let detail = anonymous(&detail, real.as_deref());
         println!("{} {what}{}", if ok { "ok     " } else { "PROBLEM" }, if detail.is_empty() { String::new() } else { format!(" ({detail})") });
     };
-    let home_env = std::env::var("HOME").unwrap_or_default();
-    let real = real_home();
     let sandboxed = home_env.contains("/Library/Containers/") && real.as_ref().is_some_and(|r| r.to_string_lossy() != home_env);
     println!("mode: {}", if sandboxed { "SANDBOXED (HOME is the app's container)" } else { "NOT sandboxed" });
-    println!("HOME = {home_env}");
+    println!("HOME = {}", anonymous(&home_env, real.as_deref()));
     line(sandboxed, "the app is running inside the App Sandbox", String::new());
 
     // What it may do: write in its own container.
@@ -52,7 +61,7 @@ pub fn run() -> i32 {
     line(tmp_ok, "can write its temporary folder (printing PDFs)", std::env::temp_dir().display().to_string());
 
     // What it may not do (checked only when sandboxed; outside the sandbox they are reported as information).
-    if let Some(real) = real {
+    if let Some(real) = real.clone() {
         for (what, path) in [
             ("read your Documents folder", real.join("Documents")),
             ("read your Desktop", real.join("Desktop")),
@@ -98,4 +107,19 @@ pub fn run() -> i32 {
         line(udp.is_err(), "is denied: sending network packets", udp.as_ref().err().map(|e| e.to_string()).unwrap_or_default());
     }
     bad
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_report_never_shows_the_user_name() {
+        let home = Path::new("/Users/someone");
+        let shown = anonymous("/Users/someone/Library/Containers/app/Data/tmp/", Some(home));
+        assert_eq!(shown, "~/Library/Containers/app/Data/tmp/");
+        assert!(!shown.contains("someone"));
+        assert_eq!(anonymous("/tmp/x", None), "/tmp/x");
+        assert_eq!(anonymous("/tmp/x", Some(Path::new("/"))), "/tmp/x");
+    }
 }

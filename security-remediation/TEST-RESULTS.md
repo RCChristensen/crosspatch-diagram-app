@@ -21,10 +21,10 @@ latest run:
 
 ```
 mode: SANDBOXED (HOME is the app's container)
-HOME = /Users/someone/Library/Containers/app.diagramcraft.DiagramCraft/Data
+HOME = ~/Library/Containers/app.diagramcraft.DiagramCraft/Data
 ok      the app is running inside the App Sandbox
-ok      can write its own recovery, history and settings folder (/Users/someone/Library/Containers/app.diagramcraft.DiagramCraft/Data/Library/Application Support/DiagramCraft)
-ok      can write its temporary folder (printing PDFs) (/Users/someone/Library/Containers/app.diagramcraft.DiagramCraft/Data/tmp/)
+ok      can write its own recovery, history and settings folder (~/Library/Containers/app.diagramcraft.DiagramCraft/Data/Library/Application Support/DiagramCraft)
+ok      can write its temporary folder (printing PDFs) (~/Library/Containers/app.diagramcraft.DiagramCraft/Data/tmp/)
 ok      is denied: read your Documents folder (exists but not readable)
 ok      is denied: read your Desktop (exists but not readable)
 ok      is denied: read your SSH keys folder (exists but not readable)
