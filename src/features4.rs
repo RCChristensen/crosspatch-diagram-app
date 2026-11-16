@@ -52,7 +52,7 @@ pub fn shape_data_csv(doc: &Document) -> String {
 
 /// Every page as one web page: a contents list at the top, then each page as a sharp, zoomable picture.
 pub fn web_page(doc: &Document) -> String {
-    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
+    let esc = |s: &str| crate::limits::xml_clean(s).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let mut out = String::from("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Network diagram</title><style>body{font-family:Helvetica,Arial,sans-serif;margin:24px;color:#222}h2{margin:32px 0 8px}svg{max-width:100%;height:auto;border:1px solid #ccc;background:#fff}nav a{margin-right:14px}</style></head><body>\n<h1>Network diagram</h1>\n");
     if doc.pages.len() > 1 {
         out.push_str("<nav>");
@@ -78,7 +78,7 @@ pub fn web_page(doc: &Document) -> String {
 /// Clickable boxes for the shapes of a page that have a link: a page link goes to that page's section of the web page, an address
 /// opens in a new tab (only addresses the app itself would open: web, ssh and mail).
 pub fn link_boxes(doc: &Document, page: &Page) -> String {
-    let esc = |s: &str| s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
+    let esc = |s: &str| crate::limits::xml_clean(s).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;");
     let mut out = String::new();
     for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
         let target = if let Some(url) = s.link_url.as_ref().filter(|u| crate::pagelinks::allowed_url(u)) {

@@ -56,7 +56,7 @@ impl App {
                     // Built-in categories and folders, in the order you chose (hidden ones are under "Hidden").
                     let builtins: Vec<&str> = self.stencils.iter().map(|s| s.name).collect();
                     let order = self.folders.visible_order(&builtins);
-                    for key in order.iter() {
+                    for key in &order {
                         if let Some(name) = key.strip_prefix("cat:") {
                             let Some(i) = self.stencils.iter().position(|s| s.name == name) else { continue };
                             let pinned = self.folders.is_pinned(key);

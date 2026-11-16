@@ -1,0 +1,114 @@
+[package]
+name = "diagramcraft-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Its own workspace: the fuzzing tool (libfuzzer-sys) is never part of the program's dependencies or its dependency checks.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "0.4"
+diagramcraft = { path = ".." }
+
+[[bin]]
+name = "vsdx"
+path = "fuzz_targets/vsdx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vsdx_parts"
+path = "fuzz_targets/vsdx_parts.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vdx"
+path = "fuzz_targets/vdx.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vsd"
+path = "fuzz_targets/vsd.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "drawio"
+path = "fuzz_targets/drawio.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "emf"
+path = "fuzz_targets/emf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "sqlite"
+path = "fuzz_targets/sqlite.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "csv"
+path = "fuzz_targets/csv.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "workbook"
+path = "fuzz_targets/workbook.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "stencil"
+path = "fuzz_targets/stencil.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_diagram"
+path = "fuzz_targets/text_diagram.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "macro_text"
+path = "fuzz_targets/macro_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formula"
+path = "fuzz_targets/formula.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "address"
+path = "fuzz_targets/address.rs"
+test = false
+doc = false
+bench = false
+

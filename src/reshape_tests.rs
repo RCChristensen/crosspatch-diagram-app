@@ -164,7 +164,7 @@ fn slanted_lines_get_new_bends_from_their_middle_and_follow_them() {
     let (orig, resolved) = page.reshape_begin(id, h, mid).unwrap();
     assert_eq!((orig.len(), resolved), (1, Handle::Vertex(0)));
     let bent = reshape(Routing::Straight, ends_of(&page, id), &orig, resolved, vec2(0.0, -80.0), false, 0.0);
-    let mut p2 = page.clone();
+    let mut p2 = page;
     p2.connectors[0].waypoints = bent;
     let path = p2.connector_path(&p2.connectors[0]);
     assert_eq!(path.len(), 3);
@@ -400,7 +400,7 @@ fn a_curved_line_stays_a_smooth_curve_through_the_bends_you_add() {
     assert!(max_turn_degrees(&one) < 25.0, "still smooth with a point added: {}", max_turn_degrees(&one));
     assert!(bent.iter().all(|w| one.iter().any(|p| p.distance(*w) < 0.5)), "it passes through the point");
     // A second and third point, placed to make an S: still a curve, not a zig-zag of straight lines.
-    let mut more = bent.clone();
+    let mut more = bent;
     more.push(pos2(395.0, 235.0));
     more.push(pos2(425.0, 190.0));
     p2.connectors[0].waypoints = more.clone();
@@ -416,7 +416,7 @@ fn a_curved_line_stays_a_smooth_curve_through_the_bends_you_add() {
     let lead = (many[1] - many[0]).normalized();
     assert!(lead.dot(page.connector_ends(page.connector(id).unwrap()).0.1) > 0.8, "leaves along the device's side: {lead:?}");
     // A straight-line routing with bends still draws straight stretches, as before.
-    let mut straight = page.clone();
+    let mut straight = page;
     straight.connectors[0].routing = Routing::Straight;
     straight.connectors[0].waypoints = more.clone();
     assert_eq!(straight.connector_path(&straight.connectors[0]).len(), more.len() + 2);
@@ -435,7 +435,7 @@ fn grabbing_a_curve_anywhere_adds_a_point_there_and_odd_input_is_safe() {
     let (orig, v) = page.reshape_begin(id, h, on).unwrap();
     assert!(orig.len() == 1 && orig[0].distance(on) < 0.01 && matches!(v, Handle::Vertex(0)));
     // With a point already there, a grab on the second half belongs to the second stretch.
-    let mut p2 = page.clone();
+    let mut p2 = page;
     p2.connectors[0].waypoints = vec![pos2(380.0, 150.0)];
     let path2 = p2.connector_path(&p2.connectors[0]);
     let late = path2[path2.len() - 4];

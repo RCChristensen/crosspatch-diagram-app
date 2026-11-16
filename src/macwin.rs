@@ -152,7 +152,7 @@ pub fn bring_to_front() -> bool {
             // NSApplicationActivateAllWindows (1) | NSApplicationActivateIgnoringOtherApps (2)
             let _: Bool = msg_send![&*me, activateWithOptions: 3usize];
         }
-        for w in windows.iter() {
+        for w in &windows {
             // Only real windows (the drawing's window), not menus or tool tips: they can become the main window.
             let can_main: Bool = msg_send![&*w, canBecomeMainWindow];
             if !can_main.as_bool() {
@@ -183,7 +183,7 @@ pub fn stop_window_restoration() -> bool {
     use objc2_app_kit::NSApplication;
     let Some(mtm) = MainThreadMarker::new() else { return false };
     let windows = NSApplication::sharedApplication(mtm).windows();
-    for w in windows.iter() {
+    for w in &windows {
         // SAFETY: `setRestorable:` takes one BOOL and is sent to a live window on the main thread.
         unsafe {
             let _: () = msg_send![&*w, setRestorable: Bool::NO];

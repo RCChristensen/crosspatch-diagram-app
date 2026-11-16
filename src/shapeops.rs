@@ -509,7 +509,7 @@ impl App {
         };
         let first_new = new_ids.first().copied();
         let page = self.cur_mut();
-        for c in page.connectors.iter_mut() {
+        for c in &mut page.connectors {
             let (_, a, b) = *ends.iter().find(|u| u.0 == c.id).unwrap();
             let glued = |e: &End| e.glued_shape().is_some_and(|s| ids.contains(&s));
             // Lines that were on the shapes stay on the result if there is one result, else keep their place.

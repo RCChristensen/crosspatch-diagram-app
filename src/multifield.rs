@@ -71,7 +71,7 @@ impl App {
                 ids_done.push(*id);
             }
         }
-        for id in ids_done.iter() {
+        for id in &ids_done {
             self.sync_stack_mates(*id);
         }
         let n = ids_done.len();

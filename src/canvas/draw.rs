@@ -40,6 +40,10 @@ pub(super) fn draw_grid(painter: &Painter, view: &View, page_rect: Rect, page_si
 pub(super) fn dashed_closed(painter: &Painter, pts: &[Pos2], stroke: Stroke) {
     let mut v = pts.to_vec();
     v.push(pts[0]);
+    if crate::render::too_many_dashes(&v, 7.0) {
+        painter.add(egui::epaint::PathShape::line(v, stroke));
+        return;
+    }
     painter.extend(egui::Shape::dashed_line(&v, stroke, 4.0, 3.0));
 }
 
@@ -279,9 +283,15 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
     let label_every = if inch < 18.0 { 4 } else if inch < 36.0 { 2 } else { 1 };
     let font = FontId::proportional(9.5);
     let top_painter = painter.with_clip_rect(top);
-    let i0 = ((top.min.x - view.origin.x) / inch).floor() as i32 - 1;
-    let i1 = ((top.max.x - view.origin.x) / inch).ceil() as i32 + 1;
-    for i in i0..=i1 {
+    // Tick numbers are whole inches; a page so tiny on screen that thousands would fit draws no ticks at all.
+    let span = |lo: f32, hi: f32| -> Option<std::ops::RangeInclusive<i32>> {
+        let (a, b) = ((lo - 0.0) / inch, hi / inch);
+        if !(a.is_finite() && b.is_finite()) || (b - a) > 4000.0 || a.abs() > 1.0e9 || b.abs() > 1.0e9 {
+            return None;
+        }
+        Some((a.floor() as i32 - 1)..=(b.ceil() as i32 + 1))
+    };
+    for i in span(top.min.x - view.origin.x, top.max.x - view.origin.x).into_iter().flatten() {
         for k in 0..sub {
             let x = view.origin.x + (i as f32 + k as f32 / sub as f32) * inch;
             let h = if k == 0 { 10.0 } else if sub >= 4 && k == sub / 2 { 6.0 } else { 3.5 };
@@ -293,9 +303,7 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
         }
     }
     let left_painter = painter.with_clip_rect(left);
-    let j0 = ((left.min.y - view.origin.y) / inch).floor() as i32 - 1;
-    let j1 = ((left.max.y - view.origin.y) / inch).ceil() as i32 + 1;
-    for j in j0..=j1 {
+    for j in span(left.min.y - view.origin.y, left.max.y - view.origin.y).into_iter().flatten() {
         for k in 0..sub {
             let y = view.origin.y + (j as f32 + k as f32 / sub as f32) * inch;
             let w = if k == 0 { 10.0 } else if sub >= 4 && k == sub / 2 { 6.0 } else { 3.5 };

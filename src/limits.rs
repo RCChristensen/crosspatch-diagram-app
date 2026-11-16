@@ -286,3 +286,90 @@ pub fn bounded_f32(text: &str) -> Option<f32> {
 pub fn bounded_f64(v: f64) -> Option<f64> {
     (v.is_finite() && v.abs() <= MAX_COORD as f64).then_some(v)
 }
+
+
+/// The text with every character XML 1.0 cannot hold taken out (control characters other than tab, line feed and carriage return, and
+/// U+FFFE / U+FFFF). One such character in a label made a whole .vsdx, draw.io file or SVG unreadable.
+pub fn xml_clean(s: &str) -> std::borrow::Cow<'_, str> {
+    let ok = |c: char| matches!(c, '\t' | '\n' | '\r' | '\u{20}'..='\u{d7ff}' | '\u{e000}'..='\u{fffd}' | '\u{10000}'..='\u{10ffff}');
+    if s.chars().all(ok) { std::borrow::Cow::Borrowed(s) } else { std::borrow::Cow::Owned(s.chars().filter(|c| ok(*c)).collect()) }
+}
+
+/// The size in screen pixels to lay text out at: `size` (points) times the zoom, kept between 1 and 1,500 pixels and never NaN or
+/// infinite. The text renderer panics on absurd sizes.
+pub fn font_px(size: f32, zoom: f32) -> f32 {
+    let px = size * zoom * 1.05;
+    if px.is_finite() { px.clamp(1.0, 1500.0) } else { 12.0 }
+}
+
+#[cfg(test)]
+mod xml_tests {
+    use super::*;
+
+    #[test]
+    fn xml_clean_drops_only_what_xml_cannot_hold() {
+        assert_eq!(xml_clean("a\tb\nc\rd \u{e9}\u{20ac}\u{1f600}"), "a\tb\nc\rd \u{e9}\u{20ac}\u{1f600}");
+        assert_eq!(xml_clean("x\u{0}y\u{1}z\u{8}\u{b}\u{c}\u{1f}\u{fffe}\u{ffff}w"), "xyzw");
+        assert!(matches!(xml_clean("plain"), std::borrow::Cow::Borrowed(_)));
+    }
+
+    #[test]
+    fn font_px_is_always_a_drawable_number() {
+        for (s, z) in [(0.0, 1.0), (1e6, 1.0), (f32::NAN, 1.0), (12.0, f32::INFINITY), (-5.0, 1.0), (12.0, 1e-9), (12.0, f32::NAN)] {
+            let px = font_px(s, z);
+            assert!(px.is_finite() && (1.0..=1500.0).contains(&px) || px == 12.0, "{s} {z} -> {px}");
+        }
+        assert!((font_px(12.0, 1.0) - 12.6).abs() < 1e-4);
+    }
+}
+
+
+/// A drawing with more shapes and lines than this is not opened: every one takes memory in the drawing, in each undo step, and when it is drawn
+/// and saved, so a file this big (which no real drawing is) could use many gigabytes.
+pub const MAX_OPEN_ITEMS: usize = 400_000;
+/// From this many shapes and lines on, opening works but the person is told it may be slow and use a lot of memory.
+pub const WARN_OPEN_ITEMS: usize = 60_000;
+
+/// What to do with a drawing that has just been read.
+#[derive(Debug, PartialEq, Eq)]
+pub enum SizeVerdict {
+    Fine,
+    /// Open it, with a warning that it is big (the number of shapes and lines).
+    Big(usize),
+    /// Do not open it (the number of shapes and lines).
+    TooBig(usize),
+}
+
+/// Shapes, lines and comments in the whole drawing, judged against `MAX_OPEN_ITEMS` and `WARN_OPEN_ITEMS`.
+pub fn size_verdict(doc: &crate::model::Document) -> SizeVerdict {
+    let n: usize = doc.pages.iter().map(|p| p.shapes.len() + p.connectors.len() + p.comments.len()).sum();
+    if n > MAX_OPEN_ITEMS {
+        SizeVerdict::TooBig(n)
+    } else if n > WARN_OPEN_ITEMS {
+        SizeVerdict::Big(n)
+    } else {
+        SizeVerdict::Fine
+    }
+}
+
+#[cfg(test)]
+mod size_tests {
+    use super::*;
+    use crate::model::*;
+
+    #[test]
+    fn small_drawings_are_fine_big_ones_warn_and_absurd_ones_are_refused() {
+        let mut doc = Document::blank();
+        assert_eq!(size_verdict(&doc), SizeVerdict::Fine);
+        let mk = |n: usize| (0..n).map(|i| Shape::new(i as u64, ShapeKind::Rectangle, eframe::egui::pos2(0.0, 0.0))).collect::<Vec<_>>();
+        doc.pages[0].shapes = mk(WARN_OPEN_ITEMS + 1);
+        assert_eq!(size_verdict(&doc), SizeVerdict::Big(WARN_OPEN_ITEMS + 1));
+        doc.pages[0].shapes = mk(WARN_OPEN_ITEMS);
+        assert_eq!(size_verdict(&doc), SizeVerdict::Fine);
+        // Pages add up.
+        doc.pages[0].shapes = mk(MAX_OPEN_ITEMS / 2 + 1);
+        doc.pages.push(Page::new("two".to_string()));
+        doc.pages[1].shapes = mk(MAX_OPEN_ITEMS / 2 + 1);
+        assert!(matches!(size_verdict(&doc), SizeVerdict::TooBig(n) if n > MAX_OPEN_ITEMS));
+    }
+}

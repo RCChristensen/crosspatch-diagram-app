@@ -51,7 +51,7 @@ pub fn svg(page: &Page) -> String {
     }
     let size = page.size();
     let px = font_px(page, &page.watermark);
-    let esc = page.watermark.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let esc = crate::limits::xml_clean(&page.watermark).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     format!(
         "<text x=\"{x}\" y=\"{y}\" font-family=\"Helvetica, Arial, sans-serif\" font-size=\"{px}\" font-weight=\"bold\" fill=\"#464646\" fill-opacity=\"0.27\" text-anchor=\"middle\" dominant-baseline=\"central\" transform=\"rotate({ANGLE} {x} {y})\">{esc}</text>\n",
         x = size.x / 2.0,

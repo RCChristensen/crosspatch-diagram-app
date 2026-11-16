@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "== build";  cargo build --locked
-echo "== tests";  cargo test --locked
+echo "== tests (4 at a time; stopped if they use more than 6 GB)"; RUST_TEST_THREADS=4 ./memguard.sh 6000 cargo test --locked
 echo "== clippy (warnings are errors)"; cargo clippy --locked --all-targets -- -D warnings
 if command -v cargo-deny > /dev/null 2>&1; then
     echo "== dependencies (cargo deny)"; cargo deny --locked check advisories bans licenses sources

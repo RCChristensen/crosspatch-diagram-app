@@ -5,11 +5,21 @@ use crate::model::*;
 use eframe::egui::{self, Key, KeyboardShortcut, Modifiers, Pos2, Rect, Vec2, pos2, vec2};
 use std::path::PathBuf;
 
+/// Most shapes (and half-counted lines) all the undo steps together may hold.
+pub const UNDO_WEIGHT_LIMIT: usize = 250_000;
+
 impl App {
     /// Save an undo point before a change.
     pub fn checkpoint(&mut self) {
         self.undo.push((self.doc.clone(), self.page));
         if self.undo.len() > 200 {
+            self.undo.remove(0);
+        }
+        // Each step is a whole copy of the drawing, so a big drawing keeps fewer steps: at most about 250,000 shapes in all.
+        let weight = |d: &Document| d.pages.iter().map(|p| p.shapes.len() + p.connectors.len() / 2 + 1).sum::<usize>();
+        let mut total: usize = self.undo.iter().map(|(d, _)| weight(d)).sum();
+        while self.undo.len() > 1 && total > UNDO_WEIGHT_LIMIT {
+            total -= weight(&self.undo[0].0);
             self.undo.remove(0);
         }
         self.redo.clear();
@@ -144,7 +154,7 @@ impl App {
                 .collect()
         };
         let page = &mut self.doc.pages[page_idx];
-        for c in page.connectors.iter_mut() {
+        for c in &mut page.connectors {
             let (_, a, b) = *ends.iter().find(|u| u.0 == c.id).unwrap();
             let glued = |e: &End| e.glued_shape().is_some_and(|s| shapes.contains(&s));
             if glued(&c.from) {
@@ -405,7 +415,7 @@ impl App {
         let conns = self.selected_conns();
         self.checkpoint();
         let all = conns.is_empty();
-        for c in self.cur_mut().connectors.iter_mut() {
+        for c in &mut self.cur_mut().connectors {
             if all || conns.contains(&c.id) {
                 if c.routing != r {
                     c.waypoints.clear();
@@ -553,6 +563,16 @@ impl App {
         let loaded = Self::load_file(&p, &ext);
         match loaded {
             Ok((d, note)) => {
+                // A drawing with an absurd number of shapes is not opened (it would use many gigabytes); a big one opens with a warning.
+                let size_note = match crate::limits::size_verdict(&d) {
+                    crate::limits::SizeVerdict::TooBig(n) => {
+                        self.status = format!("Couldn't open {name}: it has {n} shapes and lines, more than the {} this program opens", crate::limits::MAX_OPEN_ITEMS);
+                        return;
+                    }
+                    crate::limits::SizeVerdict::Big(n) => format!(" \u{2014} a very big drawing ({n} shapes and lines): it may be slow and use a lot of memory"),
+                    crate::limits::SizeVerdict::Fine => String::new(),
+                };
+                let note = format!("{note}{size_note}");
                 // Groups nested deeper than any real drawing were left out: say so.
                 let note = if crate::limits::take_nesting_cut() { format!("{note} \u{2014} some nested groups were not loaded (they are nested deeper than any real drawing)") } else { note };
                 // Already open? Just show that tab.
@@ -978,7 +998,7 @@ impl App {
             page.shape_mut(id).unwrap().center = c;
         }
         // Let connectors pick the best side after the move.
-        for c in page.connectors.iter_mut() {
+        for c in &mut page.connectors {
             if let End::Point { shape, .. } | End::Edge { shape, .. } = c.from
                 && ids.contains(&shape) {
                     c.from = End::Shape { shape };

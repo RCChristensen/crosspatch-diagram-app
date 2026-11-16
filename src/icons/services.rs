@@ -270,7 +270,7 @@ fn ml_model() -> StencilItem {
     for (li, ys) in layers.iter().enumerate() {
         let x = -0.3 + li as f32 * 0.3;
         if li + 1 < layers.len() {
-            for y in ys.iter() {
+            for y in *ys {
                 for y2 in layers[li + 1] {
                     parts.push(stroke_main(&[(x, *y), (x + 0.3, *y2)], 1.5));
                 }
@@ -278,7 +278,7 @@ fn ml_model() -> StencilItem {
         }
     }
     for (li, ys) in layers.iter().enumerate() {
-        for y in ys.iter() {
+        for y in *ys {
             parts.push(body(&circle(-0.3 + li as f32 * 0.3, *y, 0.09)));
         }
     }

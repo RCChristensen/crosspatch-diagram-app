@@ -23,7 +23,7 @@ fn dash_pattern(p: LinePattern) -> Option<&'static str> {
 
 fn attr(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 8);
-    for c in s.chars() {
+    for c in crate::limits::xml_clean(s).chars() {
         match c {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
@@ -40,7 +40,7 @@ fn attr(s: &str) -> String {
 
 /// A label for a cell with html=1: HTML text, with line breaks as <br>.
 fn html_label(text: &str) -> String {
-    let escaped = text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let escaped = crate::limits::xml_clean(text).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     attr(&escaped.replace("\r\n", "\n").replace('\n', "<br>"))
 }
 
@@ -272,7 +272,7 @@ fn edge_style(c: &Connector, page: &Page) -> String {
 
 fn num(v: f32) -> String {
     let v = if v.is_finite() { v } else { 0.0 };
-    let s = format!("{:.2}", v);
+    let s = format!("{v:.2}");
     s.trim_end_matches('0').trim_end_matches('.').to_string()
 }
 

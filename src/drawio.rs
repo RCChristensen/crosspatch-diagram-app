@@ -99,6 +99,10 @@ fn color(st: &HashMap<String, String>, key: &str) -> Option<Option<Color32>> {
         return Some(None);
     }
     let h = v.strip_prefix('#')?;
+    // Hex digits only: a multi-byte letter must not be cut in the middle, and a sign is not a digit.
+    if !h.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
     let h = if h.len() == 3 { h.chars().flat_map(|c| [c, c]).collect::<String>() } else { h.to_string() };
     if h.len() < 6 {
         return None;

@@ -308,7 +308,7 @@ impl App {
             }
             egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
                 let active = self.feat.active_comment;
-                for c in self.doc.pages[page].comments.iter_mut() {
+                for c in &mut self.doc.pages[page].comments {
                     let frame = egui::Frame::new()
                         .fill(if Some(c.id) == active { Color32::from_rgb(0xFF, 0xF6, 0xD5) } else { Color32::from_gray(248) })
                         .stroke(Stroke::new(1.0, BORDER))

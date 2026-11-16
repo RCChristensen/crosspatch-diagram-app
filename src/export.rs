@@ -24,7 +24,7 @@ fn pts(v: &[Pos2]) -> String {
 }
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
+    crate::limits::xml_clean(s).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;")
 }
 
 fn dash(p: LinePattern, w: f32) -> String {

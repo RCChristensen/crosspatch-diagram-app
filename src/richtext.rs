@@ -154,7 +154,7 @@ pub fn layout_job(text: &str, rich: &[CharStyle], base: &Style, spacing: f32, ma
         if piece.is_empty() {
             return;
         }
-        let size = (run_size(base, st) * zoom * 1.05).max(1.0);
+        let size = crate::limits::font_px(run_size(base, st), zoom);
         let visible = pass == Pass::All || run_bold(base, st);
         let ink = if visible { st.color.map(|c| c.gamma_multiply(color.a() as f32 / 255.0)).unwrap_or(color) } else { Color32::TRANSPARENT };
         let mut f = TextFormat::simple(FontId::new(size, if st.mono { FontFamily::Monospace } else { crate::fonts::family(base.font) }), ink);
@@ -282,7 +282,7 @@ pub fn wrap_lines(text: &str, rich: &[CharStyle], base: &Style, marks: Marks, wi
 
 /// The label as HTML for draw.io: bold, italic, underline, strike-through, super/subscript, colour, size and typewriter font in spans.
 pub fn html(text: &str, rich: &[CharStyle], marks: Marks) -> String {
-    let esc = |t: &str| t.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
+    let esc = |t: &str| crate::limits::xml_clean(t).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let mut out = String::new();
     for (t, st) in runs(text, rich) {
         let mut open = String::new();

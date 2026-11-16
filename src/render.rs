@@ -187,8 +187,22 @@ pub fn fill_gradient(painter: &Painter, pts: &[Pos2], c1: Color32, c2: Color32, 
     painter.add(EShape::mesh(mesh));
 }
 
+/// Most dashes one line may be cut into. A line far longer than that (a shape of millions of pixels, or a runaway number) is drawn solid:
+/// cutting it into dashes made memory use climb into the tens of gigabytes.
+pub const MAX_DASHES: f32 = 20_000.0;
+
+/// Would dashing this path with dashes `period` pixels long (dash and gap together) make more than `MAX_DASHES` of them? Also true for
+/// a path with a point that is not a finite number.
+pub fn too_many_dashes(pts: &[Pos2], period: f32) -> bool {
+    if !(period.is_finite() && period > 0.0) || pts.iter().any(|p| !(p.x.is_finite() && p.y.is_finite())) {
+        return true;
+    }
+    let length: f32 = pts.windows(2).map(|w| w[0].distance(w[1])).sum();
+    !length.is_finite() || length / period > MAX_DASHES
+}
+
 pub fn stroke_path(painter: &Painter, pts: &[Pos2], closed: bool, stroke: Stroke, pattern: LinePattern) {
-    if pts.len() < 2 || stroke.width <= 0.0 {
+    if pts.len() < 2 || stroke.width.is_nan() || stroke.width <= 0.0 || !stroke.width.is_finite() {
         return;
     }
     match pattern {
@@ -205,7 +219,12 @@ pub fn stroke_path(painter: &Painter, pts: &[Pos2], closed: bool, stroke: Stroke
                 v.push(pts[0]);
             }
             if let Some((dashes, gaps)) = pattern.dashes_and_gaps(stroke.width.max(1.0)) {
-                painter.extend(EShape::dashed_line_with_offset(&v, stroke, &dashes, &gaps, 0.0));
+                let period: f32 = dashes.iter().chain(gaps.iter()).sum();
+                if too_many_dashes(&v, period) {
+                    painter.add(PathShape::line(v, stroke));
+                } else {
+                    painter.extend(EShape::dashed_line_with_offset(&v, stroke, &dashes, &gaps, 0.0));
+                }
             }
         }
     }
@@ -222,7 +241,7 @@ pub fn darken(c: Color32, f: f32) -> Color32 {
 }
 
 pub fn text_job(text: &str, style: &Style, zoom: f32, wrap: f32, color: Color32) -> LayoutJob {
-    let size = (style.font_size * zoom * 1.05).max(1.0);
+    let size = crate::limits::font_px(style.font_size, zoom);
     let mut job = LayoutJob::simple(
         text.to_owned(),
         FontId::new(size, crate::fonts::family(style.font)),

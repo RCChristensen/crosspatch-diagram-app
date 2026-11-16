@@ -13,3 +13,9 @@ security-remediation/release-manifest.txt
 security-remediation/patches/
 
 .DS_Store
+
+# Fuzzing: build output, the growing corpus and any finds stay local (see fuzz/README.md)
+fuzz/target/
+fuzz/corpus/
+fuzz/artifacts/
+fuzz/logs/

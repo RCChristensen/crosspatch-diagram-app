@@ -525,7 +525,7 @@ mod resize_tests {
         for (id, c) in before {
             let now = pos(&app, id);
             if field(app.cur().shape(id).unwrap(), "Rack") == "Rack A" {
-                assert!(now.distance(c) < 0.5, "{} moved {:?} -> {:?}", id, c, now);
+                assert!(now.distance(c) < 0.5, "{id} moved {c:?} -> {now:?}");
             }
         }
         assert_eq!(field(app.cur().shape(core).unwrap(), "U position"), "23");

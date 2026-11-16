@@ -251,7 +251,7 @@ pub fn area_text(scale: Option<&crate::scale::DrawingScale>, size: Vec2) -> Stri
         _ => (1.0, "sq in on the page"),
     };
     let area = (w_in * k) * (h_in * k);
-    let text = if area >= 100.0 { format!("{:.0}", area) } else { format!("{:.1}", area) };
+    let text = if area >= 100.0 { format!("{area:.0}") } else { format!("{area:.1}") };
     format!("{text} {unit}")
 }
 

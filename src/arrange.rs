@@ -269,7 +269,7 @@ impl App {
             }
         }
         // A line's own bends were made for the old places.
-        for c in page.connectors.iter_mut() {
+        for c in &mut page.connectors {
             if c.from.glued_shape().is_some_and(|s| moved.contains(&s)) && c.to.glued_shape().is_some_and(|s| moved.contains(&s)) {
                 c.waypoints.clear();
             }

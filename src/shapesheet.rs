@@ -60,7 +60,7 @@ impl Val {
     fn text(&self) -> String {
         match self {
             Val::Num(n) if n.fract() == 0.0 && n.abs() < 1e15 => format!("{}", *n as i64),
-            Val::Num(n) => format!("{:.4}", n).trim_end_matches('0').trim_end_matches('.').to_string(),
+            Val::Num(n) => format!("{n:.4}").trim_end_matches('0').trim_end_matches('.').to_string(),
             Val::Text(t) => t.clone(),
         }
     }

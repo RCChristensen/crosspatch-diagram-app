@@ -24,7 +24,7 @@ const ROW_SECTIONS: [(&str, &str); 9] = [
 const SKIP: [&str; 9] = ["Shapes", "Text", "ForeignData", "Data1", "Data2", "Data3", "Hyperlink", "Field", "Action"];
 
 fn esc(s: &str) -> String {
-    s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    crate::limits::xml_clean(s).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
 struct Ctx {

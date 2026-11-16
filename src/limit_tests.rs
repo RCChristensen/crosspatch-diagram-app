@@ -1,0 +1,620 @@
+//! Limit testing: extreme, odd and hostile values pushed through the features to find where things break. Every test here once
+//! found, or looks for, a real failure; the ones that found something say what in a comment.
+
+use crate::app::*;
+use crate::model::*;
+use crate::ui_tests::Harness;
+use eframe::egui::{self, Color32, pos2, vec2};
+
+fn blank() -> Harness {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.frame();
+    h
+}
+
+fn add(h: &mut Harness, kind: ShapeKind, at: egui::Pos2, text: &str) -> u64 {
+    let id = h.app.doc.alloc_id();
+    let mut s = Shape::new(id, kind, at);
+    s.text = text.into();
+    h.app.cur_mut().shapes.push(s);
+    id
+}
+
+/// Every way the drawing leaves the program, with the problems each file check reports.
+fn export_everything(h: &mut Harness, tag: &str) -> Vec<String> {
+    let mut problems = Vec::new();
+    let dir = std::env::temp_dir();
+    let vsdx = dir.join(format!("ds_limit_{tag}.vsdx"));
+    match crate::vsdx_write::write(&h.app.doc, &vsdx) {
+        Ok(()) => {
+            problems.extend(crate::vsdx_check::validate(&vsdx).into_iter().map(|p| format!("vsdx check: {p}")));
+            if let Err(e) = crate::vsdx_read::read(&vsdx) {
+                problems.push(format!("vsdx does not read back: {e}"));
+            }
+        }
+        Err(e) => problems.push(format!("vsdx write: {e}")),
+    }
+    let drawio = dir.join(format!("ds_limit_{tag}.drawio"));
+    match crate::drawio_write::write(&h.app.doc, &drawio) {
+        Ok(()) => {
+            problems.extend(crate::drawio_check::validate(&drawio).into_iter().map(|p| format!("drawio check: {p}")));
+        }
+        Err(e) => problems.push(format!("drawio write: {e}")),
+    }
+    if let Err(e) = crate::pdf::write(&h.app.doc, &dir.join(format!("ds_limit_{tag}.pdf"))) {
+        problems.push(format!("pdf: {e}"));
+    }
+    for p in &h.app.doc.pages {
+        let svg = crate::export::page_to_svg(p, &h.app.doc.images);
+        if let Err(e) = roxmltree::Document::parse(&svg) {
+            problems.push(format!("svg is not well-formed XML: {e}"));
+        }
+    }
+    let html = crate::features4::web_page(&h.app.doc);
+    if html.contains('\u{0}') {
+        problems.push("web page holds a NUL".into());
+    }
+    problems
+}
+
+#[test]
+fn labels_full_of_control_characters_and_odd_text_still_export_as_valid_files() {
+    // XML 1.0 forbids most control characters: one in a label made the .vsdx, the draw.io file and the SVG unreadable.
+    let mut h = blank();
+    let nasty = [
+        "bell\u{7}and\u{1}nul\u{0}here",
+        "tab\tnewline\ncarriage\rreturn",
+        "\u{feff}bom \u{200b}zero-width \u{202e}right-to-left override",
+        "emoji \u{1f600}\u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467} and \u{fffe}\u{ffff} noncharacters",
+        "& < > \" ' ]]> <!-- --> <![CDATA[ x ]]>",
+        "\u{10ffff} last scalar \u{d7ff}\u{e000}",
+    ];
+    for (i, t) in nasty.iter().enumerate() {
+        let id = add(&mut h, ShapeKind::Rectangle, pos2(100.0 + 150.0 * i as f32, 100.0), t);
+        let s = h.app.cur_mut().shape_mut(id).unwrap();
+        s.data.push(DataField { label: format!("field\u{1}{i}"), value: (*t).into() });
+        s.link_url = Some(format!("https://example.com/{t}"));
+    }
+    let a = add(&mut h, ShapeKind::Rectangle, pos2(100.0, 300.0), "a");
+    let b = add(&mut h, ShapeKind::Rectangle, pos2(400.0, 300.0), "b");
+    let mut c = Connector::new(h.app.doc.alloc_id(), End::Shape { shape: a }, End::Shape { shape: b }, Routing::Straight);
+    c.text = nasty[0].into();
+    c.start_label = nasty[1].into();
+    h.app.cur_mut().connectors.push(c);
+    h.app.cur_mut().name = "page\u{1}name".into();
+    h.app.cur_mut().comments.push(Comment { id: 9999, pos: pos2(5.0, 5.0), text: nasty[0].into(), author: nasty[2].into(), date: "2026-01-01".into(), resolved: false });
+    h.frame();
+    let problems = export_everything(&mut h, "control");
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+#[test]
+fn page_names_with_odd_characters_survive_every_export_and_a_save_round_trip() {
+    let mut h = blank();
+    let names = ["a/b\\c", "../../etc/passwd", "con:aux*?\"<>|", "   ", "", "emoji \u{1f4c8} page", &"long ".repeat(200), "dup", "dup"];
+    for (i, n) in names.iter().enumerate() {
+        if i > 0 {
+            h.app.doc.pages.push(Page::new((*n).to_string()));
+        } else {
+            h.app.cur_mut().name = (*n).to_string();
+        }
+        let p = h.app.doc.pages.len() - 1;
+        let id = h.app.doc.alloc_id();
+        h.app.doc.pages[p].shapes.push(Shape::new(id, ShapeKind::Rectangle, pos2(100.0, 100.0)));
+    }
+    // a link from one page to a page with a hard name
+    let id = h.app.doc.alloc_id();
+    let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(300.0, 100.0));
+    s.page_link = Some("../../etc/passwd".into());
+    h.app.doc.pages[0].shapes.push(s);
+    let problems = export_everything(&mut h, "pagenames");
+    assert!(problems.is_empty(), "{problems:#?}");
+    let back = crate::vsdx_read::read(&std::env::temp_dir().join("ds_limit_pagenames.vsdx")).unwrap().doc;
+    assert_eq!(back.pages.len(), h.app.doc.pages.len(), "no page is lost");
+}
+
+#[test]
+fn shapes_with_extreme_sizes_positions_and_fonts_draw_and_export_without_a_panic() {
+    let mut h = blank();
+    let sizes = [vec2(0.0, 0.0), vec2(-50.0, 30.0), vec2(1e-9, 1e-9), vec2(1e6, 1e6), vec2(f32::MAX / 4.0, 10.0), vec2(0.5, 5000.0)];
+    for (i, sz) in sizes.iter().enumerate() {
+        let id = add(&mut h, ShapeKind::Rectangle, pos2(100.0 + 130.0 * i as f32, 150.0), "label");
+        h.app.cur_mut().shape_mut(id).unwrap().size = *sz;
+    }
+    for (i, k) in [ShapeKind::Cloud, ShapeKind::Star, ShapeKind::Decision, ShapeKind::Swimlane, ShapeKind::Container, ShapeKind::Database, ShapeKind::Person].into_iter().enumerate() {
+        let id = add(&mut h, k, pos2(100.0 + 130.0 * i as f32, 400.0), "x\ny\nz");
+        let s = h.app.cur_mut().shape_mut(id).unwrap();
+        s.size = vec2(0.0, 40.0);
+        s.style.font_size = [0.0, 1e6, f32::NAN, -5.0, 1e-30, f32::INFINITY, 7.0][i];
+        s.style.line_width = [0.0, 1e6, f32::NAN, -5.0, 1e-30, f32::INFINITY, 1.0][i];
+        s.angle = [0.0, 1e9, f32::NAN, -720.0, 1e-30, f32::INFINITY, 45.0][i];
+    }
+    for _ in 0..3 {
+        h.frame();
+    }
+    let _ = export_everything(&mut h, "extreme"); // (only: no panic and no hang)
+    // Everything is still selectable, movable and deletable.
+    h.app.selection = h.app.cur().shapes.iter().map(|s| Sel::Shape(s.id)).collect();
+    h.frame();
+    h.key(egui::Key::ArrowRight, egui::Modifiers::NONE);
+    h.key(egui::Key::Delete, egui::Modifiers::NONE);
+    assert!(h.app.cur().shapes.is_empty());
+}
+
+#[test]
+fn zoom_and_pan_extremes_never_produce_a_panic_or_a_blank_crash() {
+    let mut h = blank();
+    add(&mut h, ShapeKind::Rectangle, pos2(200.0, 200.0), "x");
+    for (z, p) in [(1e-9, vec2(0.0, 0.0)), (1e9, vec2(1e12, -1e12)), (f32::NAN, vec2(f32::NAN, 0.0)), (f32::INFINITY, vec2(0.0, f32::INFINITY)), (0.0, vec2(0.0, 0.0)), (-3.0, vec2(5.0, 5.0))] {
+        h.app.zoom = z;
+        h.app.pan = p;
+        for _ in 0..2 {
+            h.frame();
+        }
+    }
+    h.app.need_fit = true;
+    h.frame();
+    assert!(h.app.zoom.is_finite() && h.app.zoom > 0.0, "a fit brings the zoom back: {}", h.app.zoom);
+}
+
+#[test]
+fn undo_history_is_bounded_in_memory_for_big_drawings() {
+    // 200 undo steps of a drawing with thousands of shapes is gigabytes: the history must be limited by size, not just count.
+    let mut h = blank();
+    for i in 0..3000 {
+        let id = add(&mut h, ShapeKind::Rectangle, pos2((i % 60) as f32 * 40.0, (i / 60) as f32 * 40.0), "box");
+        h.app.cur_mut().shape_mut(id).unwrap().data.push(DataField { label: "a".into(), value: "b".repeat(50) });
+    }
+    for _ in 0..200 {
+        h.app.checkpoint();
+    }
+    let kept: usize = h.app.undo.iter().map(|(d, _)| d.pages.iter().map(|p| p.shapes.len()).sum::<usize>()).sum();
+    assert!(kept <= 260_000, "the undo history holds {kept} shapes in all (about {} MB)", kept / 1000 * 2);
+    assert!(!h.app.undo.is_empty(), "but some history is kept");
+}
+
+#[test]
+fn a_thousand_pages_and_ten_thousand_shapes_open_save_and_switch() {
+    let mut h = blank();
+    for p in 0..300 {
+        h.app.doc.pages.push(Page::new(format!("Page {p}")));
+        for k in 0..30 {
+            let id = h.app.doc.alloc_id();
+            let last = h.app.doc.pages.len() - 1;
+            h.app.doc.pages[last].shapes.push(Shape::new(id, ShapeKind::Rectangle, pos2(40.0 * k as f32, 100.0)));
+        }
+    }
+    let t = std::time::Instant::now();
+    let problems = export_everything(&mut h, "manypages");
+    assert!(problems.is_empty(), "{problems:#?}");
+    for i in [0, 150, 299] {
+        h.app.switch_page(i);
+        h.frame();
+    }
+    assert!(t.elapsed().as_secs() < 60, "took {:?}", t.elapsed());
+}
+
+#[test]
+fn rounded_corners_and_dashes_cope_with_nasty_lines() {
+    for pts in [
+        vec![pos2(0.0, 0.0); 5],
+        vec![pos2(0.0, 0.0), pos2(1e30, 0.0), pos2(1e30, 1e30)],
+        vec![pos2(f32::NAN, 0.0), pos2(1.0, 1.0), pos2(2.0, 0.0)],
+        vec![pos2(0.0, 0.0), pos2(10.0, 0.0), pos2(0.0, 0.0)],
+        vec![pos2(0.0, 0.0), pos2(10.0, 0.0), pos2(20.0, 0.0)],
+        (0..50_000).map(|i| pos2(i as f32, (i % 2) as f32 * 10.0)).collect(),
+    ] {
+        let r = crate::routing::rounded(&pts, crate::routing::CORNER_RADIUS);
+        assert!(r.len() >= pts.len().min(2) && r.len() <= pts.len() * 8 + 2);
+    }
+    // Dashes of a hairline or a huge line don't loop forever: the painter returns.
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(Default::default(), |ui| {
+        let painter = ui.painter();
+        for w in [0.0, 1e-9, 0.01, 1e6, f32::NAN] {
+            for pat in LinePattern::ALL {
+                crate::render::stroke_path(painter, &[pos2(0.0, 0.0), pos2(1000.0, 0.0), pos2(1000.0, 1000.0)], false, egui::Stroke::new(w, Color32::BLACK), pat);
+            }
+        }
+    });
+    out.textures_delta.clear();
+}
+
+
+
+
+
+#[test]
+fn a_dashed_line_millions_of_pixels_long_is_drawn_solid_not_as_millions_of_dashes() {
+    // Found by the extreme-shapes test: a dashed outline of a shape 1e37 pixels wide tried to build billions of dashes and used 100+ GB.
+    let long = [pos2(0.0, 0.0), pos2(1.0e9, 0.0)];
+    assert!(crate::render::too_many_dashes(&long, 8.0));
+    assert!(crate::render::too_many_dashes(&[pos2(0.0, 0.0), pos2(f32::NAN, 0.0)], 8.0));
+    assert!(crate::render::too_many_dashes(&[pos2(0.0, 0.0), pos2(f32::MAX, f32::MAX)], 8.0));
+    assert!(!crate::render::too_many_dashes(&[pos2(0.0, 0.0), pos2(500.0, 0.0), pos2(500.0, 500.0)], 8.0));
+    assert!(crate::render::too_many_dashes(&[pos2(0.0, 0.0), pos2(5.0, 0.0)], 0.0));
+    let ctx = egui::Context::default();
+    let mut out = ctx.run_ui(Default::default(), |ui| {
+        let painter = ui.painter();
+        for pat in LinePattern::ALL {
+            crate::render::stroke_path(painter, &[pos2(0.0, 0.0), pos2(f32::MAX / 4.0, 0.0), pos2(f32::MAX / 4.0, 100.0)], false, egui::Stroke::new(1.0, Color32::BLACK), pat);
+        }
+    });
+    out.textures_delta.clear();
+}
+
+// ---- Round two: the newer features at their limits.
+
+fn timed<T>(label: &str, limit_secs: f32, f: impl FnOnce() -> T) -> T {
+    let t = std::time::Instant::now();
+    let out = f();
+    let secs = t.elapsed().as_secs_f32();
+    assert!(secs < limit_secs, "{label} took {secs:.1}s, more than {limit_secs}s");
+    out
+}
+
+#[test]
+fn diagram_from_text_survives_long_chains_loops_odd_names_and_bracket_soup() {
+    // A 400-box chain, a ring, and a box joined to itself.
+    let chain: String = (0..399).map(|i| format!("N{i} --> N{}\n", i + 1)).collect();
+    let page = timed("400-box chain", 20.0, || crate::textdiagram::build(&chain, &mut Document::blank())).unwrap();
+    assert_eq!(page.shapes.len(), 400);
+    assert!(page.shapes.iter().all(|s| s.center.x.is_finite() && s.center.y.is_finite()));
+    let ring = "A --> B --> C --> A\nA --> A\nB --> B --> B\n";
+    let page = crate::textdiagram::build(ring, &mut Document::blank()).unwrap();
+    assert_eq!(page.shapes.len(), 3);
+    assert!(page.shapes.iter().all(|s| s.center.x.is_finite()));
+    // Many lines between the same two boxes; and a wide fan.
+    let many: String = (0..900).map(|i| format!("A -->|l{i}| B\n")).collect();
+    assert_eq!(crate::textdiagram::build(&many, &mut Document::blank()).unwrap().connectors.len(), 900);
+    let fan: String = (0..390).map(|i| format!("root --> leaf{i}\n")).collect();
+    let page = timed("390-leaf fan", 20.0, || crate::textdiagram::build(&fan, &mut Document::blank())).unwrap();
+    assert!(page.size().x < 200_000.0 && page.size().y < 200_000.0, "{:?}", page.size());
+    // Names and labels of every kind; bracket soup that never closes; nothing panics, errors are messages.
+    for text in [
+        "\u{1f600} --> \u{00e9}t\u{00e9}\n", "a[b[c]d] --> e", "A[[[[[[[[[[x", "A((((((((((x)))))))))) --> B{{{{x}}}}", "A -->|", "A -- -- --> B",
+        "A ==> ==> B", "graph\ngraph TD\nA", ";;;;;;", "A[\"\"] --> B[\"unterminated", "A --> B --> --> C", "%% only a comment", "A[x]--->B[y]", "   \t  \n\n  A  ", &"A --> ".repeat(300),
+        "(".repeat(5000).as_str(), &format!("A[{}]", "<br/>".repeat(3000)), "A[<br>x<br/>y] --> B",
+    ] {
+        let r = crate::textdiagram::build(text, &mut Document::blank());
+        if let Ok(p) = r {
+            assert!(p.shapes.len() <= crate::textdiagram::MAX_NODES);
+            assert!(p.shapes.iter().all(|s| s.size.x.is_finite() && s.size.y.is_finite() && s.center.x.is_finite()), "{text:?}");
+        }
+    }
+}
+
+#[test]
+fn a_gantt_with_fifteen_hundred_tasks_in_one_dependency_chain_and_in_a_loop_finishes() {
+    let rows: Vec<Vec<String>> = (0..1500).map(|i| vec![format!("T{i}"), "2026-01-01".into(), "2026-01-03".into(), if i == 0 { "T1499".into() } else { format!("T{}", i - 1) }]).collect();
+    let mut doc = Document::blank();
+    let page = timed("1500-task chain with a loop", 60.0, || crate::wizards::gantt_with(&mut doc, &rows, [Some(0), Some(1), Some(2), None, None, None], Some(3), "x")).unwrap();
+    assert_eq!(page.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Task")).count(), 1500);
+    // The chain on its own, in a thread with an ordinary stack, as the critical-path search recurses along it.
+    let days = vec![2i64; 1500];
+    let after: Vec<Vec<usize>> = (0..1500).map(|i| if i == 0 { vec![] } else { vec![i - 1] }).collect();
+    let (chain, length) = std::thread::Builder::new().stack_size(512 * 1024).spawn(move || crate::wizards::critical_path(&days, &after)).unwrap().join().expect("the critical-path search ran out of stack");
+    assert_eq!((chain.len(), length), (1500, 3000));
+}
+
+#[test]
+fn calendars_and_calendar_files_hold_up_at_the_ends_of_the_range_and_with_hostile_notes() {
+    for (y, m) in [(1900, 1), (2200, 12), (2024, 2), (2100, 2), (2000, 2), (1999, 12)] {
+        let mut doc = Document::blank();
+        crate::templates::calendar_doc(&mut doc, y, m);
+        let days = doc.pages[0].shapes.iter().filter(|s| s.text.parse::<u32>().is_ok()).count();
+        let want = match (y, m) { (2024, 2) | (2000, 2) => 29, (2100, 2) => 28, (_, 12) | (_, 1) => 31, _ => 0 };
+        assert_eq!(days, want, "{y}-{m}");
+        assert!(doc.pages[0].shapes.iter().all(|s| s.bounds().max.x <= doc.pages[0].size().x), "{y}-{m} fits");
+    }
+    // 400 notes with commas, semicolons, backslashes, newlines, control characters, enormous lines.
+    let mut doc = Document::blank();
+    crate::templates::calendar_doc(&mut doc, 2026, 11);
+    let mut p = doc.pages.remove(0);
+    for s in p.shapes.iter_mut().filter(|s| s.text.parse::<u32>().is_ok()) {
+        s.text = format!("{}\n{}", s.text, "x,y;z\\w\u{7}\u{0}\u{1f600}".repeat(400));
+    }
+    let ics = crate::ics::page_to_ics(&p).unwrap();
+    assert!(ics.split("\r\n").all(|l| l.len() <= 75), "every line is folded");
+    assert_eq!(ics.matches("BEGIN:VEVENT").count(), 30);
+    // A page that only looks like a calendar.
+    p.name = "Mayo 2026 99999999999999999999".into();
+    // (a page whose name has no usable month is not a calendar; one with a month and a nonsense year is read or refused, never a panic)
+    let _ = crate::ics::page_to_ics(&p);
+}
+
+#[test]
+fn comparing_two_big_drawings_takes_seconds_not_minutes() {
+    let mut a = Document::blank();
+    for i in 0..4000u64 {
+        let mut s = Shape::new(i + 1, ShapeKind::Rectangle, pos2((i % 80) as f32 * 50.0, (i / 80) as f32 * 40.0));
+        s.text = format!("Box {i}");
+        a.pages[0].shapes.push(s);
+    }
+    let mut b = a.clone();
+    // A different numbering, so every shape is matched by its label.
+    for s in &mut b.pages[0].shapes {
+        s.id += 100_000;
+        if s.text.ends_with('7') {
+            s.text.push('!');
+        }
+    }
+    let (items, _) = timed("compare 4000 shapes by label", 60.0, || crate::compare::compare(&a, &b));
+    assert!(items.len() > 100, "{}", items.len());
+}
+
+#[test]
+fn class_boxes_watermarks_page_fit_and_named_styles_cope_with_huge_input() {
+    // A class with a hundred thousand lines.
+    let mut s = crate::icons::uml_icons().items.into_iter().find(|i| i.name == "Class").unwrap().shape;
+    s.text = (0..100_000).map(|i| format!("- a{i}: T")).collect::<Vec<_>>().join("\n");
+    timed("class with 100,000 lines", 20.0, || crate::icons::fit_class_to_text(&mut s));
+    assert!(s.size.x.is_finite() && s.size.y.is_finite() && s.size.y < crate::limits::MAX_COORD, "{:?}", s.size);
+    // Watermarks on the smallest and largest pages.
+    let mut small = Page::new("s".to_string());
+    small.custom_size = Some(vec2(96.0, 96.0));
+    small.watermark = "CONFIDENTIAL".repeat(4);
+    let px = crate::watermark::font_px(&small, &small.watermark);
+    assert!((24.0..=160.0).contains(&px), "{px}");
+    let svg = crate::watermark::svg(&small);
+    assert!(svg.contains("CONFIDENTIAL"));
+    // Fit Page to Drawing with shapes at the edge of the allowed range.
+    let mut app = App::with_ctx(&egui::Context::default(), None, vec![], false);
+    app.doc = Document::blank();
+    for at in [pos2(-1.0e7, -1.0e7), pos2(1.0e7, 1.0e7), pos2(0.0, 0.0)] {
+        let id = app.doc.alloc_id();
+        app.cur_mut().shapes.push(Shape::new(id, ShapeKind::Rectangle, at));
+    }
+    app.fit_page_to_drawing();
+    let size = app.cur().size();
+    assert!(size.x.is_finite() && size.y.is_finite() && size.x <= 200.0 * PX_PER_INCH + 1.0 && size.y <= 200.0 * PX_PER_INCH + 1.0, "{size:?}");
+    // Named styles with absurd names, applied and deleted with nothing selected.
+    app.selection = vec![Sel::Shape(1)];
+    app.save_named_style(&"\u{1f600}".repeat(500));
+    assert!(app.doc.named_styles[0].name.chars().count() <= crate::namedstyles::MAX_NAME);
+    app.selection.clear();
+    app.apply_named_style("nothing");
+    app.update_named_style("nothing");
+    app.delete_named_style("nothing");
+}
+
+#[test]
+fn a_million_character_label_finds_replaces_saves_and_exports() {
+    let mut h = blank();
+    let id = add(&mut h, ShapeKind::Rectangle, pos2(200.0, 200.0), "");
+    let big = "word needle word\n".repeat(60_000);
+    h.app.cur_mut().shape_mut(id).unwrap().text = big;
+    h.app.feat.find = "needle".into();
+    h.app.feat.replace = "thread".into();
+    timed("find in a 1 MB label", 10.0, || h.app.find_next());
+    timed("replace all in a 1 MB label", 10.0, || h.app.replace_all());
+    assert!(!h.app.cur().shape(id).unwrap().text.contains("needle"));
+    let path = std::env::temp_dir().join("ds_limit_bigtext.vsdx");
+    timed("save a 1 MB label as Visio", 30.0, || crate::vsdx_write::write(&h.app.doc, &path).unwrap());
+    timed("read it back", 30.0, || crate::vsdx_read::read(&path).unwrap());
+    timed("SVG of a 1 MB label", 30.0, || crate::export::page_to_svg(h.app.cur(), &h.app.doc.images));
+    timed("PDF of a 1 MB label", 60.0, || crate::pdf::write(&h.app.doc, &std::env::temp_dir().join("ds_limit_bigtext.pdf")).unwrap());
+    timed("draw it", 30.0, || {
+        h.frame();
+        h.frame();
+    });
+}
+
+#[test]
+fn presenting_with_no_shapes_one_page_and_the_print_selection_with_everything_selected() {
+    let mut h = blank();
+    let ctx = h.ctx.clone();
+    h.app.start_presenting(&ctx);
+    for _ in 0..2 {
+        h.frame();
+    }
+    h.app.stop_presenting(&ctx);
+    for i in 0..300 {
+        add(&mut h, ShapeKind::Rectangle, pos2(40.0 * (i % 30) as f32, 40.0 * (i / 30) as f32), "x");
+    }
+    let sel: Vec<Sel> = h.app.cur().shapes.iter().map(|s| Sel::Shape(s.id)).collect();
+    let page = crate::printing::selection_page(h.app.cur(), &sel).unwrap();
+    assert_eq!(page.shapes.len(), 300);
+    assert!(crate::printing::selection_page(h.app.cur(), &[]).is_none());
+}
+
+// ---- Round three: the older features at scale and the odd corners of the data readers.
+
+fn many_shapes(n: usize) -> Page {
+    let mut p = Page::new("big".to_string());
+    for i in 0..n {
+        let mut s = Shape::new(i as u64 + 1, ShapeKind::Rectangle, pos2((i % 150) as f32 * 60.0, (i / 150) as f32 * 50.0));
+        s.text = format!("dev{}", i % 5000);
+        s.data.push(DataField { label: "IP address".into(), value: format!("10.{}.{}.{}", (i / 65_536) % 256, (i / 256) % 256, i % 256) });
+        p.shapes.push(s);
+    }
+    p
+}
+
+#[test]
+fn the_rule_checker_and_the_ip_checker_handle_twenty_thousand_devices() {
+    let page = many_shapes(20_000);
+    let mut rules = Vec::new();
+    for (_, set) in crate::validate::presets() {
+        rules.extend(set);
+    }
+    let (issues, more) = timed("rule check, 20,000 shapes", 60.0, || crate::validate::check(&page, &rules));
+    assert!(issues.len() + more > 0 && issues.len() <= crate::validate::MAX_ISSUES, "{} {}", issues.len(), more);
+    let mut doc = Document::blank();
+    doc.pages[0] = page;
+    let found = timed("IP check, 20,000 addresses", 60.0, || crate::ipcheck::check(&doc));
+    // Names repeat every 5,000 shapes, addresses never do.
+    let _ = found;
+}
+
+#[test]
+fn every_layout_copes_with_loops_islands_self_lines_and_two_thousand_shapes() {
+    use std::collections::HashMap;
+    let n = 2000u64;
+    let ids: Vec<u64> = (1..=n).collect();
+    let sizes: HashMap<u64, egui::Vec2> = ids.iter().map(|i| (*i, vec2(10.0 + (*i % 7) as f32 * 30.0, 30.0))).collect();
+    let mut edges: Vec<(u64, u64)> = (1..n).filter(|i| i % 10 != 0).map(|i| (i, i + 1)).collect();
+    edges.extend([(1, 1), (5, 5), (n, 1), (3, 2), (2, 3), (99_999, 1), (1, 88_888)]);
+    for layout in crate::arrange::Layout::ALL {
+        let spots = timed(layout.label(), 30.0, || crate::arrange::compute(&ids, &edges, &sizes, layout));
+        assert_eq!(spots.len(), ids.len(), "{}", layout.label());
+        assert!(spots.values().all(|p| p.x.is_finite() && p.y.is_finite()), "{}", layout.label());
+    }
+    for layout in crate::arrange::Layout::ALL {
+        assert!(crate::arrange::compute(&[], &[], &HashMap::new(), layout).is_empty());
+        let one = crate::arrange::compute(&[7], &[(7, 7)], &HashMap::new(), layout);
+        assert_eq!(one.len(), 1);
+    }
+}
+
+#[test]
+fn an_org_chart_survives_bosses_who_loop_report_to_themselves_or_do_not_exist() {
+    let mut rows: Vec<Vec<String>> = vec![vec!["name".into(), "boss".into()]];
+    rows.remove(0);
+    // A chain 1,500 deep, a ring, a self-boss, an unknown boss, a repeated name, an empty boss.
+    for i in 0..1400 {
+        rows.push(vec![format!("P{i}"), if i == 0 { "Nobody".into() } else { format!("P{}", i - 1) }]);
+    }
+    rows.extend([
+        vec!["R1".into(), "R2".into()], vec!["R2".into(), "R3".into()], vec!["R3".into(), "R1".into()], vec!["Self".into(), "Self".into()],
+        vec!["P5".into(), "P7".into()], vec!["Lost".into(), "Ghost".into()], vec!["Empty".into(), "".into()],
+    ]);
+    let mut doc = Document::blank();
+    let page = std::thread::Builder::new().stack_size(1024 * 1024).spawn(move || timed("org chart", 60.0, || crate::wizards::org_chart(&mut doc, &rows, [Some(0), Some(1), None, None, None, None], "t"))).unwrap().join().expect("the org chart ran out of stack or panicked");
+    let page = page.unwrap();
+    assert!(page.shapes.iter().all(|s| s.center.x.is_finite() && s.center.y.is_finite()));
+    assert!(page.shapes.iter().filter(|s| s.kind != ShapeKind::Text).count() >= 1400);
+}
+
+#[test]
+fn shape_operations_survive_degenerate_overlapping_and_enormous_outlines() {
+    use crate::shapeops::{Op, operate, region_of_polygon};
+    let circle = |r: f64, n: usize, cx: f64| -> Vec<(f64, f64)> { (0..n).map(|i| { let a = i as f64 / n as f64 * std::f64::consts::TAU; (cx + r * a.cos(), r * a.sin()) }).collect() };
+    let square = vec![(0.0, 0.0), (100.0, 0.0), (100.0, 100.0), (0.0, 100.0)];
+    type Polygons = Vec<Vec<(f64, f64)>>;
+    let cases: Vec<(&str, Polygons)> = vec![
+        ("identical", vec![square.clone(), square.clone()]),
+        ("touching edges", vec![square.clone(), vec![(100.0, 0.0), (200.0, 0.0), (200.0, 100.0), (100.0, 100.0)]]),
+        ("touching corner", vec![square.clone(), vec![(100.0, 100.0), (200.0, 100.0), (200.0, 200.0)]]),
+        ("zero area", vec![square.clone(), vec![(0.0, 0.0), (50.0, 50.0), (100.0, 100.0)]]),
+        ("repeated points", vec![square.clone(), vec![(10.0, 10.0); 6]]),
+        ("bow tie", vec![square.clone(), vec![(0.0, 0.0), (100.0, 100.0), (100.0, 0.0), (0.0, 100.0)]]),
+        ("huge", vec![square.clone(), vec![(-1.0e7, -1.0e7), (1.0e7, -1.0e7), (1.0e7, 1.0e7), (-1.0e7, 1.0e7)]]),
+        ("tiny", vec![vec![(0.0, 0.0), (1e-6, 0.0), (0.0, 1e-6)], vec![(0.0, 0.0), (2e-6, 0.0), (0.0, 2e-6)]]),
+        ("two big circles", vec![circle(100.0, 2000, 0.0), circle(100.0, 2000, 50.0)]),
+        ("same circle twice", vec![circle(100.0, 1500, 0.0), circle(100.0, 1500, 0.0)]),
+        ("circle in itself shifted by a hair", vec![circle(100.0, 1500, 0.0), circle(100.0, 1500, 1e-7)]),
+        ("one point", vec![square.clone(), vec![(5.0, 5.0)]]),
+        ("empty", vec![square, vec![]]),
+    ];
+    for (name, polys) in cases {
+        let regions: Vec<_> = polys.into_iter().map(region_of_polygon).collect();
+        for op in Op::ALL {
+            // (an Err is fine: a message; a panic or a hang is not)
+            let r = timed(&format!("{name} / {}", op.label()), 30.0, || operate(op, &regions));
+            if let Ok(out) = r {
+                assert!(out.iter().flatten().flatten().all(|p| p.0.is_finite() && p.1.is_finite()), "{name} / {}", op.label());
+            }
+        }
+    }
+}
+
+#[test]
+fn routing_around_hundreds_of_obstacles_and_impossible_walls_gives_up_cleanly() {
+    let mut boxes: Vec<egui::Rect> = Vec::new();
+    for i in 0..400 {
+        boxes.push(egui::Rect::from_min_size(pos2(100.0 + (i % 20) as f32 * 60.0, 100.0 + (i / 20) as f32 * 60.0), vec2(40.0, 40.0)));
+    }
+    let r = timed("route through 400 boxes", 30.0, || crate::routing::route_around(pos2(10.0, 10.0), vec2(1.0, 0.0), pos2(1500.0, 1300.0), vec2(-1.0, 0.0), &boxes));
+    if let Some(path) = r {
+        assert!(path.iter().all(|p| p.x.is_finite() && p.y.is_finite()));
+    }
+    // Both ends inside one big box, a wall with no gap, ends on top of each other, NaN ends.
+    let wall = vec![egui::Rect::from_min_max(pos2(-1.0e6, 100.0), pos2(1.0e6, 120.0))];
+    let _ = timed("walled in", 30.0, || crate::routing::route_around(pos2(0.0, 0.0), vec2(0.0, 1.0), pos2(0.0, 500.0), vec2(0.0, -1.0), &wall));
+    let _ = crate::routing::route_around(pos2(5.0, 5.0), vec2(1.0, 0.0), pos2(5.0, 5.0), vec2(1.0, 0.0), &[]);
+    let _ = crate::routing::route_around(pos2(f32::NAN, 0.0), vec2(1.0, 0.0), pos2(1.0, 1.0), vec2(0.0, 1.0), &boxes);
+    let _ = crate::routing::route_around(pos2(0.0, 0.0), vec2(0.0, 0.0), pos2(1.0e9, 1.0e9), vec2(0.0, 0.0), &boxes);
+}
+
+#[test]
+fn pasting_a_huge_or_garbled_network_config_is_read_in_bounded_time() {
+    let mut text = String::new();
+    for i in 0..4000 {
+        text.push_str(&format!("hostname sw{}\ninterface GigabitEthernet1/0/{}\n description to sw{} Gi1/0/{}\n switchport mode trunk\n ip address 10.{}.{}.1 255.255.255.0\n!\n", i % 300, i % 48, (i + 1) % 300, i % 48, i / 256, i % 256));
+    }
+    let topo = timed("parse a 4,000-interface config", 60.0, || crate::topology::parse_config(&text, "sw0"));
+    let mut doc = Document::blank();
+    timed("draw it as a page", 60.0, || crate::topology::build_page(&mut doc, 0, &topo, Routing::RightAngle));
+    for junk in ["\u{0}\u{1}\u{2}".repeat(1000), "interface ".repeat(20_000), "hostname ".repeat(20_000), "!\n".repeat(200_000), "description ".repeat(10_000), "ip address 999.999.999.999 0.0.0.0\n".repeat(5000), "\u{1f600}".repeat(50_000)] {
+        let _ = timed("garbled config", 30.0, || crate::topology::parse_config(&junk, ""));
+    }
+}
+
+#[test]
+fn formulas_with_loops_deep_nesting_and_huge_numbers_stay_inside_their_budget() {
+    let mut page = Page::new("f".to_string());
+    for i in 0..3000u64 {
+        let mut s = Shape::new(i + 1, ShapeKind::Rectangle, pos2(i as f32, 0.0));
+        // Every shape's width depends on the next one's, round in a ring: a loop of 3,000.
+        s.formulas.insert("Width".into(), format!("=Sheet.{}!Width+1", (i + 1) % 3000 + 1));
+        s.formulas.insert("PinX".into(), format!("={}", "(".repeat(40) + "1" + &")".repeat(40)));
+        page.shapes.push(s);
+    }
+    timed("recalculate a ring of 3,000 formulas", 30.0, || {
+        for _ in 0..3 {
+            crate::shapesheet::recalc(&mut page);
+        }
+    });
+    assert!(page.shapes.iter().all(|s| s.size.x.is_finite() && s.center.x.is_finite()));
+    let me = page.shapes[0].clone();
+    for f in ["=".to_string() + &"(".repeat(5000) + "1" + &")".repeat(5000), "=1e308*1e308".into(), "=-1e308*1e308".into(), "=0/0".into(), "=2^2^2^2^2^2".into(), format!("=\"{}\"", "x".repeat(100_000)), "=Sheet.99999!Width".into(), "=IF(".repeat(2000), "=1+".repeat(20_000) + "1"] {
+        let _ = timed("odd formula", 10.0, || crate::shapesheet::eval(&f, &page, &me));
+    }
+}
+
+#[test]
+fn a_macro_of_hundreds_of_commands_over_thousands_of_shapes_finishes() {
+    let mut h = blank();
+    h.app.doc.pages[0] = many_shapes(3000);
+    let one = "select all\nset fill red\nbold on\nselect text dev1\nmove 5 5\nselect where IP address = 10.0.0.1\n";
+    assert!(crate::macros::parse(&one.repeat(80)).is_err(), "a macro of 480 commands is refused with a message");
+    let cmds = crate::macros::parse(&one.repeat(33)).unwrap_or_else(|e| panic!("macro: {e}"));
+    timed("run a 198-command macro on 3,000 shapes", 60.0, || h.app.run_macro(&cmds));
+    assert!(h.app.undo.len() <= 201);
+}
+
+#[test]
+fn rich_text_that_does_not_match_its_label_and_giant_labels_draw_and_export() {
+    let mut h = blank();
+    // Formatting for the wrong number of letters, for more letters than the limit, and for a label with emoji and combining marks.
+    let a = add(&mut h, ShapeKind::Rectangle, pos2(150.0, 150.0), "short");
+    h.app.cur_mut().shape_mut(a).unwrap().rich = vec![CharStyle { bold: true, ..CharStyle::default() }; 500];
+    let b = add(&mut h, ShapeKind::Rectangle, pos2(350.0, 150.0), &"x".repeat(25_000));
+    h.app.cur_mut().shape_mut(b).unwrap().rich = vec![CharStyle { italic: true, underline: true, size: Some(f32::NAN), color: Some(Color32::RED), ..CharStyle::default() }; 25_000];
+    let c = add(&mut h, ShapeKind::Rectangle, pos2(550.0, 150.0), "e\u{301}\u{301}\u{301} \u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467} \u{202e}abc");
+    h.app.cur_mut().shape_mut(c).unwrap().rich = vec![CharStyle { script: 100, size: Some(1e9), ..CharStyle::default() }; c_len()];
+    h.app.cur_mut().shape_mut(c).unwrap().bullets = true;
+    h.app.cur_mut().shape_mut(c).unwrap().line_spacing = f32::NAN;
+    h.app.cur_mut().shape_mut(c).unwrap().indent = 255;
+    for _ in 0..3 {
+        h.frame();
+    }
+    let problems = export_everything(&mut h, "richmismatch");
+    assert!(problems.is_empty(), "{problems:#?}");
+}
+
+fn c_len() -> usize {
+    "e\u{301}\u{301}\u{301} \u{1f468}\u{200d}\u{1f469}\u{200d}\u{1f467} \u{202e}abc".chars().count()
+}
+
+#[test]
+fn data_tables_with_ragged_rows_unbalanced_quotes_and_two_hundred_thousand_lines_parse() {
+    let ragged: String = (0..200_000).map(|i| match i % 4 { 0 => format!("a{i},b,c\n"), 1 => format!("a{i}\n"), 2 => format!("a{i},b,c,d,e,f,g,h\n"), _ => "\n".to_string() }).collect();
+    let rows = timed("parse 200,000 ragged lines", 30.0, || crate::features2::parse_csv(&ragged));
+    assert!(rows.len() > 100_000);
+    for odd in ["\"unterminated,field\nnext,line", "\u{feff}name,ip\r\nx,1", "a,\"b\"\"c\",d", &"\"".repeat(100_000), &",".repeat(200_000), &"x".repeat(5_000_000), "\r\r\r\n\n\r"] {
+        let _ = timed("odd table", 30.0, || crate::features2::parse_csv(odd));
+    }
+}

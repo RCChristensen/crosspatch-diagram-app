@@ -197,6 +197,10 @@ impl App {
         let ext = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
         match Self::load_file(p, &ext) {
             Ok((other, _)) => {
+                if let crate::limits::SizeVerdict::TooBig(n) = crate::limits::size_verdict(&other) {
+                    self.status = format!("Couldn't compare with {name}: it has {n} shapes and lines, more than {}", crate::limits::MAX_OPEN_ITEMS);
+                    return;
+                }
                 let (items, more) = compare(&self.doc, &other);
                 self.status = if items.is_empty() { format!("No differences from {name}") } else { format!("{} difference{} from {name}", items.len() + more, if items.len() + more == 1 { "" } else { "s" }) };
                 self.compare = CompareState { open: true, other: name, items, more };

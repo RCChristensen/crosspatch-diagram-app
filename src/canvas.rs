@@ -175,8 +175,20 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     let painter = ui.painter_at(full);
 
     let page_size = app.cur().size();
+    // A zoom or pan that is not a sane number (from a damaged setting or a runaway scroll) is put right before anything is drawn.
+    if !app.zoom.is_finite() || app.zoom <= 0.0 {
+        app.zoom = 1.0;
+        app.need_fit = true;
+    }
+    app.zoom = app.zoom.clamp(0.02, 16.0);
+    if !app.pan.x.is_finite() || !app.pan.y.is_finite() {
+        app.pan = Vec2::ZERO;
+        app.need_fit = true;
+    }
+    app.pan = app.pan.clamp(vec2(-1.0e7, -1.0e7), vec2(1.0e7, 1.0e7));
     if app.need_fit && rect.width() > 50.0 {
-        let z = ((rect.width() - 48.0) / page_size.x).min((rect.height() - 48.0) / page_size.y).clamp(0.05, 4.0);
+        let z = ((rect.width() - 48.0) / page_size.x).min((rect.height() - 48.0) / page_size.y);
+        let z = if z.is_finite() { z.clamp(0.05, 4.0) } else { 1.0 };
         app.zoom = z;
         app.pan = (rect.size() - page_size * z) / 2.0;
         app.need_fit = false;

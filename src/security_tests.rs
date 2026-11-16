@@ -757,3 +757,19 @@ fn new_comments_and_title_blocks_never_take_the_mac_user_name() {
         assert!(!json.contains(&me), "the drawing does not contain the account name");
     }
 }
+
+// ---- Found by fuzzing (see fuzz/README.md): each test is a regression for a real find.
+
+#[test]
+fn fuzz_find_drawio_colours_with_multi_byte_letters_do_not_panic() {
+    // `fillColor=#a€€` has 7 bytes: slicing the first 6 cut the euro sign in half and panicked, outside the reader's panic guard.
+    for colour in ["#a\u{20ac}\u{20ac}", "#\u{20ac}\u{20ac}\u{20ac}", "#+12345", "#12345\u{e9}", "#\u{e9}\u{e9}\u{e9}", "#abc", "#ABCDEF", "#12", "#"] {
+        let text = format!("<mxfile><diagram name=\"d\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"2\" value=\"x\" style=\"fillColor={colour};strokeColor={colour};fontColor={colour};\" vertex=\"1\" parent=\"1\"><mxGeometry width=\"10\" height=\"10\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>");
+        // (called directly, without the panic guard, so a panic here fails the test)
+        let doc = crate::drawio::read_text(&text).unwrap();
+        assert_eq!(doc.pages[0].shapes.len(), 1, "{colour}");
+    }
+    // Real colours still work, short and long.
+    let ok = "<mxfile><diagram name=\"d\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"2\" style=\"fillColor=#f0c;\" vertex=\"1\" parent=\"1\"><mxGeometry width=\"10\" height=\"10\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>";
+    assert_eq!(crate::drawio::read_text(ok).unwrap().pages[0].shapes[0].style.fill, eframe::egui::Color32::from_rgb(0xff, 0x00, 0xcc));
+}

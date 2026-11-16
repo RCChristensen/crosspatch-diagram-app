@@ -1395,7 +1395,7 @@ fn custom_line_paths_survive_saving_to_visio_and_pass_the_file_check() {
         (a, b)
     };
     let moved = crate::reshape::reshape(Routing::RightAngle, ends, &bends, crate::reshape::Handle::Vertex(1), vec2(40.0, 25.0), false, 0.0);
-    h.app.cur_mut().connectors[0].waypoints = moved.clone();
+    h.app.cur_mut().connectors[0].waypoints = moved;
     // A second, slanted line with its own bends.
     let c2 = h.app.doc.alloc_id();
     let (a, b) = (h.app.cur().shapes[0].id, h.app.cur().shapes[1].id);
