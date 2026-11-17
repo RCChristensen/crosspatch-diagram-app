@@ -165,7 +165,7 @@ impl App {
         let mut chosen: Option<Option<DrawingScale>> = None;
         let mut custom = self.scale_draft.clone();
         let mut all = self.scale_all_pages;
-        egui::Window::new("Drawing scale").open(&mut open).collapsible(false).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Drawing scale").open(&mut open).collapsible(false).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("How much real distance one inch of the printed page stands for. Dimension lines and {scale} follow it.").size(11.0).color(Color32::from_gray(100)));
             ui.label(format!("This page: {}", current.as_ref().map(|s| s.label()).unwrap_or_else(|| "no scale (dimensions read in inches on the page)".into())));
             ui.horizontal_wrapped(|ui| {

@@ -140,7 +140,33 @@ pub fn example_network() -> Document {
     b.link("isp-edge", "Gi0/4", "br3", "Gi0/0", "100M", wan, None); // two links, not bundled
     b.link("isp-edge", "Gi0/5", "br3", "Gi0/1", "100M", wan, None);
     add_vlans(&mut doc);
+    add_routing(&mut doc);
     doc
+}
+
+/// A routing table on each core and distribution switch (what `show ip route` would give), so Trace Path's Routed logic and the Reachability test have
+/// routes to follow: the distribution switches send everything to core1, and core1 knows which distribution switch holds each user subnet.
+fn add_routing(doc: &mut Document) {
+    let dist: [(&str, &str, &str); 4] = [("dist1", "10.10.1.0/24", "10.255.0.11"), ("dist2", "10.10.2.0/24", "10.255.0.12"), ("dist3", "10.20.3.0/24", "10.255.0.13"), ("dist4", "10.20.4.0/24", "10.255.0.14")];
+    for p in &mut doc.pages {
+        for s in &mut p.shapes {
+            let name = s.data.iter().find(|d| d.label == "Hostname").map(|d| d.value.clone()).unwrap_or_default();
+            let table = if let Some((_, net, _)) = dist.iter().find(|d| d.0 == name) {
+                format!("C 10.255.0.0/24 connected Vlan1\nC {net} connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1")
+            } else if name == "core1" || name == "core2" {
+                let up = if name == "core1" { "10.0.10.2" } else { "10.0.11.2" };
+                let mut t = String::from("C 10.255.0.0/24 connected Vlan1");
+                for (_, net, via) in dist {
+                    t += &format!("\nS {net} via {via}");
+                }
+                t + &format!("\nS 0.0.0.0/0 via {up}")
+            } else {
+                continue;
+            };
+            s.data.retain(|d| d.label != "Routing table");
+            s.data.push(DataField { label: "Routing table".into(), value: table });
+        }
+    }
 }
 
 const VLAN_NAMES: &str = "10=Users; 20=Voice; 30=Servers; 40=Storage";
@@ -333,6 +359,7 @@ Things to try (Network tab unless said otherwise)
   IP Planner              range 10.0.0.0/16, block /24: the next free subnets after the ones the drawing uses.
   Config Lines            pick a device to get interface and description lines from the port names on its lines.
   From Config             paste example-configs.txt; tick \"Leave out access ports\" and/or type 1/1/* in \"Only ports like\" to focus on the links between switches.
+  Routed trace            Trace Path > Path logic: Routed (routing tables) between dist1 and dist4: the core and distribution switches carry a Routing table, so it follows them (the mgmt network 10.255.0.0/24 is shared, so the packet goes straight over the cores).
   Reachability            with example-configs.txt pasted in From Config: from 10.10.1.50 to 10.20.4.20 (dist1 to dist4 through the cores, both ways);
                           from 10.10.1.50 to 8.8.8.8 stops at isp-edge (its next hop, 203.0.113.254, is not in the configs: the answer is \"cannot be decided\").
   Drift Check             with example-neighbors.txt pasted in From Neighbors: it reports the firewall on another port, rogue-sw (on the network, not drawn),

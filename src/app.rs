@@ -282,9 +282,19 @@ pub struct App {
     pub net_pick: Option<crate::netcheck::Pick>,
     /// The window that adds a pasted routing table or VLAN table to a device.
     pub paste: crate::routetable::PasteWin,
+    /// The window that reads show interfaces status and sets link speeds from it.
+    pub ifstatus: crate::ifstatus::IfStatusWin,
+    /// Compare Tabs: which tab is the planned, as-built and actual drawing.
+    pub delta: crate::deltatabs::DeltaState,
     /// How Trace Path chooses its path, and whether the other paths are shown beside the main one.
     pub net_logic: crate::netcheck::Logic,
     pub net_show_alts: bool,
+    /// The VLAN number typed in the trace window (empty: any).
+    pub net_trace_vlan: String,
+    /// Uplink Load flags a device when its links below carry more than this many times what its uplinks do.
+    pub net_oversub_limit: f64,
+    /// Uplink Load also counts the access ports no drawn line uses.
+    pub net_count_ports: bool,
     /// How tall the ribbon's buttons were last frame (a test keeps every tab inside the ribbon's card).
     pub ribbon_content_h: f32,
     pub plan: crate::netplan::PlanState,
@@ -454,8 +464,13 @@ impl App {
             netcheck: Default::default(),
             net_pick: None,
             paste: Default::default(),
+            ifstatus: Default::default(),
+            delta: Default::default(),
             net_logic: Default::default(),
             net_show_alts: true,
+            net_trace_vlan: String::new(),
+            net_oversub_limit: 4.0,
+            net_count_ports: false,
             ribbon_content_h: 0.0,
             plan: Default::default(),
             res: Default::default(),
@@ -770,6 +785,8 @@ impl App {
         self.ip_window(&ctx);
         self.topology_window(&ctx);
         self.paste_window(&ctx);
+        self.ifstatus_window(&ctx);
+        self.delta_window(&ctx);
         self.data_edit_ui(&ctx);
         self.url_edit_ui(&ctx);
         self.subnet_edit_ui(&ctx);
@@ -853,7 +870,122 @@ fn setup_style(ctx: &egui::Context) {
         style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, Color32::from_rgb(0xA8, 0xC0, 0xE6));
         style.visuals.widgets.active.weak_bg_fill = Color32::from_rgb(0xC5, 0xD6, 0xF0);
         style.visuals.widgets.inactive.weak_bg_fill = Color32::from_gray(236);
-        style.visuals.window_corner_radius = CornerRadius::same(6);
+        // Pop-up windows and menus match the ribbon: a white rounded card with a thin light edge and a soft shadow (as in Visio for the web).
+        style.visuals.window_fill = Color32::WHITE;
+        style.visuals.window_corner_radius = CornerRadius::same(8);
+        style.visuals.window_stroke = Stroke::new(1.0, Color32::from_gray(222));
+        style.visuals.window_shadow = egui::Shadow { offset: [0, 3], blur: 14, spread: 0, color: Color32::from_black_alpha(34) };
+        style.visuals.popup_shadow = egui::Shadow { offset: [0, 2], blur: 10, spread: 0, color: Color32::from_black_alpha(30) };
+        style.visuals.menu_corner_radius = CornerRadius::same(8);
+        style.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, Color32::from_gray(228));
+        for w in [&mut style.visuals.widgets.inactive, &mut style.visuals.widgets.hovered, &mut style.visuals.widgets.active] {
+            w.corner_radius = CornerRadius::same(5);
+        }
         style.interaction.tooltip_delay = 0.4;
     });
+}
+
+/// A pop-up window in the app's look: a white rounded card with a soft shadow and a title bar in the app's blue with white lettering, like the
+/// top of the main window. Used exactly like `egui::Window` (the builder calls below are the ones the app's windows use); the title bar is drawn
+/// here, with a white close button when the window was given `open`, so it reads well against the drawing.
+pub struct CardWindow<'a> {
+    inner: egui::Window<'a>,
+    title: egui::WidgetText,
+    open: Option<&'a mut bool>,
+}
+
+/// A pop-up window (see `CardWindow`).
+pub fn window<'a>(title: impl Into<egui::WidgetText>) -> CardWindow<'a> {
+    let title = title.into();
+    CardWindow { inner: egui::Window::new(title.clone()), title, open: None }
+}
+
+macro_rules! forward {
+    ($($name:ident($($arg:ident: $ty:ty),*);)*) => {
+        $(pub fn $name(mut self, $($arg: $ty),*) -> Self {
+            self.inner = self.inner.$name($($arg),*);
+            self
+        })*
+    };
+}
+
+impl<'a> CardWindow<'a> {
+    /// Show a close button; clicking it sets `open` to false (and the window is not shown while it is false).
+    pub fn open(mut self, open: &'a mut bool) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    forward! {
+        resizable(resizable: bool);
+        default_width(w: f32);
+        default_height(h: f32);
+        min_width(w: f32);
+        min_height(h: f32);
+        max_width(w: f32);
+        max_height(h: f32);
+        pivot(pivot: egui::Align2);
+        id(id: egui::Id);
+        fixed_size(size: egui::Vec2);
+    }
+
+    pub fn default_pos(mut self, pos: impl Into<Pos2>) -> Self {
+        self.inner = self.inner.default_pos(pos);
+        self
+    }
+
+    pub fn auto_sized(mut self) -> Self {
+        self.inner = self.inner.auto_sized();
+        self
+    }
+
+    /// Kept so existing calls read the same: these windows never collapse.
+    pub fn collapsible(self, _collapsible: bool) -> Self {
+        self
+    }
+
+    pub fn show<R>(self, ctx: &egui::Context, add_contents: impl FnOnce(&mut egui::Ui) -> R) -> Option<egui::InnerResponse<Option<R>>> {
+        let CardWindow { inner, title, open } = self;
+        if open.as_deref().is_some_and(|o| !*o) {
+            return None;
+        }
+        let has_close = open.is_some();
+        let mut close = false;
+        let frame = egui::Frame::window(&ctx.global_style()).inner_margin(0.0).stroke(Stroke::new(1.0, Color32::from_rgb(0x9F, 0xB4, 0xD8)));
+        let shown = inner.title_bar(false).frame(frame).show(ctx, |ui| {
+            // The title bar is as wide as the window was last frame (a window is as wide as its contents, so it follows them a frame later).
+            let memory = ui.scope_id().with("card-width");
+            let last: f32 = ui.data(|d| d.get_temp(memory)).unwrap_or(0.0);
+            egui::Frame::new()
+                .fill(ACCENT)
+                .corner_radius(CornerRadius { nw: 8, ne: 8, sw: 0, se: 0 })
+                .inner_margin(egui::Margin::symmetric(12, 7))
+                .show(ui, |ui| {
+                    ui.set_min_width((last - 24.0).max(0.0));
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new(title.text()).strong().size(14.0).color(Color32::WHITE));
+                        if has_close {
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let (rect, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::click());
+                                let colour = if resp.hovered() { Color32::from_rgb(0xFF, 0xD0, 0xD0) } else { Color32::WHITE };
+                                let r = rect.shrink(3.0);
+                                ui.painter().line_segment([r.left_top(), r.right_bottom()], Stroke::new(1.6, colour));
+                                ui.painter().line_segment([r.right_top(), r.left_bottom()], Stroke::new(1.6, colour));
+                                if resp.on_hover_text("Close").clicked() {
+                                    close = true;
+                                }
+                            });
+                        }
+                    });
+                });
+            let body = egui::Frame::new().inner_margin(egui::Margin::same(10)).show(ui, add_contents);
+            let width = ui.min_rect().width();
+            ui.data_mut(|d| d.insert_temp(memory, width));
+            body.inner
+        });
+        if close && let Some(o) = open {
+            *o = false;
+        }
+        shown
+    }
 }

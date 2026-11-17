@@ -1544,7 +1544,7 @@ impl App {
         // corner to make it bigger or smaller (a single scroll bar appears if it is smaller than its contents); double-click the grip to
         // fit the contents again.
         let user_size = self.net.topo.size;
-        let mut window = egui::Window::new(title).id(egui::Id::unique(("topo-window", config, self.net.topo.size_epoch))).open(&mut open).collapsible(false);
+        let mut window = crate::app::window(title).id(egui::Id::unique(("topo-window", config, self.net.topo.size_epoch))).open(&mut open).collapsible(false);
         window = match user_size {
             Some(sz) => window.resizable(false).fixed_size(sz),
             None => window.auto_sized().max_width(560.0).max_height(room),

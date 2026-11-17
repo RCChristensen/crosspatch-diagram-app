@@ -269,7 +269,7 @@ impl App {
             let mut open = true;
             let mut pick = None;
             let mut again = false;
-            egui::Window::new("Check Diagram").open(&mut open).resizable(true).default_width(460.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            crate::app::window("Check Diagram").open(&mut open).resizable(true).default_width(460.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
                 if self.validate.issues.is_empty() {
                     ui.label(RichText::new("\u{2713} No problems found.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
                 }
@@ -311,7 +311,7 @@ impl App {
         let mut rules = self.cur().rules.clone();
         let before = rules.clone();
         let mut check_now = false;
-        egui::Window::new("Diagram Rules").open(&mut open).resizable(true).default_width(620.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Diagram Rules").open(&mut open).resizable(true).default_width(620.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Rules for this page. Check Diagram lists every shape that breaks one and outlines it in red.").size(11.0).color(Color32::from_gray(110)));
             let mut remove = None;
             for (i, r) in rules.iter_mut().enumerate() {

@@ -10,6 +10,7 @@
 //! test does not read, so "no route" there is reported as unknown, not as a fact. A definite "no route" needs a config that was given, shows no
 //! matching connected or static route, and uses no routing protocol. The return path (from the destination back) is checked the same way.
 
+use crate::model::Document;
 use crate::runconfig::{self};
 use std::net::Ipv4Addr;
 
@@ -184,6 +185,80 @@ pub fn trace(devs: &[Dev], src: Ipv4Addr, dst: Ipv4Addr) -> Path {
         }
     }
     Path { hops, outcome: Outcome::Loop, why: format!("more than {MAX_HOPS} hops: a loop or a very long path") }
+}
+
+/// The IPv4 addresses written in a device's "IP address" data ("10.1.0.1/24, 10.2.0.1/24"), with their prefix lengths (24 when none is given).
+pub fn addresses_in(text: &str) -> Vec<(Ipv4Addr, u8)> {
+    text.split([',', ';', ' ', '\n']).filter_map(|t| {
+        let t = t.trim();
+        let (a, l) = t.split_once('/').map(|(a, l)| (a, l.parse::<u8>().ok().filter(|l| *l <= 32))).unwrap_or((t, Some(24)));
+        Some((a.parse::<Ipv4Addr>().ok()?, l?))
+    }).collect()
+}
+
+/// The devices in the drawing that carry a "Routing table" field (from right-click > Add routing table), as devices the trace can follow. The table is
+/// what the device really uses, learned routes included, so these devices are not "dynamic": a route that is not in the table is a definite no.
+pub fn devs_from_drawing(doc: &Document) -> Vec<Dev> {
+    let mut out: Vec<Dev> = Vec::new();
+    for p in doc.pages.iter().filter(|p| p.generated.is_none() && !p.is_background) {
+        for s in &p.shapes {
+            let Some(table) = s.data.iter().find(|d| d.label.eq_ignore_ascii_case(crate::routetable::FIELD)).map(|d| d.value.as_str()) else { continue };
+            let name = crate::model::name_of(s);
+            if out.iter().any(|d| d.name.eq_ignore_ascii_case(&name)) {
+                continue;
+            }
+            let lines = crate::routetable::parse(table);
+            let mut dev = Dev { name, addrs: Vec::new(), routes: Vec::new(), dynamic: false };
+            // The addresses written on the device, then those the table shows (L = local address, C = connected network).
+            for d in s.data.iter().filter(|d| d.label.to_lowercase().contains("ip address")) {
+                dev.addrs.extend(addresses_in(&d.value).into_iter().map(|(a, l)| (a, l, String::new())));
+            }
+            for l in &lines {
+                let Some((net, len)) = l.prefix.split_once('/').and_then(|(a, n)| Some((a.parse::<Ipv4Addr>().ok()?, n.parse::<u8>().ok()?))) else { continue };
+                match l.code {
+                    'L' => {
+                        if !dev.addrs.iter().any(|(a, _, _)| *a == net) {
+                            dev.addrs.push((net, 32, l.exit.clone()));
+                        }
+                    }
+                    'C' => {
+                        // An address written on the device that sits in this network learns its interface name from the table.
+                        let mut found = false;
+                        for (_, _, iface) in dev.addrs.iter_mut().filter(|(a, ln, _)| *ln == len && u32::from(*a) & mask(len) == u32::from(net)) {
+                            if iface.is_empty() {
+                                *iface = l.exit.clone();
+                            }
+                            found = true;
+                        }
+                        if !found {
+                            dev.addrs.push((net, len, l.exit.clone()));
+                        }
+                    }
+                    _ => dev.routes.push(Route { net: u32::from(net) & mask(len), len, next_hop: l.next_hop.as_deref().and_then(|n| n.parse().ok()), exit: l.exit.clone() }),
+                }
+            }
+            out.push(dev);
+        }
+    }
+    out
+}
+
+/// Put the drawing's devices that have a routing table in with the ones read from pasted configs; where both name the same device, the table wins.
+pub fn merge_drawing(devs: &mut Vec<Dev>, doc: &Document) {
+    for d in devs_from_drawing(doc) {
+        match devs.iter_mut().find(|e| e.name.eq_ignore_ascii_case(&d.name)) {
+            Some(e) => {
+                e.routes = d.routes;
+                e.dynamic = false;
+                for a in d.addrs {
+                    if !e.addrs.iter().any(|x| x.0 == a.0) {
+                        e.addrs.push(a);
+                    }
+                }
+            }
+            None => devs.push(d),
+        }
+    }
 }
 
 fn verdict(p: &Path) -> &'static str {

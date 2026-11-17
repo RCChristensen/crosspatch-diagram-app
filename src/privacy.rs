@@ -216,7 +216,7 @@ impl App {
         let mut purge = false;
         let mut purge_one = false;
         let mut confirm = self.privacy_confirm;
-        egui::Window::new("Saved copies on this Mac").open(&mut open).collapsible(false).resizable(false).default_width(480.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Saved copies on this Mac").open(&mut open).collapsible(false).resizable(false).default_width(480.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("DiagramCraft can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.").size(11.0).color(Color32::from_gray(100)));
             ui.add_space(4.0);
             ui.checkbox(&mut self.privacy.autosave, "Crash recovery: copy unsaved work every 30 seconds");

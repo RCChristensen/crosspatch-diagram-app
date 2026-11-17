@@ -220,7 +220,7 @@ impl App {
         };
         let mut open = true;
         let mut add = false;
-        egui::Window::new(title).id(egui::Id::unique(("paste-window", kind == PasteKind::Vlans))).open(&mut open).collapsible(false).resizable(false).default_width(520.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window(title).id(egui::Id::unique(("paste-window", kind == PasteKind::Vlans))).open(&mut open).collapsible(false).resizable(false).default_width(520.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(hint).size(11.0).color(Color32::from_gray(100)));
             egui::ScrollArea::vertical().id_salt("route-text").max_height(220.0).auto_shrink([false, false]).scroll([false, self.paste.text.lines().count() > 12]).show(ui, |ui| {
                 ui.add(egui::TextEdit::multiline(&mut self.paste.text).id(paste_id()).desired_rows(11).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace).hint_text(sample));

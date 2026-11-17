@@ -13,7 +13,7 @@
 //!
 //! Each device gets green, amber or red, and the page shows the colours as a heat map while the window is open. Only the drawing is read.
 
-use crate::app::{App, Sel};
+use crate::app::App;
 use crate::netcheck::{LinkInfo, Net, Spot};
 use eframe::egui::{self, Align2, Color32, RichText, Stroke};
 use std::collections::{HashMap, VecDeque};
@@ -125,6 +125,25 @@ pub struct Analysis {
     pub summary: Vec<String>,
     /// How much of the network is green, 0 to 100 (amber counts half).
     pub percent: u32,
+}
+
+/// Does the text name this device as a whole word (so "sw1" is not found in "sw10")?
+fn names_device(text: &str, name: &str) -> bool {
+    if name.is_empty() {
+        return false;
+    }
+    let (text, name) = (text.to_lowercase(), name.to_lowercase());
+    let word = |c: char| c.is_alphanumeric() || c == '-' || c == '_' || c == '.';
+    // A full stop after the name ends the sentence; one followed by more letters ("core.lan") is part of the name.
+    let continues = |after: &str| {
+        let mut c = after.chars();
+        match c.next() {
+            Some('.') => c.next().is_some_and(|n| n.is_alphanumeric()),
+            Some(x) => word(x),
+            None => false,
+        }
+    };
+    text.match_indices(&name).any(|(i, m)| !text[..i].chars().next_back().is_some_and(word) && !continues(&text[i + m.len()..]))
 }
 
 fn has_word(text: &str, words: &[&str]) -> bool {
@@ -499,7 +518,7 @@ impl App {
         let mut open = true;
         let mut rerun = false;
         let mut pick: Option<Spot> = None;
-        egui::Window::new("Resilience Map").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Resilience Map").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 ui.label("This network is a");
                 let before = self.res.design;
@@ -539,17 +558,21 @@ impl App {
                         }
                     });
                     for a in &s.advice {
-                        ui.label(RichText::new(format!("      {a}")).size(11.0).color(Color32::from_gray(90)));
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new(format!("      {a}")).size(11.0).color(Color32::from_gray(90)));
+                            // Every other device the advice names is a button that goes to it (so "missing spine2" can be followed).
+                            for other in self.res.analysis.scores.iter().filter(|o| o.name != s.name && names_device(a, &o.name)) {
+                                if ui.small_button(format!("\u{2192} {}", other.name)).on_hover_text("Show it on the map").clicked() {
+                                    pick = Some(other.spot);
+                                }
+                            }
+                        });
                     }
                 }
             });
         });
-        if let Some(s) = pick
-            && s.page < self.doc.pages.len()
-            && self.doc.pages[s.page].shape(s.shape).is_some()
-        {
-            self.switch_page(s.page);
-            self.selection = vec![Sel::Shape(s.shape)];
+        if let Some(s) = pick {
+            self.reveal_spot(s);
         }
         self.res.open = open;
         if rerun {
@@ -723,5 +746,53 @@ mod tests {
         assert_eq!(back.pages[0].design, "spine-leaf");
         app.open_resilience();
         assert_eq!(app.res.design, Design::SpineLeaf);
+    }
+
+    #[test]
+    fn advice_names_a_device_only_as_a_whole_word() {
+        assert!(names_device("Not linked to spine2, spine3: every spine should link to every leaf.", "spine2"));
+        assert!(!names_device("Not linked to spine10.", "spine1"));
+        assert!(names_device("link to SPINE2.", "spine2"));
+        assert!(!names_device("anything", ""));
+    }
+
+    #[test]
+    fn clicking_a_device_in_the_map_window_goes_to_it_changing_page_and_moving_the_view_only_when_it_is_out_of_sight() {
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.new_from_template(crate::templates::Template::Example);
+        h.app.need_fit = true;
+        for _ in 0..3 {
+            h.frame();
+        }
+        h.app.open_resilience();
+        for _ in 0..3 {
+            h.frame();
+        }
+        // A device on this page that is in view is selected and the view stays where it is.
+        let first = h.app.res.analysis.scores.iter().find(|s| s.spot.page == h.app.page).map(|s| s.spot).expect("a device on the first page");
+        let pan = h.app.pan;
+        h.app.reveal_spot(first);
+        assert_eq!(h.app.selection, vec![crate::app::Sel::Shape(first.shape)]);
+        assert_eq!(h.app.pan, pan, "already in view: the view is left alone");
+        // Zoomed in far and panned away, it is brought to the middle of the drawing area.
+        h.app.zoom = 2.0;
+        h.app.pan = eframe::egui::vec2(-50_000.0, -50_000.0);
+        h.app.reveal_spot(first);
+        let centre = h.app.cur().shape(first.shape).unwrap().center;
+        let on_screen = h.app.canvas_rect.min + h.app.pan + centre.to_vec2() * h.app.zoom;
+        assert!((on_screen - h.app.canvas_rect.center()).length() < 2.0, "{on_screen:?} vs {:?}", h.app.canvas_rect.center());
+        // A device on another page opens that page.
+        let other = h.app.res.analysis.scores.iter().find(|s| s.spot.page != h.app.page).map(|s| s.spot).expect("a device on another page");
+        h.app.reveal_spot(other);
+        assert_eq!(h.app.page, other.page);
+        assert_eq!(h.app.selection, vec![crate::app::Sel::Shape(other.shape)]);
+        // A device that is no longer there changes nothing.
+        let before = (h.app.page, h.app.selection.clone());
+        h.app.reveal_spot(crate::netcheck::Spot { page: 99, shape: 1 });
+        h.app.reveal_spot(crate::netcheck::Spot { page: 0, shape: 987_654 });
+        assert_eq!((h.app.page, h.app.selection.clone()), before);
+        for _ in 0..3 {
+            h.frame();
+        }
     }
 }

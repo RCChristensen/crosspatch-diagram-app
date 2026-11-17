@@ -209,7 +209,7 @@ impl App {
         let Some(c) = self.link_confirm.clone() else { return };
         let (mut open_it, mut cancel) = (false, false);
         let mut open = true;
-        egui::Window::new("Open this link?").open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Open this link?").open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label("This link is stored in the drawing, not typed in just now. It will open in another program:");
             ui.label(RichText::new(&c.url).monospace().strong());
             ui.label(RichText::new("Only open it if you expect it. After you agree, it opens without asking again until you quit the app.").size(11.0).color(Color32::from_gray(100)));
@@ -287,7 +287,7 @@ impl App {
         let host = shape.data.iter().find(|d| d.label == "Hostname" && !d.value.trim().is_empty()).map(|d| d.value.clone());
         let mut open = true;
         let (mut save, mut remove) = (false, false);
-        egui::Window::new("Web or SSH link").open(&mut open).collapsible(false).resizable(false).default_width(380.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Web or SSH link").open(&mut open).collapsible(false).resizable(false).default_width(380.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(egui::RichText::new("Clicking the green badge on this shape (or Ctrl+click in Visio) opens it. Use https://, ssh://, telnet:// or mailto:.").size(11.0).color(Color32::from_gray(100)));
             let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text("https://10.0.0.1  or  ssh://core-sw1"));
             if !e.focused {

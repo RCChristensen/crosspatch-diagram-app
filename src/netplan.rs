@@ -23,9 +23,13 @@ pub enum Tab {
     #[default]
     Ip,
     Config,
-    Drift,
     Reach,
+    Drift,
 }
+
+/// The planner's tabs in the order they are shown, in the window and in the same order as the buttons in Network > Plan and Compare (a test
+/// keeps the two lists the same).
+pub const TABS: [(Tab, &str); 4] = [(Tab::Ip, "IP planner"), (Tab::Config, "Config lines"), (Tab::Reach, "Reachability"), (Tab::Drift, "Drift check")];
 
 #[derive(Default)]
 pub struct PlanState {
@@ -337,7 +341,9 @@ impl App {
     pub fn run_reach(&mut self) {
         // The configs from the From Config window, or the ones in the second box of From Neighbors.
         let text = if self.net.cfg.text.trim().is_empty() { self.net.topo.extra_text.clone() } else { self.net.cfg.text.clone() };
-        let devs = crate::reachability::read(&text);
+        let mut devs = crate::reachability::read(&text);
+        // Devices with a Routing table on the drawing (right-click > Add routing table) count too, and their table is what they really use.
+        crate::reachability::merge_drawing(&mut devs, &self.doc);
         let mut lines: Vec<String> = Vec::new();
         match (self.plan.reach_from.trim().parse::<std::net::Ipv4Addr>(), self.plan.reach_to.trim().parse::<std::net::Ipv4Addr>()) {
             (Ok(a), Ok(b)) => {
@@ -376,9 +382,9 @@ impl App {
         let (mut run_ip, mut refresh, mut run_drift, mut run_reach) = (false, false, false, false);
         let mut go: Option<Spot> = None;
         let mut copy: Option<String> = None;
-        egui::Window::new("Network Planner").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Network Planner").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                for (t, name) in [(Tab::Ip, "IP planner"), (Tab::Config, "Config lines"), (Tab::Drift, "Drift check"), (Tab::Reach, "Reachability")] {
+                for (t, name) in TABS {
                     if ui.selectable_value(&mut self.plan.tab, t, name).changed() {
                         match t {
                             Tab::Ip => run_ip = true,
@@ -614,5 +620,17 @@ mod tests {
         app.plan.parent = "nonsense".into();
         app.run_plan();
         assert!(app.plan.ip_lines.is_empty() && !app.plan.note.is_empty());
+    }
+
+    #[test]
+    fn the_planner_tabs_come_in_the_same_order_as_the_ribbon_buttons_that_open_them() {
+        let ribbon = include_str!("ribbon.rs");
+        let mut at = 0;
+        for (_, name) in TABS {
+            // "IP planner" is the button "IP Planner", "Drift check" is "Drift Check"...
+            let button = name.split(' ').map(|w| { let mut c = w.chars(); c.next().map(|f| f.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default() }).collect::<Vec<_>>().join(" ");
+            let found = ribbon[at..].find(&format!("\"{button}\"")).unwrap_or_else(|| panic!("the ribbon has no {button} button after the one before it"));
+            at += found + button.len();
+        }
     }
 }

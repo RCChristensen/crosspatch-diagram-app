@@ -56,6 +56,20 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                             }
                         }
                     }
+                ui.menu_button("Set link speed", |ui| {
+                    ui.label(egui::RichText::new("What the link really runs at (the optic in use), not what the port can do").size(11.0).color(egui::Color32::from_gray(100)));
+                    for s in ["10M", "100M", "1G", "2.5G", "5G", "10G", "25G", "40G", "50G", "100G", "200G", "400G"] {
+                        if ui.button(s).clicked() {
+                            app.set_link_speed(Some(s));
+                            ui.close();
+                        }
+                    }
+                    ui.separator();
+                    if ui.button("Clear the speed").clicked() {
+                        app.set_link_speed(None);
+                        ui.close();
+                    }
+                });
                 if app.selection_can_undo_snap() && ui.button("Undo line snap").on_hover_text("Bring back the narrow step the line just snapped out").clicked() {
                     app.undo_line_snap();
                     ui.close();
@@ -247,6 +261,22 @@ fn net_tools(app: &mut App, ui: &mut egui::Ui) {
                 app.open_routes_for(id);
                 ui.close();
             }
+            if ui.button("Add interface status...").on_hover_text("Paste this switch's show interfaces status: every drawn line on one of its connected ports gets the speed the port is running at").clicked() {
+                app.open_status_for(id);
+                ui.close();
+            }
+            if ui.button("Select downstream").on_hover_text("Select this device and everything that depends on it: the devices further from the core that are reached only through it or the devices below it").clicked() {
+                app.select_around(id, None);
+                ui.close();
+            }
+            ui.menu_button("Select within N hops", |ui| {
+                for n in 1..=4usize {
+                    if ui.button(format!("{n} hop{}", if n == 1 { "" } else { "s" })).clicked() {
+                        app.select_around(id, Some(n));
+                        ui.close();
+                    }
+                }
+            });
             if ui.button("Add VLAN table...").on_hover_text("Paste this switch's show vlan brief: its VLANs and their names go into its data, so the VLAN view includes it").clicked() {
                 app.open_vlans_for(id);
                 ui.close();

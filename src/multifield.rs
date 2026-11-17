@@ -88,7 +88,7 @@ impl App {
         let Some(mut e) = self.multi_field.clone() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new("Set a data field on the selected shapes").open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Set a data field on the selected shapes").open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(format!("Gives one field the same value on all {} selected shapes. A shape that already has the field gets the new value; the others get the field added.", e.ids.len())).size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
                 ui.label("Field");

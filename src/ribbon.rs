@@ -634,7 +634,7 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Layout, "From Template", app.templates_open, "Start from a network diagram, rack layout, floor plan or flowchart").clicked() {
             app.open_templates();
         }
-        if big_button(ui, Icon::Open, "Open", false, &format!("Open a saved drawing ({SYM_CMD}O)")).clicked() {
+        if big_button(ui, Icon::Open, "Open", false, &format!("Open a saved drawing: Visio, draw.io and the other drawing files ({SYM_CMD}O)")).clicked() {
             app.open_dialog();
         }
         if big_button(ui, Icon::Save, "Save", false, &format!("Save ({SYM_CMD}S)")).clicked() {
@@ -644,9 +644,64 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
             app.save(true);
         }
     });
-    group(ui, "Help", |ui| {
-        if big_button(ui, Icon::SelectAll, "Help & Privacy", app.help_tab.is_some(), "Getting started, the keyboard shortcuts, and what the app does with your files (it never uses the network)").clicked() {
-            app.help_tab = Some(crate::help::HelpTab::Start);
+    // One Export button for every file format (Open already reads Visio, draw.io and the other drawing files, so there is no import button
+    // for them). Calendar and stencils keep their own groups.
+    group(ui, "Export", |ui| {
+        menu_big(ui, Icon::Export, "Export", "Save this drawing as a Visio, draw.io or AutoCAD file, a picture, a PDF or a web page", |ui| {
+            ui.label(egui::RichText::new("Drawing files").size(11.0).color(Color32::from_gray(110)));
+            if ui.button("Visio copy (.vsdx)").on_hover_text("Save a copy of this drawing as a Visio file").clicked() {
+                app.export_vsdx();
+                ui.close();
+            }
+            if ui.button("draw.io (.drawio)").on_hover_text("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved").clicked() {
+                app.export_drawio();
+                ui.close();
+            }
+            if ui.button("AutoCAD (.dxf)").on_hover_text("Save this page for AutoCAD and other CAD programs: outlines, lines and text, in real units if the page has a scale (DWG itself is Autodesk's closed format)").clicked() {
+                app.export_dxf();
+                ui.close();
+            }
+            ui.separator();
+            ui.label(egui::RichText::new("Pictures").size(11.0).color(Color32::from_gray(110)));
+            if ui.button("PNG picture (.png)").on_hover_text("Export this page as a PNG image at the chosen quality").clicked() {
+                app.export_png();
+                ui.close();
+            }
+            ui.menu_button("PNG quality", |ui| {
+                for (label, scale) in crate::features4::PNG_SCALES {
+                    if ui.selectable_label((app.png_scale - scale).abs() < 0.01, label).clicked() {
+                        app.png_scale = scale;
+                        ui.close();
+                    }
+                }
+            });
+            for (idx, label) in [(5usize, "JPEG picture (.jpg)"), (6, "GIF picture (.gif)"), (7, "TIFF picture (.tiff)")] {
+                if ui.button(label).clicked() {
+                    app.export_format(idx);
+                    ui.close();
+                }
+            }
+            if ui.button("SVG vector (.svg)").on_hover_text("Export this page as an SVG drawing").clicked() {
+                app.export_svg();
+                ui.close();
+            }
+            ui.separator();
+            ui.label(egui::RichText::new("Documents").size(11.0).color(Color32::from_gray(110)));
+            if ui.button("PDF, every page (.pdf)").clicked() {
+                app.export_pdf();
+                ui.close();
+            }
+            if ui.button("PDF, this page only").clicked() {
+                app.export_pdf_page();
+                ui.close();
+            }
+            if ui.button("Web page, all pages (.html)").clicked() {
+                app.export_format(8);
+                ui.close();
+            }
+        });
+        if big_button(ui, Icon::Paste, "Print", false, &format!("Print every page ({SYM_CMD}P)")).clicked() {
+            app.print();
         }
     });
     group(ui, "History", |ui| {
@@ -657,30 +712,12 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
             app.save_version("");
         }
     });
-    group(ui, "Visio", |ui| {
-        if big_button(ui, Icon::Open, "Open Visio", false, "Open a Visio drawing (.vsdx)").clicked() {
-            app.open_dialog();
+    group(ui, "Undo", |ui| {
+        if big_button(ui, Icon::Undo, "Undo", false, &format!("Undo ({SYM_CMD}Z)")).clicked() {
+            app.do_undo();
         }
-        if big_button(ui, Icon::Export, "Save Visio Copy", false, "Save a copy of this drawing as a Visio file (.vsdx)").clicked() {
-            app.export_vsdx();
-        }
-    });
-    group(ui, "draw.io", |ui| {
-        if big_button(ui, Icon::Export, "Export draw.io", false, "Save a copy for draw.io / diagrams.net (.drawio): shapes, lines with their bends, port names, device data and icons; checked when saved").clicked() {
-            app.export_drawio();
-        }
-    });
-    group(ui, "Calendar", |ui| {
-        if big_button(ui, Icon::Export, "Export Calendar", false, "Save the notes typed into the day boxes of a calendar page (File > From Template > Calendar) as events in a .ics file. Open that file in Calendar: it asks which calendar to add them to, so nothing is added without your say-so. DiagramCraft itself never connects to a calendar or the network.").clicked() {
-            app.export_calendar();
-        }
-        if big_button(ui, Icon::Export, "Add to Calendar", false, "Open this calendar page's notes in the Calendar app. Calendar shows the events and asks which calendar to add them to; nothing is added unless you confirm there. DiagramCraft itself never connects to a calendar or the network.").clicked() {
-            app.add_to_calendar();
-        }
-    });
-    group(ui, "AutoCAD", |ui| {
-        if big_button(ui, Icon::Export, "Export DXF", false, "Save this page for AutoCAD and other CAD programs (.dxf): outlines, lines and text, in real units if the page has a scale. (DWG itself is Autodesk's closed format; a CAD program can save the DXF as DWG.)").clicked() {
-            app.export_dxf();
+        if big_button(ui, Icon::Redo, "Redo", false, &format!("Redo ({SYM_SHIFT}{SYM_CMD}Z)")).clicked() {
+            app.do_redo();
         }
     });
     group(ui, "Stencils", |ui| {
@@ -691,43 +728,22 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
             app.import_stencil_dialog(true);
         }
     });
-    group(ui, "Export", |ui| {
-        if big_button(ui, Icon::Export, "PNG Picture", false, "Export this page as a PNG image at the chosen resolution").clicked() {
-            app.export_png();
+    group(ui, "Calendar", |ui| {
+        if big_button(ui, Icon::Export, "Export Calendar", false, "Save the notes typed into the day boxes of a calendar page (File > From Template > Calendar) as events in a .ics file. Open that file in Calendar: it asks which calendar to add them to").clicked() {
+            app.export_calendar();
         }
-        column(ui, |ui| {
-            ui.label(egui::RichText::new("PNG quality").size(11.0).color(Color32::from_gray(90)));
-            let current = crate::features4::PNG_SCALES.iter().find(|(_, s)| (*s - app.png_scale).abs() < 0.01).map(|(l, _)| *l).unwrap_or("Custom");
-            egui::ComboBox::from_id_salt("png_quality").selected_text(current).width(128.0).show_ui(ui, |ui| {
-                for (label, scale) in crate::features4::PNG_SCALES {
-                    ui.selectable_value(&mut app.png_scale, scale, label);
-                }
-            });
-        });
-        menu_big(ui, Icon::Export, "More Formats", "Export this page as a JPEG, GIF or TIFF picture, or every page as a web page", |ui| {
-            for (idx, label) in [(5usize, "JPEG picture (.jpg)"), (6, "GIF picture (.gif)"), (7, "TIFF picture (.tiff)"), (8, "Web page, all pages (.html)")] {
-                if ui.button(label).clicked() {
-                    app.export_format(idx);
-                    ui.close();
-                }
-            }
-        });
-        if big_button(ui, Icon::Export, "SVG Vector", false, "Export this page as an SVG drawing").clicked() {
-            app.export_svg();
-        }
-        if big_button(ui, Icon::Export, "PDF", false, "Export every page as a PDF document").clicked() {
-            app.export_pdf();
-        }
-        if big_button(ui, Icon::Export, "PDF (This Page)", false, "Export only the page on screen as a PDF").clicked() {
-            app.export_pdf_page();
-        }
-        if big_button(ui, Icon::Paste, "Print", false, &format!("Print every page ({SYM_CMD}P)")).clicked() {
-            app.print();
+        if big_button(ui, Icon::Export, "Add to Calendar", false, "Open this calendar page's notes in the Calendar app, which shows the events and asks which calendar to add them to; nothing is added unless you confirm there").clicked() {
+            app.add_to_calendar();
         }
     });
     group(ui, "Privacy", |ui| {
         if big_button(ui, Icon::Save, "Saved Copies", app.privacy_open, "See what the app keeps on this Mac (recovery copies, saved versions), turn it off, or delete it").clicked() {
             app.privacy_open = !app.privacy_open;
+        }
+    });
+    group(ui, "Help", |ui| {
+        if big_button(ui, Icon::SelectAll, "Help & Privacy", app.help_tab.is_some(), "Getting started, the keyboard shortcuts, and what the app does with your files (it never uses the network)").clicked() {
+            app.help_tab = Some(crate::help::HelpTab::Start);
         }
     });
     group(ui, "About", |ui| {
@@ -740,14 +756,6 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
             line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(Color32::from_gray(90)));
             line(ui, egui::RichText::new("No data leaves this Mac").size(11.0).color(Color32::from_gray(110)));
         });
-    });
-    group(ui, "History", |ui| {
-        if big_button(ui, Icon::Undo, "Undo", false, &format!("Undo ({SYM_CMD}Z)")).clicked() {
-            app.do_undo();
-        }
-        if big_button(ui, Icon::Redo, "Redo", false, &format!("Redo ({SYM_SHIFT}{SYM_CMD}Z)")).clicked() {
-            app.do_redo();
-        }
     });
 }
 
@@ -1305,6 +1313,9 @@ fn network_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Open, "From Config", app.net.cfg.open, "Draw devices from pasted show running-config (IOS, IOS-XE, NX-OS, ASA): addresses, VLANs, trunk or access ports (best for edge devices)").clicked() {
             app.net.cfg.open = !app.net.cfg.open;
         }
+        if big_button(ui, Icon::Size, "Link Speeds", app.ifstatus.open, "Set the speed of the drawn lines from pasted show interfaces status (one or several switches): the speed each connected port is really running at, optics included").clicked() {
+            app.open_status_for_all();
+        }
     });
     group(ui, "Analyse", |ui| {
         if big_button(ui, Icon::SelectAll, "Find Weak Points", app.netcheck.open && app.netcheck.trace.is_none(), "List the devices and links whose failure would cut part of the network off (single points of failure), devices that aren't connected, and a port name used by two links on one device").clicked() {
@@ -1313,12 +1324,28 @@ fn network_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Connector, "Trace Path", (app.netcheck.open && app.netcheck.trace.is_some()) || matches!(app.net_pick, Some(crate::netcheck::Pick::TraceFirst | crate::netcheck::Pick::TraceSecond(_))), "Click this, then click the two devices one after the other (or select two first). It traces the path between them (across all pages: a device drawn on two pages is the same device): each hop with its ports, link types and speeds, the slowest link, and whether a second path with no shared link exists").clicked() {
             app.trace_selected_path();
         }
-        if big_button(ui, Icon::Fill, "Resilience Map", app.res.open, "Colour every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device").clicked() {
-            app.open_resilience();
-        }
         if big_button(ui, Icon::Delete, "Failure Test", matches!(app.netcheck.last, Some(crate::netcheck::Action::Fail { .. })) && app.netcheck.open, "Select one device or line (or click this and then click a device), then see everything that would lose its way to the internet or the core (you choose which) if it failed").clicked() {
             app.failure_test_selected();
         }
+        // The rarer checks live in one menu, so the ribbon stays short: each one reads what is drawn or pasted and answers one question.
+        menu_big(ui, Icon::Layout, "More Checks", "Spanning tree, trunk consistency, uplink load and the resilience map", |ui| {
+            if ui.button("Spanning Tree").on_hover_text("Show the spanning tree of the whole drawing: the root bridge of each connected part (blue) and every line the tree blocks (grey), with a warning where there are loops and the root is only a guess").clicked() {
+                app.run_stp();
+                ui.close();
+            }
+            if ui.button("Trunk Check").on_hover_text("List the lines with something wrong written on them: the two ends disagree (mode, allowed or native VLANs, speed, duplex, from the configs pasted in From Config), a trunk allowed to carry no VLAN, a native VLAN left out of its own allowed list").clicked() {
+                app.run_trunk_check();
+                ui.close();
+            }
+            if ui.button("Uplink Load").on_hover_text("For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit").clicked() {
+                app.run_oversub(None);
+                ui.close();
+            }
+            if ui.button("Resilience Map").on_hover_text("Colour every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device").clicked() {
+                app.open_resilience();
+                ui.close();
+            }
+        });
     });
     group(ui, "Plan and Compare", |ui| {
         if big_button(ui, Icon::Layout, "IP Planner", app.plan.open && app.plan.tab == crate::netplan::Tab::Ip, "Which subnets the drawing uses, and the next free block of a size you ask for inside a range").clicked() {
@@ -1421,6 +1448,10 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
                 app.open_wizard(crate::wizards::Kind::Org);
                 ui.close();
             }
+            if ui.button("Active Directory diagram from a table...").on_hover_text("An Active Directory export with a distinguished name per row becomes a tree of the domain, its OUs and what sits in them").clicked() {
+                app.open_wizard(crate::wizards::Kind::Directory);
+                ui.close();
+            }
             if ui.button("Gantt chart from a table...").on_hover_text("Task, start and end columns become bars on a month scale, with milestones and a today line").clicked() {
                 app.open_wizard(crate::wizards::Kind::Gantt);
                 ui.close();
@@ -1501,6 +1532,9 @@ fn review_tab(app: &mut App, ui: &mut Ui) {
         }
     });
     group(ui, "Compare", |ui| {
+        if big_button(ui, Icon::Layout, "Compare Tabs", app.delta.open, "Keep the planned design, the as-built drawing and the current version each in its own tab, then make a new tab that shows what differs: shapes and lines planned and not built (red dashed), built or new without being planned (green), and written differently (amber). Works for any drawing, not only networks").clicked() {
+            app.open_delta();
+        }
         if big_button(ui, Icon::Layout, "Compare Drawings", app.compare.open, "Pick another drawing file and list what was added, taken out and changed compared with this one. Nothing in either drawing is changed.").clicked() {
             app.compare_dialog();
         }

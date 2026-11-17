@@ -233,7 +233,7 @@ impl App {
         }
         let mut open = true;
         let mut pick: Option<(String, u64)> = None;
-        egui::Window::new("Compare Drawings").open(&mut open).resizable(true).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Compare Drawings").open(&mut open).resizable(true).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(format!("This drawing compared with {}", self.compare.other)).size(11.5).color(Color32::from_gray(90)));
             ui.label(RichText::new("Green outline: added here. Amber: changed. Click an entry to go to it.").size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);

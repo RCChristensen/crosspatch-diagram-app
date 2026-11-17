@@ -142,7 +142,7 @@ impl App {
         if !has_selection {
             self.print_setup.selection_only = false;
         }
-        egui::Window::new("Print").open(&mut open).collapsible(false).default_width(640.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Print").open(&mut open).collapsible(false).default_width(640.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
                     ui.set_width(250.0);

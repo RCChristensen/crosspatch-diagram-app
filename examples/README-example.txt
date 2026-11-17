@@ -20,6 +20,7 @@ Things to try (Network tab unless said otherwise)
   IP Planner              range 10.0.0.0/16, block /24: the next free subnets after the ones the drawing uses.
   Config Lines            pick a device to get interface and description lines from the port names on its lines.
   From Config             paste example-configs.txt; tick "Leave out access ports" and/or type 1/1/* in "Only ports like" to focus on the links between switches.
+  Routed trace            Trace Path > Path logic: Routed (routing tables) between dist1 and dist4: the core and distribution switches carry a Routing table, so it follows them (the mgmt network 10.255.0.0/24 is shared, so the packet goes straight over the cores).
   Reachability            with example-configs.txt pasted in From Config: from 10.10.1.50 to 10.20.4.20 (dist1 to dist4 through the cores, both ways);
                           from 10.10.1.50 to 8.8.8.8 stops at isp-edge (its next hop, 203.0.113.254, is not in the configs: the answer is "cannot be decided").
   Drift Check             with example-neighbors.txt pasted in From Neighbors: it reports the firewall on another port, rogue-sw (on the network, not drawn),

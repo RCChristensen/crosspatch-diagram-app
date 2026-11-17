@@ -235,6 +235,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nS 10.10.1.0/24 via 10.255.0.11\nS 10.10.2.0/24 via 10.255.0.12\nS 10.20.3.0/24 via 10.255.0.13\nS 10.20.4.0/24 via 10.255.0.14\nS 0.0.0.0/0 via 10.0.10.2"
             }
           ],
           "layer": null
@@ -319,6 +323,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nS 10.10.1.0/24 via 10.255.0.11\nS 10.10.2.0/24 via 10.255.0.12\nS 10.20.3.0/24 via 10.255.0.13\nS 10.20.4.0/24 via 10.255.0.14\nS 0.0.0.0/0 via 10.0.11.2"
             }
           ],
           "layer": null
@@ -403,6 +411,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.10.1.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null
@@ -487,6 +499,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.10.2.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null
@@ -571,6 +587,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.20.3.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null
@@ -655,6 +675,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.20.4.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null
@@ -2024,6 +2048,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.10.1.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null
@@ -2108,6 +2136,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.10.2.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null
@@ -3533,6 +3565,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.20.3.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null
@@ -3617,6 +3653,10 @@
             {
               "label": "VLAN names",
               "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            },
+            {
+              "label": "Routing table",
+              "value": "C 10.255.0.0/24 connected Vlan1\nC 10.20.4.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.255.0.1"
             }
           ],
           "layer": null

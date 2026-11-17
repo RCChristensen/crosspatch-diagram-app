@@ -19,6 +19,8 @@ pub enum Kind {
     Org,
     Gantt,
     Timeline,
+    /// An Active Directory export (distinguished names) drawn as a tree of the domain, its OUs and what is in them.
+    Directory,
 }
 
 #[derive(Default)]
@@ -229,6 +231,101 @@ pub fn org_chart(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>;
     let note = if unknown_bosses > 0 { format!(" {unknown_bosses} person(s) name a boss who isn't in the table and sit at the top.") } else { String::new() };
     shapes.push(banner(doc.alloc_id(), &format!("Generated org chart from {source} \u{2014} {} people.{note} Run the wizard again to refresh; changes made on this page are replaced.", people.len())));
     Ok(finish_page(format!("Org chart ({source})"), "org", source, shapes, conns, vec2(w, h)))
+}
+
+// ---------------------------------------------------------------- directory (Active Directory export)
+
+/// The parts of a distinguished name such as `CN=Smith\, Ann,OU=Sales,DC=corp,DC=local` (a comma written `\,` stays inside its part).
+fn dn_parts(dn: &str) -> Vec<String> {
+    let mut parts = Vec::new();
+    let mut cur = String::new();
+    let mut chars = dn.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                cur.push(c);
+                if let Some(n) = chars.next() {
+                    cur.push(n);
+                }
+            }
+            ',' => parts.push(std::mem::take(&mut cur)),
+            _ => cur.push(c),
+        }
+    }
+    parts.push(cur);
+    parts.into_iter().map(|p| p.trim().to_string()).filter(|p| !p.is_empty()).collect()
+}
+
+/// "CN=Smith\, Ann" -> ("CN", "Smith, Ann").
+fn rdn(part: &str) -> (String, String) {
+    let (a, v) = part.split_once('=').unwrap_or(("", part));
+    (a.trim().to_uppercase(), v.trim().replace("\\,", ",").replace("\\\\", "\\"))
+}
+
+/// What an object is called when the export does not say: the first part of its name tells (OU, a container, a domain).
+fn class_of_rdn(attr: &str) -> &'static str {
+    match attr {
+        "OU" => "OU",
+        "DC" => "domain",
+        _ => "object",
+    }
+}
+
+/// An org chart page of a directory export: a box per object under the one it sits in, the domain at the top. `cols`: distinguished name, type
+/// (user, group, computer, organizationalUnit...), display name. Anything an object sits in that the export left out (the domain, a parent OU) is added.
+pub fn directory_chart(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6], source: &str) -> Result<Page, String> {
+    let Some(dn_col) = cols[0] else { return Err("Choose the column that holds each object's distinguished name (like CN=Ann,OU=Sales,DC=corp,DC=local)".into()) };
+    // (id = its lower-case DN, name, type, parent id)
+    let mut objects: Vec<(String, String, String, String)> = Vec::new();
+    let mut known: std::collections::HashSet<String> = std::collections::HashSet::new();
+    let mut add = |objects: &mut Vec<(String, String, String, String)>, parts: &[String], name: Option<String>, class: Option<String>| {
+        let id = parts.join(",").to_lowercase();
+        if parts.is_empty() || !known.insert(id.clone()) || objects.len() >= MAX_ROWS {
+            return;
+        }
+        let (attr, value) = rdn(&parts[0]);
+        // The domain at the top is shown as corp.local rather than DC=corp.
+        let domain = parts.iter().all(|p| rdn(p).0 == "DC");
+        let shown = if domain { parts.iter().map(|p| rdn(p).1).collect::<Vec<_>>().join(".") } else { name.filter(|n| !n.is_empty()).unwrap_or(value) };
+        let kind = class.filter(|c| !c.is_empty()).map(|c| if c.eq_ignore_ascii_case("organizationalUnit") { "OU".to_string() } else { c }).unwrap_or_else(|| (if domain { "domain" } else { class_of_rdn(&attr) }).to_string());
+        let parent = if parts.len() > 1 { parts[1..].join(",").to_lowercase() } else { String::new() };
+        objects.push((id, shown, kind, parent));
+    };
+    let mut parsed: Vec<(Vec<String>, Option<String>, Option<String>)> = Vec::new();
+    for r in rows.iter().take(MAX_ROWS) {
+        let dn = cell(r, Some(dn_col));
+        if dn.is_empty() {
+            continue;
+        }
+        let parts = dn_parts(dn);
+        if parts.is_empty() {
+            continue;
+        }
+        parsed.push((parts, cols[2].map(|c| cell(r, Some(c)).to_string()).filter(|s| !s.is_empty()), cols[1].map(|c| cell(r, Some(c)).to_string()).filter(|s| !s.is_empty())));
+    }
+    if parsed.is_empty() {
+        return Err("The table has no distinguished names (the column is empty)".into());
+    }
+    // The objects in the export first, then whatever they sit in that the export did not list.
+    for (parts, name, class) in &parsed {
+        add(&mut objects, parts, name.clone(), class.clone());
+    }
+    for (parts, _, _) in &parsed {
+        for k in 1..parts.len() {
+            add(&mut objects, &parts[k..], None, None);
+        }
+    }
+    let table: Vec<Vec<String>> = objects.iter().map(|(id, name, kind, parent)| vec![name.clone(), parent.clone(), kind.clone(), kind.clone(), id.clone()]).collect();
+    let mut page = org_chart(doc, &table, [Some(0), Some(1), Some(2), Some(3), Some(4), None], source)?;
+    let (units, users, groups, computers) = (objects.iter().filter(|o| o.2 == "OU").count(), objects.iter().filter(|o| o.2.eq_ignore_ascii_case("user")).count(), objects.iter().filter(|o| o.2.eq_ignore_ascii_case("group")).count(), objects.iter().filter(|o| o.2.eq_ignore_ascii_case("computer")).count());
+    page.name = format!("Directory ({source})");
+    if let Some(g) = page.generated.as_mut() {
+        g.kind = "directory".into();
+    }
+    if let Some(b) = page.shapes.last_mut() {
+        b.text = format!("Generated directory diagram from {source} \u{2014} {} objects ({units} OUs, {users} users, {groups} groups, {computers} computers). Colour is the type. Run the wizard again to refresh; changes made on this page are replaced.", objects.len());
+    }
+    Ok(page)
 }
 
 // ---------------------------------------------------------------- timeline
@@ -558,6 +655,7 @@ impl App {
                 let v: Vec<Option<usize>> = match w.open {
                     Some(Kind::Timeline) => vec![guess(&h, &["event", "milestone", "name", "title"]), guess(&h, &["date", "when", "start", "day"]), guess(&h, &["detail", "description", "note"]), guess(&h, &["group", "category", "type", "team"])],
                     Some(Kind::Gantt) => vec![guess(&h, &["task", "activity", "name"]), guess(&h, &["start"]), guess(&h, &["end", "finish", "due"]), guess(&h, &["duration", "days"]), guess(&h, &["owner", "assigned", "resource"]), guess(&h, &["done", "progress", "complete"])],
+                    Some(Kind::Directory) => vec![guess(&h, &["distinguishedname", "distinguished name", "dn"]), guess(&h, &["objectclass", "object class", "class", "type"]), guess(&h, &["displayname", "display name", "name", "samaccountname", "cn"])],
                     _ => vec![
                         guess(&h, &["name", "employee", "person"]),
                         guess(&h, &["manager", "boss", "reports to", "supervisor"]),
@@ -592,6 +690,7 @@ impl App {
             Kind::Org => org_chart(&mut scratch, &rows, cols, &source),
             Kind::Gantt => gantt_with(&mut scratch, &rows, cols, self.wizard.depends, &source),
             Kind::Timeline => timeline(&mut scratch, &rows, cols, &source),
+            Kind::Directory => directory_chart(&mut scratch, &rows, cols, &source),
         };
         let page = match made {
             Ok(p) => p,
@@ -615,7 +714,7 @@ impl App {
         self.page = self.page.min(idx.saturating_sub(1));
         self.switch_page(idx);
         self.need_fit = true;
-        self.status = format!("{} built from the table", match kind { Kind::Org => "Org chart", Kind::Gantt => "Gantt chart", Kind::Timeline => "Timeline" });
+        self.status = format!("{} built from the table", match kind { Kind::Org => "Org chart", Kind::Gantt => "Gantt chart", Kind::Timeline => "Timeline", Kind::Directory => "Directory diagram" });
         self.wizard.open = None;
     }
 
@@ -623,9 +722,9 @@ impl App {
         let Some(kind) = self.wizard.open else { return };
         let mut open = true;
         let (mut pick, mut go, mut retable) = (false, false, false);
-        let title = match kind { Kind::Org => "Org Chart from a Table", Kind::Gantt => "Gantt Chart from a Table", Kind::Timeline => "Timeline from a Table" };
-        egui::Window::new(title).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new(match kind { Kind::Org => "A table with a row per person: their name and their boss's name (or id), and optionally title and department.", Kind::Gantt => "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done.", Kind::Timeline => "A table with a row per event: its name and its date; optionally some details and a group (one colour per group)." }).size(11.0).color(Color32::from_gray(110)));
+        let title = match kind { Kind::Org => "Org Chart from a Table", Kind::Gantt => "Gantt Chart from a Table", Kind::Timeline => "Timeline from a Table", Kind::Directory => "Active Directory Diagram from a Table" };
+        crate::app::window(title).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            ui.label(RichText::new(match kind { Kind::Directory => "An Active Directory export (for example Get-ADObject or Get-ADUser | Export-Csv) with a distinguished name per row, like CN=Ann,OU=Sales,DC=corp,DC=local. The domain and its OUs become boxes with what sits in each below them; the type column colours them.", Kind::Org => "A table with a row per person: their name and their boss's name (or id), and optionally title and department.", Kind::Gantt => "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done.", Kind::Timeline => "A table with a row per event: its name and its date; optionally some details and a group (one colour per group)." }).size(11.0).color(Color32::from_gray(110)));
             ui.horizontal(|ui| {
                 if ui.button("Choose a file...").on_hover_text("CSV, Excel or a SQLite database file").clicked() {
                     pick = true;
@@ -642,7 +741,7 @@ impl App {
                 retable = self.wizard.table != before;
             }
             if !self.wizard.headers.is_empty() {
-                let names: &[&str] = match kind { Kind::Org => &["Name", "Boss", "Title", "Department", "Id of each person"], Kind::Gantt => &["Task", "Start date", "End date", "Days (instead of end)", "Owner", "% done"], Kind::Timeline => &["Event", "Date", "Details", "Group"] };
+                let names: &[&str] = match kind { Kind::Directory => &["Distinguished name", "Type (user, group, computer, OU)", "Display name (optional)"], Kind::Org => &["Name", "Boss", "Title", "Department", "Id of each person"], Kind::Gantt => &["Task", "Start date", "End date", "Days (instead of end)", "Owner", "% done"], Kind::Timeline => &["Event", "Date", "Details", "Group"] };
                 let headers = self.wizard.headers.clone();
                 egui::Grid::new("wizcols").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                     for (i, label) in names.iter().enumerate() {
@@ -911,5 +1010,62 @@ mod tests {
         h.app.run_wizard();
         assert_eq!(h.app.doc.pages.len(), 2);
         assert!(!h.app.wizard.message.is_empty());
+    }
+
+    #[test]
+    fn an_active_directory_export_becomes_a_tree_of_the_domain_ous_and_what_sits_in_them() {
+        let rows: Vec<Vec<String>> = [
+            ("OU=Sales,DC=corp,DC=local", "organizationalUnit", "Sales"),
+            ("CN=Smith\\, Ann,OU=Sales,DC=corp,DC=local", "user", "Ann Smith"),
+            ("CN=Sales Team,OU=Sales,DC=corp,DC=local", "group", ""),
+            ("CN=PC-0042,OU=Workstations,OU=Sales,DC=corp,DC=local", "computer", ""),
+            ("CN=Admin,CN=Users,DC=corp,DC=local", "user", ""),
+        ]
+        .iter()
+        .map(|(a, b, c)| vec![a.to_string(), b.to_string(), c.to_string()])
+        .collect();
+        let mut doc = Document::blank();
+        let page = directory_chart(&mut doc, &rows, [Some(0), Some(1), Some(2), None, None, None], "ad").unwrap();
+        let find = |t: &str| page.shapes.iter().find(|s| s.text.starts_with(t)).unwrap_or_else(|| panic!("no {t}: {:?}", page.shapes.iter().map(|s| &s.text).collect::<Vec<_>>()));
+        // The domain (not in the export) and the OU between the computer and Sales are added.
+        let domain = find("corp.local");
+        let sales = find("Sales\nOU");
+        let ws = find("Workstations");
+        let ann = find("Ann Smith");
+        let parent_of = |child: u64| page.connectors.iter().find(|c| c.to.glued_shape() == Some(child)).and_then(|c| c.from.glued_shape());
+        assert_eq!(parent_of(sales.id), Some(domain.id));
+        assert_eq!(parent_of(ann.id), Some(sales.id), "a user sits under its OU (and the escaped comma stays in the name)");
+        assert_eq!(parent_of(ws.id), Some(sales.id));
+        assert_eq!(parent_of(find("PC-0042").id), Some(ws.id));
+        assert_eq!(parent_of(find("Users").id), Some(domain.id), "a container the export left out is added under the domain");
+        assert_eq!(page.generated.as_ref().map(|g| g.kind.as_str()), Some("directory"));
+        assert!(page.shapes.last().unwrap().text.contains("OUs") && page.name == "Directory (ad)");
+        // The same type has the same colour, a different type another.
+        assert_eq!(find("Ann Smith").style.fill, find("Admin").style.fill);
+        assert_ne!(find("Ann Smith").style.fill, find("PC-0042").style.fill);
+        // No column chosen, an empty table, odd distinguished names: messages or pages, never a panic.
+        assert!(directory_chart(&mut doc, &rows, [None; 6], "ad").is_err());
+        assert!(directory_chart(&mut doc, &[], [Some(0), None, None, None, None, None], "ad").is_err());
+        let odd: Vec<Vec<String>> = ["=", ",,,", "CN=", "\\", "OU=a\\", "x"].iter().map(|s| vec![s.to_string()]).collect();
+        let _ = directory_chart(&mut doc, &odd, [Some(0), None, None, None, None, None], "odd");
+    }
+
+    #[test]
+    fn the_directory_wizard_loads_a_file_and_builds_the_page() {
+        let dir = std::env::temp_dir().join("ds_ad_wizard");
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("ad.csv");
+        std::fs::write(&file, "DistinguishedName,ObjectClass,Name\n\"OU=Sales,DC=corp,DC=local\",organizationalUnit,Sales\n\"CN=Ann,OU=Sales,DC=corp,DC=local\",user,Ann\n").unwrap();
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.open_wizard(Kind::Directory);
+        h.app.wizard_load(file, "");
+        assert_eq!(h.app.wizard.cols[0], Some(0), "the distinguished name column is found");
+        for _ in 0..2 {
+            h.frame();
+        }
+        let before = h.app.doc.pages.len();
+        h.app.run_wizard();
+        assert_eq!(h.app.doc.pages.len(), before + 1, "{}", h.app.wizard.message);
+        assert!(h.app.cur().name.starts_with("Directory ("));
     }
 }

@@ -205,7 +205,7 @@ impl App {
         }
         let mut open = true;
         let mut action: Option<(String, String)> = None;
-        egui::Window::new("Spelling").open(&mut open).resizable(false).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Spelling").open(&mut open).resizable(false).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.set_width(340.0);
             match self.spell.issues.get(self.spell.index).filter(|_| self.spell.done_note.is_empty()) {
                 None => {

@@ -270,7 +270,7 @@ impl App {
         let labels = self.data_labels();
         let mut list = self.cur().data_visuals.clone();
         let before = list.clone();
-        egui::Window::new("Data Visuals").open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Data Visuals").open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("A shape's data draws a bar, icon or badge on it: a number is judged by the limits below, words like Up / Down / Maintenance by their meaning.").size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             let mut remove = None;

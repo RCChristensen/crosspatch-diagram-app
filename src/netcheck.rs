@@ -38,6 +38,14 @@ pub enum Kind {
     PortTwice,
     /// A device that loses its way to the root in a failure test.
     LosesRoot,
+    /// A device whose links toward the root carry far less than the links below it.
+    Oversubscribed,
+    /// A line with something wrong written on it (its two ends disagree, a trunk that carries nothing), or a line that blocks the VLAN asked about.
+    LinkProblem,
+    /// The root bridge of a spanning tree (Spanning Tree view).
+    StpRoot,
+    /// A line the spanning tree blocks (Spanning Tree view).
+    StpBlocked,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -79,6 +87,8 @@ pub enum Logic {
     Shortest,
     /// What a flat layer-2 network does: only the links the spanning tree keeps forwarding are used.
     SpanningTree,
+    /// What the routers do: each router's Routing table says where the packet goes next, and the switches between routers pass it along.
+    Routed,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -110,6 +120,12 @@ impl Trace {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Action {
     Weak,
+    /// Trunk and link consistency over the drawing.
+    Trunks,
+    /// The spanning tree of every connected part of the drawing: the root bridge and the blocked lines.
+    Stp,
+    /// Uplink oversubscription, to the named root, flagging ratios above the limit (down : up).
+    Oversub { root: Option<String> },
     Trace(Spot, Spot),
     /// A device (spot) or a line (page, connector) that fails, and the name of the root to keep reaching.
     Fail { device: Option<Spot>, conn: Option<(usize, u64)>, root: Option<String> },
@@ -165,6 +181,31 @@ struct Edge {
     extra: Vec<String>,
     /// Written as a bundle: a port-channel / LACP / aggregated port name or channel data on the line.
     channel: bool,
+    /// Trunk or access, and which VLANs the line is written to carry.
+    vlans: crate::vlanview::LinkVlans,
+}
+
+impl Edge {
+    /// Is the line written so that it does NOT carry this VLAN (a trunk that does not allow it, an access line in another VLAN)? A line with
+    /// no VLAN information is not judged: it might.
+    fn blocks(&self, vlan: u16) -> bool {
+        use crate::vlanview::Mode;
+        match self.vlans.mode {
+            Some(Mode::Trunk) => self.vlans.allowed.as_ref().is_some_and(|a| !a.contains(&vlan)),
+            Some(Mode::Access) => self.vlans.access.is_some_and(|a| a != vlan),
+            None => false,
+        }
+    }
+
+    /// What the line is written to carry, for a message.
+    fn carries_text(&self) -> String {
+        use crate::vlanview::Mode;
+        match self.vlans.mode {
+            Some(Mode::Trunk) => self.vlans.allowed.as_ref().map(|a| if a.is_empty() { "no VLAN".to_string() } else { format!("only VLAN {}", a.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",")) }).unwrap_or_else(|| "all VLANs".into()),
+            Some(Mode::Access) => self.vlans.access.map(|a| format!("only VLAN {a} (access)")).unwrap_or_else(|| "one VLAN (access)".into()),
+            None => "no VLAN information".into(),
+        }
+    }
 }
 
 /// Does this port name or link data say the line is (part of) a bundle of several links?
@@ -242,7 +283,7 @@ impl Net {
                 let speed = c.data.iter().find(|d| d.label.eq_ignore_ascii_case("speed")).and_then(|d| parse_mbps(&d.value));
                 let extra: Vec<String> = [c.link_type.map(|t| t.label().to_string()), c.data.iter().find(|d| d.label.eq_ignore_ascii_case("speed")).map(|d| d.value.clone()), c.data.iter().find(|d| d.label.eq_ignore_ascii_case("vlan")).map(|d| format!("VLAN {}", d.value))].into_iter().flatten().filter(|s| !s.trim().is_empty()).collect();
                 let channel = is_channel(&c.start_label) || is_channel(&c.end_label) || c.data.iter().any(|d| d.label.to_lowercase().contains("channel") && !d.value.trim().is_empty());
-                net.edges.push(Edge { page: pi, conn: c.id, a: ia, b: ib, pa: c.start_label.trim().to_string(), pb: c.end_label.trim().to_string(), speed, extra, channel });
+                net.edges.push(Edge { page: pi, conn: c.id, a: ia, b: ib, pa: c.start_label.trim().to_string(), pb: c.end_label.trim().to_string(), speed, extra, channel, vlans: crate::vlanview::link_vlans(c) });
             }
         }
         let mut shared: Vec<String> = pages_of.iter().filter(|(_, p)| p.len() > 1).map(|(d, _)| net.devices[*d].name.clone()).collect();
@@ -289,7 +330,6 @@ impl Net {
     }
 
     /// The device with this name (any case), if there is one.
-    #[cfg(test)]
     pub fn find_by_name(&self, name: &str) -> Option<usize> {
         self.devices.iter().position(|d| d.name.eq_ignore_ascii_case(name))
     }
@@ -631,19 +671,99 @@ pub fn trace_path(net: &Net, doc: &Document, from: usize, to: usize, multi: bool
 }
 
 /// The path between two devices by the chosen logic, with the other paths that share no link with it (up to `MAX_ALTERNATES`).
+#[cfg(test)]
 pub fn trace_path_with(net: &Net, doc: &Document, from: usize, to: usize, multi: bool, logic: Logic) -> Option<Trace> {
+    trace_path_vlan(net, doc, from, to, multi, logic, None)
+}
+
+/// The IPv4 addresses written on a device (its "IP address" data, on any page it is drawn).
+fn device_ips(net: &Net, doc: &Document, d: usize) -> Vec<std::net::Ipv4Addr> {
+    let mut out = Vec::new();
+    for spot in &net.devices[d].spots {
+        let Some(s) = doc.pages.get(spot.page).and_then(|p| p.shape(spot.shape)) else { continue };
+        for f in s.data.iter().filter(|f| f.label.to_lowercase().contains("ip address")) {
+            out.extend(crate::reachability::addresses_in(&f.value).into_iter().map(|(a, _)| a));
+        }
+    }
+    out
+}
+
+/// A path as (from, to, line) per hop.
+type PathSteps = Vec<(usize, usize, usize)>;
+
+/// The path a packet takes from one device to another by the routing tables on the drawing: the routers it passes (each one's table names the next
+/// hop), joined by the shortest run of lines (through any switches between them). The error says why it cannot be followed, naming the device
+/// whose Routing table is missing or has no route.
+pub fn routed_path(net: &Net, doc: &Document, from: usize, to: usize, skip: &HashSet<usize>) -> Result<(PathSteps, String), String> {
+    let (Some(src), Some(dst)) = (device_ips(net, doc, from).first().copied(), device_ips(net, doc, to).first().copied()) else {
+        return Err(format!("{} and {} both need an IP address (an \"IP address\" data field) to follow a packet between them", net.name(from), net.name(to)));
+    };
+    let devs = crate::reachability::devs_from_drawing(doc);
+    if devs.is_empty() {
+        return Err("No device on the drawing has a Routing table yet: right-click a router or layer-3 switch > Device tools > Network devices > Add routing table".into());
+    }
+    let p = crate::reachability::trace(&devs, src, dst);
+    if p.outcome != crate::reachability::Outcome::Reached {
+        let verdict = match p.outcome {
+            crate::reachability::Outcome::NoRoute => "has NO ROUTE",
+            crate::reachability::Outcome::Loop => "LOOPS",
+            _ => "cannot be followed",
+        };
+        return Err(format!("The packet from {src} to {dst} {verdict}: {} ({})", p.why, p.hops.join(" \u{2192} ")));
+    }
+    // The routers in order, with the two ends around them.
+    let mut order: Vec<usize> = vec![from];
+    for h in &p.hops {
+        if let Some(d) = net.find_by_name(h)
+            && order.last() != Some(&d)
+        {
+            order.push(d);
+        }
+    }
+    if order.last() != Some(&to) {
+        order.push(to);
+    }
+    let mut path: Vec<(usize, usize, usize)> = Vec::new();
+    for w in order.windows(2) {
+        match shortest(net, w[0], w[1], skip) {
+            Some(seg) => path.extend(seg),
+            None => return Err(format!("No lines join {} and {} on the drawing, though the routing tables send the packet from one to the other", net.name(w[0]), net.name(w[1]))),
+        }
+    }
+    let routers: Vec<&str> = p.hops.iter().map(String::as_str).collect();
+    Ok((path, format!("Routed: {src} to {dst} follows the routing tables of {}; the switches between them pass it along. {}", routers.join(" \u{2192} "), p.why)))
+}
+
+/// The lines (by number) that are written not to carry the VLAN.
+fn lines_blocking(net: &Net, vlan: Option<u16>) -> HashSet<usize> {
+    vlan.map(|v| (0..net.edges.len()).filter(|i| net.edges[*i].blocks(v)).collect()).unwrap_or_default()
+}
+
+/// Like `trace_path_with`, for one VLAN: lines written not to carry it (a trunk that does not allow it, an access line in another VLAN) are not used,
+/// and the spanning tree, if chosen, is the tree of the lines that do carry it. A line with no VLAN information is taken as carrying it.
+pub fn trace_path_vlan(net: &Net, doc: &Document, from: usize, to: usize, multi: bool, logic: Logic, vlan: Option<u16>) -> Option<Trace> {
+    let skip = lines_blocking(net, vlan);
     let (path, how, blocked) = match logic {
-        Logic::Shortest => (shortest(net, from, to, &HashSet::new())?, String::new(), Vec::new()),
+        Logic::Shortest => (shortest(net, from, to, &skip)?, String::new(), Vec::new()),
+        Logic::Routed => {
+            let (path, how) = routed_path(net, doc, from, to, &skip).ok()?;
+            (path, how, Vec::new())
+        }
         Logic::SpanningTree => {
-            shortest(net, from, to, &HashSet::new())?;
-            let tree = spanning_tree(net, doc, from);
+            shortest(net, from, to, &skip)?;
+            let tree = spanning_tree(net, doc, from, &skip);
             let path = tree_path(net, &tree.parent_edge, from, to)?;
             let blocked = tree.blocked.iter().map(|l| (net.edges[*l].page, net.edges[*l].conn)).collect();
             (path, tree.note(net), blocked)
         }
     };
+    let how = match vlan {
+        Some(v) => format!("{}Only VLAN {v}: lines written not to carry it are not used.", if how.is_empty() { String::new() } else { format!("{how} ") }),
+        None => how,
+    };
     let main = route_of(net, doc, from, &path, multi);
     let mut avoid: HashSet<usize> = path.iter().map(|(_, _, l)| *l).collect();
+    avoid.extend(skip.iter().copied());
     let mut alternates = Vec::new();
     if from != to {
         while alternates.len() < MAX_ALTERNATES {
@@ -727,10 +847,10 @@ pub fn stp_cost(speed: Option<f64>) -> u64 {
 
 /// Elect the root bridge (lowest priority, then name; with no priorities written, the device most likely to be the core) among the devices joined to `start`, then give every other
 /// device the root port with the lowest total cost to the root (ties: the lower bridge on the other end, then the earlier line). Lines no root port uses are blocked.
-pub fn spanning_tree(net: &Net, doc: &Document, start: usize) -> SpanTree {
+pub fn spanning_tree(net: &Net, doc: &Document, start: usize, skip: &HashSet<usize>) -> SpanTree {
     let n = net.devices.len();
     let mut adj: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
-    for (i, e) in net.edges.iter().enumerate() {
+    for (i, e) in net.edges.iter().enumerate().filter(|(i, _)| !skip.contains(i)) {
         adj[e.a].push((e.b, i));
         adj[e.b].push((e.a, i));
     }
@@ -780,7 +900,7 @@ pub fn spanning_tree(net: &Net, doc: &Document, start: usize) -> SpanTree {
     }
     let parent_edge: Vec<Option<usize>> = (0..n).map(|d| if d == root { None } else { best[d].as_ref().map(|b| b.2) }).collect();
     let used: HashSet<usize> = parent_edge.iter().flatten().copied().collect();
-    let blocked = (0..net.edges.len()).filter(|l| in_part[net.edges[*l].a] && !used.contains(l)).collect();
+    let blocked = (0..net.edges.len()).filter(|l| in_part[net.edges[*l].a] && !used.contains(l) && !skip.contains(l)).collect();
     SpanTree { root, explicit: explicit_root.is_some(), parent_edge, blocked }
 }
 
@@ -823,6 +943,192 @@ pub fn guess_root(net: &Net) -> Option<usize> {
         }
     }
     (0..net.devices.len()).max_by_key(|i| (degree[*i], std::cmp::Reverse(*i)))
+}
+
+/// What a link with no speed written is taken to be, in Mbit/s (as for the spanning tree cost).
+const DEFAULT_LINK_MBPS: f64 = 1000.0;
+
+/// How far each device's links toward `root` fall short of the links below it: for every device, the speed of its drawn links to devices
+/// nearer the root (up) against those to devices further away (down), and those where down : up is more than `limit`. Links between devices
+/// at the same distance are neither. Only drawn links count, so a switch's unused or undrawn ports are not part of the ratio.
+/// The speed of a link is the **Speed written on the link** (what it really runs at: a 25G port with a 10G optic is a 10G link), never what a port
+/// could do. A link with no Speed is taken as 1 Gbit/s and counted; the result is (findings, devices judged, links judged with no speed written).
+#[cfg(test)]
+pub fn oversubscription(net: &Net, root: usize, limit: f64, here: usize) -> (Vec<Finding>, usize, usize) {
+    oversubscription_with(net, root, limit, here, &HashMap::new())
+}
+
+/// The access ports a switch has, and what each runs at in Mbit/s: from its "Access ports" data (`48x1G`), else from its model (C9300-48P is 48
+/// ports at 1G, WS-C3850-24P is 24). None when neither says.
+pub fn access_ports(s: &Shape) -> Option<(u32, f64)> {
+    let field = |label: &str| s.data.iter().find(|d| d.label.eq_ignore_ascii_case(label)).map(|d| d.value.trim().to_string()).filter(|v| !v.is_empty());
+    if let Some(v) = field("Access ports") {
+        let low = v.to_lowercase().replace(' ', "");
+        let (count, speed) = low.split_once('x').unwrap_or((low.as_str(), "1g"));
+        let n: u32 = count.parse().ok().filter(|n| (1..=1024).contains(n))?;
+        return Some((n, parse_mbps(speed).unwrap_or(1000.0)));
+    }
+    // A model name ends in its port count: C9300-48P, WS-C3850-24P, C2960X-24, EX4300-48T.
+    let model = field("Model")?.to_uppercase();
+    let token = model.rsplit('-').next()?;
+    let digits: String = token.chars().take_while(|c| c.is_ascii_digit()).collect();
+    let n: u32 = digits.parse().ok().filter(|n| matches!(n, 8 | 12 | 16 | 24 | 48))?;
+    Some((n, 1000.0))
+}
+
+/// Like `oversubscription`, with the access ports each device has that no drawn line uses added to what is below it (`ports`: device -> (ports, Mbit/s each)).
+pub fn oversubscription_with(net: &Net, root: usize, limit: f64, here: usize, ports: &HashMap<usize, (u32, f64)>) -> (Vec<Finding>, usize, usize) {
+    let n = net.devices.len();
+    let mut adj: Vec<Vec<(usize, usize)>> = vec![Vec::new(); n];
+    for (i, e) in net.edges.iter().enumerate() {
+        adj[e.a].push((e.b, i));
+        adj[e.b].push((e.a, i));
+    }
+    let mut depth = vec![usize::MAX; n];
+    depth[root] = 0;
+    let mut queue = VecDeque::from([root]);
+    while let Some(x) = queue.pop_front() {
+        for &(y, _) in &adj[x] {
+            if depth[y] == usize::MAX {
+                depth[y] = depth[x] + 1;
+                queue.push_back(y);
+            }
+        }
+    }
+    let speed = |line: usize| net.edges[line].speed.unwrap_or(DEFAULT_LINK_MBPS);
+    let mut out = Vec::new();
+    let mut judged = 0;
+    let mut unknown_links: HashSet<usize> = HashSet::new();
+    for d in 0..n {
+        if d == root || depth[d] == usize::MAX {
+            continue;
+        }
+        let (mut up, mut down, mut up_n, mut down_n, mut unknown) = (0.0f64, 0.0f64, 0usize, 0usize, 0usize);
+        for &(y, line) in &adj[d] {
+            if y == d || depth[y] == depth[d] {
+                continue;
+            }
+            if net.edges[line].speed.is_none() {
+                unknown += 1;
+            }
+            if depth[y] < depth[d] {
+                up += speed(line);
+                up_n += 1;
+            } else {
+                down += speed(line);
+                down_n += 1;
+            }
+        }
+        // Access ports that are not drawn: the switch's ports less the ones a drawn line uses, each at its speed.
+        let spare = ports.get(&d).map(|(count, mbps)| (count.saturating_sub(down_n as u32), *mbps)).filter(|(p, _)| *p > 0);
+        if let Some((p, mbps)) = spare {
+            down += p as f64 * mbps;
+        }
+        let down_n = down_n + spare.map(|(p, _)| p as usize).unwrap_or(0);
+        if up_n == 0 || down_n == 0 || up <= 0.0 {
+            continue;
+        }
+        judged += 1;
+        for &(y, line) in &adj[d] {
+            if y != d && depth[y] != depth[d] && net.edges[line].speed.is_none() {
+                unknown_links.insert(line);
+            }
+        }
+        let ratio = down / up;
+        if ratio > limit && out.len() < MAX_ITEMS {
+            out.push(Finding {
+                kind: Kind::Oversubscribed,
+                spot: net.spot(d, here),
+                conn: None,
+                text: format!("{}: {down_n} link{} below ({}) share {up_n} uplink{} ({}): {}:1", net.name(d), if down_n == 1 { "" } else { "s" }, mbps_text(down), if up_n == 1 { "" } else { "s" }, mbps_text(up), (ratio * 10.0).round() / 10.0) + &if unknown > 0 { format!(" (no speed written on {unknown} of its links: taken as 1 Gbit/s)") } else { String::new() },
+            });
+        }
+    }
+    out.sort_by(|a, b| a.text.cmp(&b.text));
+    (out, judged, unknown_links.len())
+}
+
+/// The spanning tree of every connected part of the network: its root bridge, then each line the tree blocks. The second number is how many
+/// connected parts have a loop and a root that is only a guess (no STP priority written on any device in it).
+pub fn stp_findings(net: &Net, doc: &Document, here: usize) -> (Vec<Finding>, usize) {
+    let n = net.devices.len();
+    let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+    for e in &net.edges {
+        adj[e.a].push(e.b);
+        adj[e.b].push(e.a);
+    }
+    let mut seen = vec![false; n];
+    let mut out = Vec::new();
+    let mut guessed_loops = 0;
+    for start in 0..n {
+        if seen[start] || adj[start].is_empty() {
+            continue;
+        }
+        // The part of the network that holds this device.
+        let mut queue = VecDeque::from([start]);
+        seen[start] = true;
+        while let Some(x) = queue.pop_front() {
+            for &y in &adj[x] {
+                if !seen[y] {
+                    seen[y] = true;
+                    queue.push_back(y);
+                }
+            }
+        }
+        let tree = spanning_tree(net, doc, start, &HashSet::new());
+        if out.len() < MAX_ITEMS {
+            out.push(Finding { kind: Kind::StpRoot, spot: net.spot(tree.root, here), conn: None, text: format!("{} is the root bridge{}", net.name(tree.root), if tree.explicit { "" } else { " (guessed: no STP priority is written on any device here)" }) });
+        }
+        if !tree.blocked.is_empty() && !tree.explicit {
+            guessed_loops += 1;
+        }
+        for &l in &tree.blocked {
+            if out.len() >= MAX_ITEMS {
+                break;
+            }
+            let e = &net.edges[l];
+            let port = |p: &str| if p.is_empty() { String::new() } else { format!(" {p}") };
+            out.push(Finding { kind: Kind::StpBlocked, spot: net.spot(e.a, here), conn: Some((e.page, e.conn)), text: format!("{}{} \u{2013} {}{} is blocked by spanning tree (the root is {})", net.name(e.a), port(&e.pa), net.name(e.b), port(&e.pb), net.name(tree.root)) });
+        }
+    }
+    (out, guessed_loops)
+}
+
+/// Lines with something wrong written on them, across the pages: the two ends disagree (the Mismatch From Config writes: mode, allowed or native
+/// VLANs, speed), a trunk allowed to carry no VLAN, and a native VLAN that its own allowed list leaves out. Lines with no VLAN information are
+/// not judged.
+pub fn trunk_findings(doc: &Document, pages: &[usize]) -> (Vec<Finding>, usize) {
+    let mut out = Vec::new();
+    let mut judged = 0;
+    for &pi in pages {
+        let Some(p) = doc.pages.get(pi) else { continue };
+        for c in &p.connectors {
+            let (Some(a), Some(b)) = (c.from.glued_shape().and_then(|i| p.shape(i)), c.to.glued_shape().and_then(|i| p.shape(i))) else { continue };
+            let l = crate::vlanview::link_vlans(c);
+            if l.mode.is_some() {
+                judged += 1;
+            }
+            let port = |label: &str| if label.trim().is_empty() { String::new() } else { format!(" {}", label.trim()) };
+            let what = format!("{}{} \u{2013} {}{}", name_of(a), port(&c.start_label), name_of(b), port(&c.end_label));
+            let mut problems: Vec<String> = Vec::new();
+            if let Some(m) = c.data.iter().find(|d| d.label == "Mismatch" && !d.value.trim().is_empty()) {
+                problems.push(format!("the two ends disagree ({})", m.value.trim()));
+            }
+            if l.mode == Some(crate::vlanview::Mode::Trunk) {
+                if l.allowed.as_ref().is_some_and(|x| x.is_empty()) {
+                    problems.push("this trunk is allowed to carry no VLAN".into());
+                } else if let (Some(nat), Some(allowed)) = (l.native, l.allowed.as_ref())
+                    && !allowed.contains(&nat)
+                {
+                    problems.push(format!("its native VLAN {nat} is not in its allowed list"));
+                }
+            }
+            if !problems.is_empty() && out.len() < MAX_ITEMS {
+                out.push(Finding { kind: Kind::LinkProblem, spot: Spot { page: pi, shape: a.id }, conn: Some((pi, c.id)), text: format!("{what}: {}", problems.join("; ")) });
+            }
+        }
+    }
+    (out, judged)
 }
 
 /// What loses its way to `root` when a device or a line fails: the devices left apart from the root.
@@ -917,6 +1223,22 @@ impl App {
         self.status = "Spanning tree priority cleared: the root is guessed again".into();
     }
 
+    /// Go to a device: its page opens (fitted, when the page changes), it is selected, and if it is out of sight or too near the edge of the
+    /// drawing area the view is moved so it sits in the middle (the zoom is kept).
+    pub fn reveal_spot(&mut self, s: Spot) {
+        let Some(centre) = self.doc.pages.get(s.page).and_then(|p| p.shape(s.shape)).map(|sh| sh.center) else { return };
+        let changed_page = s.page != self.page;
+        self.switch_page(s.page);
+        self.selection = vec![Sel::Shape(s.shape)];
+        let area = self.canvas_rect;
+        if !changed_page && area != egui::Rect::NOTHING && area.width() > 0.0 && self.zoom.is_finite() && self.zoom > 0.0 {
+            let on_screen = area.min + self.pan + centre.to_vec2() * self.zoom;
+            if !area.shrink(40.0).contains(on_screen) {
+                self.pan = area.size() * 0.5 - centre.to_vec2() * self.zoom;
+            }
+        }
+    }
+
     /// Network tab > Find Weak Points.
     pub fn find_weak_points(&mut self) {
         let net = self.net_for_check();
@@ -972,8 +1294,9 @@ impl App {
         let note = self.scope_note(&net);
         let multi = self.multi_page();
         let logic = self.net_logic;
+        let vlan = self.net_trace_vlan.trim().parse::<u16>().ok().filter(|v| (1..=4094).contains(v));
         let result = match (da, db) {
-            (Some(x), Some(y)) => match guarded(|| trace_path_with(&net, &self.doc, x, y, multi, logic)) {
+            (Some(x), Some(y)) => match guarded(|| trace_path_vlan(&net, &self.doc, x, y, multi, logic, vlan)) {
                 Some(r) => r,
                 None => {
                     self.status = CHECK_FAILED.into();
@@ -989,9 +1312,33 @@ impl App {
                 self.netcheck = NetCheckState { open: true, title, findings: Vec::new(), more: 0, trace: Some(t), note, all_pages: all, last: Some(Action::Trace(a, b)), roots: Vec::new(), root: None };
             }
             None => {
-                self.status = "No path: those two devices are not connected".into();
+                // With a VLAN chosen: is it the VLAN that stops the path? Then name the lines on the way that do not carry it.
+                let mut findings: Vec<Finding> = Vec::new();
+                let mut why = String::new();
+                // Routed logic that could not follow the packet says where it stopped.
+                if logic == Logic::Routed
+                    && let (Some(x), Some(y)) = (da, db)
+                    && let Err(e) = routed_path(&net, &self.doc, x, y, &lines_blocking(&net, vlan))
+                {
+                    why = format!(" {e}.");
+                }
+                if let (Some(v), (Some(x), Some(y))) = (vlan, (da, db))
+                    && let Some(open_path) = trace_path_vlan(&net, &self.doc, x, y, multi, logic, None)
+                {
+                    for h in &open_path.hops {
+                        if let Some(e) = net.edges.iter().find(|e| (e.page, e.conn) == h.conn).filter(|e| e.blocks(v)) {
+                            findings.push(Finding { kind: Kind::LinkProblem, spot: h.spot, conn: Some(h.conn), text: format!("{} carries {}, not VLAN {v}", h.text, e.carries_text()) });
+                        }
+                    }
+                    why = format!("{why} VLAN {v} can't get from {na} to {nb}: {} the line{} on the way that {} it (listed below; click one to go to it).", findings.len(), if findings.len() == 1 { "" } else { "s" }, if findings.len() == 1 { "does not carry" } else { "do not carry" });
+                }
+                self.status = if findings.is_empty() { "No path: those two devices are not connected".into() } else { format!("VLAN {} is blocked on {} line{}", vlan.unwrap_or(0), findings.len(), if findings.len() == 1 { "" } else { "s" }) };
                 let hint = if !all && self.doc.pages.len() > 1 { " Try \"Look across all pages\": they may be joined through another page." } else { "" };
-                self.netcheck = NetCheckState { open: true, title, findings: Vec::new(), more: 0, trace: None, note: format!("{note} There is no path of lines between these two devices.{hint}"), all_pages: all, last: Some(Action::Trace(a, b)), roots: Vec::new(), root: None };
+                let text = if why.is_empty() { format!("{note} There is no path of lines between these two devices.{hint}") } else { format!("{note}{why}") };
+                if logic == Logic::Routed && !why.is_empty() {
+                    self.status = "Routed path: it cannot be followed (the window says where it stops)".into();
+                }
+                self.netcheck = NetCheckState { open: true, title, findings, more: 0, trace: None, note: text, all_pages: all, last: Some(Action::Trace(a, b)), roots: Vec::new(), root: None };
             }
         }
     }
@@ -1101,9 +1448,139 @@ impl App {
         ctx.request_repaint();
     }
 
+    /// Right-click > Select downstream / Select within N hops: the devices that depend on this one (further from the core, reached only by going
+    /// further away), or those within N lines of it, on the page on screen.
+    pub fn select_around(&mut self, id: u64, hops: Option<usize>) {
+        let net = Net::build(&self.doc, if self.multi_page() { None } else { Some(self.page) });
+        let Some(me) = self.cur().shape(id).and_then(|s| net.find(self.page, s)) else {
+            self.status = "That device has no lines to follow".into();
+            return;
+        };
+        let n = net.devices.len();
+        let mut adj: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for e in &net.edges {
+            adj[e.a].push(e.b);
+            adj[e.b].push(e.a);
+        }
+        let mut reach = vec![false; n];
+        reach[me] = true;
+        let mut queue = VecDeque::from([(me, 0usize)]);
+        match hops {
+            Some(limit) => {
+                while let Some((x, d)) = queue.pop_front() {
+                    if d == limit {
+                        continue;
+                    }
+                    for &y in &adj[x] {
+                        if !reach[y] {
+                            reach[y] = true;
+                            queue.push_back((y, d + 1));
+                        }
+                    }
+                }
+            }
+            None => {
+                // Distance from the core; downstream only ever steps to a device further away.
+                let Some(root) = guess_root(&net) else { return };
+                let mut depth = vec![usize::MAX; n];
+                depth[root] = 0;
+                let mut q = VecDeque::from([root]);
+                while let Some(x) = q.pop_front() {
+                    for &y in &adj[x] {
+                        if depth[y] == usize::MAX {
+                            depth[y] = depth[x] + 1;
+                            q.push_back(y);
+                        }
+                    }
+                }
+                while let Some((x, _)) = queue.pop_front() {
+                    for &y in &adj[x] {
+                        if !reach[y] && depth[y] != usize::MAX && depth[y] > depth[x] {
+                            reach[y] = true;
+                            queue.push_back((y, 0));
+                        }
+                    }
+                }
+            }
+        }
+        let ids: Vec<u64> = self.cur().shapes.iter().filter(|s| net.find(self.page, s).is_some_and(|d| reach[d])).map(|s| s.id).collect();
+        self.status = match hops {
+            Some(h) => format!("Selected {} device{} within {h} hop{} of {}", ids.len(), if ids.len() == 1 { "" } else { "s" }, if h == 1 { "" } else { "s" }, net.name(me)),
+            None => format!("Selected {} device{}: {} and everything below it (measured from {})", ids.len(), if ids.len() == 1 { "" } else { "s" }, net.name(me), guess_root(&net).map(|r| net.name(r).to_string()).unwrap_or_default()),
+        };
+        self.selection = ids.into_iter().map(Sel::Shape).collect();
+    }
+
+    /// Network tab > Spanning Tree: the root bridge and the blocked lines of every connected part of the drawing, marked on the page.
+    pub fn run_stp(&mut self) {
+        let net = self.net_for_check();
+        let all = self.netcheck.all_pages;
+        let page = self.page;
+        let Some((findings, guessed)) = guarded(|| stp_findings(&net, &self.doc, page)) else {
+            self.status = CHECK_FAILED.into();
+            return;
+        };
+        let blocked = findings.iter().filter(|f| f.kind == Kind::StpBlocked).count();
+        let mut note = format!("{} Each connected part elects a root bridge (the lowest STP priority; none written: the device that looks like the core); every other switch keeps its cheapest link to the root and the rest are blocked (grey). Blue is a root.", self.scope_note(&net));
+        if guessed > 0 {
+            note += &format!(" {guessed} part{} {} a loop but no STP priority is written anywhere in it, so the root is a guess (on real switches the lowest MAC address would win): right-click the device you want and choose Set as spanning tree root.", if guessed == 1 { "" } else { "s" }, if guessed == 1 { "has" } else { "have" });
+        }
+        self.status = format!("Spanning tree: {blocked} line{} blocked", if blocked == 1 { "" } else { "s" });
+        self.netcheck = NetCheckState { open: true, title: "Spanning tree".into(), findings, more: 0, trace: None, note, all_pages: all, last: Some(Action::Stp), roots: Vec::new(), root: None };
+    }
+
+    /// Network tab > Trunk Check: lines whose two ends disagree, trunks that carry nothing, native VLANs outside their own allowed list.
+    pub fn run_trunk_check(&mut self) {
+        let all = self.netcheck.all_pages;
+        let pages: Vec<usize> = if self.multi_page() { (0..self.doc.pages.len()).filter(|i| self.doc.pages[*i].generated.is_none() && !self.doc.pages[*i].is_background).collect() } else { vec![self.page] };
+        let Some((findings, judged)) = guarded(|| trunk_findings(&self.doc, &pages)) else {
+            self.status = CHECK_FAILED.into();
+            return;
+        };
+        let note = format!("{} trunk and access lines with VLAN information were looked at. A line with none is not judged: the two ends can only disagree where From Config read both configs, so paste both ends' configs there (or write the VLAN data on the line) first.", judged);
+        self.status = if findings.is_empty() { "Trunk check: nothing wrong written on any line".into() } else { format!("Trunk check: {} line{} to look at", findings.len(), if findings.len() == 1 { "" } else { "s" }) };
+        self.netcheck = NetCheckState { open: true, title: "Trunk check".into(), findings, more: 0, trace: None, note, all_pages: all, last: Some(Action::Trunks), roots: Vec::new(), root: None };
+    }
+
+    /// Network tab > Uplink Load: the devices whose uplinks carry far less than the links below them (down : up above the limit).
+    pub fn run_oversub(&mut self, root_name: Option<String>) {
+        let net = self.net_for_check();
+        let all = self.netcheck.all_pages;
+        let root = root_name.as_ref().and_then(|n| net.devices.iter().position(|d| &d.name == n)).or_else(|| guess_root(&net));
+        let Some(root) = root else {
+            self.status = "Nothing to check: no devices are linked".into();
+            return;
+        };
+        let roots: Vec<String> = net.devices.iter().map(|d| d.name.clone()).collect();
+        let limit = self.net_oversub_limit;
+        let page = self.page;
+        // Ports a switch has beyond the lines drawn (its Access ports data or its model), when asked for.
+        let mut ports: HashMap<usize, (u32, f64)> = HashMap::new();
+        if self.net_count_ports {
+            for (i, d) in net.devices.iter().enumerate() {
+                if let Some(p) = d.spots.iter().find_map(|s| self.doc.pages.get(s.page).and_then(|p| p.shape(s.shape))).and_then(access_ports) {
+                    ports.insert(i, p);
+                }
+            }
+        }
+        let Some((findings, judged, unknown)) = guarded(|| oversubscription_with(&net, root, limit, page, &ports)) else {
+            self.status = CHECK_FAILED.into();
+            return;
+        };
+        let unknown_note = if unknown > 0 { format!(" {unknown} link{} {} no Speed written and {} taken as 1 Gbit/s: set the Speed on {} (right-click the line > Set link speed, or From Config reads a speed hard-coded on a port) for a true ratio.", if unknown == 1 { "" } else { "s" }, if unknown == 1 { "has" } else { "have" }, if unknown == 1 { "is" } else { "are" }, if unknown == 1 { "it" } else { "them" }) } else { String::new() };
+        let counted = if self.net_count_ports { format!(" Each switch's undrawn access ports are counted too ({} switches have a port count).", ports.len()) } else { String::new() };
+        let note = format!("{} Measured toward {}: each device's drawn links up against the links below it, {judged} device{} with both.{counted} The speed of a link is the Speed written on it (what it really runs at: a 25G port with a 10G optic is a 10G link), not what the port could do; only drawn links count.{unknown_note}", self.scope_note(&net), net.name(root), if judged == 1 { "" } else { "s" });
+        self.status = if findings.is_empty() { format!("Uplink load: nothing above {limit}:1") } else { format!("Uplink load: {} device{} above {limit}:1", findings.len(), if findings.len() == 1 { "" } else { "s" }) };
+        let root_name = net.name(root).to_string();
+        self.netcheck = NetCheckState { open: true, title: "Uplink load".into(), findings, more: 0, trace: None, note, all_pages: all, last: Some(Action::Oversub { root: Some(root_name.clone()) }), roots, root: Some(root_name) };
+    }
+
     fn rerun_netcheck(&mut self) {
         match self.netcheck.last.clone() {
             Some(Action::Weak) => self.find_weak_points(),
+            Some(Action::Oversub { root }) => self.run_oversub(root),
+            Some(Action::Trunks) => self.run_trunk_check(),
+            Some(Action::Stp) => self.run_stp(),
             Some(Action::Trace(a, b)) => self.run_trace(a, b),
             Some(Action::Fail { device, conn, root }) => self.run_failure(device, conn, root),
             None => {}
@@ -1121,10 +1598,12 @@ impl App {
         for f in &self.netcheck.findings {
             let (colour, width) = match f.kind {
                 Kind::DeviceCutsOff | Kind::Isolated | Kind::LosesRoot => (Color32::from_rgb(0xD9, 0x3B, 0x3B), 2.5),
-                Kind::PortTwice => (Color32::from_rgb(0xE0, 0x9A, 0x1B), 2.5),
-                Kind::LinkCutsOff => (Color32::from_rgb(0xE0, 0x9A, 0x1B), 4.0),
+                Kind::PortTwice | Kind::Oversubscribed => (Color32::from_rgb(0xE0, 0x9A, 0x1B), 2.5),
+                Kind::LinkCutsOff | Kind::LinkProblem => (Color32::from_rgb(0xE0, 0x9A, 0x1B), 4.0),
+                Kind::StpBlocked => (Color32::from_gray(140), 4.0),
+                Kind::StpRoot => (Color32::from_rgb(0x1F, 0x6F, 0xD1), 3.0),
             };
-            if f.kind == Kind::LinkCutsOff {
+            if matches!(f.kind, Kind::LinkCutsOff | Kind::LinkProblem | Kind::StpBlocked) {
                 if let Some(c) = f.conn.filter(|(p, _)| *p == here).and_then(|(_, id)| page.connector(id)) {
                     let pts: Vec<_> = page.connector_path(c).into_iter().map(|p| view.to_screen(p)).collect();
                     painter.add(egui::epaint::PathShape::line(pts, Stroke::new(width, colour)));
@@ -1178,7 +1657,7 @@ impl App {
         let mut make_page = false;
         let title = format!("Network Checks \u{2014} {}", self.netcheck.title);
         let multi_possible = self.doc.pages.len() > 1;
-        egui::Window::new(title).open(&mut open).resizable(true).default_width(540.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window(title).open(&mut open).resizable(true).default_width(540.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             if multi_possible && ui.checkbox(&mut self.netcheck.all_pages, "Look across all pages (a device on two pages is the same device)").changed() {
                 rerun = true;
             }
@@ -1190,13 +1669,37 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.label("Path logic:");
                     egui::ComboBox::from_id_salt("netlogic")
-                        .selected_text(if self.net_logic == Logic::Shortest { "Shortest (fewest links)" } else { "Spanning tree (flat VLAN)" })
+                        .selected_text(match self.net_logic {
+                            Logic::Shortest => "Shortest (fewest links)",
+                            Logic::SpanningTree => "Spanning tree (flat VLAN)",
+                            Logic::Routed => "Routed (routing tables)",
+                        })
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut self.net_logic, Logic::Shortest, "Shortest (fewest links)").on_hover_text("The path with the fewest links, whatever the switches would really do");
                             ui.selectable_value(&mut self.net_logic, Logic::SpanningTree, "Spanning tree (flat VLAN)").on_hover_text("What a flat layer-2 network really does: the switches elect a root bridge and block every link the tree doesn't need, so traffic only follows the tree");
+                            ui.selectable_value(&mut self.net_logic, Logic::Routed, "Routed (routing tables)").on_hover_text("What the routers do: follow each router's Routing table (right-click > Add routing table) from the source's IP address to the destination's, through the switches between them");
                         });
                 });
                 if self.net_logic != before {
+                    rerun = true;
+                }
+                ui.horizontal(|ui| {
+                    ui.label("Only VLAN");
+                    let r = ui.add(egui::TextEdit::singleline(&mut self.net_trace_vlan).desired_width(60.0).hint_text("any"));
+                    if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) || i.pointer.any_click()) {
+                        rerun = true;
+                    }
+                    ui.label(RichText::new("(a number: lines written not to carry it are not used, and if that cuts the path, the lines that block it are listed)").size(10.5).color(Color32::from_gray(110)));
+                });
+            }
+            if matches!(self.netcheck.last, Some(Action::Oversub { .. })) {
+                ui.horizontal(|ui| {
+                    ui.label("Flag when down : up is more than");
+                    if ui.add(egui::DragValue::new(&mut self.net_oversub_limit).range(0.5..=100.0).speed(0.1).suffix(" : 1")).changed() {
+                        rerun = true;
+                    }
+                });
+                if ui.checkbox(&mut self.net_count_ports, "Count each switch's undrawn access ports too").on_hover_text("Adds the ports a switch has that no drawn line uses (from its Access ports data, like 48x1G, or its model: C9300-48P is 48 ports at 1G), so the ratio is what the switch could carry, not just what is drawn").changed() {
                     rerun = true;
                 }
             }
@@ -1211,8 +1714,10 @@ impl App {
                     });
                 });
                 if self.netcheck.root != before {
-                    if let Some(Action::Fail { device, conn, .. }) = self.netcheck.last.clone() {
-                        self.netcheck.last = Some(Action::Fail { device, conn, root: self.netcheck.root.clone() });
+                    match self.netcheck.last.clone() {
+                        Some(Action::Fail { device, conn, .. }) => self.netcheck.last = Some(Action::Fail { device, conn, root: self.netcheck.root.clone() }),
+                        Some(Action::Oversub { .. }) => self.netcheck.last = Some(Action::Oversub { root: self.netcheck.root.clone() }),
+                        _ => {}
                     }
                     rerun = true;
                 }
@@ -1255,6 +1760,12 @@ impl App {
                 }
             } else if self.netcheck.findings.is_empty() && matches!(self.netcheck.last, Some(Action::Weak)) {
                 ui.label(RichText::new("\u{2713} No weak points found.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
+            } else if self.netcheck.findings.is_empty() && matches!(self.netcheck.last, Some(Action::Stp)) {
+                ui.label(RichText::new("No connected devices to build a spanning tree from.").color(Color32::from_gray(90)));
+            } else if self.netcheck.findings.is_empty() && matches!(self.netcheck.last, Some(Action::Trunks)) {
+                ui.label(RichText::new("\u{2713} Nothing wrong is written on any line.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
+            } else if self.netcheck.findings.is_empty() && matches!(self.netcheck.last, Some(Action::Oversub { .. })) {
+                ui.label(RichText::new("\u{2713} No device has uplinks that fall that far short of the links below it.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
             } else if self.netcheck.findings.is_empty() && matches!(self.netcheck.last, Some(Action::Fail { .. })) {
                 ui.label(RichText::new("\u{2713} Everything still reaches the root.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
             }
@@ -1262,7 +1773,9 @@ impl App {
                 for f in &self.netcheck.findings {
                     let colour = match f.kind {
                         Kind::DeviceCutsOff | Kind::Isolated | Kind::LosesRoot => Color32::from_rgb(0xC6, 0x28, 0x28),
-                        Kind::LinkCutsOff | Kind::PortTwice => Color32::from_rgb(0xB2, 0x6A, 0x00),
+                        Kind::LinkCutsOff | Kind::PortTwice | Kind::Oversubscribed | Kind::LinkProblem => Color32::from_rgb(0xB2, 0x6A, 0x00),
+                        Kind::StpBlocked => Color32::from_gray(90),
+                        Kind::StpRoot => Color32::from_rgb(0x1F, 0x6F, 0xD1),
                     };
                     if ui.add(egui::Button::new(RichText::new(&f.text).color(colour)).frame(false)).clicked() {
                         pick = Some(f.spot);
@@ -1273,12 +1786,8 @@ impl App {
                 }
             });
         });
-        if let Some(s) = pick
-            && s.page < self.doc.pages.len()
-            && self.doc.pages[s.page].shape(s.shape).is_some()
-        {
-            self.switch_page(s.page);
-            self.selection = vec![Sel::Shape(s.shape)];
+        if let Some(s) = pick {
+            self.reveal_spot(s);
         }
         self.netcheck.open = open;
         if make_page {
@@ -1470,6 +1979,346 @@ mod tests {
         for bad in ["", "fast", "-5", "0", "G", "NaN", "inf", "10 parsecs"] {
             assert_eq!(parse_mbps(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn uplink_oversubscription_compares_the_links_below_a_device_with_the_ones_above_it() {
+        // core -(2 x 10G)- dist; dist has five 1G access switches below it (0.25:1); acc has five 1G hosts below one 1G uplink (5:1).
+        let doc = doc_of(vec![page(
+            &["core", "dist", "acc", "a1", "a2", "a3", "a4", "a5", "h1", "h2", "h3", "h4", "h5"],
+            &[
+                ("core", "", "dist", "", "10G"),
+                ("core", "", "dist", "", "10G"),
+                ("dist", "", "acc", "", "1G"),
+                ("dist", "", "a1", "", "1G"),
+                ("dist", "", "a2", "", "1G"),
+                ("dist", "", "a3", "", "1G"),
+                ("dist", "", "a4", "", "1G"),
+                ("acc", "", "h1", "", "1G"),
+                ("acc", "", "h2", "", "1G"),
+                ("acc", "", "h3", "", "1G"),
+                ("acc", "", "h4", "", "1G"),
+                ("acc", "", "h5", "", "1G"),
+            ],
+        )]);
+        let net = Net::build(&doc, Some(0));
+        let root = net.find_by_name("core").unwrap();
+        let (found, judged, unknown) = oversubscription(&net, root, 4.0, 0);
+        assert_eq!(unknown, 0, "every link has a speed");
+        assert_eq!(judged, 2, "dist and acc have links above and below");
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].text.starts_with("acc: 5 links below (5 Gbit/s) share 1 uplink (1 Gbit/s): 5:1"), "{}", found[0].text);
+        // A lower limit flags both; a link with no speed counts as 1G; a lone chain has nothing to compare.
+        assert_eq!(oversubscription(&net, root, 0.2, 0).0.len(), 2);
+        assert!(oversubscription(&net, root, 100.0, 0).0.is_empty());
+        let chain = doc_of(vec![page(&["a", "b"], &[("a", "", "b", "", "")])]);
+        let n2 = Net::build(&chain, Some(0));
+        // Links with no speed written are counted, and said so on the finding.
+        let bare = doc_of(vec![page(&["core", "sw", "h1", "h2"], &[("core", "", "sw", "", "10G"), ("sw", "", "h1", "", ""), ("sw", "", "h2", "", "")])]);
+        let nb = Net::build(&bare, Some(0));
+        let (f, _, unknown) = oversubscription(&nb, nb.find_by_name("core").unwrap(), 0.1, 0);
+        assert_eq!(unknown, 2);
+        assert!(f[0].text.contains("no speed written on 2 of its links"), "{}", f[0].text);
+        assert_eq!(oversubscription(&n2, 0, 1.0, 0), (Vec::new(), 0, 0));
+    }
+
+    #[test]
+    fn the_uplink_load_window_runs_changes_its_limit_and_draws() {
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.new_from_template(crate::templates::Template::Example);
+        h.app.netcheck.all_pages = true;
+        h.app.run_oversub(None);
+        for _ in 0..3 {
+            h.frame();
+        }
+        assert!(matches!(h.app.netcheck.last, Some(Action::Oversub { .. })) && h.app.netcheck.open);
+        let at_four = h.app.netcheck.findings.len();
+        h.app.net_oversub_limit = 0.1;
+        h.app.rerun_netcheck();
+        assert!(h.app.netcheck.findings.len() >= at_four && !h.app.netcheck.findings.is_empty(), "a tiny limit flags the devices that have links both ways");
+        for p in 0..h.app.doc.pages.len() {
+            h.app.switch_page(p);
+            h.frame();
+            h.frame();
+        }
+    }
+
+    fn data(doc: &mut Document, a: &str, b: &str, fields: &[(&str, &str)]) {
+        let p = &mut doc.pages[0];
+        let id = |n: &str| p.shapes.iter().find(|s| s.text == n).unwrap().id;
+        let (ia, ib) = (id(a), id(b));
+        let c = p.connectors.iter_mut().find(|c| (c.from.glued_shape(), c.to.glued_shape()) == (Some(ia), Some(ib)) || (c.from.glued_shape(), c.to.glued_shape()) == (Some(ib), Some(ia))).unwrap();
+        for (l, v) in fields {
+            c.data.push(DataField { label: (*l).into(), value: (*v).into() });
+        }
+    }
+
+    #[test]
+    fn a_trace_for_one_vlan_goes_round_a_trunk_that_does_not_allow_it_or_names_the_trunk_that_blocks_it() {
+        // a - b - d, and a - c - d. The a-b trunk allows only 10; the c-d trunk allows 10 and 20.
+        let mut doc = doc_of(vec![page(&["a", "b", "c", "d"], &[("a", "", "b", "", ""), ("b", "", "d", "", ""), ("a", "", "c", "", ""), ("c", "", "d", "", "")])]);
+        data(&mut doc, "a", "b", &[("Mode", "trunk"), ("Allowed VLANs", "10")]);
+        data(&mut doc, "b", "d", &[("Mode", "trunk"), ("Allowed VLANs", "10,20")]);
+        data(&mut doc, "a", "c", &[("Mode", "trunk"), ("Allowed VLANs", "10,20")]);
+        data(&mut doc, "c", "d", &[("Mode", "trunk"), ("Allowed VLANs", "10,20")]);
+        let net = Net::build(&doc, Some(0));
+        let (a, d) = (net.find_by_name("a").unwrap(), net.find_by_name("d").unwrap());
+        // Any VLAN, and VLAN 10: either way. VLAN 20: only through c.
+        let t20 = trace_path_vlan(&net, &doc, a, d, false, Logic::Shortest, Some(20)).expect("a path for VLAN 20 through c");
+        assert!(t20.hops.iter().any(|h| h.text.contains("c")) && t20.hops.iter().all(|h| !h.text.starts_with("a \u{2192} b")), "{:?}", t20.hops);
+        assert!(t20.how.contains("Only VLAN 20"), "{}", t20.how);
+        assert!(trace_path_vlan(&net, &doc, a, d, false, Logic::Shortest, Some(10)).is_some());
+        // With the spanning tree too.
+        assert!(trace_path_vlan(&net, &doc, a, d, false, Logic::SpanningTree, Some(20)).is_some());
+        // A VLAN no trunk allows: no path, and the window names the lines on the way that do not carry it.
+        data(&mut doc, "c", "d", &[]);
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.doc = doc;
+        h.app.page = 0;
+        h.app.netcheck.all_pages = false;
+        h.app.net_trace_vlan = "30".into();
+        let (sa, sd) = (h.app.doc.pages[0].shapes.iter().find(|s| s.text == "a").unwrap().id, h.app.doc.pages[0].shapes.iter().find(|s| s.text == "d").unwrap().id);
+        h.app.run_trace_between(Spot { page: 0, shape: sa }, Spot { page: 0, shape: sd });
+        assert!(h.app.netcheck.trace.is_none() && !h.app.netcheck.findings.is_empty(), "{}", h.app.netcheck.note);
+        assert!(h.app.netcheck.findings.iter().all(|f| f.kind == Kind::LinkProblem && f.text.contains("not VLAN 30")), "{:?}", h.app.netcheck.findings);
+        assert!(h.app.netcheck.note.contains("VLAN 30 can't get from a to d"), "{}", h.app.netcheck.note);
+        for _ in 0..3 {
+            h.frame();
+        }
+        // Not a number, or out of range: any VLAN.
+        h.app.net_trace_vlan = "banana".into();
+        h.app.run_trace_between(Spot { page: 0, shape: sa }, Spot { page: 0, shape: sd });
+        assert!(h.app.netcheck.trace.is_some());
+    }
+
+    #[test]
+    fn the_trunk_check_lists_disagreeing_ends_empty_trunks_and_native_vlans_outside_the_list() {
+        let mut doc = doc_of(vec![page(&["a", "b", "c", "d"], &[("a", "Gi1", "b", "Gi1", ""), ("b", "Gi2", "c", "Gi1", ""), ("c", "Gi2", "d", "Gi1", ""), ("a", "Gi2", "d", "Gi2", "")])]);
+        data(&mut doc, "a", "b", &[("Mode", "trunk"), ("Mismatch", "native VLAN: a 1, b 99")]);
+        data(&mut doc, "b", "c", &[("Mode", "trunk"), ("Allowed VLANs", "none")]);
+        data(&mut doc, "c", "d", &[("Mode", "trunk"), ("Allowed VLANs", "10,20"), ("Native VLAN", "99")]);
+        data(&mut doc, "a", "d", &[("Mode", "trunk"), ("Allowed VLANs", "10,20"), ("Native VLAN", "10")]);
+        let (found, judged) = trunk_findings(&doc, &[0]);
+        let text: Vec<&str> = found.iter().map(|f| f.text.as_str()).collect();
+        assert_eq!(judged, 4);
+        assert_eq!(found.len(), 3, "{text:?}");
+        assert!(text.iter().any(|t| t.contains("a Gi1") && t.contains("the two ends disagree (native VLAN: a 1, b 99)")), "{text:?}");
+        assert!(text.iter().any(|t| t.contains("b Gi2") && t.contains("allowed to carry no VLAN")), "{text:?}");
+        assert!(text.iter().any(|t| t.contains("c Gi2") && t.contains("native VLAN 99 is not in its allowed list")), "{text:?}");
+        assert!(found.iter().all(|f| f.kind == Kind::LinkProblem && f.conn.is_some()));
+        // The window runs it, draws it and a click goes to the line's device.
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.doc = doc;
+        h.app.page = 0;
+        h.app.netcheck.all_pages = false;
+        h.app.run_trunk_check();
+        for _ in 0..3 {
+            h.frame();
+        }
+        assert!(matches!(h.app.netcheck.last, Some(Action::Trunks)) && h.app.netcheck.findings.len() == 3);
+        // Nothing written, nothing judged.
+        let bare = doc_of(vec![page(&["x", "y"], &[("x", "", "y", "", "")])]);
+        assert_eq!(trunk_findings(&bare, &[0]), (Vec::new(), 0));
+    }
+
+    #[test]
+    fn select_downstream_and_within_hops_choose_the_devices_that_depend_on_one_or_are_near_it() {
+        // core - dist - acc1, acc2; core - dist2 - acc3. Downstream of dist is dist, acc1, acc2.
+        let doc = doc_of(vec![page(&["core", "dist", "dist2", "acc1", "acc2", "acc3"], &[("core", "", "dist", "", ""), ("core", "", "dist2", "", ""), ("dist", "", "acc1", "", ""), ("dist", "", "acc2", "", ""), ("dist2", "", "acc3", "", "")])]);
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.doc = doc;
+        h.app.page = 0;
+        h.app.netcheck.all_pages = false;
+        let id = |h: &crate::ui_tests::Harness, n: &str| h.app.doc.pages[0].shapes.iter().find(|s| s.text == n).unwrap().id;
+        let names = |h: &crate::ui_tests::Harness| -> Vec<String> {
+            let mut v: Vec<String> = h.app.selection.iter().filter_map(|s| if let Sel::Shape(i) = s { h.app.cur().shape(*i).map(|s| s.text.clone()) } else { None }).collect();
+            v.sort();
+            v
+        };
+        h.app.select_around(id(&h, "dist"), None);
+        assert_eq!(names(&h), vec!["acc1", "acc2", "dist"]);
+        h.app.select_around(id(&h, "dist"), Some(1));
+        assert_eq!(names(&h), vec!["acc1", "acc2", "core", "dist"]);
+        h.app.select_around(id(&h, "dist"), Some(2));
+        assert_eq!(names(&h), vec!["acc1", "acc2", "core", "dist", "dist2"], "acc3 is three hops away");
+        h.app.select_around(id(&h, "acc3"), None);
+        assert_eq!(names(&h), vec!["acc3"], "a leaf has nothing below it");
+        // A device with no lines, or a text box, has nothing to follow and changes nothing.
+        let lone = 9_001;
+        let mut s = Shape::new(lone, ShapeKind::Switch, eframe::egui::pos2(0.0, 0.0));
+        s.text = "lone".into();
+        h.app.cur_mut().shapes.push(s);
+        h.app.select_around(lone, Some(1));
+        assert!(h.app.status.contains("no lines"), "a device with no lines: {}", h.app.status);
+        let note = 9_002;
+        h.app.cur_mut().shapes.push(Shape::new(note, ShapeKind::Text, eframe::egui::pos2(0.0, 0.0)));
+        h.app.select_around(note, None);
+        assert!(h.app.status.contains("no lines"), "{}", h.app.status);
+    }
+
+    #[test]
+    fn the_spanning_tree_view_gives_each_connected_part_a_root_and_lists_its_blocked_lines() {
+        // A ring of four with a core, and a separate pair with no loop.
+        let doc = doc_of(vec![page(&["core", "s1", "s2", "s3", "x", "y"], &[("core", "Gi1", "s1", "Gi1", ""), ("s1", "Gi2", "s2", "Gi1", ""), ("s2", "Gi2", "s3", "Gi1", ""), ("s3", "Gi2", "core", "Gi2", ""), ("x", "", "y", "", "")])]);
+        let net = Net::build(&doc, Some(0));
+        let (found, guessed) = stp_findings(&net, &doc, 0);
+        let roots: Vec<&str> = found.iter().filter(|f| f.kind == Kind::StpRoot).map(|f| f.text.as_str()).collect();
+        assert_eq!(roots.len(), 2, "one root for the ring, one for the pair: {roots:?}");
+        assert!(roots.iter().any(|r| r.starts_with("core is the root bridge (guessed")), "{roots:?}");
+        let blocked: Vec<&Finding> = found.iter().filter(|f| f.kind == Kind::StpBlocked).collect();
+        assert_eq!(blocked.len(), 1, "a ring of four blocks one line");
+        assert!(blocked[0].conn.is_some() && blocked[0].text.contains("is blocked by spanning tree (the root is core)"), "{}", blocked[0].text);
+        assert_eq!(guessed, 1, "only the ring has a loop with a guessed root");
+        // Writing a priority makes the root a fact.
+        let mut doc2 = doc.clone();
+        doc2.pages[0].shapes.iter_mut().find(|s| s.text == "s2").unwrap().data.push(DataField { label: "STP priority".into(), value: "4096".into() });
+        let net2 = Net::build(&doc2, Some(0));
+        let (f2, g2) = stp_findings(&net2, &doc2, 0);
+        assert!(f2.iter().any(|f| f.kind == Kind::StpRoot && f.text == "s2 is the root bridge"), "{:?}", f2.iter().map(|f| &f.text).collect::<Vec<_>>());
+        assert_eq!(g2, 0);
+        // The window runs it and draws.
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.doc = doc;
+        h.app.page = 0;
+        h.app.netcheck.all_pages = false;
+        h.app.run_stp();
+        for _ in 0..3 {
+            h.frame();
+        }
+        assert!(matches!(h.app.netcheck.last, Some(Action::Stp)) && h.app.netcheck.note.contains("root is a guess"));
+    }
+
+    fn routed_drawing() -> Document {
+        // pc1 - sw1 - r1 - sw2 - pc2, with r1 routing between 10.1.0.0/24 and 10.2.0.0/24.
+        let mut doc = doc_of(vec![page(&["pc1", "sw1", "r1", "sw2", "pc2"], &[("pc1", "", "sw1", "", ""), ("sw1", "", "r1", "Gi0/0", ""), ("r1", "Gi0/1", "sw2", "", ""), ("sw2", "", "pc2", "", "")])]);
+        let set = |doc: &mut Document, name: &str, fields: &[(&str, &str)]| {
+            let s = doc.pages[0].shapes.iter_mut().find(|s| s.text == name).unwrap();
+            for (l, v) in fields {
+                s.data.push(DataField { label: (*l).into(), value: (*v).into() });
+            }
+        };
+        set(&mut doc, "pc1", &[("IP address", "10.1.0.10/24")]);
+        set(&mut doc, "pc2", &[("IP address", "10.2.0.20/24")]);
+        set(&mut doc, "r1", &[("IP address", "10.1.0.1/24, 10.2.0.1/24"), ("Routing table", "C 10.1.0.0/24 connected Gi0/0\nC 10.2.0.0/24 connected Gi0/1")]);
+        doc
+    }
+
+    #[test]
+    fn a_routed_trace_follows_the_routing_tables_through_the_switches_between_routers() {
+        let doc = routed_drawing();
+        let net = Net::build(&doc, Some(0));
+        let (pc1, pc2) = (net.find_by_name("pc1").unwrap(), net.find_by_name("pc2").unwrap());
+        let t = trace_path_with(&net, &doc, pc1, pc2, false, Logic::Routed).expect("routed through r1");
+        let names: Vec<&str> = t.stops.iter().map(|s| doc.pages[0].shape(s.shape).unwrap().text.as_str()).collect();
+        assert_eq!(names, vec!["pc1", "sw1", "r1", "sw2", "pc2"], "{:?}", t.hops);
+        assert!(t.how.starts_with("Routed: 10.1.0.10 to 10.2.0.20 follows the routing tables of r1"), "{}", t.how);
+        // Without r1's table the window says what is missing; with no IP on a device it says that.
+        let mut bare = doc.clone();
+        bare.pages[0].shapes.iter_mut().find(|s| s.text == "r1").unwrap().data.retain(|d| d.label != "Routing table");
+        let nb = Net::build(&bare, Some(0));
+        let e = routed_path(&nb, &bare, nb.find_by_name("pc1").unwrap(), nb.find_by_name("pc2").unwrap(), &HashSet::new()).unwrap_err();
+        assert!(e.contains("No device on the drawing has a Routing table"), "{e}");
+        let e2 = routed_path(&net, &doc, net.find_by_name("pc1").unwrap(), net.find_by_name("sw1").unwrap(), &HashSet::new()).unwrap_err();
+        assert!(e2.contains("both need an IP address"), "{e2}");
+        // A table that sends the packet somewhere with no table says where it stops.
+        let mut away = doc.clone();
+        {
+            let r1 = away.pages[0].shapes.iter_mut().find(|s| s.text == "r1").unwrap();
+            r1.data.iter_mut().find(|d| d.label == "IP address").unwrap().value = "10.1.0.1/24".into();
+            r1.data.iter_mut().find(|d| d.label == "Routing table").unwrap().value = "C 10.1.0.0/24 connected Gi0/0\nS 10.2.0.0/24 via 10.9.9.9".into();
+        }
+        let na = Net::build(&away, Some(0));
+        let e3 = routed_path(&na, &away, na.find_by_name("pc1").unwrap(), na.find_by_name("pc2").unwrap(), &HashSet::new()).unwrap_err();
+        assert!(e3.contains("10.9.9.9") && e3.contains("r1"), "{e3}");
+        // In the window: the logic is offered, the trace runs and a failure says where.
+        let mut h = crate::ui_tests::Harness::new();
+        h.app.doc = doc;
+        h.app.page = 0;
+        h.app.netcheck.all_pages = false;
+        h.app.net_logic = Logic::Routed;
+        let id = |h: &crate::ui_tests::Harness, n: &str| h.app.doc.pages[0].shapes.iter().find(|s| s.text == n).unwrap().id;
+        let (a, b) = (id(&h, "pc1"), id(&h, "pc2"));
+        h.app.run_trace_between(Spot { page: 0, shape: a }, Spot { page: 0, shape: b });
+        for _ in 0..3 {
+            h.frame();
+        }
+        assert!(h.app.netcheck.trace.as_ref().is_some_and(|t| t.how.starts_with("Routed")));
+        h.app.doc = away;
+        h.app.run_trace_between(Spot { page: 0, shape: a }, Spot { page: 0, shape: b });
+        assert!(h.app.netcheck.trace.is_none() && h.app.netcheck.note.contains("10.9.9.9"), "{}", h.app.netcheck.note);
+    }
+
+    #[test]
+    fn the_reachability_test_uses_the_routing_tables_on_the_drawing_and_prefers_them_to_pasted_configs() {
+        let doc = routed_drawing();
+        let mut devs = crate::reachability::read("");
+        crate::reachability::merge_drawing(&mut devs, &doc);
+        assert_eq!(devs.len(), 1, "only r1 has a table");
+        let lines = crate::reachability::check(&devs, "10.1.0.10".parse().unwrap(), "10.2.0.20".parse().unwrap());
+        assert!(lines.iter().any(|l| l.contains("reaches")), "{lines:?}");
+        // Learned routes in the table count: a route by OSPF is a route, and one missing is a definite no.
+        let mut doc2 = doc.clone();
+        {
+            let r1 = doc2.pages[0].shapes.iter_mut().find(|s| s.text == "r1").unwrap();
+            r1.data.iter_mut().find(|d| d.label == "IP address").unwrap().value = "10.1.0.1/24".into();
+            r1.data.iter_mut().find(|d| d.label == "Routing table").unwrap().value = "C 10.1.0.0/24 connected Gi0/0\nO 10.3.0.0/24 via 10.1.0.99".into();
+        }
+        let mut d2 = Vec::new();
+        crate::reachability::merge_drawing(&mut d2, &doc2);
+        assert!(d2[0].routes.iter().any(|r| r.len == 24 && r.next_hop.is_some()) && !d2[0].dynamic);
+        let none = crate::reachability::check(&d2, "10.1.0.10".parse().unwrap(), "10.2.0.20".parse().unwrap());
+        assert!(none.iter().any(|l| l.contains("NO ROUTE")), "{none:?}");
+        // A pasted config for the same device is replaced by its table.
+        let mut both = crate::reachability::read("hostname r1\ninterface Gi0/0\n ip address 10.1.0.1 255.255.255.0\nip route 10.7.0.0 255.255.255.0 10.1.0.5\n");
+        assert!(!both[0].routes.is_empty());
+        crate::reachability::merge_drawing(&mut both, &doc);
+        assert_eq!(both.len(), 1);
+        assert!(both[0].routes.is_empty(), "the table has only connected routes, so the pasted static route is gone");
+    }
+
+    #[test]
+    fn a_switchs_port_count_comes_from_its_access_ports_data_or_its_model_and_uplink_load_can_count_them() {
+        let shape = |fields: &[(&str, &str)]| {
+            let mut s = Shape::new(1, ShapeKind::Switch, pos2(0.0, 0.0));
+            for (l, v) in fields {
+                s.data.push(DataField { label: (*l).into(), value: (*v).into() });
+            }
+            s
+        };
+        assert_eq!(access_ports(&shape(&[("Access ports", "48x1G")])), Some((48, 1000.0)));
+        assert_eq!(access_ports(&shape(&[("Access ports", "24 x 10G")])), Some((24, 10_000.0)));
+        assert_eq!(access_ports(&shape(&[("Access ports", "12")])), Some((12, 1000.0)));
+        assert_eq!(access_ports(&shape(&[("Model", "C9300-48P")])), Some((48, 1000.0)));
+        assert_eq!(access_ports(&shape(&[("Model", "WS-C3850-24P")])), Some((24, 1000.0)));
+        assert_eq!(access_ports(&shape(&[("Model", "C2960X-24")])), Some((24, 1000.0)));
+        assert_eq!(access_ports(&shape(&[("Model", "ISR4331")])), None);
+        assert_eq!(access_ports(&shape(&[("Model", "N9K-C93180YC")])), None);
+        assert_eq!(access_ports(&shape(&[("Access ports", "banana")])), None);
+        assert_eq!(access_ports(&shape(&[("Access ports", "99999x1G")])), None);
+        // core -(1 x 10G)- acc, with one 1G host drawn below acc; acc has 48 ports: 1 drawn + 47 undrawn = 48G below 10G.
+        let doc = doc_of(vec![page(&["core", "acc", "h1"], &[("core", "", "acc", "", "10G"), ("acc", "", "h1", "", "1G")])]);
+        let net = Net::build(&doc, Some(0));
+        let root = net.find_by_name("core").unwrap();
+        assert!(oversubscription(&net, root, 4.0, 0).0.is_empty(), "drawn links only: 1G over 10G");
+        let acc = net.find_by_name("acc").unwrap();
+        let ports: HashMap<usize, (u32, f64)> = HashMap::from([(acc, (48, 1000.0))]);
+        let (found, _, _) = oversubscription_with(&net, root, 4.0, 0, &ports);
+        assert_eq!(found.len(), 1);
+        assert!(found[0].text.contains("48 links below") && found[0].text.contains(":1"), "{}", found[0].text);
+        // The window's switch turns it on from the model.
+        let mut h = crate::ui_tests::Harness::new();
+        let mut d2 = doc.clone();
+        d2.pages[0].shapes.iter_mut().find(|s| s.text == "acc").unwrap().data.push(DataField { label: "Model".into(), value: "C9300-48P".into() });
+        h.app.doc = d2;
+        h.app.page = 0;
+        h.app.netcheck.all_pages = false;
+        h.app.net_count_ports = true;
+        h.app.run_oversub(Some("core".into()));
+        assert_eq!(h.app.netcheck.findings.len(), 1, "{}", h.app.netcheck.note);
+        assert!(h.app.netcheck.note.contains("undrawn access ports are counted"));
+        h.app.net_count_ports = false;
+        h.app.run_oversub(Some("core".into()));
+        assert!(h.app.netcheck.findings.is_empty());
     }
 
     #[test]

@@ -369,7 +369,64 @@ fn hypervisor_host() -> StencilItem {
     item("Hypervisor host", (68.0, 60.0), parts)
 }
 
+fn virtual_switch() -> StencilItem {
+    // A switch with the virtual machines' connections hanging from it (a vSwitch on a hypervisor).
+    let mut parts = vec![body(&rrect(-0.46, -0.4, 0.46, -0.04, 0.05)), stroke(&[(-0.3, -0.26), (0.3, -0.26)], WHITE, 3.0), stroke(&[(0.2, -0.34), (0.3, -0.26), (0.2, -0.18)], WHITE, 3.0), stroke(&[(-0.2, -0.34), (-0.3, -0.26), (-0.2, -0.18)], WHITE, 3.0)];
+    for x in [-0.3f32, 0.0, 0.3] {
+        parts.push(stroke_main(&[(x, -0.04), (x, 0.22)], 2.5));
+        parts.push(body(&rrect(x - 0.1, 0.22, x + 0.1, 0.42, 0.03)));
+        parts.push(tint(&rect(x - 0.06, 0.27, x + 0.06, 0.34), WHITE));
+    }
+    item("Virtual switch", (76.0, 60.0), parts)
+}
+
+fn port_group() -> StencilItem {
+    // A box around the ports that share a VLAN and settings on a virtual switch.
+    let mut parts = vec![stroke_main(&{
+        let mut v = rrect(-0.46, -0.34, 0.46, 0.34, 0.08);
+        v.push(v[0]);
+        v
+    }, 3.0), tint(&rect(-0.46, -0.34, 0.46, -0.14), LIGHT)];
+    for x in [-0.28f32, 0.0, 0.28] {
+        parts.push(body(&circle(x, 0.1, 0.09)));
+    }
+    parts.push(tint(&rect(-0.3, -0.27, 0.1, -0.2), WHITE));
+    item("Port group", (72.0, 52.0), parts)
+}
+
+fn virtual_nic() -> StencilItem {
+    // A network card with a lead, for the connection between a virtual machine and a virtual switch.
+    let mut parts = vec![body(&rrect(-0.3, -0.2, 0.3, 0.2, 0.04)), tint(&rect(-0.2, -0.1, 0.2, 0.1), WHITE), tint(&rect(-0.12, -0.02, -0.04, 0.1), LIGHT), tint(&rect(0.04, -0.02, 0.12, 0.1), LIGHT)];
+    parts.push(stroke_main(&[(0.3, 0.0), (0.46, 0.0)], 3.0));
+    item("Virtual NIC", (56.0, 40.0), parts)
+}
+
 /// The "Data Centre" stencil.
 pub fn datacentre_icons() -> CustomStencil {
-    CustomStencil { name: "Data Centre".into(), items: vec![rack_cabinet(), blade_chassis(), hypervisor_host(), tape_library(), kvm(), console_server()], bundled: true }
+    CustomStencil { name: "Data Centre".into(), items: vec![rack_cabinet(), blade_chassis(), hypervisor_host(), virtual_switch(), port_group(), virtual_nic(), tape_library(), kvm(), console_server()], bundled: true }
+}
+
+#[cfg(test)]
+mod datacentre_tests {
+    use super::*;
+    use eframe::egui::pos2;
+
+    #[test]
+    fn the_data_centre_set_has_the_virtual_switch_port_group_and_virtual_nic_drawn_inside_their_boxes() {
+        let set = datacentre_icons();
+        for want in ["Hypervisor host", "Virtual switch", "Port group", "Virtual NIC"] {
+            assert!(set.items.iter().any(|i| i.name == want), "{want}");
+        }
+        let names: std::collections::HashSet<&str> = set.items.iter().map(|i| i.name.as_str()).collect();
+        assert_eq!(names.len(), set.items.len(), "names are unique");
+        for it in &set.items {
+            for p in &it.shape.paths {
+                assert!(p.pts.iter().all(|q| q.x.is_finite() && q.y.is_finite() && q.x.abs() <= 0.62 && q.y.abs() <= 0.62), "{}: a point outside its box", it.name);
+            }
+            for p in it.shape.paths.iter().filter(|p| p.closed && p.fill) {
+                let pts: Vec<_> = p.pts.iter().map(|q| pos2(q.x * it.shape.size.x, q.y * it.shape.size.y)).collect();
+                assert!(!crate::render::triangulate(&pts).is_empty(), "{}", it.name);
+            }
+        }
+    }
 }

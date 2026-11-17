@@ -271,7 +271,7 @@ impl App {
         }
         let mut open = true;
         let (mut run, mut save, mut new, mut delete) = (false, false, false, false);
-        egui::Window::new("Macros").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Macros").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("A macro is a list of commands, one per line, run on the current page. Example:\n  select where Status = Down\n  set fill red\n  bold on").size(11.0).color(Color32::from_gray(110)));
             ui.horizontal(|ui| {
                 let names: Vec<String> = self.macros.macros.iter().map(|m| m.name.clone()).collect();

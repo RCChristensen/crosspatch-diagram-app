@@ -2528,3 +2528,34 @@ fn right_clicking_a_device_offers_device_tools_and_a_plain_text_box_does_not() {
     right_click(&mut h, b);
     assert!(h.last_text.contains("Paste") && !h.last_text.contains("Device tools"), "a text box has no device tools: {}", h.last_text);
 }
+
+#[test]
+fn right_click_set_link_speed_writes_the_speed_field_on_every_selected_line_and_clear_removes_it() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.app.page = 0;
+    let (a, b, c) = (h.app.doc.alloc_id(), h.app.doc.alloc_id(), h.app.doc.alloc_id());
+    for (id, x) in [(a, 100.0), (b, 300.0), (c, 500.0)] {
+        h.app.cur_mut().shapes.push(Shape::new(id, ShapeKind::Switch, egui::pos2(x, 300.0)));
+    }
+    let (l1, l2) = (h.app.doc.alloc_id(), h.app.doc.alloc_id());
+    let mut first = Connector::new(l1, End::Shape { shape: a }, End::Shape { shape: b }, Routing::Straight);
+    first.data.push(DataField { label: "Speed".into(), value: "100M".into() });
+    first.data.push(DataField { label: "Cable ID".into(), value: "C-12".into() });
+    h.app.cur_mut().connectors.push(first);
+    h.app.cur_mut().connectors.push(Connector::new(l2, End::Shape { shape: b }, End::Shape { shape: c }, Routing::Straight));
+    h.app.selection = vec![Sel::Conn(l1), Sel::Conn(l2)];
+    h.app.set_link_speed(Some("10G"));
+    for id in [l1, l2] {
+        let c = h.app.cur().connector(id).unwrap();
+        assert_eq!(c.data.iter().filter(|d| d.label == "Speed").map(|d| d.value.as_str()).collect::<Vec<_>>(), vec!["10G"], "one Speed field, the new value");
+    }
+    assert!(h.app.cur().connector(l1).unwrap().data.iter().any(|d| d.label == "Cable ID"), "other link data is kept");
+    h.app.set_link_speed(None);
+    assert!(h.app.cur().connector(l1).unwrap().data.iter().all(|d| d.label != "Speed"));
+    h.app.do_undo();
+    assert!(h.app.cur().connector(l1).unwrap().data.iter().any(|d| d.label == "Speed"), "one undo puts the speed back");
+    h.app.selection.clear();
+    h.app.set_link_speed(Some("1G"));
+    assert!(h.app.status.contains("Select"), "{}", h.app.status);
+}

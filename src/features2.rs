@@ -175,7 +175,7 @@ impl App {
         let mut open = true;
         let mut apply = false;
         let labels = self.data_labels();
-        egui::Window::new("Link Data to Shapes").open(&mut open).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Link Data to Shapes").open(&mut open).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             let Some(link) = self.link.pending.as_mut() else { return };
             ui.label(RichText::new(std::path::Path::new(&link.path).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_default()).strong());
             ui.label(RichText::new(format!("{} rows, {} columns", self.link.rows.len(), self.link.headers.len())).size(11.0).color(Color32::from_gray(110)));

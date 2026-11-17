@@ -151,7 +151,7 @@ impl App {
         let Some(mut draft) = self.hf_draft.clone() else { return };
         let mut open = true;
         let (mut apply, mut clear) = (false, false);
-        egui::Window::new("Header and footer").open(&mut open).collapsible(false).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Header and footer").open(&mut open).collapsible(false).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Printed at the top and bottom of every page, on screen, in PDF and in every export.").size(11.0).color(Color32::from_gray(100)));
             egui::Grid::new("hf").num_columns(4).spacing([6.0, 6.0]).show(ui, |ui| {
                 ui.label("");

@@ -358,6 +358,27 @@ impl App {
         }
     }
 
+    /// Right-click a line > Set link speed: the Speed field of every selected line (None removes it). This is the speed the link really
+    /// runs at (the optic and cable in use), which the checks that use link speed read.
+    pub fn set_link_speed(&mut self, speed: Option<&str>) {
+        let ids = self.selected_conns();
+        if ids.is_empty() {
+            self.status = "Select one or more lines first".into();
+            return;
+        }
+        self.checkpoint();
+        for c in self.cur_mut().connectors.iter_mut().filter(|c| ids.contains(&c.id)) {
+            c.data.retain(|d| !d.label.eq_ignore_ascii_case("speed"));
+            if let Some(s) = speed {
+                c.data.push(DataField { label: "Speed".into(), value: s.into() });
+            }
+        }
+        self.status = match speed {
+            Some(s) => format!("Set the speed of {} line{} to {s}", ids.len(), if ids.len() == 1 { "" } else { "s" }),
+            None => format!("Removed the speed from {} line{}", ids.len(), if ids.len() == 1 { "" } else { "s" }),
+        };
+    }
+
     /// Port labels, link type and link data for the Format panel.
     pub fn link_ui(&mut self, ui: &mut egui::Ui, id: u64) {
         let Some(c) = self.cur().connector(id).cloned() else { return };
@@ -490,7 +511,7 @@ impl App {
         let labels = self.data_labels();
         let mut rules = self.cur().color_rules.clone();
         let before = rules.clone();
-        egui::Window::new("Colour by Data").open(&mut open).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Colour by Data").open(&mut open).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Shapes whose data matches a rule are coloured (pictures get a coloured outline).").size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             let mut remove = None;

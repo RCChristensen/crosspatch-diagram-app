@@ -200,7 +200,7 @@ impl App {
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let name = self.cur().shape(e.id).map(name_of).unwrap_or_default();
-        egui::Window::new(format!("Add numbered ports to {name}")).open(&mut open).collapsible(false).resizable(false).default_width(440.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window(format!("Add numbered ports to {name}")).open(&mut open).collapsible(false).resizable(false).default_width(440.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Puts connection points named like the device's ports along its edges, so a line can end on one specific port. A line that ends on a port takes its name as its port label.").size(11.0).color(Color32::from_gray(100)));
             egui::Grid::new("ports-grid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label("How many ports");
@@ -279,7 +279,7 @@ impl App {
         let Some(mut e) = self.point_rename.clone() else { return };
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
-        egui::Window::new("Name this port").open(&mut open).collapsible(false).resizable(false).default_width(320.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Name this port").open(&mut open).collapsible(false).resizable(false).default_width(320.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text("Gi1/0/12, Port 3, Uplink..."));
             if !e.focused {
                 r.request_focus();

@@ -649,7 +649,7 @@ impl App {
         let mut open = true;
         let mut edited: Option<(String, String)> = None;
         let page = self.cur().clone();
-        egui::Window::new(format!("ShapeSheet \u{2014} {}", name_of(&shape))).open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window(format!("ShapeSheet \u{2014} {}", name_of(&shape))).open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Type a formula beginning with = in any row (empty it to take it away). Formulas are worked out again whenever anything they use changes. Functions: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF. A data field is written [Field name].").size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             let mut rows: Vec<String> = CELLS.iter().map(|c| c.to_string()).collect();

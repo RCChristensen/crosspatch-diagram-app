@@ -78,7 +78,7 @@ impl App {
         let mut open = true;
         let mut jump = None;
         let mut again = false;
-        egui::Window::new("Accessibility check").open(&mut open).default_width(480.0).default_height(300.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Accessibility check").open(&mut open).default_width(480.0).default_height(300.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Looks for pictures with no label or alt text, text that is hard to read against its background, and very small text. Right-click a shape > Alt text... to describe it.").size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
                 if ui.add(crate::app::primary_button("Check again")).clicked() {

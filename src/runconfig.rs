@@ -96,6 +96,10 @@ pub struct Iface {
     pub shutdown: bool,
     pub routed: bool,
     pub nameif: String,
+    /// A speed set by hand on the port (`speed 1000`), in Mbit/s. Without one the port negotiates, and a running-config cannot say what it settled on.
+    pub speed: Option<u32>,
+    /// `duplex full` or `duplex half` set by hand (`duplex auto` leaves it to the port, and a running-config cannot say what it settled on).
+    pub duplex: Option<&'static str>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -180,6 +184,19 @@ impl Iface {
             self.tag = num(rest(5));
         } else if lower.starts_with("nameif ") {
             self.nameif = rest(7).to_string();
+        } else if lower.starts_with("speed ") {
+            // Only a number is a speed ("speed auto 100 1000" and "speed nonegotiate" leave it to the port).
+            self.speed = rest(6).split_whitespace().next().and_then(|n| n.parse::<u32>().ok()).filter(|n| (1..=1_600_000).contains(n));
+        } else if lower == "no speed" {
+            self.speed = None;
+        } else if lower.starts_with("duplex ") {
+            self.duplex = match rest(7).to_lowercase().as_str() {
+                "full" => Some("full"),
+                "half" => Some("half"),
+                _ => None,
+            };
+        } else if lower == "no duplex" {
+            self.duplex = None;
         }
     }
 
@@ -476,6 +493,8 @@ struct Effective {
     channel: Option<String>,
     description: String,
     addr: Option<(Ipv4Addr, u8)>,
+    speed: Option<u32>,
+    duplex: Option<&'static str>,
 }
 
 fn effective(cfg: &DeviceConfig, i: &Iface) -> Effective {
@@ -488,6 +507,17 @@ fn effective(cfg: &DeviceConfig, i: &Iface) -> Effective {
         channel: if i.is_channel() { Some(i.name.clone()) } else { i.channel.map(|n| format!("Po{n}")) },
         description: i.description.clone(),
         addr: i.addrs.first().copied(),
+        speed: i.speed.or(po.and_then(|p| p.speed)),
+        duplex: i.duplex.or(po.and_then(|p| p.duplex)),
+    }
+}
+
+/// 10000 -> "10G", 2500 -> "2.5G", 100 -> "100M".
+pub fn speed_text(mbps: u32) -> String {
+    if mbps >= 1000 && mbps.is_multiple_of(100) {
+        if mbps.is_multiple_of(1000) { format!("{}G", mbps / 1000) } else { format!("{}G", mbps as f64 / 1000.0) }
+    } else {
+        format!("{mbps}M")
     }
 }
 
@@ -515,6 +545,20 @@ pub fn link_fields(a: Option<(&DeviceConfig, &Iface)>, b: Option<(&DeviceConfig,
             let word = |m: Mode| if m == Mode::Trunk { "trunk" } else { "access" };
             mismatch.push(format!("mode: {name_a} {}, {name_b} {}", word(x), word(y)));
         }
+    // Only a speed written on a port is known from a running-config; a port left to negotiate shows nothing here.
+    let (sa, sb) = (ea.as_ref().and_then(|e| e.speed), eb.as_ref().and_then(|e| e.speed));
+    if let (Some(x), Some(y)) = (sa, sb)
+        && x != y {
+            mismatch.push(format!("speed: {name_a} {}, {name_b} {}", speed_text(x), speed_text(y)));
+        }
+    put("Speed", sa.into_iter().chain(sb).min().map(speed_text).unwrap_or_default());
+    // Duplex the same way. Full at one end and half at the other is the classic cause of a slow link with errors.
+    let (da, db) = (ea.as_ref().and_then(|e| e.duplex), eb.as_ref().and_then(|e| e.duplex));
+    if let (Some(x), Some(y)) = (da, db)
+        && x != y {
+            mismatch.push(format!("duplex: {name_a} {x}, {name_b} {y}"));
+        }
+    put("Duplex", da.or(db).map(str::to_string).unwrap_or_default());
     match mode {
         Some(Mode::Trunk) => {
             put("Mode", "trunk".into());
@@ -1089,5 +1133,26 @@ interface GigabitEthernet1/0/7
         let mut doc = Document::blank();
         let pg = crate::topology::build_page_opts(&mut doc, 0, &lone, Routing::RightAngle, &[], crate::topology::Include::default());
         assert_eq!(doc.pages[pg].shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Hostname")).count(), 1);
+    }
+
+    #[test]
+    fn only_a_speed_written_on_a_port_is_read_and_two_ends_that_disagree_are_noted() {
+        let text = "hostname sw1\ninterface TenGigabitEthernet1/0/1\n description to sw2 Te1/0/1\n switchport mode trunk\n speed 10000\n!\ninterface GigabitEthernet1/0/2\n description to sw3 Gi1/0/2\n speed auto 100 1000\n!\ninterface GigabitEthernet1/0/3\n description to sw3 Gi1/0/3\n speed nonegotiate\n!\nhostname sw2\ninterface TenGigabitEthernet1/0/1\n description to sw1 Te1/0/1\n switchport mode trunk\n speed 1000\n!\nhostname sw3\ninterface GigabitEthernet1/0/2\n description to sw1 Gi1/0/2\n!\ninterface GigabitEthernet1/0/3\n description to sw1 Gi1/0/3\n!\n";
+        let topo = crate::topology::parse_config(text, "");
+        let link = |a: &str, port: &str| topo.links.iter().find(|l| (l.a == a && l.a_port == port) || (l.b == a && l.b_port == port)).unwrap_or_else(|| panic!("no link at {a} {port}: {:?}", topo.links.iter().map(|l| (&l.a, &l.a_port, &l.b, &l.b_port)).collect::<Vec<_>>()));
+        let get = |l: &crate::topology::Link, label: &str| l.data.iter().find(|d| d.label == label).map(|d| d.value.clone());
+        let l1 = link("sw1", "Te1/0/1");
+        assert_eq!(get(l1, "Speed").as_deref(), Some("1G"), "the slower end sets the speed: {:?}", l1.data);
+        assert!(get(l1, "Mismatch").is_some_and(|m| m.contains("speed: sw1 10G, sw2 1G") || m.contains("speed: sw2 1G, sw1 10G")), "{:?}", get(l1, "Mismatch"));
+        assert_eq!(get(link("sw1", "Gi1/0/2"), "Speed"), None, "speed auto leaves it to the port: nothing is known");
+        assert_eq!(get(link("sw1", "Gi1/0/3"), "Speed"), None, "nonegotiate is not a number");
+        // Duplex: only a hand-set full or half is read, and two ends that differ are reported.
+        let text2 = "hostname r1\ninterface Gi0/1\n description to r2 Gi0/1\n speed 100\n duplex full\n!\nhostname r2\ninterface Gi0/1\n description to r1 Gi0/1\n speed 100\n duplex half\n!\nhostname r3\ninterface Gi0/2\n description to r1 Gi0/2\n duplex auto\n!\ninterface Gi0/2\n!\n";
+        let topo2 = crate::topology::parse_config(text2, "");
+        let l = topo2.links.iter().find(|l| l.a_port == "Gi0/1" || l.b_port == "Gi0/1").expect("the r1 r2 link");
+        let get2 = |label: &str| l.data.iter().find(|d| d.label == label).map(|d| d.value.clone());
+        assert_eq!(get2("Speed").as_deref(), Some("100M"));
+        assert!(get2("Mismatch").is_some_and(|m| m.contains("duplex: r1 full, r2 half") || m.contains("duplex: r2 half, r1 full")), "{:?}", get2("Mismatch"));
+        assert_eq!((speed_text(10000), speed_text(2500), speed_text(100), speed_text(1000), speed_text(400000)), ("10G".to_string(), "2.5G".to_string(), "100M".to_string(), "1G".to_string(), "400G".to_string()));
     }
 }

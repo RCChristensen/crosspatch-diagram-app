@@ -629,7 +629,7 @@ impl App {
         let list_h = (ctx.content_rect().height() * 0.6).clamp(160.0, 520.0);
         let query = self.template_search.clone();
         let shown = ALL.iter().filter(|(t, name, about)| matches_search(*t, name, about, &query)).count();
-        let shown_window = egui::Window::new("New from template").open(&mut open).collapsible(false).resizable(true).default_width(560.0).default_height(list_h + 110.0).min_width(380.0).min_height(220.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        let shown_window = crate::app::window("New from template").open(&mut open).collapsible(false).resizable(true).default_width(560.0).default_height(list_h + 110.0).min_width(380.0).min_height(220.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Pick a starting point. It opens as a new drawing you can change however you like.").size(11.0).color(Color32::from_gray(100)));
             ui.add_space(4.0);
             ui.horizontal(|ui| {

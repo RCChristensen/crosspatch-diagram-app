@@ -62,6 +62,7 @@ pub enum Mode {
     Access,
 }
 
+#[derive(Clone, Debug)]
 pub struct LinkVlans {
     pub mode: Option<Mode>,
     /// Allowed VLANs on a trunk (None: all of them).

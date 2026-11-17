@@ -838,3 +838,250 @@ fn spanning_tree_with_self_lines_and_parallel_lines_and_unlinked_ends_gives_a_pa
         assert_eq!(t.hops.len(), 5);
     }
 }
+
+#[test]
+fn uplink_load_on_big_chains_rings_and_a_full_mesh_finishes_with_every_limit() {
+    let mut mesh = chain_page(200, false);
+    mesh.connectors.clear();
+    let mut k = 0;
+    for i in 1..=200u64 {
+        for j in i + 1..=200 {
+            mesh.connectors.push(Connector::new(1_000_000 + k, End::Shape { shape: i }, End::Shape { shape: j }, Routing::Straight));
+            k += 1;
+        }
+    }
+    for (label, page) in [("2,000-switch chain", chain_page(2000, false)), ("2,000-switch ring", chain_page(2000, true)), ("200-switch full mesh", mesh)] {
+        let doc = Document { pages: vec![page], ..Document::blank() };
+        let net = crate::netcheck::Net::build(&doc, Some(0));
+        for limit in [0.0, 0.5, 4.0, f64::MAX, f64::NAN] {
+            let (found, judged, _) = timed(label, 30.0, || crate::netcheck::oversubscription(&net, 0, limit, 0));
+            assert!(found.len() <= crate::netcheck::MAX_ITEMS && judged <= net.device_count());
+        }
+    }
+}
+
+#[test]
+fn a_huge_or_garbled_interface_status_paste_is_read_quickly_capped_and_applied() {
+    let mut text = String::new();
+    for d in 0..400 {
+        text.push_str(&format!("sw{d}#show interfaces status\n"));
+        for p in 1..=200 {
+            text.push_str(&format!("Gi1/0/{p}   port {p}   connected    trunk      a-full  a-1000 10/100/1000BaseTX\n"));
+        }
+    }
+    let devs = timed("read 80,000 port lines", 20.0, || crate::ifstatus::parse(&text));
+    assert!(devs.iter().map(|d| d.ports.len()).sum::<usize>() <= crate::ifstatus::MAX_PORTS);
+    for junk in ["\u{0}\u{1}".repeat(5000), "connected ".repeat(100_000), "Gi1/0/1 ".repeat(50_000), "#show interfaces status\n".repeat(50_000), format!("{}\n", "9".repeat(2_000_000)), "\u{1f600}".repeat(40_000), "a-".repeat(100_000)] {
+        let _ = timed("garbled status", 20.0, || crate::ifstatus::parse(&junk));
+    }
+    // Applying a big paste to a big drawing.
+    let mut doc = Document { pages: vec![chain_page(5000, false)], ..Document::blank() };
+    for (i, c) in doc.pages[0].connectors.iter_mut().enumerate() {
+        c.start_label = format!("Gi1/0/{}", i % 48 + 1);
+    }
+    let r = timed("apply it to 5,000 devices", 30.0, || crate::ifstatus::apply(&mut doc, &devs, None));
+    assert!(r.set > 100 && r.not_drawn.is_empty(), "{r:?}");
+}
+
+#[test]
+fn comparing_tabs_of_five_thousand_devices_and_of_a_flowchart_with_repeated_labels_finishes() {
+    let planned = Document { pages: vec![chain_page(5000, false)], ..Document::blank() };
+    let mut built = Document { pages: vec![chain_page(5000, false)], ..Document::blank() };
+    // Every tenth device renamed, every seventh line given a speed, and the last hundred devices gone.
+    for (i, s) in built.pages[0].shapes.iter_mut().enumerate() {
+        if i % 10 == 0 {
+            s.text = format!("renamed{i}");
+        }
+    }
+    for (i, c) in built.pages[0].connectors.iter_mut().enumerate() {
+        if i % 7 == 0 {
+            c.data.push(DataField { label: "Speed".into(), value: "10G".into() });
+        }
+    }
+    built.pages[0].shapes.truncate(4900);
+    let actual = built.clone();
+    let (doc, r) = timed("delta of three 5,000-device drawings", 60.0, || crate::deltatabs::make_delta([Some(&planned), Some(&built), Some(&actual)])).unwrap();
+    assert!(r.gone > 0 && r.added > 0 && r.changed > 0);
+    assert!(doc.pages[0].shapes[0].text.lines().count() <= crate::deltatabs::MAX_LISTED + 12, "the summary page is capped");
+    // A flowchart whose boxes all share a label, empty labels, and no lines at all.
+    let mut flow = Page::new("flow".into());
+    for i in 0..3000 {
+        let mut s = Shape::new(i + 1, ShapeKind::Rectangle, pos2(10.0 * i as f32, 10.0));
+        s.text = if i % 2 == 0 { "Step".into() } else { String::new() };
+        flow.shapes.push(s);
+    }
+    let a = Document { pages: vec![flow.clone()], ..Document::blank() };
+    let mut b = a.clone();
+    b.pages[0].shapes.truncate(10);
+    let (_, r2) = timed("delta of repeated and empty labels", 30.0, || crate::deltatabs::make_delta([Some(&a), Some(&b), None])).unwrap();
+    assert!(r2.same + r2.gone + r2.added + r2.changed + r2.gap > 0);
+    // One of the drawings has no pages' worth of anything matching, and one is blank.
+    assert!(crate::deltatabs::make_delta([Some(&Document::blank()), Some(&Document::blank()), None]).is_ok());
+}
+
+#[test]
+fn vlan_traces_trunk_checks_the_spanning_tree_view_selection_and_directory_diagrams_survive_big_and_hostile_input() {
+    // A ring of 2,000 with a different trunk rule on every line.
+    let mut page = chain_page(2000, true);
+    for (i, c) in page.connectors.iter_mut().enumerate() {
+        c.data.push(DataField { label: "Mode".into(), value: if i % 5 == 0 { "access".into() } else { "trunk".into() } });
+        c.data.push(DataField { label: "Allowed VLANs".into(), value: ["10,20", "none", "1-4094", "all", "999999", ""][i % 6].into() });
+        c.data.push(DataField { label: "Native VLAN".into(), value: ["1", "99", "banana", "", "0"][i % 5].into() });
+        if i % 7 == 0 {
+            c.data.push(DataField { label: "Mismatch".into(), value: "speed: a 1G, b 10G".into() });
+        }
+    }
+    let doc = Document { pages: vec![page], ..Document::blank() };
+    let net = crate::netcheck::Net::build(&doc, Some(0));
+    let (a, b) = (net.find_by_name("sw0").unwrap(), net.find_by_name("sw1000").unwrap());
+    for vlan in [None, Some(10), Some(1), Some(4094), Some(u16::MAX)] {
+        for logic in [crate::netcheck::Logic::Shortest, crate::netcheck::Logic::SpanningTree] {
+            let _ = timed("trace for one VLAN", 30.0, || crate::netcheck::trace_path_vlan(&net, &doc, a, b, false, logic, vlan));
+        }
+    }
+    let (found, _) = timed("trunk check on 2,000 lines", 30.0, || crate::netcheck::trunk_findings(&doc, &[0]));
+    assert!(found.len() <= crate::netcheck::MAX_ITEMS);
+    let (stp, _) = timed("spanning tree view of a 2,000 ring", 30.0, || crate::netcheck::stp_findings(&net, &doc, 0));
+    assert_eq!(stp.iter().filter(|f| f.kind == crate::netcheck::Kind::StpBlocked).count(), 1);
+    // Selecting around a device on a 5,000-device drawing.
+    let mut h = blank();
+    h.app.doc = Document { pages: vec![chain_page(5000, false)], ..Document::blank() };
+    h.app.netcheck.all_pages = false;
+    timed("select downstream and within 4 hops on 5,000 devices", 30.0, || {
+        h.app.select_around(2500, None);
+        h.app.select_around(2500, Some(4));
+        h.app.select_around(1, Some(usize::MAX));
+    });
+    // A directory export: 5,000 rows, very deep names, and junk.
+    let mut rows: Vec<Vec<String>> = (0..5000).map(|i| vec![format!("CN=user{i},OU=ou{},OU=region{},DC=corp,DC=local", i % 50, i % 7), "user".into(), String::new()]).collect();
+    rows.push(vec![(0..3000).map(|i| format!("OU=l{i}")).collect::<Vec<_>>().join(",")]);
+    rows.push(vec!["\\".repeat(100_000)]);
+    rows.push(vec![format!("CN={}", "x".repeat(2_000_000))]);
+    rows.push(vec![",".repeat(100_000)]);
+    let mut doc2 = Document::blank();
+    let page = timed("directory diagram from 5,000 rows", 60.0, || crate::wizards::directory_chart(&mut doc2, &rows, [Some(0), Some(1), Some(2), None, None, None], "big"));
+    assert!(page.is_ok_and(|p| p.shapes.len() <= crate::wizards::MAX_ROWS + 2));
+}
+
+#[test]
+fn what_the_network_features_keep_survives_a_visio_file_and_a_drawio_file() {
+    let mut h = blank();
+    h.app.new_from_template(crate::templates::Template::Example);
+    let mut doc = h.app.doc.clone();
+    // Things the network features add, on top of what the example already has.
+    {
+        let s = doc.pages[0].shapes.iter_mut().find(|s| s.text == "core1").unwrap();
+        s.data.push(DataField { label: "STP priority".into(), value: "4096".into() });
+        s.data.push(DataField { label: "Routing table".into(), value: "C 10.1.0.0/24 connected Vlan10\nS 0.0.0.0/0 via 10.0.0.1".into() });
+        s.data.push(DataField { label: "Delta".into(), value: "Core: planned, not built".into() });
+    }
+    doc.pages[0].connectors[0].data.push(DataField { label: "Mismatch".into(), value: "speed: a 1G, b 10G".into() });
+    doc.pages[0].connectors[0].data.push(DataField { label: "Allowed VLANs".into(), value: "10,20".into() });
+    doc.pages[0].watermark = "DRAFT".into();
+    let dir = std::env::temp_dir();
+    let vsdx = dir.join("ds_keep.vsdx");
+    crate::vsdx_write::write(&doc, &vsdx).unwrap();
+    let drawio = dir.join("ds_keep.drawio");
+    crate::drawio_write::write(&doc, &drawio).unwrap();
+    let from_vsdx = crate::vsdx_read::read(&vsdx).unwrap().doc;
+    let from_drawio = crate::drawio::read(&drawio).unwrap();
+    for (label, back, whole) in [("vsdx", &from_vsdx, true), ("drawio", &from_drawio, false)] {
+        let lost = compare_kept(&doc, back, !whole);
+        eprintln!("LOST IN {label} ({}):", lost.len());
+        for l in lost.iter().take(40) {
+            eprintln!("  {l}");
+        }
+        if whole {
+            assert!(lost.is_empty(), "{label}: {lost:#?}");
+        }
+    }
+}
+
+/// What a drawing had that its copy read back from a file does not: shapes, shape data, lines with their ports, line data and link types, page names.
+fn compare_kept(doc: &Document, back: &Document, safe_names: bool) -> Vec<String> {
+    // draw.io property names cannot hold spaces: they come back with an underscore.
+    let named = |l: &str| if safe_names { l.replace(' ', "_") } else { l.to_string() };
+    let mut lost: Vec<String> = Vec::new();
+    for (pi, p) in doc.pages.iter().enumerate() {
+        let Some(q) = back.pages.get(pi) else {
+            lost.push(format!("page {pi} gone"));
+            continue;
+        };
+        if p.name != q.name {
+            lost.push(format!("page name {} -> {}", p.name, q.name));
+        }
+        if p.design != q.design {
+            lost.push(format!("page design {:?} -> {:?} (page {})", p.design, q.design, p.name));
+        }
+        if p.watermark != q.watermark {
+            lost.push(format!("page watermark {:?} -> {:?}", p.watermark, q.watermark));
+        }
+        for s in &p.shapes {
+            let Some(t) = q.shapes.iter().find(|t| t.text == s.text && t.kind == s.kind).or_else(|| q.shapes.iter().find(|t| t.text == s.text)) else {
+                lost.push(format!("shape {} gone", s.text));
+                continue;
+            };
+            for d in &s.data {
+                if !t.data.iter().any(|e| e.label == named(&d.label) && e.value == d.value) {
+                    lost.push(format!("data {} / {} = {:?} -> {:?}", s.text, d.label, d.value, t.data.iter().find(|e| e.label == named(&d.label)).map(|e| e.value.clone())));
+                }
+            }
+        }
+        if p.connectors.len() != q.connectors.len() {
+            lost.push(format!("page {}: {} lines -> {}", p.name, p.connectors.len(), q.connectors.len()));
+        }
+        for c in &p.connectors {
+            let find = |pg: &Page, id: Option<u64>| id.and_then(|i| pg.shape(i)).map(|s| s.text.clone());
+            let (fa, fb) = (find(p, c.from.glued_shape()), find(p, c.to.glued_shape()));
+            let Some(t) = q.connectors.iter().find(|t| find(q, t.from.glued_shape()) == fa && find(q, t.to.glued_shape()) == fb && t.start_label == c.start_label && t.end_label == c.end_label) else {
+                lost.push(format!("line {fa:?}-{fb:?} {} / {} gone", c.start_label, c.end_label));
+                continue;
+            };
+            for d in &c.data {
+                if !t.data.iter().any(|e| e.label == named(&d.label) && e.value == d.value) {
+                    lost.push(format!("line data {fa:?}-{fb:?} / {} = {:?}", d.label, d.value));
+                }
+            }
+            if t.link_type != c.link_type {
+                lost.push(format!("link type {:?} -> {:?}", c.link_type, t.link_type));
+            }
+        }
+    }
+    lost
+}
+
+#[test]
+fn routed_traces_cope_with_routing_loops_huge_tables_and_two_thousand_devices() {
+    // The example network: dist1 to dist4 by routing tables, across pages.
+    let mut h = blank();
+    h.app.new_from_template(crate::templates::Template::Example);
+    h.app.netcheck.all_pages = true;
+    h.app.net_logic = crate::netcheck::Logic::Routed;
+    let find = |h: &Harness, n: &str| h.app.doc.pages.iter().enumerate().find_map(|(pi, p)| p.shapes.iter().find(|s| s.text == n).map(|s| crate::netcheck::Spot { page: pi, shape: s.id })).unwrap();
+    let (a, b) = (find(&h, "dist1"), find(&h, "dist4"));
+    h.app.run_trace_between(a, b);
+    let t = h.app.netcheck.trace.clone().unwrap_or_else(|| panic!("{}", h.app.netcheck.note));
+    assert!(t.how.starts_with("Routed:"), "{}", t.how);
+    // A routing loop between two routers, a table of 5,000 routes, hostile table text, and a 2,000-device chain.
+    let mut p = chain_page(2000, false);
+    for (i, s) in p.shapes.iter_mut().enumerate() {
+        s.data.push(DataField { label: "IP address".into(), value: format!("10.{}.{}.1/24", i / 250, i % 250) });
+        let table = match i {
+            0 => "S 0.0.0.0/0 via 10.0.1.1".to_string(),
+            1 => "S 0.0.0.0/0 via 10.0.0.1".to_string(),
+            2 => (0..5000).map(|k| format!("S 10.{}.{}.0/24 via 10.0.0.1", 100 + k / 250, k % 250)).collect::<Vec<_>>().join("\n"),
+            3 => "\u{0}\u{1}via via via\n999.1.1.1/99 via nonsense\n".repeat(2000),
+            _ => "C 10.0.0.0/8 connected eth0".to_string(),
+        };
+        s.data.push(DataField { label: "Routing table".into(), value: table });
+    }
+    let doc = Document { pages: vec![p], ..Document::blank() };
+    let net = crate::netcheck::Net::build(&doc, Some(0));
+    let (x, y) = (net.find_by_name("sw0").unwrap(), net.find_by_name("sw1999").unwrap());
+    let r = timed("routed path across a 2,000 chain with a loop and junk tables", 30.0, || crate::netcheck::routed_path(&net, &doc, x, y, &std::collections::HashSet::new()));
+    assert!(r.is_err() || r.is_ok(), "any answer is fine: it must simply end");
+    let devs = timed("read 2,000 routing tables", 30.0, || crate::reachability::devs_from_drawing(&doc));
+    assert!(devs.len() <= 2000);
+    let mut merged = Vec::new();
+    timed("merge them", 30.0, || crate::reachability::merge_drawing(&mut merged, &doc));
+}

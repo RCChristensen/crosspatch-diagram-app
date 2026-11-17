@@ -173,7 +173,7 @@ impl App {
 
     fn find_window(&mut self, ctx: &egui::Context) {
         let mut open = self.feat.find_open;
-        egui::Window::new("Find and Replace").open(&mut open).resizable(false).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Find and Replace").open(&mut open).resizable(false).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             egui::Grid::new("findgrid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label("Find what:");
                 let r = ui.add(egui::TextEdit::singleline(&mut self.feat.find).desired_width(220.0));
@@ -294,7 +294,7 @@ impl App {
         let mut open = self.feat.comments_open;
         let mut remove = None;
         let mut changed = false;
-        egui::Window::new("Comments").open(&mut open).default_width(300.0).default_pos(pos2(1000.0, 180.0)).show(ctx, |ui| {
+        crate::app::window("Comments").open(&mut open).default_width(300.0).default_pos(pos2(1000.0, 180.0)).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 if ui.add(crate::app::primary_button("+ New Comment")).clicked() {
                     self.add_comment();
@@ -354,7 +354,7 @@ impl App {
     fn layers_window(&mut self, ctx: &egui::Context) {
         let mut open = self.feat.layers_open;
         let mut action: Option<(&str, u32)> = None;
-        egui::Window::new("Layers").open(&mut open).default_width(320.0).default_pos(pos2(980.0, 220.0)).show(ctx, |ui| {
+        crate::app::window("Layers").open(&mut open).default_width(320.0).default_pos(pos2(980.0, 220.0)).show(ctx, |ui| {
             let page = self.page;
             let counts = |id: u32, p: &Page| p.shapes.iter().filter(|s| s.layer == Some(id)).count() + p.connectors.iter().filter(|c| c.layer == Some(id)).count();
             egui::Grid::new("layers").num_columns(5).spacing([8.0, 6.0]).show(ui, |ui| {

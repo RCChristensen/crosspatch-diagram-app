@@ -142,7 +142,7 @@ impl App {
         }
     }
 
-    fn tab_title(&self, i: usize) -> (String, bool) {
+    pub(crate) fn tab_title(&self, i: usize) -> (String, bool) {
         if i == self.active_tab {
             let name = self.file.as_ref().and_then(|p| p.file_stem()).map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| self.doc_name.clone());
             (name, self.dirty)

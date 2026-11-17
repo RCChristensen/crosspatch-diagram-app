@@ -195,7 +195,7 @@ impl App {
         if self.pivot.fields.is_empty() {
             self.pivot.fields = labels.iter().find(|l| l.eq_ignore_ascii_case("Site")).or(labels.first()).cloned().into_iter().collect();
         }
-        egui::Window::new("Pivot Diagram").open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Pivot Diagram").open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Break the devices on this page down by their data, level by level, as a tree with a count in every box.").size(11.0).color(Color32::from_gray(110)));
             if labels.is_empty() {
                 ui.label("No shape data on this page yet: add some (right-click > Edit Data) or link a spreadsheet.");

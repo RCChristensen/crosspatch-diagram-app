@@ -16,7 +16,9 @@ const NS: &str = r#"xmlns="http://schemas.microsoft.com/office/visio/2012/main" 
 const HEAD: &str = "<?xml version=\"1.0\" encoding=\"utf-8\" standalone=\"yes\"?>\n";
 
 fn esc(s: &str) -> String {
-    crate::limits::xml_clean(s).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
+    // A line break inside an attribute is written as a character reference: left as it is, the reader would turn it into a space and a
+    // multi-line value (a routing table kept in shape data) would lose its lines.
+    crate::limits::xml_clean(s).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;").replace('\n', "&#10;").replace('\r', "&#13;")
 }
 
 fn n(v: f32) -> String {
@@ -259,6 +261,11 @@ pub struct PageExtras {
     pub theme: Option<crate::pagetheme::ThemeChoice>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub generated: Option<crate::vlanview::GeneratedView>,
+    /// The kind of network the page is (three tier, hub and spoke...), which the Resilience Map judges it by.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub design: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub watermark: String,
 }
 
 impl PageExtras {
@@ -277,8 +284,10 @@ impl PageExtras {
             scale: p.scale.clone(),
             theme: p.theme.clone(),
             generated: p.generated.clone(),
+            design: p.design.clone(),
+            watermark: p.watermark.clone(),
         };
-        let empty = ex.generated.is_none() && ex.scale.is_none() && ex.theme.is_none() && ex.header_footer.is_empty() && ex.title_block.is_none() && !ex.show_legend && ex.color_rules.is_empty() && ex.data_visuals.is_empty() && ex.rules.is_empty() && ex.comments.is_empty() && ex.data_graphics.is_empty() && !ex.no_line_jumps && !ex.no_smart_routing;
+        let empty = ex.generated.is_none() && ex.scale.is_none() && ex.theme.is_none() && ex.header_footer.is_empty() && ex.title_block.is_none() && !ex.show_legend && ex.color_rules.is_empty() && ex.data_visuals.is_empty() && ex.rules.is_empty() && ex.comments.is_empty() && ex.data_graphics.is_empty() && !ex.no_line_jumps && !ex.no_smart_routing && ex.design.is_empty() && ex.watermark.is_empty();
         (!empty).then_some(ex)
     }
 
@@ -299,6 +308,8 @@ impl PageExtras {
         page.scale = self.scale;
         page.theme = self.theme;
         page.generated = self.generated;
+        page.design = self.design;
+        page.watermark = self.watermark;
     }
 }
 

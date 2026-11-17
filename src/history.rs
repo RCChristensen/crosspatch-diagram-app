@@ -295,7 +295,7 @@ impl App {
         #[allow(clippy::type_complexity)] // a one-off tuple, only read next to where it is made; a named type would add noise
         let (mut save_note, mut restore, mut as_new, mut delete_sel, mut pick): (Option<String>, Option<usize>, Option<usize>, Option<usize>, Option<usize>) = (None, None, None, None, None);
         let current = self.doc.clone();
-        egui::Window::new("Version history").open(&mut open).default_width(560.0).default_height(420.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("Version history").open(&mut open).default_width(560.0).default_height(420.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             let Some(h) = &mut self.history else { return };
             ui.label(RichText::new("A copy is kept every time you save. Pick a version to see what changed since it, bring it back, or open it as its own drawing.").size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {

@@ -189,7 +189,7 @@ impl App {
         let mut open = true;
         let mut jump: Option<(usize, u64)> = None;
         let mut recheck = false;
-        egui::Window::new("IP check").open(&mut open).default_width(480.0).default_height(320.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window("IP check").open(&mut open).default_width(480.0).default_height(320.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Looks at the IP, Management IP and Address fields of every shape. A container (zone, VLAN box) is checked against its Subnet field, or a prefix like 10.1.0.0/24 in its label.").size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
                 if ui.add(crate::app::primary_button("Check again")).clicked() {
@@ -453,7 +453,7 @@ impl App {
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let many = e.ids.len() > 1;
-        egui::Window::new(if many { "Set subnet for the selected devices" } else { "Set subnet" }).open(&mut open).collapsible(false).resizable(false).default_width(400.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        crate::app::window(if many { "Set subnet for the selected devices" } else { "Set subnet" }).open(&mut open).collapsible(false).resizable(false).default_width(400.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Type a subnet (10.1.0.0/24) or just a mask (/24 or 255.255.255.0). A mask is added to each device's address (10.1.0.5 becomes 10.1.0.5/24); the Subnet field is filled in either way, and the IP view groups devices by it.").size(11.0).color(Color32::from_gray(100)));
             let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text("10.1.0.0/24   or   /24   or   255.255.255.0"));
             if !e.focused {
