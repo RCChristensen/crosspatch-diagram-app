@@ -174,6 +174,8 @@ pub struct IfStatusWin {
     pub device: Option<u64>,
     pub text: String,
     was_open: bool,
+    /// What the text was last read as, and a number for which text that was (it is read again only when it changes).
+    read: Option<(u64, Vec<DeviceStatus>)>,
 }
 
 impl App {
@@ -195,6 +197,7 @@ impl App {
         if !self.ifstatus.open {
             if std::mem::take(&mut self.ifstatus.was_open) {
                 crate::privacy::wipe(&mut self.ifstatus.text);
+                self.ifstatus.read = None;
                 self.ifstatus.device = None;
                 crate::privacy::forget_text_state(ctx, paste_id());
             }
@@ -211,7 +214,16 @@ impl App {
             },
             None => None,
         };
-        let devs = parse(&self.ifstatus.text);
+        let key = {
+            use std::hash::{Hash, Hasher};
+            let mut h = std::collections::hash_map::DefaultHasher::new();
+            self.ifstatus.text.hash(&mut h);
+            h.finish()
+        };
+        if self.ifstatus.read.as_ref().is_none_or(|(k, _)| *k != key) {
+            self.ifstatus.read = Some((key, parse(&self.ifstatus.text)));
+        }
+        let devs = self.ifstatus.read.as_ref().map(|(_, d)| d.clone()).unwrap_or_default();
         let title = match &one {
             Some((_, name)) => format!("Add the interface status of {name}"),
             None => "Set link speeds from interface status".to_string(),

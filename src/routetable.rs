@@ -172,6 +172,25 @@ pub struct PasteWin {
     pub device: Option<u64>,
     pub text: String,
     was_open: bool,
+    /// What the text was last read as, and which text and kind that was (reading a long paste on every screen refresh made typing sluggish).
+    read: Option<PasteRead>,
+}
+
+/// A paste read as routes or as VLANs, with the number of the text and kind it came from.
+#[derive(Clone, Default)]
+struct PasteRead {
+    key: u64,
+    routes: Vec<RouteLine>,
+    vlans: Vec<(u16, String)>,
+}
+
+/// A number that changes when the text or what it is read as changes.
+fn text_key(text: &str, kind: PasteKind) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    text.hash(&mut h);
+    (kind == PasteKind::Vlans).hash(&mut h);
+    h.finish()
 }
 
 fn paste_id() -> egui::Id {
@@ -199,6 +218,7 @@ impl App {
         if !self.paste.open {
             if std::mem::take(&mut self.paste.was_open) {
                 crate::privacy::wipe(&mut self.paste.text);
+                self.paste.read = None;
                 self.paste.device = None;
                 crate::privacy::forget_text_state(ctx, paste_id());
             }
@@ -211,8 +231,13 @@ impl App {
             return;
         };
         let kind = self.paste.kind;
-        let routes = if kind == PasteKind::Routes { parse(&self.paste.text) } else { Vec::new() };
-        let vlans = if kind == PasteKind::Vlans { crate::vlantable::parse(&self.paste.text) } else { Vec::new() };
+        let key = text_key(&self.paste.text, kind);
+        if self.paste.read.as_ref().is_none_or(|r| r.key != key) {
+            let routes = if kind == PasteKind::Routes { parse(&self.paste.text) } else { Vec::new() };
+            let vlans = if kind == PasteKind::Vlans { crate::vlantable::parse(&self.paste.text) } else { Vec::new() };
+            self.paste.read = Some(PasteRead { key, routes, vlans });
+        }
+        let (routes, vlans) = self.paste.read.as_ref().map(|r| (r.routes.clone(), r.vlans.clone())).unwrap_or_default();
         let found = if kind == PasteKind::Routes { routes.len() } else { vlans.len() };
         let (title, hint, sample, noun) = match kind {
             PasteKind::Routes => (format!("Add the routing table of {name}"), "Paste the output of show ip route from this layer-3 device. Only the routes are kept, on the device (a \"Routing table\" field).", "core-sw1#show ip route\nC   10.1.0.0/24 is directly connected, Vlan10\nS   10.2.0.0/16 [1/0] via 10.1.0.2\nO   10.3.0.0/24 [110/20] via 10.1.0.2, 00:10:00, Vlan10\nS*  0.0.0.0/0 [1/0] via 10.0.0.1", "route"),

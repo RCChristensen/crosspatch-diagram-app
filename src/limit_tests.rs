@@ -1085,3 +1085,29 @@ fn routed_traces_cope_with_routing_loops_huge_tables_and_two_thousand_devices() 
     let mut merged = Vec::new();
     timed("merge them", 30.0, || crate::reachability::merge_drawing(&mut merged, &doc));
 }
+
+#[test]
+fn a_big_drawing_zoomed_in_draws_much_faster_than_the_same_drawing_fitted_because_only_what_is_on_screen_is_drawn() {
+    let mut h = blank();
+    h.app.doc = Document { pages: vec![chain_page(8_000, false)], ..Document::blank() };
+    h.app.need_fit = true;
+    for _ in 0..2 {
+        h.frame();
+    }
+    let t = std::time::Instant::now();
+    for _ in 0..5 {
+        h.frame();
+    }
+    let fitted = t.elapsed().as_secs_f32() / 5.0;
+    // Zoomed in on one corner: a few dozen devices are on screen.
+    h.app.zoom = 1.5;
+    h.app.pan = vec2(0.0, 0.0);
+    h.frame();
+    let t = std::time::Instant::now();
+    for _ in 0..5 {
+        h.frame();
+    }
+    let zoomed = t.elapsed().as_secs_f32() / 5.0;
+    eprintln!("fitted {fitted:.3}s a frame, zoomed in {zoomed:.3}s a frame");
+    assert!(zoomed < fitted * 0.7 + 0.01, "zoomed in {zoomed:.3}s should be well under fitted {fitted:.3}s");
+}

@@ -1533,6 +1533,38 @@ impl Page {
         out
     }
 
+    /// `connector_paths` for the lines that can be seen in `clip` (page coordinates) only: a line is judged by the shapes it joins and its bends, with
+    /// a wide margin for a detour, so a drawing with thousands of lines routes only the few on screen each frame. A line is never routed that is
+    /// nowhere near the screen, and jump-overs are only worked out between lines that are.
+    pub fn connector_paths_in(&self, clip: Rect) -> Vec<(u64, Vec<Pos2>)> {
+        const MARGIN: f32 = 400.0;
+        // Each shape is looked up once here, not once per line (finding a shape by number walks the whole list).
+        let bounds: std::collections::HashMap<u64, Rect> = self.shapes.iter().map(|s| (s.id, s.bounds())).collect();
+        let end_rect = |e: &End| match e {
+            End::Free(p) => Some(Rect::from_min_max(*p, *p)),
+            End::Point { shape, .. } | End::Shape { shape } | End::Edge { shape, .. } => bounds.get(shape).copied(),
+        };
+        let mut done: Vec<Vec<Pos2>> = Vec::new();
+        let mut out = Vec::new();
+        for c in self.connectors.iter().filter(|c| !self.layer_hidden(c.layer)) {
+            // A line whose end cannot be found is drawn (the route code knows what to do with it).
+            if let (Some(a), Some(b)) = (end_rect(&c.from), end_rect(&c.to)) {
+                let mut near = a.union(b);
+                for w in &c.waypoints {
+                    near = near.union(Rect::from_min_max(*w, *w));
+                }
+                if !clip.intersects(near.expand(MARGIN)) {
+                    continue;
+                }
+            }
+            let path = self.connector_path(c);
+            let jumped = if self.no_line_jumps { path.clone() } else { with_jumps(&path, &done, 5.0) };
+            done.push(path);
+            out.push((c.id, jumped));
+        }
+        out
+    }
+
     /// Polyline for a connector in page coordinates.
     pub fn connector_path(&self, c: &Connector) -> Vec<Pos2> {
         // A parallel connector is its lead's route, moved sideways.

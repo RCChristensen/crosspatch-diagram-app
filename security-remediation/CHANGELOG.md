@@ -1,5 +1,21 @@
 # DiagramCraft change log
 
+## 0.3.1 (installer `dist/DiagramCraft-0.3.1.dmg`, tag `v0.3.1`)
+
+0.3.0 plus the work since. **Still no network code, no new dependency, no new entitlement and no new place the app stores anything.** The exact
+source is the tag `v0.3.1`; the release manifest records the commit and the hashes of the source tree, `Cargo.lock`, the program and the disk image.
+A patch of what changed since 0.3.0 is `patches/0003-0.3.0-to-0.3.1.patch`.
+
+| # | What changed | Security relevance | Where | Tested by |
+|---|---|---|---|---|
+| 4.1 | **New checks and readers:** Trace Path by VLAN, by spanning tree or by routing tables (and the Routing table of a device is read by Reachability too); Trunk Check, Spanning Tree view, Uplink Load (with link speeds from `show interfaces status`, hand-set speed and duplex in configs, and a right-click Set link speed); select downstream / within N hops; Set as spanning tree root; a Routing table, VLAN table and interface status paste window | The three pastes read only routes, VLAN numbers and names, and port, state and speed; capped (5,000 routes, 4,094 VLANs, 50,000 ports); wiped and forgotten when the window closes; read once per change of text, not on every refresh | `netcheck/`, `routetable.rs`, `vlantable.rs`, `ifstatus.rs`, `reachability.rs`, `runconfig.rs` | their own tests and `limit_tests.rs` (60,000-line pastes, 2 MB lines, junk, 2,000-device chains and rings, a 200-switch mesh) |
+| 4.2 | **Compare Tabs** (planned, as-built and actual in tabs; a new tab shows the delta) and an **Active Directory diagram** from a table; virtual switch, port group and virtual NIC stencils | In memory only; the tabs compared are not changed; the directory reader is limited to 1,500 rows and tested with 3,000-part names | `deltatabs.rs`, `wizards.rs`, `icons/facilities.rs` | `deltatabs::tests`, `wizards::tests`, `limit_tests.rs` |
+| 4.3 | **What survives in a Visio file:** a data value's line breaks, a page's network design and its watermark were lost in .vsdx; now kept (draw.io keeps the data, not those two) | Line breaks are written as character references, so a value can no longer break out of an attribute | `vsdx_write.rs` | `limit_tests::what_the_network_features_keep_survives...` |
+| 4.4 | **Speed:** lines far from the screen are no longer routed (a lookup that walked the whole shape list for every line made a 20,000-device drawing take about 0.4 s a frame; now milliseconds), shapes off the screen are not drawn, port labels reuse the routed paths | None; drawing only | `model.rs`, `canvas.rs`, `features3.rs` | `limit_tests::a_big_drawing_zoomed_in...` |
+| 4.5 | **Look and tidy:** pop-up windows are cards with a blue title bar; File tab regrouped (one Export menu); More Checks menu; `netcheck.rs` and `topology.rs` split into folders of smaller files | None | `app.rs`, `ribbon.rs`, `netcheck/`, `topology/` | the whole suite (508 tests) |
+
+Not changed, and still open: see REMAINING-ISSUES.md items 36 to 39.
+
 ## 0.3.0 (network analysis release; installer `dist/DiagramCraft-0.3.0.dmg`, tag `v0.3.0`)
 
 Version 0.1.1 plus the network analysis work. **No network code, no new dependency, no new entitlement, no new place the app stores

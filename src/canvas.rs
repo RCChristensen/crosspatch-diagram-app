@@ -232,7 +232,13 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     crate::watermark::draw(&page_painter.with_clip_rect(page_rect.intersect(rect)), &view, app.cur());
     {
         let page = app.cur();
-        for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
+        // What is not near the drawing area is neither styled nor drawn (a shadow, glow or label can reach a little way outside a shape's box).
+        let near = rect.expand(80.0);
+        let on_screen = |b: Rect| {
+            let sb = view.rect_to_screen(b);
+            near.intersects(sb.expand(sb.width().max(sb.height()) * 0.5 + 40.0))
+        };
+        for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer) && (on_screen(s.bounds()) || app.editing == Some(Sel::Shape(s.id)))) {
             // Colour-by-data rules recolour shapes (pictures get a coloured outline).
             let ruled = crate::features3::styled_for_rules(page, s);
             if let Some((t, Some(c))) = &ruled {
@@ -257,8 +263,8 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
                 render::draw_shape(&page_painter, &view, s, false);
             }
         }
-        let port_spots = crate::features3::port_label_layout(page);
-        let paths = page.connector_paths();
+        let paths = page.connector_paths_in(Rect::from_min_max(view.to_page(near.min), view.to_page(near.max)));
+        let port_spots = crate::features3::port_label_layout_with(page, &paths);
         for (id, path) in &paths {
             let Some(c) = page.connector(*id) else { continue };
             let sel = app.selection.contains(&Sel::Conn(c.id));

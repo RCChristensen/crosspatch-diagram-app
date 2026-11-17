@@ -169,6 +169,18 @@ pub struct DeltaReport {
     pub lines: Vec<(Delta, String)>,
 }
 
+impl DeltaReport {
+    fn count(&mut self, delta: Delta) {
+        match delta {
+            Delta::Same => self.same += 1,
+            Delta::Gone => self.gone += 1,
+            Delta::Added => self.added += 1,
+            Delta::Changed => self.changed += 1,
+            Delta::Gap => self.gap += 1,
+        }
+    }
+}
+
 fn mark_shape(s: &mut Shape, colour: Color32, delta: Delta, text: &str) {
     s.style.line = colour;
     s.style.line_width = 3.5;
@@ -207,7 +219,6 @@ pub fn make_delta(docs: [Option<&Document>; 3]) -> Result<(Document, DeltaReport
     let Some(base_doc) = docs[latest] else { return Err("Choose at least two tabs to compare".into()) };
     let seen = scan(&docs);
     let mut out = base_doc.clone();
-    out.pages.retain(|p| p.generated.is_none() || true);
     let mut report = DeltaReport::default();
     let present_of = |at: &[Option<(usize, u64)>; 3]| [at[0].is_some(), at[1].is_some(), at[2].is_some()];
 
@@ -232,13 +243,7 @@ pub fn make_delta(docs: [Option<&Document>; 3]) -> Result<(Document, DeltaReport
                 text = format!("{} \u{2014} {diff}", d.name);
             }
         }
-        match delta {
-            Delta::Same => report.same += 1,
-            Delta::Gone => report.gone += 1,
-            Delta::Added => report.added += 1,
-            Delta::Changed => report.changed += 1,
-            Delta::Gap => report.gap += 1,
-        }
+        report.count(delta);
         if delta == Delta::Same {
             continue;
         }
@@ -283,13 +288,7 @@ pub fn make_delta(docs: [Option<&Document>; 3]) -> Result<(Document, DeltaReport
                 text = format!("{what} \u{2014} {diff}");
             }
         }
-        match delta {
-            Delta::Same => report.same += 1,
-            Delta::Gone => report.gone += 1,
-            Delta::Added => report.added += 1,
-            Delta::Changed => report.changed += 1,
-            Delta::Gap => report.gap += 1,
-        }
+        report.count(delta);
         if delta == Delta::Same {
             continue;
         }

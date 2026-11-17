@@ -33,7 +33,7 @@ and `build.rs`; the manifest hashes the same set). 99 source files changed. Grou
 
 | File | Why |
 |---|---|
-| `src/netcheck.rs`, `src/pathview.rs`, `src/genview.rs` (new) | Weak points, failure test, Trace Path (shortest and spanning tree, other paths), path pages, the generated-page strip |
+| `src/netcheck/` (new; `mod.rs` the network and weak points, `paths.rs` Trace Path, `stp.rs` the spanning tree, `checks.rs` the listing checks, `actions.rs` what the buttons do, `window.rs` the window and marks, `tests.rs`), `src/pathview.rs`, `src/genview.rs` (new) | Weak points, failure test, Trace Path (shortest and spanning tree, other paths), path pages, the generated-page strip |
 | `src/resilience.rs`, `src/reachability.rs`, `src/netplan.rs` (new) | Resilience Map, offline reachability from pasted configs, IP planner, config lines, drift check |
 | `src/routetable.rs`, `src/vlantable.rs` (new) | Readers for a pasted `show ip route` and `show vlan brief` (capped, only the routes and VLANs kept), and the window they share |
 | `src/topology.rs`, `src/runconfig.rs` | From Config / From Neighbors redesign, Add to drawn devices, several files at once, port filter, resizable windows |

@@ -52,6 +52,11 @@ const STACK_GAP: f32 = 17.0;
 /// Port label positions for every connector on the page, nudged so labels don't sit on
 /// top of each other or on the device names under icons.
 pub fn port_label_layout(page: &Page) -> std::collections::HashMap<u64, (Pos2, Pos2)> {
+    port_label_layout_with(page, &page.connector_paths())
+}
+
+/// `port_label_layout` for the lines whose paths are given (the screen draws each frame with the paths it has already worked out).
+pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::collections::HashMap<u64, (Pos2, Pos2)> {
     let mut taken: Vec<Rect> = page
         .shapes
         .iter()
@@ -85,7 +90,7 @@ pub fn port_label_layout(page: &Page) -> std::collections::HashMap<u64, (Pos2, P
         }
     }
     let hub = |e: &End| e.glued_shape().and_then(|s| degree.get(&s)).is_some_and(|n| *n >= HUB_LINKS);
-    for (id, path) in page.connector_paths() {
+    for (id, path) in paths.iter().map(|(id, p)| (*id, p.clone())) {
         let Some(c) = page.connector(id) else { continue };
         if path.len() < 2 {
             continue;
