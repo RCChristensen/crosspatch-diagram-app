@@ -1,5 +1,17 @@
 # DiagramCraft change log
 
+## 0.3.0 (network analysis release)
+
+From this version on the program is called 0.3.0. It adds, on top of 0.1.1 (see ROADMAP.md for the full account of each item):
+
+- **Network tab:** Find Weak Points, Failure Test, Resilience Map (by network design), Reachability from pasted configs, IP Planner, Config Lines and Drift Check.
+- **Trace Path:** click two devices to trace; shortest or spanning-tree logic (root bridge from an STP priority, blocked links in grey); up to three other paths that share no link with the main one; "Draw this path on a new page".
+- **Views:** IP / subnet view with a colour and lanes of its own for every router line; per-area, VLAN (with VLAN names) and path pages are marked as generated, with a strip to go back or remove them.
+- **From Config / From Neighbors:** a quiet window with options folded away, several files at once, and "Add to drawn devices" to put configs on devices already drawn without drawing a page.
+- **Right-click > Device tools:** Network devices (add neighbors, running config, routing table, VLAN table, subnet, ports, stacks, set spanning tree root) and Rack equipment.
+- **Example network** (File > From Template), template search, resizable windows.
+- **Safety:** limit tests for all of it, fuzz targets for config text, subnet input, icons and stencil streams, and a memory guard for tests. No network code was added.
+
 ## 0.1.1 (sandbox and clean-up release)
 
 The version number moves from 0.1.0 to 0.1.1 because the program changed after the first installer was made: it now runs in the
