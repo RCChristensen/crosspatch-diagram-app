@@ -6,6 +6,18 @@ use crate::app::*;
 use crate::model::*;
 use eframe::egui::{self, Event, Key, Modifiers, PointerButton, Pos2, Rect, pos2, vec2};
 
+/// All the text in a painted shape (and the shapes inside it).
+fn collect_text(shape: &egui::epaint::Shape, out: &mut String) {
+    match shape {
+        egui::epaint::Shape::Text(t) => {
+            out.push_str(t.galley.text());
+            out.push('\n');
+        }
+        egui::epaint::Shape::Vec(v) => v.iter().for_each(|s| collect_text(s, out)),
+        _ => {}
+    }
+}
+
 pub(crate) struct Harness {
     /// Height of the simulated window (900 unless a test wants room).
     pub(crate) screen_h: f32,
@@ -20,13 +32,15 @@ pub(crate) struct Harness {
     close_next: bool,
     /// Modifier keys held down during pointer presses (none unless a test sets them).
     held: Modifiers,
+    /// Every piece of text painted on the last frame (to see what a menu shows).
+    pub(crate) last_text: String,
 }
 
 impl Harness {
     pub(crate) fn new() -> Self {
         let ctx = egui::Context::default();
         let app = App::with_ctx(&ctx, None, vec![], false);
-        let mut h = Harness { screen_h: 900.0, ctx, app, events: Vec::new(), time: 0.0, pointer: Pos2::ZERO, commands: Vec::new(), close_next: false, held: Modifiers::NONE };
+        let mut h = Harness { screen_h: 900.0, ctx, app, events: Vec::new(), time: 0.0, pointer: Pos2::ZERO, commands: Vec::new(), close_next: false, held: Modifiers::NONE, last_text: String::new() };
         for _ in 0..4 {
             h.frame();
         }
@@ -47,6 +61,13 @@ impl Harness {
         self.time += 1.0 / 60.0;
         let app = &mut self.app;
         let mut out = self.ctx.run_ui(raw, |ui| app.draw(ui));
+        // Turn the drawing into triangles as the real window does, so a drawing that the painter cannot handle fails here too (no GPU needed).
+        let shapes = std::mem::take(&mut out.shapes);
+        self.last_text.clear();
+        for clipped in &shapes {
+            collect_text(&clipped.shape, &mut self.last_text);
+        }
+        let _ = self.ctx.tessellate(shapes, out.pixels_per_point);
         // No GPU here: drop the texture uploads.
         out.textures_delta.clear();
         self.commands = out.viewport_output.values().flat_map(|v| v.commands.clone()).collect();
@@ -717,14 +738,14 @@ fn topology_window_stays_a_fixed_height_when_the_pasted_text_is_long() {
             .memory(|m| m.areas().visible_layer_ids().into_iter().filter(|l| l.order == egui::Order::Middle).filter_map(|l| m.area_rect(l.id)).map(|r| r.height()).fold(0.0, f32::max))
     };
     let small = height(&h);
-    // With ports and addresses to choose from, the window is taller than the old 400 px cap and shows all of it.
+    // With ports and addresses to choose from, the choices stay folded under "Options" so the window stays compact.
     h.app.net.topo.text = "sw1,Gi1/0/1,sw2,Gi1/0/2\n".to_string();
     h.app.net.topo.text = "-----\nDevice ID: sw2\nIP address: 10.0.0.2\nPlatform: cisco WS-C3850-24P,  Capabilities: Switch\nInterface: Gi1/0/1,  Port ID (outgoing port): Gi1/0/2\n".to_string();
     for _ in 0..3 {
         h.frame();
     }
     let with_options = height(&h);
-    assert!(with_options > small, "options add height instead of scrolling: {small} -> {with_options}");
+    assert!(with_options < small + 60.0, "the options are folded away, not shown in front: {small} -> {with_options}");
     let small = with_options;
     h.app.net.topo.text += &"some other line of text\n".repeat(400);
     for _ in 0..3 {
@@ -2115,7 +2136,6 @@ fn the_curve_tool_clicks_points_and_finishes_with_return_double_click_or_the_fir
     h.click(h.screen(pos2(300.0, 420.0)));
     h.time += 1.0; // (a double-click is two clicks close together in time: let the earlier clicks age)
     h.double_click(h.screen(pos2(400.0, 500.0)));
-    eprintln!("DBG pts={:?} tool={:?} shapes={}", h.app.curve_pts, h.app.tool, h.app.cur().shapes.len());
     assert_eq!(h.app.cur().shapes.len(), 2, "{}", h.app.status);
     assert!(h.app.curve_pts.is_empty());
     // Clicking back on the first point closes a loop.
@@ -2336,4 +2356,175 @@ fn big_drawings_of_thousands_of_shapes_stay_usable() {
         h.key(Key::ArrowRight, Modifiers::NONE);
         h.frame();
     });
+}
+
+#[test]
+fn every_ribbon_tab_fits_inside_the_ribbon_card() {
+    // The Design tab once had a column of five rows that ran out of the bottom of the card. The card holds 111 points under its padding.
+    let mut h = Harness::new();
+    for tab in [Tab::File, Tab::Home, Tab::Insert, Tab::Design, Tab::View, Tab::Review, Tab::Network, Tab::Data] {
+        h.app.tab = tab;
+        h.frame();
+        h.frame();
+        assert!(h.app.ribbon_content_h > 40.0 && h.app.ribbon_content_h <= 111.0, "{tab:?} is {} points tall, the card holds 111", h.app.ribbon_content_h);
+    }
+}
+
+#[test]
+fn weak_points_on_the_example_network_draw_and_survive_every_click_and_page() {
+    let mut h = Harness::new();
+    h.app.new_from_template(crate::templates::Template::Example);
+    for _ in 0..3 {
+        h.frame();
+    }
+    h.app.find_weak_points();
+    for _ in 0..4 {
+        h.frame();
+    }
+    assert!(h.app.netcheck.open && !h.app.netcheck.findings.is_empty());
+    // Click every finding (it switches page and selects), on every page, with the marks drawn each time.
+    let spots: Vec<_> = h.app.netcheck.findings.iter().map(|f| f.spot).collect();
+    for s in spots {
+        h.app.switch_page(s.page);
+        h.app.selection = vec![Sel::Shape(s.shape)];
+        h.frame();
+        h.frame();
+    }
+    for p in 0..h.app.doc.pages.len() {
+        h.app.switch_page(p);
+        h.frame();
+        h.frame();
+    }
+    h.app.netcheck.all_pages = false;
+    h.app.find_weak_points();
+    for p in 0..h.app.doc.pages.len() {
+        h.app.switch_page(p);
+        h.app.find_weak_points();
+        h.frame();
+        h.frame();
+    }
+}
+
+#[test]
+fn trace_path_with_nothing_selected_asks_for_two_clicks_then_traces() {
+    let mut h = Harness::new();
+    h.app.new_from_template(crate::templates::Template::Example);
+    h.app.need_fit = true;
+    for _ in 0..4 {
+        h.frame();
+    }
+    let centre = |h: &Harness, name: &str| -> Pos2 {
+        let s = h.app.cur().shapes.iter().find(|s| s.text == name).unwrap_or_else(|| panic!("no {name}"));
+        h.screen(s.bounds().center())
+    };
+    // Nothing selected: the button starts waiting for clicks instead of doing nothing.
+    h.app.trace_selected_path();
+    assert_eq!(h.app.net_pick, Some(crate::netcheck::Pick::TraceFirst));
+    h.frame();
+    let a = centre(&h, "dist1");
+    h.click(a);
+    h.frame();
+    assert!(matches!(h.app.net_pick, Some(crate::netcheck::Pick::TraceSecond(_))), "the first click is taken: {:?}", h.app.net_pick);
+    // Choosing the same device again does not finish it.
+    if let Some(crate::netcheck::Pick::TraceSecond(first)) = h.app.net_pick {
+        h.app.selection = vec![Sel::Shape(first.shape)];
+    }
+    h.frame();
+    assert!(matches!(h.app.net_pick, Some(crate::netcheck::Pick::TraceSecond(_))));
+    let b = centre(&h, "dist2");
+    h.click(b);
+    h.frame();
+    h.frame();
+    assert_eq!(h.app.net_pick, None);
+    assert!(h.app.netcheck.open && h.app.netcheck.trace.is_some(), "the path is shown: {}", h.app.status);
+    // One device already selected: the next click on another finishes the trace.
+    h.app.netcheck.open = false;
+    h.app.selection = vec![Sel::Shape(h.app.cur().shapes.iter().find(|s| s.text == "dist1").unwrap().id)];
+    h.app.trace_selected_path();
+    assert!(matches!(h.app.net_pick, Some(crate::netcheck::Pick::TraceSecond(_))));
+    // Esc gives up.
+    h.key(Key::Escape, Modifiers::NONE);
+    h.frame();
+    assert_eq!(h.app.net_pick, None);
+    // Failure Test with nothing selected waits for one click.
+    h.app.selection.clear();
+    h.app.failure_test_selected();
+    assert_eq!(h.app.net_pick, Some(crate::netcheck::Pick::FailDevice));
+    h.frame();
+    h.click(centre(&h, "dist1"));
+    h.frame();
+    h.frame();
+    assert_eq!(h.app.net_pick, None);
+    assert!(h.app.netcheck.title.starts_with("If dist1 fails"), "{}", h.app.netcheck.title);
+}
+
+#[test]
+fn from_config_can_put_configs_on_drawn_devices_without_drawing_a_new_page() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.app.page = 0;
+    for name in ["edge-sw1", "other-sw"] {
+        let id = h.app.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Switch, egui::pos2(300.0, 200.0));
+        s.text = name.to_uppercase();
+        h.app.cur_mut().shapes.push(s);
+    }
+    let pages_before = h.app.doc.pages.len();
+    let shapes_before = h.app.cur().shapes.len();
+    // The window, in config mode with text pasted: it draws, with the Options folded away.
+    h.app.net.cfg.open = true;
+    h.app.net.cfg.text = CONFIG_TEXT.into();
+    for _ in 0..4 {
+        h.frame();
+    }
+    let found = crate::topology::parse_config(CONFIG_TEXT, "");
+    let m = crate::topology::existing_matches(&h.app.doc, &found);
+    assert_eq!((m.configs, m.unmatched.len()), (1, 0), "the hostname matches in any case: {:?}", m.unmatched);
+    let r = crate::topology::apply_configs_to_existing(&mut h.app.doc, &found, crate::topology::Include::default());
+    assert_eq!((r.configs, r.devices), (1, 1));
+    assert_eq!(h.app.doc.pages.len(), pages_before, "no page is made");
+    assert_eq!(h.app.cur().shapes.len(), shapes_before, "nothing is drawn");
+    let sw = h.app.cur().shapes.iter().find(|s| s.text == "EDGE-SW1").unwrap();
+    assert!(sw.data.iter().any(|d| d.label == "Subnet" && d.value == "10.4.0.0/24"), "{:?}", sw.data);
+    assert_eq!(sw.data.iter().find(|d| d.label == "Hostname").map(|d| d.value.as_str()), Some("EDGE-SW1"), "it keeps the name it was drawn with");
+    assert!(h.app.cur().shapes.iter().find(|s| s.text == "OTHER-SW").unwrap().data.is_empty(), "other devices are untouched");
+    // A config for a device that is not drawn is reported, and nothing is added for it.
+    let none = crate::topology::parse_config("hostname ghost-sw\ninterface Vlan1\n ip address 10.9.9.1 255.255.255.0\n", "");
+    let m2 = crate::topology::existing_matches(&h.app.doc, &none);
+    assert_eq!(m2.unmatched, vec!["ghost-sw".to_string()]);
+}
+
+#[test]
+fn right_clicking_a_device_offers_device_tools_and_a_plain_text_box_does_not() {
+    let mut h = Harness::new();
+    h.app.doc = Document::blank();
+    h.app.page = 0;
+    let (a, b) = (h.app.doc.alloc_id(), h.app.doc.alloc_id());
+    let mut sw = Shape::new(a, ShapeKind::Switch, egui::pos2(300.0, 300.0));
+    sw.text = "core1".into();
+    let mut note = Shape::new(b, ShapeKind::Text, egui::pos2(700.0, 300.0));
+    note.text = "a label".into();
+    h.app.cur_mut().shapes.extend([sw, note]);
+    h.app.need_fit = true;
+    for _ in 0..3 {
+        h.frame();
+    }
+    let right_click = |h: &mut Harness, id: u64| {
+        let at = h.screen(h.app.cur().shape(id).unwrap().center);
+        h.events.push(Event::PointerMoved(at));
+        h.frame();
+        h.events.push(Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed: true, modifiers: Modifiers::NONE });
+        h.events.push(Event::PointerButton { pos: at, button: egui::PointerButton::Secondary, pressed: false, modifiers: Modifiers::NONE });
+        h.frame();
+        h.frame();
+        h.frame();
+    };
+    right_click(&mut h, a);
+    assert!(h.last_text.contains("Device tools"), "a device offers Device tools: {}", h.last_text);
+    assert!(!h.last_text.contains("Rack unit height") && !h.last_text.contains("Add network settings"), "its options are one level down");
+    h.key(Key::Escape, Modifiers::NONE);
+    h.app.selection.clear();
+    h.frame();
+    right_click(&mut h, b);
+    assert!(h.last_text.contains("Paste") && !h.last_text.contains("Device tools"), "a text box has no device tools: {}", h.last_text);
 }

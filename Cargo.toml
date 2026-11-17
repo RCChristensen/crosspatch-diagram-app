@@ -27,6 +27,10 @@ strip = "symbols"
 # A number that overflows stops the program (and is caught around file readers) instead of silently wrapping into a wrong size.
 overflow-checks = true
 
+# The spreadsheet reader (calamine) overflows a number on some damaged files (found by fuzzing): there it keeps the usual wrapping instead of stopping.
+[profile.release.package.calamine]
+overflow-checks = false
+
 [profile.dev]
 opt-level = 1
 

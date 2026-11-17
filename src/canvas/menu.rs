@@ -106,83 +106,33 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     app.sheet.id = Some(id);
                     ui.close();
                 }
-            // Add neighbors / a running config around the device that was right-clicked.
-            if let [Sel::Shape(id)] = app.selection[..]
-                && app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note)) {
-                    if ui.button("Add neighbors...").on_hover_text("Paste this device's show cdp / lldp neighbors: its neighbors are added around it").clicked() {
-                        app.open_neighbors_for(id);
-                        ui.close();
-                    }
-                    if ui.button("Add running config...").on_hover_text("Paste this device's show running-config: its subnets, VLANs and addresses go into its data").clicked() {
-                        app.open_config_for(id);
-                        ui.close();
-                    }
-                }
-            // Set a device's subnet (CIDR or mask) by hand, for one device or several at once.
-            if app.selected_shapes().iter().any(|id| app.cur().shape(*id).is_some_and(|s| !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note))) && ui.button(if app.selected_shapes().len() > 1 { "Set subnet on all selected (CIDR or mask)..." } else { "Set subnet (CIDR or mask)..." }).clicked() {
-                app.start_subnet_edit();
-                ui.close();
-            }
             // Any other data field, the same value on every selected shape.
             if app.data_targets().len() > 1 && ui.button("Set a data field on all selected...").on_hover_text("Give VLAN, Location, Owner or any field the same value on every selected shape").clicked() {
                 app.start_multi_field();
                 ui.close();
             }
-            // Connection points of your own on a single device.
-            if let [Sel::Shape(id)] = app.selection[..]
-                && app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
-                    if let Some((sid, idx)) = app.context_point.filter(|(sid, _)| *sid == id) {
-                        if ui.button("Name this port...").on_hover_text("Gi1/0/12, Port 3...: a line that ends here shows this name").clicked() {
-                            app.start_point_rename(sid, idx);
-                            ui.close();
-                        }
-                        if ui.button("Remove this connection point").clicked() {
-                            app.remove_connection_point(sid, idx);
-                            ui.close();
-                        }
-                    } else if app.cur().shape(id).is_some_and(|s| s.bounds().contains(app.context_at)) && ui.button("Add connection point here").clicked() {
-                        app.add_connection_point(id, app.context_at);
-                        ui.close();
+            // Everything that only makes sense for one kind of device lives under "Device tools", in a submenu per kind, so the menu stays short
+            // and the options can still be found.
+            let device_selected = app.selected_shapes().iter().any(|id| app.cur().shape(*id).is_some_and(is_plain_device));
+            let container_selected = matches!(app.selection[..], [Sel::Shape(id)] if app.cur().shape(id).is_some_and(|s| s.kind == ShapeKind::Container));
+            if device_selected || container_selected {
+                ui.menu_button("Device tools", |ui| {
+                    if device_selected {
+                        ui.menu_button("Network devices", |ui| {
+                            net_tools(app, ui);
+                        });
                     }
-                    if ui.button("Add numbered ports...").on_hover_text("Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port").clicked() {
-                        app.start_ports_edit(id);
-                        ui.close();
+                    if matches!(app.selection[..], [Sel::Shape(_)]) {
+                        ui.menu_button("Rack equipment", |ui| {
+                            rack_tools(app, ui);
+                        });
                     }
-                    if app.cur().shape(id).is_some_and(|s| !s.custom_points.is_empty()) && ui.button("Remove all my connection points").clicked() {
-                        app.clear_connection_points(&[id]);
-                        ui.close();
-                    }
-                }
+                });
+            }
             // Things that belong on every page (a title box, a logo, the page number) live on a shared background page.
             if !app.selected_shapes().is_empty() && !app.cur().is_background && ui.button("Show on every page").on_hover_text("Moves the selection to a background page, so it appears on every page and is edited once").clicked() {
                 app.show_on_every_page();
                 ui.close();
-            }
-            // Rack elevations: a container becomes a rack; equipment gets a height in rack units and snaps into the rack.
-            if let [Sel::Shape(id)] = app.selection[..] {
-                if let Some(ShapeKind::Container | ShapeKind::Rectangle | ShapeKind::RoundedRect) = app.cur().shape(id).map(|s| s.kind) {
-                    ui.menu_button("Make this a rack", |ui| {
-                        for u in [6u32, 12, 24, 42, 45, 48] {
-                            if ui.button(format!("{u}U rack")).clicked() {
-                                app.make_rack(id, u);
-                                ui.close();
-                            }
-                        }
-                    });
-                }
-                if app.cur().shape(id).is_some_and(|s| crate::rack::rack_units(s).is_some()) {
-                    ui.menu_button("Rack size (U)", |ui| crate::rack::rack_size_menu(app, ui, id));
-                }
-                if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
-                    ui.menu_button("Rack unit height", |ui| {
-                        for h in 1..=8u32 {
-                            if ui.button(format!("{h}U")).clicked() {
-                                app.set_u_height(id, h);
-                                ui.close();
-                            }
-                        }
-                    });
-                }
             }
             // Connect this shape to another page (a distribution switch to the page of everything below it).
             // For a switch stack drawn as several pictures the link belongs to the whole stack: it is kept on its top one.
@@ -229,20 +179,6 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     }
                 });
             }
-            // A switch with one uplink module looks like a single switch: this makes it a stack of any size.
-            if let [Sel::Shape(id)] = app.selection[..] {
-                let stackable = app.cur().shape(id).is_some_and(|s| matches!(s.kind, ShapeKind::Switch | ShapeKind::Router | ShapeKind::Firewall | ShapeKind::Server | ShapeKind::Custom));
-                if stackable {
-                    ui.menu_button("Make this a stack", |ui| {
-                        for n in 2..=10usize {
-                            if ui.button(format!("{n} units")).clicked() {
-                                app.make_stack(id, n);
-                                ui.close();
-                            }
-                        }
-                    });
-                }
-            }
             ui.menu_button("Group", |ui| {
                 if ui.button("Group").clicked() {
                     app.group();
@@ -287,4 +223,115 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
             }
         }
     });
+}
+
+/// A drawn device: not a container, a text box or a note.
+fn is_plain_device(s: &Shape) -> bool {
+    !s.kind.is_container() && !matches!(s.kind, ShapeKind::Text | ShapeKind::Note)
+}
+
+/// Device tools > Network devices: pasted output for one device (neighbors, config, routing table), subnets, ports, stacks.
+fn net_tools(app: &mut App, ui: &mut egui::Ui) {
+    // Pasted output for the device that was right-clicked: neighbors are added around it, the other two go into its data.
+    if let [Sel::Shape(id)] = app.selection[..]
+        && app.cur().shape(id).is_some_and(is_plain_device) {
+            if ui.button("Add neighbors...").on_hover_text("Paste this device's show cdp / lldp neighbors: its neighbors are added around it").clicked() {
+                app.open_neighbors_for(id);
+                ui.close();
+            }
+            if ui.button("Add running config...").on_hover_text("Paste this device's show running-config: its subnets, VLANs and addresses go into its data").clicked() {
+                app.open_config_for(id);
+                ui.close();
+            }
+            if ui.button("Add routing table...").on_hover_text("Paste this layer-3 device's show ip route: its routes go into its data, for following paths the way the router would").clicked() {
+                app.open_routes_for(id);
+                ui.close();
+            }
+            if ui.button("Add VLAN table...").on_hover_text("Paste this switch's show vlan brief: its VLANs and their names go into its data, so the VLAN view includes it").clicked() {
+                app.open_vlans_for(id);
+                ui.close();
+            }
+            if ui.button("Set as spanning tree root").on_hover_text("Gives this device the lowest STP priority (4096) so Trace Path's spanning-tree logic uses it as the root bridge; any other device that had a priority that low is moved up").clicked() {
+                app.set_stp_root(id);
+                ui.close();
+            }
+            if app.has_stp_priority(id) && ui.button("Clear spanning tree priority").on_hover_text("Removes this device's STP priority field").clicked() {
+                app.clear_stp_priority(id);
+                ui.close();
+            }
+        }
+    // Set a device's subnet (CIDR or mask) by hand, for one device or several at once.
+    if app.selected_shapes().iter().any(|id| app.cur().shape(*id).is_some_and(is_plain_device)) && ui.button(if app.selected_shapes().len() > 1 { "Set subnet on all selected (CIDR or mask)..." } else { "Set subnet (CIDR or mask)..." }).clicked() {
+        app.start_subnet_edit();
+        ui.close();
+    }
+    // Connection points of your own on a single device.
+    if let [Sel::Shape(id)] = app.selection[..]
+        && app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
+            if let Some((sid, idx)) = app.context_point.filter(|(sid, _)| *sid == id) {
+                if ui.button("Name this port...").on_hover_text("Gi1/0/12, Port 3...: a line that ends here shows this name").clicked() {
+                    app.start_point_rename(sid, idx);
+                    ui.close();
+                }
+                if ui.button("Remove this connection point").clicked() {
+                    app.remove_connection_point(sid, idx);
+                    ui.close();
+                }
+            } else if app.cur().shape(id).is_some_and(|s| s.bounds().contains(app.context_at)) && ui.button("Add connection point here").clicked() {
+                app.add_connection_point(id, app.context_at);
+                ui.close();
+            }
+            if ui.button("Add numbered ports...").on_hover_text("Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port").clicked() {
+                app.start_ports_edit(id);
+                ui.close();
+            }
+            if app.cur().shape(id).is_some_and(|s| !s.custom_points.is_empty()) && ui.button("Remove all my connection points").clicked() {
+                app.clear_connection_points(&[id]);
+                ui.close();
+            }
+        }
+    // A switch with one uplink module looks like a single switch: this makes it a stack of any size.
+    if let [Sel::Shape(id)] = app.selection[..] {
+        let stackable = app.cur().shape(id).is_some_and(|s| matches!(s.kind, ShapeKind::Switch | ShapeKind::Router | ShapeKind::Firewall | ShapeKind::Server | ShapeKind::Custom));
+        if stackable {
+            ui.menu_button("Make this a stack", |ui| {
+                for n in 2..=10usize {
+                    if ui.button(format!("{n} units")).clicked() {
+                        app.make_stack(id, n);
+                        ui.close();
+                    }
+                }
+            });
+        }
+    }
+}
+
+/// Device tools > Rack equipment: make a rack, its size, the height of a piece of equipment.
+fn rack_tools(app: &mut App, ui: &mut egui::Ui) {
+    // Rack elevations: a container becomes a rack; equipment gets a height in rack units and snaps into the rack.
+    if let [Sel::Shape(id)] = app.selection[..] {
+        if let Some(ShapeKind::Container | ShapeKind::Rectangle | ShapeKind::RoundedRect) = app.cur().shape(id).map(|s| s.kind) {
+            ui.menu_button("Make this a rack", |ui| {
+                for u in [6u32, 12, 24, 42, 45, 48] {
+                    if ui.button(format!("{u}U rack")).clicked() {
+                        app.make_rack(id, u);
+                        ui.close();
+                    }
+                }
+            });
+        }
+        if app.cur().shape(id).is_some_and(|s| crate::rack::rack_units(s).is_some()) {
+            ui.menu_button("Rack size (U)", |ui| crate::rack::rack_size_menu(app, ui, id));
+        }
+        if app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
+            ui.menu_button("Rack unit height", |ui| {
+                for h in 1..=8u32 {
+                    if ui.button(format!("{h}U")).clicked() {
+                        app.set_u_height(id, h);
+                        ui.close();
+                    }
+                }
+            });
+        }
+    }
 }

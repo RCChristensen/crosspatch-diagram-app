@@ -322,10 +322,15 @@ pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
         parse_csv(&String::from_utf8_lossy(&bytes))
     } else {
-        use calamine::Reader;
-        let mut wb = calamine::open_workbook_auto(path).map_err(|e| e.to_string())?;
-        let range = wb.worksheet_range_at(0).ok_or("the workbook has no sheets")?.map_err(|e| e.to_string())?;
-        range.rows().map(|r| r.iter().map(|c| c.to_string()).collect()).collect()
+        // The spreadsheet reader is someone else's code: a damaged file once made it panic (an overflow in reading a cell range), so a panic
+        // inside it is turned into a message here.
+        std::panic::catch_unwind(|| -> Result<Vec<Vec<String>>, String> {
+            use calamine::Reader;
+            let mut wb = calamine::open_workbook_auto(path).map_err(|e| e.to_string())?;
+            let range = wb.worksheet_range_at(0).ok_or("the workbook has no sheets")?.map_err(|e| e.to_string())?;
+            Ok(range.rows().map(|r| r.iter().map(|c| c.to_string()).collect()).collect())
+        })
+        .unwrap_or_else(|_| Err("the spreadsheet reader failed on this file (it may be damaged)".to_string()))?
     };
     if rows.is_empty() {
         return Err("the file is empty".into());

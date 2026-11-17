@@ -1,0 +1,5872 @@
+{
+  "pages": [
+    {
+      "name": "Core and distribution",
+      "shapes": [
+        {
+          "id": 1,
+          "kind": "Router",
+          "center": {
+            "x": 700.0,
+            "y": 70.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "isp-edge",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "isp-edge"
+            },
+            {
+              "label": "IP address",
+              "value": "203.0.113.1/30"
+            },
+            {
+              "label": "Role",
+              "value": "edge"
+            },
+            {
+              "label": "Model",
+              "value": "ISR4331"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 2,
+          "kind": "Firewall",
+          "center": {
+            "x": 700.0,
+            "y": 190.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "fw1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "fw1"
+            },
+            {
+              "label": "IP address",
+              "value": "203.0.113.2/30, 10.0.10.2/30, 10.0.11.2/30"
+            },
+            {
+              "label": "Role",
+              "value": "edge"
+            },
+            {
+              "label": "Model",
+              "value": "FortiGate-100F"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 3,
+          "kind": "Switch",
+          "center": {
+            "x": 500.0,
+            "y": 330.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "core1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "core1"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.1/24, 10.0.10.1/30, 10.0.9.1/30"
+            },
+            {
+              "label": "Role",
+              "value": "core"
+            },
+            {
+              "label": "Model",
+              "value": "C9500-24Y4C"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30,40"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 4,
+          "kind": "Switch",
+          "center": {
+            "x": 900.0,
+            "y": 330.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "core2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "core2"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.2/24, 10.0.11.1/30, 10.0.9.2/30"
+            },
+            {
+              "label": "Role",
+              "value": "core"
+            },
+            {
+              "label": "Model",
+              "value": "C9500-24Y4C"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30,40"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 5,
+          "kind": "Switch",
+          "center": {
+            "x": 280.0,
+            "y": 540.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist1"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.11/24, 10.10.1.1/24"
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 6,
+          "kind": "Switch",
+          "center": {
+            "x": 560.0,
+            "y": 540.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist2"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.12/24, 10.10.2.1/24"
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 7,
+          "kind": "Switch",
+          "center": {
+            "x": 840.0,
+            "y": 540.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist3",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist3"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.13/24, 10.20.3.1/24"
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 8,
+          "kind": "Switch",
+          "center": {
+            "x": 1120.0,
+            "y": 540.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist4",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist4"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.14/24, 10.20.4.1/24"
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 9,
+          "kind": "Switch",
+          "center": {
+            "x": 600.0,
+            "y": 740.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dc-sw1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dc-sw1"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.21/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "N9K-C93180YC"
+            },
+            {
+              "label": "VLANs",
+              "value": "30,40"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 10,
+          "kind": "Switch",
+          "center": {
+            "x": 800.0,
+            "y": 740.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dc-sw2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dc-sw2"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.22/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "N9K-C93180YC"
+            },
+            {
+              "label": "VLANs",
+              "value": "30,40"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        }
+      ],
+      "connectors": [
+        {
+          "id": 11,
+          "from": {
+            "Shape": {
+              "shape": 1
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 2
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              126,
+              63,
+              181,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Dash",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/0",
+          "end_label": "Gi0/0",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            }
+          ],
+          "link_type": "Wan"
+        },
+        {
+          "id": 12,
+          "from": {
+            "Shape": {
+              "shape": 2
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/1",
+          "end_label": "Te1/0/10",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 13,
+          "from": {
+            "Shape": {
+              "shape": 2
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/2",
+          "end_label": "Te1/0/10",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 14,
+          "from": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Hu1/0/1",
+          "end_label": "Hu1/0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "100G"
+            },
+            {
+              "label": "Channel group",
+              "value": "1"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30,40"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 15,
+          "from": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Hu1/0/2",
+          "end_label": "Hu1/0/2",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "100G"
+            },
+            {
+              "label": "Channel group",
+              "value": "1"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30,40"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 16,
+          "from": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 5
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/1",
+          "end_label": "Te1/0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 17,
+          "from": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 5
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/1",
+          "end_label": "Te1/0/2",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 18,
+          "from": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 6
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/2",
+          "end_label": "Te1/0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 19,
+          "from": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 6
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/2",
+          "end_label": "Te1/0/2",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 20,
+          "from": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 7
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/3",
+          "end_label": "Te1/0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 21,
+          "from": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 7
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/3",
+          "end_label": "Te1/0/2",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 22,
+          "from": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 8
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/4",
+          "end_label": "Te1/0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20,30"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 23,
+          "from": {
+            "Shape": {
+              "shape": 9
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/1",
+          "end_label": "Te1/0/20",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "30,40"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 24,
+          "from": {
+            "Shape": {
+              "shape": 9
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 4
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/2",
+          "end_label": "Te1/0/20",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "30,40"
+            }
+          ],
+          "link_type": "Fibre"
+        },
+        {
+          "id": 25,
+          "from": {
+            "Shape": {
+              "shape": 10
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 3
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              242,
+              140,
+              40,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Te1/0/1",
+          "end_label": "Te1/0/21",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "10G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "30,40"
+            }
+          ],
+          "link_type": "Fibre"
+        }
+      ],
+      "paper": "Letter",
+      "landscape": true,
+      "background": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "custom_size": {
+        "x": 1400.0,
+        "y": 860.0
+      },
+      "no_line_jumps": false,
+      "no_smart_routing": false,
+      "show_legend": true,
+      "design": "three-tier"
+    },
+    {
+      "name": "Building A access",
+      "shapes": [
+        {
+          "id": 26,
+          "kind": "Switch",
+          "center": {
+            "x": 500.0,
+            "y": 100.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist1"
+            },
+            {
+              "label": "IP address",
+              "value": ""
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 27,
+          "kind": "Switch",
+          "center": {
+            "x": 900.0,
+            "y": 100.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist2"
+            },
+            {
+              "label": "IP address",
+              "value": ""
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 28,
+          "kind": "Switch",
+          "center": {
+            "x": 130.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-a1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-a1"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.101/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 29,
+          "kind": "Switch",
+          "center": {
+            "x": 358.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-a2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-a2"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.102/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 30,
+          "kind": "Switch",
+          "center": {
+            "x": 586.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-a3",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-a3"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.103/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 31,
+          "kind": "Switch",
+          "center": {
+            "x": 814.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-a4",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-a4"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.104/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 32,
+          "kind": "Switch",
+          "center": {
+            "x": 1042.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-a5",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-a5"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.105/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 33,
+          "kind": "Switch",
+          "center": {
+            "x": 1270.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-a6",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-a6"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.106/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        }
+      ],
+      "connectors": [
+        {
+          "id": 34,
+          "from": {
+            "Shape": {
+              "shape": 26
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 28
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/1",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 35,
+          "from": {
+            "Shape": {
+              "shape": 27
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 28
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/1",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 36,
+          "from": {
+            "Shape": {
+              "shape": 26
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 29
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/2",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 37,
+          "from": {
+            "Shape": {
+              "shape": 27
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 29
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/2",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 38,
+          "from": {
+            "Shape": {
+              "shape": 26
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 30
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/3",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 39,
+          "from": {
+            "Shape": {
+              "shape": 27
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 30
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/3",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 40,
+          "from": {
+            "Shape": {
+              "shape": 26
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 31
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/4",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 41,
+          "from": {
+            "Shape": {
+              "shape": 27
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 31
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/4",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 42,
+          "from": {
+            "Shape": {
+              "shape": 26
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 32
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/5",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 43,
+          "from": {
+            "Shape": {
+              "shape": 27
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 33
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/6",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 44,
+          "from": {
+            "Shape": {
+              "shape": 27
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 33
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/7",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        }
+      ],
+      "paper": "Letter",
+      "landscape": true,
+      "background": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "custom_size": {
+        "x": 1400.0,
+        "y": 860.0
+      },
+      "no_line_jumps": false,
+      "no_smart_routing": false,
+      "show_legend": true,
+      "design": "three-tier"
+    },
+    {
+      "name": "Building B access",
+      "shapes": [
+        {
+          "id": 45,
+          "kind": "Switch",
+          "center": {
+            "x": 500.0,
+            "y": 100.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist3",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist3"
+            },
+            {
+              "label": "IP address",
+              "value": ""
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 46,
+          "kind": "Switch",
+          "center": {
+            "x": 900.0,
+            "y": 100.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "dist4",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "dist4"
+            },
+            {
+              "label": "IP address",
+              "value": ""
+            },
+            {
+              "label": "Role",
+              "value": "distribution"
+            },
+            {
+              "label": "Model",
+              "value": "C9300-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20,30"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 47,
+          "kind": "Switch",
+          "center": {
+            "x": 130.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-b1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-b1"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.121/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 48,
+          "kind": "Switch",
+          "center": {
+            "x": 358.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-b2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-b2"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.122/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 49,
+          "kind": "Switch",
+          "center": {
+            "x": 586.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-b3",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-b3"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.123/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 50,
+          "kind": "Switch",
+          "center": {
+            "x": 814.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-b4",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-b4"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.124/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 51,
+          "kind": "Switch",
+          "center": {
+            "x": 1042.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-b5",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-b5"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.125/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 52,
+          "kind": "Switch",
+          "center": {
+            "x": 1270.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "acc-b6",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "acc-b6"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.126/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C9200-48P"
+            },
+            {
+              "label": "VLANs",
+              "value": "10,20"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 64,
+          "kind": "Switch",
+          "center": {
+            "x": 250.0,
+            "y": 720.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "lab-sw1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "lab-sw1"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.141/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C2960X-24"
+            },
+            {
+              "label": "VLANs",
+              "value": "10"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 65,
+          "kind": "Switch",
+          "center": {
+            "x": 520.0,
+            "y": 720.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "lab-sw2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "lab-sw2"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.0.142/24"
+            },
+            {
+              "label": "Role",
+              "value": "access"
+            },
+            {
+              "label": "Model",
+              "value": "C2960X-24"
+            },
+            {
+              "label": "VLANs",
+              "value": "10"
+            },
+            {
+              "label": "VLAN names",
+              "value": "10=Users; 20=Voice; 30=Servers; 40=Storage"
+            }
+          ],
+          "layer": null
+        }
+      ],
+      "connectors": [
+        {
+          "id": 53,
+          "from": {
+            "Shape": {
+              "shape": 45
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 47
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/1",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 54,
+          "from": {
+            "Shape": {
+              "shape": 46
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 47
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/1",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 55,
+          "from": {
+            "Shape": {
+              "shape": 45
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 48
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/2",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 56,
+          "from": {
+            "Shape": {
+              "shape": 46
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 48
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/2",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 57,
+          "from": {
+            "Shape": {
+              "shape": 45
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 49
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/3",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 58,
+          "from": {
+            "Shape": {
+              "shape": 46
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 49
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/3",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 59,
+          "from": {
+            "Shape": {
+              "shape": 45
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 50
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/4",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 60,
+          "from": {
+            "Shape": {
+              "shape": 46
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 50
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/4",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 61,
+          "from": {
+            "Shape": {
+              "shape": 46
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 51
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/5",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 62,
+          "from": {
+            "Shape": {
+              "shape": 45
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 52
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/10",
+          "end_label": "Gi1/0/48",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 63,
+          "from": {
+            "Shape": {
+              "shape": 45
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 52
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/10",
+          "end_label": "Gi1/0/47",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10,20"
+            }
+          ],
+          "link_type": "Trunk"
+        },
+        {
+          "id": 66,
+          "from": {
+            "Shape": {
+              "shape": 64
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 65
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              30,
+              123,
+              58,
+              255
+            ],
+            "line_width": 3.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi1/0/1",
+          "end_label": "Gi1/0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "1G"
+            },
+            {
+              "label": "Mode",
+              "value": "trunk"
+            },
+            {
+              "label": "Allowed VLANs",
+              "value": "10"
+            }
+          ],
+          "link_type": "Trunk"
+        }
+      ],
+      "paper": "Letter",
+      "landscape": true,
+      "background": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "custom_size": {
+        "x": 1400.0,
+        "y": 860.0
+      },
+      "no_line_jumps": false,
+      "no_smart_routing": false,
+      "show_legend": true,
+      "design": "three-tier"
+    },
+    {
+      "name": "Branch sites",
+      "shapes": [
+        {
+          "id": 67,
+          "kind": "Router",
+          "center": {
+            "x": 700.0,
+            "y": 150.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "isp-edge",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "isp-edge"
+            },
+            {
+              "label": "IP address",
+              "value": ""
+            },
+            {
+              "label": "Role",
+              "value": "hub"
+            },
+            {
+              "label": "Model",
+              "value": "ISR4331"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 68,
+          "kind": "Router",
+          "center": {
+            "x": 300.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "br1",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "br1"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.1.1/24"
+            },
+            {
+              "label": "Role",
+              "value": "spoke"
+            },
+            {
+              "label": "Model",
+              "value": "ISR1100"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 69,
+          "kind": "Router",
+          "center": {
+            "x": 700.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "br2",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "br2"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.2.1/24"
+            },
+            {
+              "label": "Role",
+              "value": "spoke"
+            },
+            {
+              "label": "Model",
+              "value": "ISR1100"
+            }
+          ],
+          "layer": null
+        },
+        {
+          "id": 70,
+          "kind": "Router",
+          "center": {
+            "x": 1100.0,
+            "y": 480.0
+          },
+          "size": {
+            "x": 80.0,
+            "y": 56.0
+          },
+          "angle": 0.0,
+          "text": "br3",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              65,
+              113,
+              156,
+              255
+            ],
+            "line_width": 1.0,
+            "pattern": "Solid",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "group": null,
+          "flip_x": false,
+          "flip_y": false,
+          "text_below": false,
+          "data": [
+            {
+              "label": "Hostname",
+              "value": "br3"
+            },
+            {
+              "label": "IP address",
+              "value": "10.255.3.1/24"
+            },
+            {
+              "label": "Role",
+              "value": "spoke"
+            },
+            {
+              "label": "Model",
+              "value": "ISR1100"
+            }
+          ],
+          "layer": null
+        }
+      ],
+      "connectors": [
+        {
+          "id": 71,
+          "from": {
+            "Shape": {
+              "shape": 67
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 68
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              126,
+              63,
+              181,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Dash",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/1",
+          "end_label": "Gi0/0",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "100M"
+            },
+            {
+              "label": "Channel group",
+              "value": "1"
+            }
+          ],
+          "link_type": "Wan"
+        },
+        {
+          "id": 72,
+          "from": {
+            "Shape": {
+              "shape": 67
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 68
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              126,
+              63,
+              181,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Dash",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/2",
+          "end_label": "Gi0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "100M"
+            },
+            {
+              "label": "Channel group",
+              "value": "1"
+            }
+          ],
+          "link_type": "Wan"
+        },
+        {
+          "id": 73,
+          "from": {
+            "Shape": {
+              "shape": 67
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 69
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              126,
+              63,
+              181,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Dash",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/3",
+          "end_label": "Gi0/0",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "100M"
+            }
+          ],
+          "link_type": "Wan"
+        },
+        {
+          "id": 74,
+          "from": {
+            "Shape": {
+              "shape": 67
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 70
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              126,
+              63,
+              181,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Dash",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/4",
+          "end_label": "Gi0/0",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "100M"
+            }
+          ],
+          "link_type": "Wan"
+        },
+        {
+          "id": 75,
+          "from": {
+            "Shape": {
+              "shape": 67
+            }
+          },
+          "to": {
+            "Shape": {
+              "shape": 70
+            }
+          },
+          "routing": "Straight",
+          "start_arrow": "None",
+          "end_arrow": "None",
+          "text": "",
+          "style": {
+            "fill": [
+              91,
+              155,
+              213,
+              255
+            ],
+            "line": [
+              126,
+              63,
+              181,
+              255
+            ],
+            "line_width": 2.0,
+            "pattern": "Dash",
+            "text_color": [
+              30,
+              30,
+              30,
+              255
+            ],
+            "font_size": 12.0,
+            "bold": false,
+            "italic": false,
+            "align": "Center",
+            "shadow": false,
+            "no_fill": false,
+            "no_line": false,
+            "fill2": null,
+            "grad_vertical": true,
+            "shadow_size": 0,
+            "fill_pattern": 0,
+            "font": 0,
+            "glow": 0,
+            "soft_edge": 0,
+            "bevel": 0,
+            "depth": 0,
+            "reflection": false
+          },
+          "layer": null,
+          "start_label": "Gi0/5",
+          "end_label": "Gi0/1",
+          "data": [
+            {
+              "label": "Speed",
+              "value": "100M"
+            }
+          ],
+          "link_type": "Wan"
+        }
+      ],
+      "paper": "Letter",
+      "landscape": true,
+      "background": [
+        255,
+        255,
+        255,
+        255
+      ],
+      "custom_size": {
+        "x": 1400.0,
+        "y": 860.0
+      },
+      "no_line_jumps": false,
+      "no_smart_routing": false,
+      "show_legend": true,
+      "design": "hub-spoke"
+    }
+  ],
+  "next_id": 76,
+  "images": {}
+}

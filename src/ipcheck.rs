@@ -83,7 +83,7 @@ pub fn subnet_fields(s: &Shape) -> Vec<Cidr> {
 }
 
 /// The subnet a container stands for.
-fn container_subnet(s: &Shape) -> Option<Cidr> {
+pub(crate) fn container_subnet(s: &Shape) -> Option<Cidr> {
     let from_data = s.data.iter().filter(|d| is_subnet_label(&d.label)).flat_map(|d| scan(&d.value).0).find(|c| c.len.is_some());
     from_data.or_else(|| scan(&s.text).0.into_iter().find(|c| c.len.is_some()))
 }

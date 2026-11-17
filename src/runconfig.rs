@@ -184,7 +184,7 @@ impl Iface {
     }
 
     /// Trunk or access, as far as it's configured.
-    fn effective_mode(&self) -> Option<Mode> {
+    pub fn effective_mode(&self) -> Option<Mode> {
         self.mode.or(if self.allowed.is_some() || self.native.is_some() {
             Some(Mode::Trunk)
         } else if self.access.is_some() {

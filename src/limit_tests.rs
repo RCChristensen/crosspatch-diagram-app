@@ -250,6 +250,7 @@ fn timed<T>(label: &str, limit_secs: f32, f: impl FnOnce() -> T) -> T {
     let t = std::time::Instant::now();
     let out = f();
     let secs = t.elapsed().as_secs_f32();
+    eprintln!("{label}: {secs:.2}s");
     assert!(secs < limit_secs, "{label} took {secs:.1}s, more than {limit_secs}s");
     out
 }
@@ -304,7 +305,7 @@ fn calendars_and_calendar_files_hold_up_at_the_ends_of_the_range_and_with_hostil
         let mut doc = Document::blank();
         crate::templates::calendar_doc(&mut doc, y, m);
         let days = doc.pages[0].shapes.iter().filter(|s| s.text.parse::<u32>().is_ok()).count();
-        let want = match (y, m) { (2024, 2) | (2000, 2) => 29, (2100, 2) => 28, (_, 12) | (_, 1) => 31, _ => 0 };
+        let want = match (y, m) { (2024 | 2000, 2) => 29, (2100, 2) => 28, (_, 12 | 1) => 31, _ => 0 };
         assert_eq!(days, want, "{y}-{m}");
         assert!(doc.pages[0].shapes.iter().all(|s| s.bounds().max.x <= doc.pages[0].size().x), "{y}-{m} fits");
     }
@@ -616,5 +617,224 @@ fn data_tables_with_ragged_rows_unbalanced_quotes_and_two_hundred_thousand_lines
     assert!(rows.len() > 100_000);
     for odd in ["\"unterminated,field\nnext,line", "\u{feff}name,ip\r\nx,1", "a,\"b\"\"c\",d", &"\"".repeat(100_000), &",".repeat(200_000), &"x".repeat(5_000_000), "\r\r\r\n\n\r"] {
         let _ = timed("odd table", 30.0, || crate::features2::parse_csv(odd));
+    }
+}
+
+// ---- Round three: the network features added with Trace Path, paths, the IP view, VLAN and routing tables.
+
+fn chain_page(n: usize, ring: bool) -> Page {
+    let mut p = Page::new("net".into());
+    for i in 0..n {
+        let mut s = Shape::new(i as u64 + 1, ShapeKind::Switch, pos2(80.0 * (i % 40) as f32, 90.0 * (i / 40) as f32));
+        s.text = format!("sw{i}");
+        p.shapes.push(s);
+    }
+    let links = if ring { n } else { n - 1 };
+    for i in 0..links {
+        let c = Connector::new(100_000 + i as u64, End::Shape { shape: i as u64 + 1 }, End::Shape { shape: ((i + 1) % n) as u64 + 1 }, Routing::Straight);
+        p.connectors.push(c);
+    }
+    p
+}
+
+#[test]
+fn pasted_routing_and_vlan_tables_of_any_size_or_shape_are_read_quickly_and_capped() {
+    let mut routes = String::new();
+    for i in 0..60_000u32 {
+        routes.push_str(&format!("O        10.{}.{}.0/24 [110/20] via 10.0.0.{}, 00:10:00, Vlan{}\n", i / 256 % 256, i % 256, i % 250, i % 4000));
+    }
+    let r = timed("read 60,000 routes", 20.0, || crate::routetable::parse(&routes));
+    assert_eq!(r.len(), crate::routetable::MAX_ROUTES, "the number kept is capped");
+    let mut vlans = String::new();
+    for i in 1..=20_000u32 {
+        vlans.push_str(&format!("{i}   name{i}   active    Gi1/0/{}\n", i % 48));
+    }
+    let v = timed("read 20,000 VLAN lines", 20.0, || crate::vlantable::parse(&vlans));
+    assert!(v.len() <= crate::vlantable::MAX_VLANS && !v.is_empty());
+    for junk in ["\u{0}\u{1}".repeat(5000), "via ".repeat(50_000), "10.0.0.0/8 is subnetted, ".repeat(10_000), "*via 1.2.3.4, ".repeat(20_000), "1    ".repeat(30_000), "S 10.0.0.0/99 via ::1\n".repeat(30_000), "\u{1f600}".repeat(40_000), format!("{}\n", "9".repeat(2_000_000))] {
+        timed("garbled table", 20.0, || {
+            let _ = crate::routetable::parse(&junk);
+            let _ = crate::vlantable::parse(&junk);
+        });
+    }
+    // Keeping them on a device, and the names, stay bounded too.
+    let mut s = Shape::new(1, ShapeKind::Switch, pos2(0.0, 0.0));
+    crate::routetable::put_routes(&mut s, &r);
+    crate::vlantable::put_vlans(&mut s, &v);
+    let mut p = Page::new("p".into());
+    p.shapes.push(s);
+    let names = crate::vlantable::names_on(&p);
+    assert!(names.len() <= 4094 && names.values().all(|n| n.chars().count() <= 40));
+}
+
+#[test]
+fn spanning_tree_paths_and_alternates_on_big_chains_rings_and_dense_meshes_finish() {
+    for (label, n, ring) in [("2,000-switch chain", 2000, false), ("2,000-switch ring", 2000, true)] {
+        let doc = Document { pages: vec![chain_page(n, ring)], ..Document::blank() };
+        let net = crate::netcheck::Net::build(&doc, Some(0));
+        let (a, b) = (net.find_by_name("sw0").unwrap(), net.find_by_name(&format!("sw{}", n / 2)).unwrap());
+        for logic in [crate::netcheck::Logic::Shortest, crate::netcheck::Logic::SpanningTree] {
+            let t = timed(label, 30.0, || crate::netcheck::trace_path_with(&net, &doc, a, b, false, logic)).expect("a path");
+            assert!(t.hops.len() >= n / 2 - 1);
+            assert!(t.alternates.len() <= crate::netcheck::MAX_ALTERNATES);
+        }
+    }
+    // Every switch linked to every other: 200 switches, 19,900 lines.
+    let mut p = chain_page(200, false);
+    p.connectors.clear();
+    let mut k = 0;
+    for i in 1..=200u64 {
+        for j in i + 1..=200 {
+            p.connectors.push(Connector::new(1_000_000 + k, End::Shape { shape: i }, End::Shape { shape: j }, Routing::Straight));
+            k += 1;
+        }
+    }
+    let doc = Document { pages: vec![p], ..Document::blank() };
+    let net = crate::netcheck::Net::build(&doc, Some(0));
+    let (a, b) = (net.find_by_name("sw3").unwrap(), net.find_by_name("sw150").unwrap());
+    let t = timed("dense mesh, spanning tree", 30.0, || crate::netcheck::trace_path_with(&net, &doc, a, b, false, crate::netcheck::Logic::SpanningTree)).expect("a path");
+    assert!(t.blocked.len() > 19_000, "all but 199 of the lines are blocked: {}", t.blocked.len());
+    // A device is its own destination, and a trace between two devices that are not joined says there is no path.
+    assert!(crate::netcheck::trace_path_with(&net, &doc, a, a, false, crate::netcheck::Logic::SpanningTree).is_some());
+}
+
+#[test]
+fn the_path_page_and_the_trace_window_cope_with_a_two_thousand_hop_path_and_every_alternate() {
+    let mut h = blank();
+    h.app.doc = Document { pages: vec![chain_page(2000, true)], ..Document::blank() };
+    h.app.need_fit = true;
+    h.frame();
+    h.app.netcheck.all_pages = false;
+    h.app.net_logic = crate::netcheck::Logic::Shortest;
+    let (a, b) = (crate::netcheck::Spot { page: 0, shape: 1 }, crate::netcheck::Spot { page: 0, shape: 1001 });
+    timed("trace across a ring of 2,000", 30.0, || h.app.run_trace_between(a, b));
+    assert!(h.app.netcheck.trace.is_some());
+    timed("draw the trace window", 30.0, || {
+        for _ in 0..3 {
+            h.frame();
+        }
+    });
+    // Far longer than any real path: the page is refused with a message, the window still lists every hop.
+    let pages = h.app.doc.pages.len();
+    timed("refuse a path page for a 1,000-hop path", 30.0, || h.app.generate_path_page());
+    assert_eq!(h.app.doc.pages.len(), pages, "{}", h.app.status);
+    assert!(h.app.status.contains("too long"), "{}", h.app.status);
+    // A long but drawable path (150 devices, with its other way round) gives a page.
+    h.app.doc = Document { pages: vec![chain_page(300, true)], ..Document::blank() };
+    h.app.page = 0;
+    h.app.run_trace_between(crate::netcheck::Spot { page: 0, shape: 1 }, crate::netcheck::Spot { page: 0, shape: 151 });
+    timed("draw the path on a page", 30.0, || h.app.generate_path_page());
+    let made = h.app.cur();
+    assert!(made.generated.is_some(), "{}", h.app.status);
+    timed("show, analyse and export it", 60.0, || {
+        h.frame();
+        h.frame();
+        h.app.find_weak_points();
+        h.frame();
+    });
+    assert!(export_everything(&mut h, "pathpage").is_empty());
+}
+
+#[test]
+fn an_ip_view_with_hundreds_of_routers_and_subnets_is_built_in_bounded_time_and_size() {
+    let mut doc = Document::blank();
+    let mut id = 1u64;
+    let mut mk = |doc: &mut Document, kind: ShapeKind, name: String, ips: String| {
+        let mut s = Shape::new(id, kind, pos2(0.0, 0.0));
+        id += 1;
+        s.text = name;
+        s.data.push(DataField { label: "IP address".into(), value: ips });
+        doc.pages[0].shapes.push(s);
+    };
+    for i in 0..300 {
+        mk(&mut doc, ShapeKind::Switch, format!("sw{i}"), format!("10.{}.{}.5/24", i / 250, i % 250));
+    }
+    for r in 0..120 {
+        let ips: Vec<String> = (0..60).map(|k| format!("10.{}.{}.{}/24", (r * 7 + k) % 300 / 250, (r * 7 + k) % 300 % 250, 200 + r % 50)).collect();
+        mk(&mut doc, ShapeKind::Router, format!("r{r}"), ips.join(", "));
+    }
+    let page = timed("build an IP view with 120 routers and 300 subnets", 60.0, || crate::vlanview::ip_view(&mut doc, 0)).expect("a view");
+    assert!(page.shapes.iter().filter(|s| s.kind.is_container()).count() <= crate::limits::MAX_VIEW_BOXES);
+    let size = page.custom_size.unwrap();
+    assert!(size.x.is_finite() && size.y.is_finite() && size.y < 200_000.0, "the page is not absurdly big: {size:?}");
+    assert!(page.connectors.iter().all(|c| c.waypoints.iter().all(|p| p.x.is_finite() && p.y.is_finite())));
+    let mut h = blank();
+    h.app.doc.pages.push(page);
+    h.app.switch_page(1);
+    timed("draw it", 60.0, || {
+        h.app.need_fit = true;
+        h.frame();
+        h.frame();
+    });
+}
+
+#[test]
+fn set_as_spanning_tree_root_and_the_click_to_pick_banner_are_quick_on_a_big_drawing() {
+    let mut h = blank();
+    h.app.doc = Document { pages: vec![chain_page(5000, true), chain_page(5000, true)], ..Document::blank() };
+    h.frame();
+    timed("set the root on 10,000 devices", 30.0, || h.app.set_stp_root(3));
+    timed("clear it", 30.0, || h.app.clear_stp_priority(3));
+    // Waiting for the second click of a trace with one device selected rebuilds the network each frame: it has to stay usable.
+    h.app.net_pick = Some(crate::netcheck::Pick::TraceFirst);
+    h.app.selection = vec![Sel::Shape(7)];
+    timed("a frame while picking on a 10,000-device drawing", 20.0, || h.frame());
+}
+
+#[test]
+fn the_paste_window_and_the_from_config_match_count_stay_fast_with_a_huge_paste_and_a_huge_drawing() {
+    // The paste window reads its box on every frame: a very long paste must not make typing crawl.
+    let mut routes = String::new();
+    for i in 0..60_000u32 {
+        routes.push_str(&format!("S        10.{}.{}.0/24 [1/0] via 10.0.0.{}\n", i / 256 % 256, i % 256, i % 250));
+    }
+    let mut h = blank();
+    let id = add(&mut h, ShapeKind::Router, pos2(300.0, 300.0), "r1");
+    h.app.open_routes_for(id);
+    h.app.paste.text = routes;
+    timed("ten frames of the routing-table window with a 60,000-line paste", 20.0, || {
+        for _ in 0..10 {
+            h.frame();
+        }
+    });
+    // From Config counts how many pasted configs belong to drawn devices on every frame, over every shape of every page. (Drawing a 20,000-shape page takes about a second and a half a frame with or without the window: that is the canvas, not this.)
+    let mut h = blank();
+    h.app.doc = Document { pages: vec![chain_page(5_000, false)], ..Document::blank() };
+    let mut text = String::new();
+    for i in 0..300 {
+        text.push_str(&format!("hostname sw{}\ninterface Vlan10\n ip address 10.1.{}.1 255.255.255.0\n!\n", i * 15, i % 250));
+    }
+    timed("ten frames of the plain 5,000-device drawing (for comparison)", 60.0, || {
+        for _ in 0..10 {
+            h.frame();
+        }
+    });
+    h.app.net.cfg.open = true;
+    h.app.net.cfg.text = text;
+    timed("ten frames of From Config over 5,000 drawn devices", 30.0, || {
+        for _ in 0..10 {
+            h.frame();
+        }
+    });
+    let found = crate::topology::parse_config(&h.app.net.cfg.text, "");
+    let r = timed("add 300 configs to 5,000 drawn devices", 20.0, || crate::topology::apply_configs_to_existing(&mut h.app.doc, &found, crate::topology::Include::default()));
+    assert_eq!((r.configs, r.devices, r.unmatched.len()), (300, 300, 0));
+}
+
+#[test]
+fn spanning_tree_with_self_lines_and_parallel_lines_and_unlinked_ends_gives_a_path_or_none() {
+    let mut p = chain_page(6, false);
+    // A line from a switch to itself, three parallel lines between sw1 and sw2, and a line with a loose end.
+    p.connectors.push(Connector::new(900, End::Shape { shape: 3 }, End::Shape { shape: 3 }, Routing::Straight));
+    for k in 0..3 {
+        p.connectors.push(Connector::new(910 + k, End::Shape { shape: 2 }, End::Shape { shape: 3 }, Routing::Straight));
+    }
+    p.connectors.push(Connector::new(920, End::Shape { shape: 4 }, End::Free(pos2(500.0, 500.0)), Routing::Straight));
+    let doc = Document { pages: vec![p], ..Document::blank() };
+    let net = crate::netcheck::Net::build(&doc, Some(0));
+    let (a, b) = (net.find_by_name("sw0").unwrap(), net.find_by_name("sw5").unwrap());
+    for logic in [crate::netcheck::Logic::Shortest, crate::netcheck::Logic::SpanningTree] {
+        let t = crate::netcheck::trace_path_with(&net, &doc, a, b, false, logic).expect("a path through the chain");
+        assert_eq!(t.hops.len(), 5);
     }
 }

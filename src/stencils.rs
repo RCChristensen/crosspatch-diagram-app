@@ -129,13 +129,18 @@ pub fn svg_outside_reference(raw: &[u8]) -> Option<String> {
 pub(crate) fn picture_item(path: &Path, raw: Vec<u8>) -> Option<StencilItem> {
     let ext = path.extension()?.to_string_lossy().to_lowercase();
     let bytes = if ext == "svg" || ext == "svgz" {
-        let tree = resvg::usvg::Tree::from_data(&raw, &crate::export::svg_options()).ok()?;
-        let size = tree.size();
-        let scale = 256.0 / size.width().max(size.height()).max(1.0);
-        let (w, h) = ((size.width() * scale).ceil() as u32, (size.height() * scale).ceil() as u32);
-        let mut pix = resvg::tiny_skia::Pixmap::new(w.max(1), h.max(1))?;
-        resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(scale, scale), &mut pix.as_mut());
-        pix.encode_png().ok()?
+        // The picture drawing code is someone else's, and a crafted SVG (a circle with a radius of 1e17, found by fuzzing) makes it panic: that
+        // must skip the one icon, not end the program.
+        std::panic::catch_unwind(|| -> Option<Vec<u8>> {
+            let tree = resvg::usvg::Tree::from_data(&raw, &crate::export::svg_options()).ok()?;
+            let size = tree.size();
+            let scale = 256.0 / size.width().max(size.height()).max(1.0);
+            let (w, h) = ((size.width() * scale).ceil() as u32, (size.height() * scale).ceil() as u32);
+            let mut pix = resvg::tiny_skia::Pixmap::new(w.max(1), h.max(1))?;
+            resvg::render(&tree, resvg::tiny_skia::Transform::from_scale(scale, scale), &mut pix.as_mut());
+            pix.encode_png().ok()
+        })
+        .ok()??
     } else {
         raw
     };

@@ -1379,6 +1379,9 @@ pub struct Page {
     /// Big pale text slanting across the page behind everything ("DRAFT", "CONFIDENTIAL"); empty for none.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub watermark: String,
+    /// The kind of network this page shows (see `resilience::Design`), as its short name; empty means not chosen.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub design: String,
 }
 
 /// A spreadsheet linked to shape data: rows are matched to shapes by a key column.
@@ -1423,6 +1426,7 @@ impl Page {
             is_background: false,
             background_page: None,
             watermark: String::new(),
+            design: String::new(),
         }
     }
 

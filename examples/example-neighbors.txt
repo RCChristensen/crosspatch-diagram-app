@@ -1,0 +1,69 @@
+core1#show cdp neighbors detail
+-------------------------
+Device ID: dist1
+IP address: 10.255.0.11
+Platform: cisco C9300-48P,  Capabilities: Switch IGMP
+Interface: TenGigabitEthernet1/0/1,  Port ID (outgoing port): TenGigabitEthernet1/0/1
+
+-------------------------
+Device ID: dist2
+IP address: 10.255.0.12
+Platform: cisco C9300-48P,  Capabilities: Switch IGMP
+Interface: TenGigabitEthernet1/0/2,  Port ID (outgoing port): TenGigabitEthernet1/0/1
+
+-------------------------
+Device ID: dist3
+IP address: 10.255.0.13
+Platform: cisco C9300-48P,  Capabilities: Switch IGMP
+Interface: TenGigabitEthernet1/0/3,  Port ID (outgoing port): TenGigabitEthernet1/0/1
+
+-------------------------
+Device ID: fw1
+IP address: 10.255.0.5
+Platform: cisco FortiGate-100F,  Capabilities: Switch IGMP
+Interface: TenGigabitEthernet1/0/11,  Port ID (outgoing port): GigabitEthernet0/1
+
+-------------------------
+Device ID: rogue-sw
+IP address: 10.255.0.99
+Platform: cisco C2960X-24,  Capabilities: Switch IGMP
+Interface: TenGigabitEthernet1/0/30,  Port ID (outgoing port): GigabitEthernet1/0/1
+
+
+acc-a1#show cdp neighbors detail
+-------------------------
+Device ID: dist1
+IP address: 10.255.0.11
+Platform: cisco C9300-48P,  Capabilities: Switch IGMP
+Interface: GigabitEthernet1/0/48,  Port ID (outgoing port): GigabitEthernet1/0/1
+
+-------------------------
+Device ID: dist2
+IP address: 10.255.0.12
+Platform: cisco C9300-48P,  Capabilities: Switch IGMP
+Interface: GigabitEthernet1/0/47,  Port ID (outgoing port): GigabitEthernet1/0/1
+
+-------------------------
+Device ID: printer-1-a1
+IP address: 10.10.1.201
+Platform: cisco HP-LaserJet,  Capabilities: Switch IGMP
+Interface: GigabitEthernet1/0/1,  Port ID (outgoing port): eth0
+
+-------------------------
+Device ID: phone-lab-a1
+IP address: 10.10.1.202
+Platform: cisco IP-Phone,  Capabilities: Switch IGMP
+Interface: GigabitEthernet1/0/2,  Port ID (outgoing port): eth0
+
+-------------------------
+Device ID: pc-front-desk-a1
+IP address: 10.10.1.203
+Platform: cisco Workstation,  Capabilities: Switch IGMP
+Interface: GigabitEthernet1/0/3,  Port ID (outgoing port): eth0
+
+-------------------------
+Device ID: badge-reader-a1
+IP address: 10.10.1.204
+Platform: cisco Reader,  Capabilities: Switch IGMP
+Interface: GigabitEthernet1/0/4,  Port ID (outgoing port): eth0
+

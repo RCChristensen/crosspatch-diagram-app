@@ -159,8 +159,15 @@ impl Renderer {
         p
     }
 
+    /// Is this path safe to hand to the painter? Its corners must be finite and within a sane distance of the picture: the painter's
+    /// scan-line code asserts (panics) on paths with coordinates far outside it, which a damaged or crafted picture can make.
+    fn drawable(path: &sk::Path) -> bool {
+        let b = path.bounds();
+        [b.left(), b.top(), b.right(), b.bottom()].iter().all(|v| v.is_finite() && v.abs() < 1.0e5)
+    }
+
     fn fill(&mut self, path: &sk::Path) {
-        if self.dc.nop {
+        if self.dc.nop || !Self::drawable(path) {
             return;
         }
         if let Some(c) = self.dc.brush {
@@ -169,7 +176,7 @@ impl Renderer {
     }
 
     fn stroke(&mut self, path: &sk::Path) {
-        if self.dc.nop {
+        if self.dc.nop || !Self::drawable(path) {
             return;
         }
         let pen = self.dc.pen;
@@ -203,6 +210,7 @@ impl Renderer {
         let (w, h) = (self.pix.width(), self.pix.height());
         match (path, mode) {
             (None, _) => self.dc.clip = None,
+            (Some(p), _) if !Self::drawable(p) => {}
             (Some(p), 1) if self.dc.clip.is_some() => {
                 if let Some(m) = self.dc.clip.as_mut() {
                     m.intersect_path(p, FillRule::Winding, true, Transform::identity());
@@ -261,7 +269,7 @@ pub fn decode_dib(d: &[u8], off_bmi: usize, off_bits: usize) -> Option<Pixmap> {
     let h = r.i32(off_bmi + 8);
     let bpp = r.d.get(off_bmi + 14..off_bmi + 16).map(|s| u16::from_le_bytes([s[0], s[1]]))? as usize;
     let comp = r.u32(off_bmi + 16);
-    if w <= 0 || h == 0 || w > 8192 || h.abs() > 8192 || !(comp == 0 || comp == 3) {
+    if w <= 0 || h == 0 || w > 8192 || h.unsigned_abs() > 8192 || !(comp == 0 || comp == 3) {
         return None;
     }
     let (w, top_down, hh) = (w as usize, h < 0, h.unsigned_abs() as usize);

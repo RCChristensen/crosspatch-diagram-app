@@ -1,0 +1,792 @@
+hostname isp-edge
+!
+interface GigabitEthernet0/0
+ description to fw1 Gi0/0
+ no switchport
+ ip address 203.0.113.1 255.255.255.252
+!
+interface GigabitEthernet0/1
+ description to br1 Gi0/0
+!
+interface GigabitEthernet0/3
+ description to br2 Gi0/0
+!
+interface GigabitEthernet0/4
+ description to br3 Gi0/0
+!
+ip route 10.0.0.0 255.0.0.0 203.0.113.2
+ip route 0.0.0.0 0.0.0.0 203.0.113.254
+end
+
+hostname fw1
+!
+interface GigabitEthernet0/0
+ description to isp-edge Gi0/0
+ no switchport
+ ip address 203.0.113.2 255.255.255.252
+!
+interface GigabitEthernet0/1
+ description to core1 Te1/0/10
+ no switchport
+ ip address 10.0.10.2 255.255.255.252
+!
+interface GigabitEthernet0/2
+ description to core2 Te1/0/10
+ no switchport
+ ip address 10.0.11.2 255.255.255.252
+!
+ip route 10.0.0.0 255.0.0.0 10.0.10.1
+ip route 0.0.0.0 0.0.0.0 203.0.113.1
+end
+
+hostname core1
+!
+interface TenGigabitEthernet1/0/10
+ description to fw1 Gi0/1
+ no switchport
+ ip address 10.0.10.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/1
+ description to dist1 Te1/0/1
+ no switchport
+ ip address 10.0.1.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/2
+ description to dist2 Te1/0/1
+ no switchport
+ ip address 10.0.3.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/3
+ description to dist3 Te1/0/1
+ no switchport
+ ip address 10.0.5.1 255.255.255.252
+!
+interface HundredGigE1/0/1
+ description to core2 Hu1/0/1
+ no switchport
+ ip address 10.0.9.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/20
+ description to dc-sw1 Te1/0/1
+ switchport mode trunk
+!
+interface TenGigabitEthernet1/0/21
+ description to dc-sw2 Te1/0/1
+ switchport mode trunk
+!
+ip route 10.10.1.0 255.255.255.0 10.0.1.2
+ip route 10.10.2.0 255.255.255.0 10.0.3.2
+ip route 10.20.3.0 255.255.255.0 10.0.5.2
+ip route 10.20.4.0 255.255.255.0 10.0.9.2
+ip route 0.0.0.0 0.0.0.0 10.0.10.2
+end
+
+hostname core2
+!
+interface TenGigabitEthernet1/0/10
+ description to fw1 Gi0/2
+ no switchport
+ ip address 10.0.11.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/1
+ description to dist1 Te1/0/2
+ no switchport
+ ip address 10.0.2.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/2
+ description to dist2 Te1/0/2
+ no switchport
+ ip address 10.0.4.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/3
+ description to dist3 Te1/0/2
+ no switchport
+ ip address 10.0.6.1 255.255.255.252
+!
+interface TenGigabitEthernet1/0/4
+ description to dist4 Te1/0/1
+ no switchport
+ ip address 10.0.8.1 255.255.255.252
+!
+interface HundredGigE1/0/1
+ description to core1 Hu1/0/1
+ no switchport
+ ip address 10.0.9.2 255.255.255.252
+!
+interface TenGigabitEthernet1/0/20
+ description to dc-sw1 Te1/0/2
+ switchport mode trunk
+!
+ip route 10.10.1.0 255.255.255.0 10.0.2.2
+ip route 10.10.2.0 255.255.255.0 10.0.4.2
+ip route 10.20.3.0 255.255.255.0 10.0.6.2
+ip route 10.20.4.0 255.255.255.0 10.0.8.2
+ip route 0.0.0.0 0.0.0.0 10.0.11.2
+end
+
+hostname dist1
+!
+interface Vlan10
+ description users
+ ip address 10.10.1.1 255.255.255.0
+!
+interface TenGigabitEthernet1/0/1
+ description to core1 Te1/0/1
+ no switchport
+ ip address 10.0.1.2 255.255.255.252
+!
+interface TenGigabitEthernet1/0/2
+ description to core2 Te1/0/1
+ no switchport
+ ip address 10.0.2.2 255.255.255.252
+!
+interface GigabitEthernet1/0/1
+ description to acc-a1 Gi1/0/48
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/2
+ description to acc-a2 Gi1/0/48
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/3
+ description to acc-a3 Gi1/0/48
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/4
+ description to acc-a4 Gi1/0/48
+ switchport mode trunk
+!
+ip route 0.0.0.0 0.0.0.0 10.0.1.1
+end
+
+hostname dist2
+!
+interface Vlan10
+ description users
+ ip address 10.10.2.1 255.255.255.0
+!
+interface TenGigabitEthernet1/0/1
+ description to core1 Te1/0/2
+ no switchport
+ ip address 10.0.3.2 255.255.255.252
+!
+interface TenGigabitEthernet1/0/2
+ description to core2 Te1/0/2
+ no switchport
+ ip address 10.0.4.2 255.255.255.252
+!
+interface GigabitEthernet1/0/1
+ description to acc-a1 Gi1/0/47
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/2
+ description to acc-a2 Gi1/0/47
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/3
+ description to acc-a3 Gi1/0/47
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/4
+ description to acc-a4 Gi1/0/47
+ switchport mode trunk
+!
+ip route 0.0.0.0 0.0.0.0 10.0.3.1
+end
+
+hostname dist3
+!
+interface Vlan10
+ description users
+ ip address 10.20.3.1 255.255.255.0
+!
+interface TenGigabitEthernet1/0/1
+ description to core1 Te1/0/3
+ no switchport
+ ip address 10.0.5.2 255.255.255.252
+!
+interface TenGigabitEthernet1/0/2
+ description to core2 Te1/0/3
+ no switchport
+ ip address 10.0.6.2 255.255.255.252
+!
+interface GigabitEthernet1/0/1
+ description to acc-b1 Gi1/0/48
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/2
+ description to acc-b2 Gi1/0/48
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/3
+ description to acc-b3 Gi1/0/48
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/4
+ description to acc-b4 Gi1/0/48
+ switchport mode trunk
+!
+ip route 0.0.0.0 0.0.0.0 10.0.5.1
+end
+
+hostname dist4
+!
+interface Vlan10
+ description users
+ ip address 10.20.4.1 255.255.255.0
+!
+interface TenGigabitEthernet1/0/1
+ description to core2 Te1/0/4
+ no switchport
+ ip address 10.0.8.2 255.255.255.252
+!
+interface GigabitEthernet1/0/1
+ description to acc-b1 Gi1/0/47
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/2
+ description to acc-b2 Gi1/0/47
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/3
+ description to acc-b3 Gi1/0/47
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/4
+ description to acc-b4 Gi1/0/47
+ switchport mode trunk
+!
+ip route 0.0.0.0 0.0.0.0 10.0.8.1
+end
+
+hostname acc-a1
+!
+interface GigabitEthernet1/0/48
+ description to dist1 Gi1/0/1
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist2 Gi1/0/1
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-a1
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-a1
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-a1
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-a1
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.101 255.255.255.0
+!
+end
+
+hostname acc-a2
+!
+interface GigabitEthernet1/0/48
+ description to dist1 Gi1/0/2
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist2 Gi1/0/2
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-a2
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-a2
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-a2
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-a2
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.102 255.255.255.0
+!
+end
+
+hostname acc-a3
+!
+interface GigabitEthernet1/0/48
+ description to dist1 Gi1/0/3
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist2 Gi1/0/3
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-a3
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-a3
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-a3
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-a3
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.103 255.255.255.0
+!
+end
+
+hostname acc-a4
+!
+interface GigabitEthernet1/0/48
+ description to dist1 Gi1/0/4
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist2 Gi1/0/4
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-a4
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-a4
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-a4
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-a4
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.104 255.255.255.0
+!
+end
+
+hostname acc-a5
+!
+interface GigabitEthernet1/0/48
+ description to dist1 Gi1/0/5
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist2 Gi1/0/5
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-a5
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-a5
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-a5
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-a5
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.105 255.255.255.0
+!
+end
+
+hostname acc-a6
+!
+interface GigabitEthernet1/0/48
+ description to dist1 Gi1/0/6
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist2 Gi1/0/6
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-a6
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-a6
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-a6
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-a6
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.106 255.255.255.0
+!
+end
+
+hostname acc-b1
+!
+interface GigabitEthernet1/0/48
+ description to dist3 Gi1/0/1
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist4 Gi1/0/1
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-b1
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-b1
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-b1
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-b1
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.121 255.255.255.0
+!
+end
+
+hostname acc-b2
+!
+interface GigabitEthernet1/0/48
+ description to dist3 Gi1/0/2
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist4 Gi1/0/2
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-b2
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-b2
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-b2
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-b2
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.122 255.255.255.0
+!
+end
+
+hostname acc-b3
+!
+interface GigabitEthernet1/0/48
+ description to dist3 Gi1/0/3
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist4 Gi1/0/3
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-b3
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-b3
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-b3
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-b3
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.123 255.255.255.0
+!
+end
+
+hostname acc-b4
+!
+interface GigabitEthernet1/0/48
+ description to dist3 Gi1/0/4
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist4 Gi1/0/4
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-b4
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-b4
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-b4
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-b4
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.124 255.255.255.0
+!
+end
+
+hostname acc-b5
+!
+interface GigabitEthernet1/0/48
+ description to dist3 Gi1/0/5
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist4 Gi1/0/5
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-b5
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-b5
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-b5
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-b5
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.125 255.255.255.0
+!
+end
+
+hostname acc-b6
+!
+interface GigabitEthernet1/0/48
+ description to dist3 Gi1/0/6
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/47
+ description to dist4 Gi1/0/6
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/1
+ description printer-1-b6
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/2
+ description phone-lab-b6
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/3
+ description pc-front-desk-b6
+ switchport mode access
+ switchport access vlan 10
+!
+interface GigabitEthernet1/0/4
+ description badge-reader-b6
+ switchport mode access
+ switchport access vlan 10
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.126 255.255.255.0
+!
+end
+
+hostname dc-sw1
+!
+interface TenGigabitEthernet1/0/1
+ description to core1 Te1/0/20
+ switchport mode trunk
+!
+interface TenGigabitEthernet1/0/2
+ description to core2 Te1/0/20
+ switchport mode trunk
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.21 255.255.255.0
+!
+end
+
+hostname dc-sw2
+!
+interface TenGigabitEthernet1/0/1
+ description to core1 Te1/0/21
+ switchport mode trunk
+!
+interface Vlan1
+ description management
+ ip address 10.255.0.22 255.255.255.0
+!
+end
+
+hostname lab-sw1
+!
+interface GigabitEthernet1/0/1
+ description to lab-sw2 Gi1/0/1
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/2
+ description test-pc-1
+ switchport mode access
+ switchport access vlan 10
+!
+end
+
+hostname lab-sw2
+!
+interface GigabitEthernet1/0/1
+ description to lab-sw1 Gi1/0/1
+ switchport mode trunk
+!
+interface GigabitEthernet1/0/2
+ description test-pc-2
+ switchport mode access
+ switchport access vlan 10
+!
+end
+
+hostname br1
+!
+interface GigabitEthernet0/0
+ description to isp-edge
+ no switchport
+ ip address 198.51.100.2 255.255.255.252
+!
+interface GigabitEthernet0/2
+ description lan
+ no switchport
+ ip address 10.255.1.1 255.255.255.0
+!
+ip route 0.0.0.0 0.0.0.0 198.51.100.1
+end
+
+hostname br2
+!
+interface GigabitEthernet0/0
+ description to isp-edge
+ no switchport
+ ip address 198.51.100.6 255.255.255.252
+!
+interface GigabitEthernet0/2
+ description lan
+ no switchport
+ ip address 10.255.2.1 255.255.255.0
+!
+ip route 0.0.0.0 0.0.0.0 198.51.100.5
+end
+
+hostname br3
+!
+interface GigabitEthernet0/0
+ description to isp-edge
+ no switchport
+ ip address 198.51.100.10 255.255.255.252
+!
+interface GigabitEthernet0/2
+ description lan
+ no switchport
+ ip address 10.255.3.1 255.255.255.0
+!
+ip route 0.0.0.0 0.0.0.0 198.51.100.9
+end
+

@@ -112,3 +112,38 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "vss_stream"
+path = "fuzz_targets/vss_stream.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "emf_dib"
+path = "fuzz_targets/emf_dib.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "icon"
+path = "fuzz_targets/icon.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "config_text"
+path = "fuzz_targets/config_text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "subnet_input"
+path = "fuzz_targets/subnet_input.rs"
+test = false
+doc = false
+bench = false
+

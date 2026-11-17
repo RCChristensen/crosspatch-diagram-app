@@ -306,8 +306,12 @@ fn small_button_drawn(ui: &mut Ui, label: &str, active: bool, draw: impl FnOnce(
     resp
 }
 
+/// The height of the tallest group drawn this frame (as f32 bits), so a test can check that no tab runs out of the ribbon's card.
+static TALLEST_GROUP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// A labelled ribbon group with a separator on its right.
 fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
+    let mut row_h = 0.0;
     let resp = ui
         .vertical(|ui| {
             let inner = ui.horizontal(|ui| {
@@ -315,14 +319,19 @@ fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
                 ui.spacing_mut().item_spacing.x = 2.0;
                 add(ui);
             });
+            row_h = inner.response.rect.height();
             let w = inner.response.rect.width().max(40.0);
             let (r, _) = ui.allocate_exact_size(vec2(w, 14.0), Sense::hover());
             ui.painter().text(r.center(), Align2::CENTER_CENTER, label, FontId::proportional(10.5), Color32::from_gray(110));
         })
         .response;
+    let h = row_h + 14.0;
+    if h > f32::from_bits(TALLEST_GROUP.load(std::sync::atomic::Ordering::Relaxed)) {
+        TALLEST_GROUP.store(h.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    }
     let x = resp.rect.max.x + 5.0;
     ui.add_space(10.0);
-    ui.painter().line_segment([pos2(x, resp.rect.min.y + 4.0), pos2(x, resp.rect.max.y - 2.0)], Stroke::new(1.0, BORDER));
+    ui.painter().line_segment([pos2(x, resp.rect.min.y + 6.0), pos2(x, resp.rect.max.y - 4.0)], Stroke::new(1.0, Color32::from_gray(226)));
 }
 
 fn column(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
@@ -563,24 +572,21 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                for (tab, name) in [(Tab::File, "File"), (Tab::Home, "Home"), (Tab::Insert, "Insert"), (Tab::Design, "Design"), (Tab::View, "View"), (Tab::Review, "Review"), (Tab::Data, "Data")] {
+                for (tab, name) in [(Tab::File, "File"), (Tab::Home, "Home"), (Tab::Insert, "Insert"), (Tab::Design, "Design"), (Tab::View, "View"), (Tab::Review, "Review"), (Tab::Network, "Network"), (Tab::Data, "Data")] {
                     let galley = ui.painter().layout_no_wrap(name.to_string(), FontId::proportional(13.0), Color32::BLACK);
                     let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 26.0, 28.0), Sense::click());
                     let active = app.tab == tab;
                     let p = ui.painter();
-                    if tab == Tab::File {
-                        p.rect_filled(r.shrink2(vec2(2.0, 3.0)), 3.0, if resp.hovered() || active { ACCENT_DARK } else { ACCENT });
-                        p.text(r.center(), Align2::CENTER_CENTER, name, FontId::proportional(13.0), Color32::WHITE);
-                    } else {
-                        if resp.hovered() && !active {
-                            p.rect_filled(r.shrink2(vec2(1.0, 3.0)), 3.0, Color32::from_gray(228));
-                        }
-                        let color = if active { ACCENT_DARK } else { Color32::from_gray(50) };
-                        p.text(r.center(), Align2::CENTER_CENTER, name, FontId::proportional(13.0), color);
-                        if active {
-                            let w = galley.size().x;
-                            p.line_segment([pos2(r.center().x - w / 2.0, r.max.y - 2.0), pos2(r.center().x + w / 2.0, r.max.y - 2.0)], Stroke::new(3.0, ACCENT));
-                        }
+                    // Plain text tabs, the active one in the accent colour with a rounded underline (File included: it opens the File tab like the others).
+                    if resp.hovered() && !active {
+                        p.rect_filled(r.shrink2(vec2(2.0, 3.0)), 4.0, Color32::from_gray(231));
+                    }
+                    let color = if active { ACCENT_DARK } else { Color32::from_gray(45) };
+                    p.text(r.center(), Align2::CENTER_CENTER, name, FontId::proportional(13.5), color);
+                    if active {
+                        let w = galley.size().x;
+                        let y = r.max.y - 2.0;
+                        p.rect_filled(egui::Rect::from_min_max(pos2(r.center().x - w / 2.0 - 2.0, y - 1.5), pos2(r.center().x + w / 2.0 + 2.0, y + 1.5)), 1.5, ACCENT);
                     }
                     if resp.clicked() {
                         app.tab = tab;
@@ -589,26 +595,34 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
             });
         });
 
+    // The ribbon is a white rounded card with a soft shadow, floating on the pale window colour (as in Visio for the web); every button keeps
+    // its words and its picture.
     egui::Panel::top("ribbon")
-        .exact_size(116.0)
-        .frame(
-            egui::Frame::new()
-                .fill(Color32::from_rgb(0xFB, 0xFB, 0xFB))
-                .stroke(Stroke::new(1.0, BORDER))
-                .inner_margin(egui::Margin { left: 8, right: 8, top: 4, bottom: 2 }),
-        )
+        .exact_size(126.0)
+        .frame(egui::Frame::new().fill(Color32::from_rgb(0xF3, 0xF3, 0xF3)).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 6 }))
         .show(ui, |ui| {
-            egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
-                ui.horizontal_top(|ui| match app.tab {
-                    Tab::File => file_tab(app, ui),
-                    Tab::Home => home_tab(app, ui),
-                    Tab::Insert => insert_tab(app, ui),
-                    Tab::Design => design_tab(app, ui),
-                    Tab::View => view_tab(app, ui),
-                    Tab::Review => review_tab(app, ui),
-                    Tab::Data => data_tab(app, ui),
+            egui::Frame::new()
+                .fill(Color32::WHITE)
+                .corner_radius(egui::CornerRadius::same(8))
+                .stroke(Stroke::new(1.0, Color32::from_gray(233)))
+                .shadow(egui::Shadow { offset: [0, 1], blur: 6, spread: 0, color: Color32::from_black_alpha(26) })
+                .inner_margin(egui::Margin { left: 8, right: 8, top: 4, bottom: 2 })
+                .show(ui, |ui| {
+                    TALLEST_GROUP.store(0, std::sync::atomic::Ordering::Relaxed);
+                    egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                        ui.horizontal_top(|ui| match app.tab {
+                            Tab::File => file_tab(app, ui),
+                            Tab::Home => home_tab(app, ui),
+                            Tab::Insert => insert_tab(app, ui),
+                            Tab::Design => design_tab(app, ui),
+                            Tab::View => view_tab(app, ui),
+                            Tab::Review => review_tab(app, ui),
+                            Tab::Network => network_tab(app, ui),
+                            Tab::Data => data_tab(app, ui),
+                        });
+                        app.ribbon_content_h = f32::from_bits(TALLEST_GROUP.load(std::sync::atomic::Ordering::Relaxed));
+                    });
                 });
-            });
         });
 }
 
@@ -718,9 +732,13 @@ fn file_tab(app: &mut App, ui: &mut Ui) {
     });
     group(ui, "About", |ui| {
         column(ui, |ui| {
-            ui.label(egui::RichText::new("DiagramCraft").strong().size(13.0));
-            ui.label(egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(Color32::from_gray(90)));
-            ui.label(egui::RichText::new("No data leaves this Mac").size(11.0).color(Color32::from_gray(110)));
+            // (Never wrapped: near the right edge a wrapped label became hundreds of points tall and ran out of the ribbon.)
+            let line = |ui: &mut Ui, t: egui::RichText| {
+                ui.add(egui::Label::new(t).wrap_mode(egui::TextWrapMode::Extend));
+            };
+            line(ui, egui::RichText::new("DiagramCraft").strong().size(13.0));
+            line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(Color32::from_gray(90)));
+            line(ui, egui::RichText::new("No data leaves this Mac").size(11.0).color(Color32::from_gray(110)));
         });
     });
     group(ui, "History", |ui| {
@@ -896,7 +914,7 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                     app.style_selection(|s| {
                         s.fill = c;
                         s.no_fill = false;
-                    })
+                    });
                 });
             });
             menu_small(ui, Icon::LineColor, "Line", |ui| {
@@ -925,7 +943,7 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                     app.style_selection(|s| {
                         s.line = c;
                         s.no_line = false;
-                    })
+                    });
                 });
             });
             let shadow_on = app.selection.first().and_then(|s| if let Sel::Shape(id) = s { app.cur().shape(*id) } else { None }).is_some_and(|s| s.style.shadow);
@@ -1255,6 +1273,7 @@ fn design_tab(app: &mut App, ui: &mut Ui) {
                 ui.close();
             }
         });
+        // (Two columns: five rows in one were taller than the ribbon and ran out of its bottom edge.)
         column(ui, |ui| {
             let mut avoid = !app.cur().no_smart_routing;
             if ui.checkbox(&mut avoid, "Route around shapes").on_hover_text("Right-angle connectors find a way around shapes in the way").changed() {
@@ -1266,6 +1285,8 @@ fn design_tab(app: &mut App, ui: &mut Ui) {
                 app.checkpoint();
                 app.cur_mut().no_line_jumps = !jumps;
             }
+        });
+        column(ui, |ui| {
             for (r, name) in [(Routing::RightAngle, "Right-Angle"), (Routing::Straight, "Straight"), (Routing::Curved, "Curved")] {
                 if small_button(ui, Icon::Connector, name, app.default_routing == r).on_hover_text(format!("{name} connectors (selected, or all on the page)")).clicked() {
                     app.set_routing(r);
@@ -1275,7 +1296,8 @@ fn design_tab(app: &mut App, ui: &mut Ui) {
     });
 }
 
-fn data_tab(app: &mut App, ui: &mut Ui) {
+/// The Network tab: everything that reads the drawing as a network, apart from the general data tools (which stay in Data).
+fn network_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "Topology", |ui| {
         if big_button(ui, Icon::Container, "From Neighbors", app.net.topo.open, "Draw the network from pasted show cdp / lldp neighbors output or a CSV of device and port pairs (live data: best for switch-to-switch links)").clicked() {
             app.net.topo.open = !app.net.topo.open;
@@ -1284,8 +1306,36 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
             app.net.cfg.open = !app.net.cfg.open;
         }
     });
-    group(ui, "Generate View", |ui| {
-        menu_big(ui, Icon::Layout, "Generate View", "Make a VLAN view or an IP / subnet view of this page as a new page; generating again replaces it", |ui| {
+    group(ui, "Analyse", |ui| {
+        if big_button(ui, Icon::SelectAll, "Find Weak Points", app.netcheck.open && app.netcheck.trace.is_none(), "List the devices and links whose failure would cut part of the network off (single points of failure), devices that aren't connected, and a port name used by two links on one device").clicked() {
+            app.find_weak_points();
+        }
+        if big_button(ui, Icon::Connector, "Trace Path", (app.netcheck.open && app.netcheck.trace.is_some()) || matches!(app.net_pick, Some(crate::netcheck::Pick::TraceFirst | crate::netcheck::Pick::TraceSecond(_))), "Click this, then click the two devices one after the other (or select two first). It traces the path between them (across all pages: a device drawn on two pages is the same device): each hop with its ports, link types and speeds, the slowest link, and whether a second path with no shared link exists").clicked() {
+            app.trace_selected_path();
+        }
+        if big_button(ui, Icon::Fill, "Resilience Map", app.res.open, "Colour every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device").clicked() {
+            app.open_resilience();
+        }
+        if big_button(ui, Icon::Delete, "Failure Test", matches!(app.netcheck.last, Some(crate::netcheck::Action::Fail { .. })) && app.netcheck.open, "Select one device or line (or click this and then click a device), then see everything that would lose its way to the internet or the core (you choose which) if it failed").clicked() {
+            app.failure_test_selected();
+        }
+    });
+    group(ui, "Plan and Compare", |ui| {
+        if big_button(ui, Icon::Layout, "IP Planner", app.plan.open && app.plan.tab == crate::netplan::Tab::Ip, "Which subnets the drawing uses, and the next free block of a size you ask for inside a range").clicked() {
+            app.open_planner(crate::netplan::Tab::Ip);
+        }
+        if big_button(ui, Icon::Export, "Config Lines", app.plan.open && app.plan.tab == crate::netplan::Tab::Config, "interface and description lines for a device, written from the port names on its lines, ready to paste").clicked() {
+            app.open_planner(crate::netplan::Tab::Config);
+        }
+        if big_button(ui, Icon::Connector, "Reachability", app.plan.open && app.plan.tab == crate::netplan::Tab::Reach, "Can one IP address reach another, and through which routers? Uses the running configs pasted in From Config: it needs the config of every router and layer-3 switch on the way, and says so where one is missing instead of guessing").clicked() {
+            app.open_planner(crate::netplan::Tab::Reach);
+        }
+        if big_button(ui, Icon::SelectAll, "Drift Check", app.plan.open && app.plan.tab == crate::netplan::Tab::Drift, "Compare the drawing with the show cdp / lldp neighbors output or running configs pasted in From Neighbors and From Config: devices and cables only in the drawing, and only on the network").clicked() {
+            app.open_planner(crate::netplan::Tab::Drift);
+        }
+    });
+    group(ui, "Network Views", |ui| {
+        menu_big(ui, Icon::Layout, "Network Views", "Make a VLAN view or an IP / subnet view of this page as a new page, or split it into one page per site; generating again replaces it", |ui| {
             if ui.button("VLAN view").on_hover_text("One box per VLAN with the devices that carry it and the links between them").clicked() {
                 app.generate_view("vlan");
                 ui.close();
@@ -1294,6 +1344,79 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
                 app.generate_view("ip");
                 ui.close();
             }
+            ui.separator();
+            // On a generated page the choice is still offered for the page it was made from.
+            let from = app.cur().generated.as_ref().and_then(|g| app.page_index(&g.source)).filter(|i| app.doc.pages[*i].generated.is_none()).unwrap_or(app.page);
+            let fields = crate::areaview::area_fields(&app.doc.pages[from]);
+            ui.menu_button("Per-area views", |ui| {
+                if fields.is_empty() {
+                    ui.label("Give devices a data field such as Site or Area with two or more different values first.");
+                }
+                for f in &fields {
+                    if ui.button(format!("Split by {f}")).on_hover_text("Makes NEW pages (an overview plus one page per area, linked both ways); this page is not changed").clicked() {
+                        app.generate_area_views(f);
+                        ui.close();
+                    }
+                }
+            });
+        });
+    });
+    group(ui, "Links and Colours", |ui| {
+        let sel_links = !app.selected_conns().is_empty();
+        menu_big(ui, Icon::Connector, "Link Type", "Style the selected connectors as fibre, copper, trunk, access, WAN or VPN", |ui| {
+            if !sel_links {
+                ui.label("Select one or more connectors first.");
+            }
+            for t in LinkType::ALL {
+                let (c, w, _) = t.look();
+                if ui.add_enabled(sel_links, egui::Button::new(RichText::new(format!("\u{2501}\u{2501}  {}", t.label())).color(c).strong())).on_hover_text(format!("{w} pt")).clicked() {
+                    app.set_link_type(Some(t));
+                    ui.close();
+                }
+            }
+            ui.separator();
+            if ui.add_enabled(sel_links, egui::Button::new("None")).clicked() {
+                app.set_link_type(None);
+                ui.close();
+            }
+        });
+        if big_button(ui, Icon::Fill, "Colour by Data", app.net.rules_open, "Colour devices by a data field, e.g. Status = Down in red").clicked() {
+            app.net.rules_open = !app.net.rules_open;
+        }
+        let legend = app.cur().show_legend;
+        if big_button(ui, Icon::SelectAll, "Legend", legend, "Show a legend of the link types and colours used on this page").clicked() {
+            app.checkpoint();
+            app.cur_mut().show_legend = !legend;
+        }
+    });
+    group(ui, "Network Reports", |ui| {
+        if big_button(ui, Icon::SelectAll, "Check IPs", app.net.ip_issues.is_some(), "Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet").clicked() {
+            app.run_ip_check();
+        }
+        if big_button(ui, Icon::Export, "Cable List", false, "Port-to-port list of every link, with link data").clicked() {
+            app.export_cable_report();
+        }
+        if big_button(ui, Icon::Export, "Inventory", false, "Device counts by model on each page and in total").clicked() {
+            app.export_inventory_report();
+        }
+        if big_button(ui, Icon::Export, "Rack Report", false, "What is in every rack unit of every rack, as a spreadsheet (right-click a container to make a rack)").clicked() {
+            app.export_rack_report();
+        }
+        menu_big(ui, Icon::Container, "Rack Size", "Add or remove units on the selected rack (you can also drag its top or bottom edge)", |ui| {
+            let selected = app.selected_shapes();
+            match selected.iter().copied().find(|id| app.cur().shape(*id).is_some_and(|s| crate::rack::rack_units(s).is_some())) {
+                Some(id) => crate::rack::rack_size_menu(app, ui, id),
+                None => {
+                    ui.label("Select a rack first (a container made into a rack).");
+                }
+            }
+        });
+    });
+}
+
+fn data_tab(app: &mut App, ui: &mut Ui) {
+    group(ui, "Generate View", |ui| {
+        menu_big(ui, Icon::Layout, "Generate View", "Make a new page from a table, from plain text or from the devices' data (an org chart, Gantt chart, timeline, flowchart or pivot tree)", |ui| {
             if ui.button("Org chart from a table...").on_hover_text("Name and boss columns (CSV, Excel or a database file) become an org chart").clicked() {
                 app.open_wizard(crate::wizards::Kind::Org);
                 ui.close();
@@ -1314,19 +1437,6 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
                 app.pivot.open = true;
                 ui.close();
             }
-            ui.separator();
-            let fields = crate::areaview::area_fields(app.cur());
-            ui.menu_button("Per-area views", |ui| {
-                if fields.is_empty() {
-                    ui.label("Give devices a data field such as Site or Area with two or more different values first.");
-                }
-                for f in &fields {
-                    if ui.button(format!("Split by {f}")).on_hover_text("An overview page plus one page per area, linked both ways").clicked() {
-                        app.generate_area_views(f);
-                        ui.close();
-                    }
-                }
-            });
         });
     });
     group(ui, "External Data", |ui| {
@@ -1374,59 +1484,10 @@ fn data_tab(app: &mut App, ui: &mut Ui) {
             }
         });
     });
-    group(ui, "Network", |ui| {
-        let sel_links = !app.selected_conns().is_empty();
-        menu_big(ui, Icon::Connector, "Link Type", "Style the selected connectors as fibre, copper, trunk, access, WAN or VPN", |ui| {
-            if !sel_links {
-                ui.label("Select one or more connectors first.");
-            }
-            for t in LinkType::ALL {
-                let (c, w, _) = t.look();
-                if ui.add_enabled(sel_links, egui::Button::new(RichText::new(format!("\u{2501}\u{2501}  {}", t.label())).color(c).strong())).on_hover_text(format!("{w} pt")).clicked() {
-                    app.set_link_type(Some(t));
-                    ui.close();
-                }
-            }
-            ui.separator();
-            if ui.add_enabled(sel_links, egui::Button::new("None")).clicked() {
-                app.set_link_type(None);
-                ui.close();
-            }
-        });
-        if big_button(ui, Icon::Fill, "Colour by Data", app.net.rules_open, "Colour devices by a data field, e.g. Status = Down in red").clicked() {
-            app.net.rules_open = !app.net.rules_open;
-        }
-        let legend = app.cur().show_legend;
-        if big_button(ui, Icon::SelectAll, "Legend", legend, "Show a legend of the link types and colours used on this page").clicked() {
-            app.checkpoint();
-            app.cur_mut().show_legend = !legend;
-        }
-    });
     group(ui, "Reports", |ui| {
-        if big_button(ui, Icon::SelectAll, "Check IPs", app.net.ip_issues.is_some(), "Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet").clicked() {
-            app.run_ip_check();
-        }
         if big_button(ui, Icon::Export, "Shape Data Report", false, "Export every shape's data to a spreadsheet").clicked() {
             app.export_shape_report();
         }
-        if big_button(ui, Icon::Export, "Cable List", false, "Port-to-port list of every link, with link data").clicked() {
-            app.export_cable_report();
-        }
-        if big_button(ui, Icon::Export, "Inventory", false, "Device counts by model on each page and in total").clicked() {
-            app.export_inventory_report();
-        }
-        if big_button(ui, Icon::Export, "Rack Report", false, "What is in every rack unit of every rack, as a spreadsheet (right-click a container to make a rack)").clicked() {
-            app.export_rack_report();
-        }
-        menu_big(ui, Icon::Container, "Rack Size", "Add or remove units on the selected rack (you can also drag its top or bottom edge)", |ui| {
-            let selected = app.selected_shapes();
-            match selected.iter().copied().find(|id| app.cur().shape(*id).is_some_and(|s| crate::rack::rack_units(s).is_some())) {
-                Some(id) => crate::rack::rack_size_menu(app, ui, id),
-                None => {
-                    ui.label("Select a rack first (a container made into a rack).");
-                }
-            }
-        });
         if big_button(ui, Icon::Export, "Excel Workbook", false, "One Excel file with the cable list, inventory and shape data on separate sheets").clicked() {
             app.export_excel();
         }

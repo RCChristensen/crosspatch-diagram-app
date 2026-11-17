@@ -233,7 +233,7 @@ impl App {
         self.page = src.min(self.doc.pages.len() - 1);
         self.switch_page(overview);
         self.need_fit = true;
-        self.status = format!("Area views by {field}: an overview and {n} area page{} generated from \"{source_name}\"; each has a Back button", if n == 1 { "" } else { "s" });
+        self.status = format!("Made {} new pages from \"{source_name}\" (an overview and {n} area page{}): see the tabs at the bottom. \"{source_name}\" itself is unchanged.", n + 1, if n == 1 { "" } else { "s" });
     }
 }
 

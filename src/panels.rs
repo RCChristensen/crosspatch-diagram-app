@@ -80,9 +80,13 @@ impl App {
                             p.line_segment([rect.left_top(), rect.right_top()], Stroke::new(2.0, ACCENT));
                         } else if resp.hovered() {
                             p.rect_filled(rect, 3.0, Color32::from_gray(225));
+                        } else if self.doc.pages[i].generated.is_some() {
+                            // A page made from another (a view) is tinted blue so it is plain it is a new page.
+                            p.rect_filled(rect, 3.0, Color32::from_rgb(0xDC, 0xE9, 0xFA));
                         }
                         let color = if active { ACCENT_DARK } else { Color32::from_gray(60) };
                         p.text(rect.center(), egui::Align2::CENTER_CENTER, name, FontId::proportional(12.5), color);
+                        let resp = if self.doc.pages[i].generated.is_some() { resp.on_hover_text("A page generated from another one (a view). The page it was made from is unchanged.") } else { resp };
                         if resp.clicked() {
                             action = Some(("switch", i));
                         }

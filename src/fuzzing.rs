@@ -108,6 +108,10 @@ pub fn csv(data: &[u8]) {
 
 /// An Excel workbook, through the third-party reader.
 pub fn workbook(data: &[u8]) {
+    // The program catches a panic inside that reader and shows a message (a known overflow in it, found by fuzzing). The fuzzer would still
+    // stop at the catch because its own panic handler aborts on any panic, so for this one target the handler is silenced: a panic that
+    // escapes the program's catch still unwinds out of this function and the fuzzer aborts on it.
+    std::panic::set_hook(Box::new(|_| {}));
     let path = scratch("xlsx", data);
     let _ = crate::features2::read_table_in(&path, "");
 }
@@ -134,6 +138,44 @@ pub fn formula(data: &[u8]) {
     let mut shape = Shape::new(1, ShapeKind::Rectangle, eframe::egui::pos2(100.0, 100.0));
     shape.text = "x".into();
     let _ = crate::shapesheet::eval(&String::from_utf8_lossy(data), &page, &shape);
+}
+
+/// The stream parser of the old binary Visio format, on its own (the `vsd` target goes through the whole converter).
+pub fn vss_stream(data: &[u8]) {
+    let _ = crate::vss_read::parse(data);
+}
+
+/// A device picture inside an EMF: the first two bytes are the offsets of the header and the pixels, the rest is the picture.
+pub fn emf_dib(data: &[u8]) {
+    if data.len() < 4 {
+        return;
+    }
+    let (a, b) = (data[0] as usize, data[1] as usize);
+    let body = &data[2..];
+    let _ = crate::emf::decode_dib(body, a, b);
+    let _ = crate::emf::dib_to_png(body);
+}
+
+/// An icon picture for a stencil: the first byte picks the kind (PNG, JPEG, GIF, BMP, SVG), the rest is the file.
+pub fn icon(data: &[u8]) {
+    // (Silenced for the same reason as in `workbook`: the program catches a panic inside the picture drawing code.)
+    std::panic::set_hook(Box::new(|_| {}));
+    let Some((k, body)) = data.split_first() else { return };
+    let ext = ["png", "jpg", "gif", "bmp", "svg", "svgz"][*k as usize % 6];
+    let path = scratch(ext, body);
+    let _ = crate::stencils::import(&[path]);
+}
+
+/// Pasted network output: the first half is read as neighbour output (CDP, LLDP or CSV), the second as a running configuration.
+pub fn config_text(data: &[u8]) {
+    let text = String::from_utf8_lossy(data);
+    let mid = text.char_indices().nth(text.chars().count() / 2).map_or(0, |(i, _)| i);
+    let _ = crate::topology::parse_both(&text[..mid], &text[mid..], "");
+}
+
+/// What a person types into the Set subnet box.
+pub fn subnet_input(data: &[u8]) {
+    let _ = crate::ipcheck::parse_subnet_input(&String::from_utf8_lossy(data));
 }
 
 /// A web, ssh or mail address from a drawing (what the app will open after asking).
@@ -237,6 +279,26 @@ mod seeds {
         put("csv", "devices.csv", b"name,ip,site\r\ncore-sw1,10.0.0.1,HQ\r\n\"edge, fw\",10.0.0.254,\"HQ \"\"main\"\"\"\r\n");
         crate::xlsx::write(&tmp, &[crate::xlsx::Sheet { name: "Devices".into(), rows: vec![vec!["name".into(), "ip".into()], vec!["core-sw1".into(), "10.0.0.1".into()]] }]).unwrap();
         put("workbook", "devices.xlsx", &std::fs::read(&tmp).unwrap());
+        // Old Visio stream parser, picture offsets, icons and pasted network output.
+        put("vss_stream", "header", b"Visio (TM) Drawing\r\n\x1a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00");
+        let mut dib = vec![40u8, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 24, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        dib.extend([255u8, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 0, 0, 0, 0]);
+        let mut seed = vec![0u8, 40];
+        seed.extend(&dib);
+        put("emf_dib", "tiny", &seed);
+        let mut png = std::io::Cursor::new(Vec::new());
+        image::RgbaImage::from_pixel(8, 8, image::Rgba([200, 30, 30, 255])).write_to(&mut png, image::ImageFormat::Png).unwrap();
+        let mut icon = vec![0u8];
+        icon.extend(png.into_inner());
+        put("icon", "red.png", &icon);
+        let mut svg = vec![4u8];
+        svg.extend(b"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='#c00'/><circle cx='10' cy='10' r='5' fill='#fff'/></svg>");
+        put("icon", "box.svg", &svg);
+        put("config_text", "cdp", b"Device ID: sw2\nInterface: Gi1/0/1, Port ID (outgoing port): Gi1/0/2\nPlatform: cisco WS-C3850, Capabilities: Switch\nIP address: 10.0.0.2\n---\nhostname sw1\ninterface Gi1/0/1\n description to sw2\n ip address 10.0.0.1 255.255.255.0\n");
+        put("config_text", "csv", b"local,port,remote,remote port\nsw1,Gi1/0/1,sw2,Gi1/0/2\nhostname core\nvlan 10\n name users\n");
+        for (i, t) in ["10.1.0.0/24", "10.1.0.0 255.255.255.0", "/24", "255.255.255.0", "10.1.0.1/33", "0.0.0.0/0"].iter().enumerate() {
+            put("subnet_input", &format!("s{i}"), t.as_bytes());
+        }
         // Text languages.
         put("text_diagram", "sample", crate::textdiagram::SAMPLE.as_bytes());
         put("text_diagram", "styles", b"flowchart LR\nA[[x]] -- hello --> B[(db)] ==> C((o)); C -.-> D{d}\n");

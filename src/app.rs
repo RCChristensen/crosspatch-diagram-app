@@ -72,6 +72,8 @@ pub enum Tab {
     Design,
     View,
     Review,
+    /// Everything that reads the drawing as a network: builders from pasted output, checks, planner, views, link styles, network reports.
+    Network,
     Data,
 }
 
@@ -275,6 +277,18 @@ pub struct App {
     pub wizard: crate::wizards::WizardState,
     pub validate: crate::validate::ValidateState,
     pub compare: crate::compare::CompareState,
+    pub netcheck: crate::netcheck::NetCheckState,
+    /// Waiting for the person to click the devices a Trace Path or Failure Test needs.
+    pub net_pick: Option<crate::netcheck::Pick>,
+    /// The window that adds a pasted routing table or VLAN table to a device.
+    pub paste: crate::routetable::PasteWin,
+    /// How Trace Path chooses its path, and whether the other paths are shown beside the main one.
+    pub net_logic: crate::netcheck::Logic,
+    pub net_show_alts: bool,
+    /// How tall the ribbon's buttons were last frame (a test keeps every tab inside the ribbon's card).
+    pub ribbon_content_h: f32,
+    pub plan: crate::netplan::PlanState,
+    pub res: crate::resilience::ResState,
     /// Presentation mode: full screen, one page at a time, nothing editable.
     pub presenting: bool,
     pub help_tab: Option<crate::help::HelpTab>,
@@ -314,6 +328,11 @@ pub struct App {
     /// The window was asked to close: drawings with unsaved changes are asked about one by one first.
     pub quitting: bool,
     pub templates_open: bool,
+    /// What is typed in the template window's search box, and whether the box should take the keyboard when the window opens.
+    pub template_search: String,
+    pub template_focus_pending: bool,
+    /// Where the template window was last drawn (a test keeps it on small screens).
+    pub template_rect: egui::Rect,
     /// The Hidden folder in the Shapes panel is open.
     pub hidden_open: bool,
     /// Where the last right-click was, and the connection point of your own it was on, if any.
@@ -432,6 +451,14 @@ impl App {
             wizard: Default::default(),
             validate: Default::default(),
             compare: Default::default(),
+            netcheck: Default::default(),
+            net_pick: None,
+            paste: Default::default(),
+            net_logic: Default::default(),
+            net_show_alts: true,
+            ribbon_content_h: 0.0,
+            plan: Default::default(),
+            res: Default::default(),
             presenting: false,
             help_tab: None,
             text_diagram: Default::default(),
@@ -460,6 +487,9 @@ impl App {
             closing_after_fs: false,
             quitting: false,
             templates_open: false,
+            template_search: String::new(),
+            template_focus_pending: false,
+            template_rect: egui::Rect::NOTHING,
             hidden_open: false,
             context_at: Pos2::ZERO,
             context_point: None,
@@ -578,7 +608,7 @@ impl App {
             } else if let Some(img) = shot.result.lock().unwrap().take() {
                 match save_png(&img, &shot.path, shot.crop) {
                     Ok(()) => {
-                        self.status = format!("Saved picture to {}", shot.path.file_name().unwrap_or_default().to_string_lossy())
+                        self.status = format!("Saved picture to {}", shot.path.file_name().unwrap_or_default().to_string_lossy());
                     }
                     Err(e) => self.status = format!("Couldn't save picture: {e}"),
                 }
@@ -727,6 +757,11 @@ impl App {
         self.wizard_window(&ctx);
         self.validate_windows(&ctx);
         self.compare_window(&ctx);
+        self.net_pick_step(&ctx);
+        self.generated_strip(&ctx);
+        self.netcheck_window(&ctx);
+        self.planner_window(&ctx);
+        self.resilience_window(&ctx);
         self.help_window(&ctx);
         self.text_diagram_window(&ctx);
         self.macros_window(&ctx);
@@ -734,6 +769,7 @@ impl App {
         self.sheet_window(&ctx);
         self.ip_window(&ctx);
         self.topology_window(&ctx);
+        self.paste_window(&ctx);
         self.data_edit_ui(&ctx);
         self.url_edit_ui(&ctx);
         self.subnet_edit_ui(&ctx);

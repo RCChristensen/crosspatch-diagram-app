@@ -15,6 +15,9 @@ once now, and `./fuzz.sh <target> quick` again after you change a reader. `./fuz
 paths at the end of its run (then give that one a longer run) and when it has stopped (then more time will not add much). Use `long`
 (an hour a target, about 13 hours) only if you want to leave a Mac running overnight before sharing the app widely.
 
+**Full depth, unattended:** `./fuzz_deep.sh` runs every target (5 at a time) for as long as its reader deserves, about three hours, and writes
+`fuzz/logs/deep.log`; `PLAN=$'icon 1800\nvsdx 3600' ./fuzz_deep.sh 2` runs just a list you choose (target and seconds per line).
+
 Run (from the `app` folder):
 
     ./fuzz.sh vsdx 300        # one target for 300 seconds

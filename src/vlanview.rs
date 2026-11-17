@@ -180,12 +180,17 @@ pub(crate) fn banner(id: u64, text: &str) -> Shape {
 
 /// Place boxes of the given sizes in rows no wider than `max_w`, from (x0, y0). Returns their top-left corners.
 fn shelf(sizes: &[eframe::egui::Vec2], x0: f32, y0: f32, max_w: f32) -> (Vec<Pos2>, eframe::egui::Vec2) {
+    shelf_gap(sizes, x0, y0, max_w, 30.0)
+}
+
+/// `shelf` with a chosen space between rows (the IP view leaves room there for its lines).
+fn shelf_gap(sizes: &[eframe::egui::Vec2], x0: f32, y0: f32, max_w: f32, row_gap: f32) -> (Vec<Pos2>, eframe::egui::Vec2) {
     let (mut x, mut y, mut row_h, mut widest) = (x0, y0, 0.0f32, 0.0f32);
     let mut out = Vec::new();
     for s in sizes {
         if x > x0 && x + s.x > x0 + max_w {
             x = x0;
-            y += row_h + 30.0;
+            y += row_h + row_gap;
             row_h = 0.0;
         }
         out.push(pos2(x, y));
@@ -224,6 +229,7 @@ pub(crate) fn finish_page(name: String, kind: &str, source: &str, shapes: Vec<Sh
 pub fn vlan_view(doc: &mut Document, source: usize) -> Result<Page, String> {
     let src = doc.pages[source].clone();
     let uni = universe(&src);
+    let names = crate::vlantable::names_on(&src);
     let mut members: BTreeMap<u16, BTreeSet<u64>> = BTreeMap::new();
     let mut links: BTreeMap<u16, Vec<(u64, u64, usize)>> = BTreeMap::new();
     for (ci, c) in src.connectors.iter().enumerate() {
@@ -263,7 +269,7 @@ pub fn vlan_view(doc: &mut Document, source: usize) -> Result<Page, String> {
         let rect = eframe::egui::Rect::from_min_size(*corner, *size);
         let (cols, _) = grid_for(ids.len());
         let native_here = links.get(v).map(|l| l.iter().filter(|(_, _, ci)| link_vlans(&src.connectors[*ci]).native == Some(*v)).count()).unwrap_or(0);
-        let title = format!("VLAN {v}{}", if native_here > 0 { " (native on some links)" } else { "" });
+        let title = format!("VLAN {v}{}{}", names.get(v).map(|n| format!(" \u{2014} {n}")).unwrap_or_default(), if native_here > 0 { " (native on some links)" } else { "" });
         shapes.push(container(doc.alloc_id(), &title, rect, vec![DataField { label: "VLAN".into(), value: v.to_string() }]));
         let mut copy_of: HashMap<u64, u64> = HashMap::new();
         for (i, id) in by_name(ids).into_iter().enumerate() {
@@ -312,6 +318,21 @@ pub fn vlan_view(doc: &mut Document, source: usize) -> Result<Page, String> {
 // ---------------------------------------------------------------- the IP / subnet view
 
 type SubnetKey = (u32, u8);
+
+/// Space between neighbouring router lines in the IP view.
+const LANE: f32 = 5.0;
+
+/// One colour per router in the IP view, for its outline and its lines (red is kept for IP problems).
+const ROUTER_COLOURS: [Color32; 8] = [
+    Color32::from_rgb(0x2B, 0x7C, 0xE0),
+    Color32::from_rgb(0xE6, 0x7E, 0x22),
+    Color32::from_rgb(0x27, 0xAE, 0x60),
+    Color32::from_rgb(0x8E, 0x44, 0xAD),
+    Color32::from_rgb(0x16, 0xA0, 0x85),
+    Color32::from_rgb(0xA0, 0x52, 0x2D),
+    Color32::from_rgb(0xD6, 0x33, 0x84),
+    Color32::from_rgb(0x7D, 0x8B, 0x00),
+];
 
 fn key_text(k: SubnetKey) -> String {
     format!("{}/{}", Ipv4Addr::from(k.0), k.1)
@@ -378,10 +399,43 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
     for g in &mut groups {
         sort_name(&mut g.2);
     }
-    // Routers across the top, containers below.
-    let router_row_h = if routers.is_empty() { 0.0 } else { 150.0 };
+    // Routers across the top, containers below. Every router line gets lanes of its own (a spot on the router, a level in the channel under the
+    // routers, a lane down the left side and a level between box rows), so no two lines ever run on top of each other: room is left for them.
     let sizes: Vec<eframe::egui::Vec2> = groups.iter().map(|g| grid_for(g.2.len()).1.max(vec2(260.0, 100.0))).collect();
-    let (corners, total) = shelf(&sizes, 40.0, 120.0 + router_row_h, 1400.0);
+    let group_of_key: HashMap<SubnetKey, usize> = groups.iter().enumerate().filter_map(|(i, g)| g.1.map(|k| (k, i))).collect();
+    let row_of_group: Vec<usize> = {
+        // Which row of boxes each lands in (it depends only on the widths).
+        let (dry, _) = shelf(&sizes, 0.0, 0.0, 1400.0);
+        let mut r = 0;
+        (0..dry.len())
+            .map(|i| {
+                if i > 0 && dry[i].y > dry[i - 1].y {
+                    r += 1;
+                }
+                r
+            })
+            .collect()
+    };
+    let mut links_to_row: Vec<usize> = vec![0; groups.len().max(1)];
+    for (_, ifs) in &routers {
+        for (k, _) in ifs {
+            if let Some(gi) = group_of_key.get(k) {
+                links_to_row[row_of_group[*gi]] += 1;
+            }
+        }
+    }
+    let link_count: usize = links_to_row.iter().sum();
+    let lower_links: usize = links_to_row.iter().skip(1).sum();
+    let busiest_row = links_to_row.iter().skip(1).copied().max().unwrap_or(0);
+    let chan_top = 240.0f32;
+    let (x0, y0, row_gap) = if routers.is_empty() { (40.0, 120.0, 30.0) } else { (40.0 + LANE * lower_links as f32, chan_top + LANE * link_count as f32 + 30.0, 40.0 + LANE * busiest_row as f32) };
+    let (corners, total) = shelf_gap(&sizes, x0, y0, 1400.0, row_gap);
+    let row_top: Vec<f32> = (0..groups.len()).fold(Vec::new(), |mut v, i| {
+        if v.len() <= row_of_group[i] {
+            v.push(corners[i].y);
+        }
+        v
+    });
     let (mut shapes, mut conns, mut devices): (Vec<Shape>, Vec<Connector>, Vec<Shape>) = (Vec::new(), Vec::new(), Vec::new());
     let flag = |s: &mut Shape, id: u64| {
         if let Some(msgs) = problems.get(&id) {
@@ -391,7 +445,7 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
             s.data.push(DataField { label: "IP check".into(), value: msgs.join(" | ") });
         }
     };
-    let mut container_of: HashMap<SubnetKey, u64> = HashMap::new();
+    let mut container_of: HashMap<SubnetKey, (u64, eframe::egui::Rect)> = HashMap::new();
     let mut flagged = 0usize;
     for (g, (corner, size)) in groups.iter().zip(corners.iter().zip(sizes.iter())) {
         let rect = eframe::egui::Rect::from_min_size(*corner, *size);
@@ -399,7 +453,7 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
         let title = if g.2.is_empty() { format!("{} (routers only)", g.0) } else { format!("{} \u{2014} {} device{}", g.0, g.2.len(), if g.2.len() == 1 { "" } else { "s" }) };
         shapes.push(container(cid, &title, rect, vec![DataField { label: "Subnet".into(), value: g.0.clone() }]));
         if let Some(k) = g.1 {
-            container_of.insert(k, cid);
+            container_of.insert(k, (cid, rect));
         }
         let (cols, _) = grid_for(g.2.len());
         for (i, (id, a)) in g.2.iter().enumerate() {
@@ -420,24 +474,83 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
             devices.push(copy);
         }
     }
-    let mut x = 60.0;
-    for (id, ifs) in &routers {
+    // Routers sit in a row across the top, left to right in the order of the subnets they serve, so their lines cross as little as possible.
+    // Each router has its own colour (on its outline and on all its lines); a line ends on the top edge of a subnet's box, not at its middle,
+    // with the router's address in that subnet written there, and the lines that meet one box are spread along its top edge.
+    let centre_x = |ifs: &[(SubnetKey, Cidr)]| -> f32 {
+        let xs: Vec<f32> = ifs.iter().filter_map(|(k, _)| container_of.get(k)).map(|(_, r)| r.center().x).collect();
+        if xs.is_empty() { 0.0 } else { xs.iter().sum::<f32>() / xs.len() as f32 }
+    };
+    let mut order: Vec<usize> = (0..routers.len()).collect();
+    order.sort_by(|a, b| centre_x(&routers[*a].1).total_cmp(&centre_x(&routers[*b].1)));
+    // For each subnet box, the routers that reach it (by their place in the row), to share its top edge out evenly.
+    let mut arrivals: HashMap<SubnetKey, Vec<usize>> = HashMap::new();
+    for (slot, &ri) in order.iter().enumerate() {
+        for (k, _) in &routers[ri].1 {
+            let list = arrivals.entry(*k).or_default();
+            if !list.contains(&slot) {
+                list.push(slot);
+            }
+        }
+    }
+    let (mut level, mut lane, mut gap_used) = (0usize, 0usize, vec![0usize; row_top.len().max(1)]);
+    for (slot, &ri) in order.iter().enumerate() {
+        let (id, ifs) = &routers[ri];
         let Some(s) = src.shape(*id) else { continue };
-        let mut copy = copy_device(s, doc.alloc_id(), pos2(x + 50.0, 150.0 + 40.0));
-        x += 190.0;
+        let colour = ROUTER_COLOURS[slot % ROUTER_COLOURS.len()];
+        let mut copy = copy_device(s, doc.alloc_id(), pos2(110.0 + slot as f32 * 190.0, 190.0));
         if problems.contains_key(id) {
             flagged += 1;
         }
+        copy.style.line = colour;
+        copy.style.line_width = 3.0;
+        copy.style.no_line = false;
         flag(&mut copy, *id);
         let rid = copy.id;
-        for (k, a) in ifs {
-            let Some(&cid) = container_of.get(k) else { continue };
-            let mut c = Connector::new(doc.alloc_id(), End::Shape { shape: rid }, End::Shape { shape: cid }, Routing::Straight);
-            c.start_label = format!("{}{}", a.addr, a.len.map(|l| format!("/{l}")).unwrap_or_default());
+        // This router's lines, left to right by where they are going. They leave the router side by side in that order; the line going
+        // furthest takes the level nearest the router, so none of its neighbours has to cross it.
+        let mut mine: Vec<(u64, eframe::egui::Rect, usize, &Cidr, &SubnetKey)> = ifs
+            .iter()
+            .filter_map(|(k, a)| {
+                let gi = *group_of_key.get(k)?;
+                let (cid, rect) = *container_of.get(k)?;
+                Some((cid, rect, row_of_group[gi], a, k))
+            })
+            .collect();
+        mine.sort_by(|a, b| a.1.center().x.total_cmp(&b.1.center().x));
+        let n = mine.len();
+        let mut by_reach: Vec<usize> = (0..n).collect();
+        by_reach.sort_by(|a, b| (mine[*b].1.center().x - copy.center.x).abs().total_cmp(&(mine[*a].1.center().x - copy.center.x).abs()));
+        let levels: Vec<usize> = (0..n).map(|i| by_reach.iter().position(|x| *x == i).unwrap_or(0)).collect();
+        for (i, (cid, rect, row, a, k)) in mine.iter().enumerate() {
+            let list = &arrivals[*k];
+            let rank = list.iter().position(|x| *x == slot).unwrap_or(0);
+            let fx = -0.5 + (rank as f32 + 1.0) / (list.len() as f32 + 1.0);
+            let fx_router = -0.4 + 0.8 * (i as f32 + 0.5) / n as f32;
+            let out_x = copy.edge_point(fx_router, 0.5).x;
+            let in_x = rect.center().x + fx * rect.width();
+            let y_channel = chan_top + LANE * (level + levels[i]) as f32;
+            let mut bends = vec![pos2(out_x, y_channel)];
+            if *row == 0 {
+                bends.push(pos2(in_x, y_channel));
+            } else {
+                // Down the left side in a lane of its own, then across in a level of its own just above the row it is going to.
+                let lane_x = 12.0 + LANE * lane as f32;
+                lane += 1;
+                let y_gap = row_top[*row] - row_gap + 12.0 + LANE * gap_used[*row] as f32;
+                gap_used[*row] += 1;
+                bends.extend([pos2(lane_x, y_channel), pos2(lane_x, y_gap), pos2(in_x, y_gap)]);
+            }
+            let mut c = Connector::new(doc.alloc_id(), End::Edge { shape: rid, fx: fx_router, fy: 0.5 }, End::Edge { shape: *cid, fx, fy: -0.5 }, Routing::RightAngle);
+            c.waypoints = bends;
+            c.end_label = format!("{}{}", a.addr, a.len.map(|l| format!("/{l}")).unwrap_or_default());
             c.end_arrow = ArrowHead::None;
             c.link_type = None;
+            c.style.line = colour;
+            c.style.line_width = 2.0;
             conns.push(c);
         }
+        level += n;
         devices.push(copy);
     }
     shapes.extend(devices);
@@ -760,6 +873,80 @@ interface Vlan20
     }
 
     #[test]
+    fn in_the_ip_view_each_router_has_its_own_colour_and_lines_meeting_one_box_are_spread_out() {
+        let mut a = app();
+        let r1 = dev(&mut a, ShapeKind::Router, "r1", 100.0, 100.0, &[("IP address", "10.1.0.1/24, 10.2.0.1/24, 10.3.0.1/24")]);
+        let r2 = dev(&mut a, ShapeKind::Router, "r2", 300.0, 100.0, &[("IP address", "10.1.0.2/24, 10.2.0.2/24")]);
+        for (i, ip) in ["10.1.0.10/24", "10.2.0.10/24", "10.3.0.10/24"].iter().enumerate() {
+            dev(&mut a, ShapeKind::Switch, &format!("sw{i}"), 100.0 + 100.0 * i as f32, 300.0, &[("IP address", ip)]);
+        }
+        let _ = (r1, r2);
+        let page = ip_view(&mut a.doc, 0).unwrap();
+        assert_eq!(page.connectors.len(), 5);
+        let colours: std::collections::BTreeSet<[u8; 4]> = page.connectors.iter().map(|c| c.style.line.to_array()).collect();
+        assert_eq!(colours.len(), 2, "one colour per router");
+        // Two lines reach the first subnet's box: they meet it at different places along its top edge.
+        let mut ends: std::collections::BTreeMap<u64, Vec<f32>> = std::collections::BTreeMap::new();
+        for c in &page.connectors {
+            if let End::Edge { shape, fx, .. } = c.to {
+                ends.entry(shape).or_default().push(fx);
+            }
+        }
+        assert!(ends.values().any(|v| v.len() == 2 && (v[0] - v[1]).abs() > 0.1));
+        assert!(ends.values().flatten().all(|fx| fx.abs() < 0.5));
+    }
+
+    #[test]
+    fn router_lines_in_a_big_ip_view_never_run_on_top_of_each_other_or_through_devices() {
+        let mut a = app();
+        // Eight subnets (two rows of boxes) and four routers, each reaching five or six subnets.
+        for i in 0..8 {
+            for j in 0..3 {
+                dev(&mut a, ShapeKind::Switch, &format!("sw{i}-{j}"), 100.0 * j as f32, 400.0 + 100.0 * i as f32, &[("IP address", &format!("10.{i}.0.{}/24", 10 + j))]);
+            }
+        }
+        for r in 0..4 {
+            let addrs: Vec<String> = (0..8).filter(|i| (i + r) % 4 != 0 || r == 0).map(|i| format!("10.{i}.0.{}/24", 200 + r)).collect();
+            dev(&mut a, ShapeKind::Router, &format!("r{r}"), 100.0 + 150.0 * r as f32, 100.0, &[("IP address", &addrs.join(", "))]);
+        }
+        let page = ip_view(&mut a.doc, 0).unwrap();
+        assert!(page.connectors.len() >= 20);
+        let mut tops: Vec<i32> = page.shapes.iter().filter(|s| s.kind.is_container()).map(|s| s.bounds().min.y as i32).collect();
+        tops.sort();
+        tops.dedup();
+        assert!(tops.len() >= 2, "the boxes need two rows for this to test the lanes between rows: {tops:?}");
+        assert!(page.connectors.iter().all(|c| c.waypoints.len() >= 2));
+        let paths: Vec<Vec<Pos2>> = page.connectors.iter().map(|c| page.connector_path(c)).collect();
+        let segs: Vec<(usize, Pos2, Pos2)> = paths.iter().enumerate().flat_map(|(i, p)| p.windows(2).map(move |w| (i, w[0], w[1]))).collect();
+        // Two lines that run along the same horizontal or vertical for any length would hide each other.
+        for (x, (i, a1, a2)) in segs.iter().enumerate() {
+            for (j, b1, b2) in segs.iter().skip(x + 1) {
+                if i == j {
+                    continue;
+                }
+                let (horizontal_a, horizontal_b) = ((a1.y - a2.y).abs() < 0.5, (b1.y - b2.y).abs() < 0.5);
+                if horizontal_a && horizontal_b && (a1.y - b1.y).abs() < 2.5 {
+                    let overlap = a1.x.max(a2.x).min(b1.x.max(b2.x)) - a1.x.min(a2.x).max(b1.x.min(b2.x));
+                    assert!(overlap < 1.0, "lines {i} and {j} share a horizontal stretch ({overlap}) at y {}", a1.y);
+                }
+                let (vertical_a, vertical_b) = ((a1.x - a2.x).abs() < 0.5, (b1.x - b2.x).abs() < 0.5);
+                if vertical_a && vertical_b && (a1.x - b1.x).abs() < 2.5 {
+                    let overlap = a1.y.max(a2.y).min(b1.y.max(b2.y)) - a1.y.min(a2.y).max(b1.y.min(b2.y));
+                    assert!(overlap < 1.0, "lines {i} and {j} share a vertical stretch ({overlap}) at x {}", a1.x);
+                }
+            }
+        }
+        // And none of them cuts across a device.
+        for s in page.shapes.iter().filter(|s| is_device(s)) {
+            let r = s.bounds().shrink(3.0);
+            for (i, p1, p2) in &segs {
+                let hits = if (p1.y - p2.y).abs() < 0.5 { p1.y > r.min.y && p1.y < r.max.y && p1.x.max(p2.x) > r.min.x && p1.x.min(p2.x) < r.max.x } else { p1.x > r.min.x && p1.x < r.max.x && p1.y.max(p2.y) > r.min.y && p1.y.min(p2.y) < r.max.y };
+                assert!(!hits, "line {i} cuts through {}", s.text);
+            }
+        }
+    }
+
+    #[test]
     fn ip_view_groups_by_subnet_draws_routers_and_shows_ip_problems() {
         let mut app = app();
         let r = dev(&mut app, ShapeKind::Router, "r1", 300.0, 100.0, &[("IP address", "10.1.0.1/24 10.2.0.1/24")]);
@@ -778,7 +965,8 @@ interface Vlan20
         assert!(containers.iter().any(|t| t.starts_with("10.1.0.0/24")) && containers.iter().any(|t| t.starts_with("10.2.0.0/24")), "{containers:?}");
         // The router touches both subnets: one line to each, and it is not inside either box.
         assert_eq!(g.connectors.len(), 2);
-        assert!(g.connectors.iter().all(|c| c.start_label.starts_with("10.")));
+        assert!(g.connectors.iter().all(|c| c.end_label.starts_with("10.")), "the router's address is written where its line meets the subnet");
+        assert!(g.connectors.iter().all(|c| matches!(c.to, End::Edge { fy, .. } if fy == -0.5)), "lines end on the top edge of the subnet box");
         // Problems from the IP check are marked: the duplicate pair and the device outside its Subnet.
         let red = |name: &str| g.shapes.iter().filter(|s| s.text == name).any(|s| s.data.iter().any(|d| d.label == "IP check"));
         assert!(red("bad") && red("dup") && red("h1"), "dup and bad are flagged");

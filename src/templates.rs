@@ -19,15 +19,17 @@ pub enum Template {
     Electrical,
     Pid,
     Hvac,
+    Example,
     Calendar,
     Venn,
     Swot,
     Brainstorm,
 }
 
-pub const ALL: [(Template, &str, &str); 14] = [
+pub const ALL: [(Template, &str, &str); 15] = [
+    (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbour text are in the examples folder of the source."),
     (Template::Network, "Network diagram", "Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors."),
-    (Template::Rack, "Rack layout", "Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Data > Rack Report lists what is in every U."),
+    (Template::Rack, "Rack layout", "Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Network > Rack Report lists what is in every U."),
     (Template::FloorPlan, "Floor plan", "A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place."),
     (Template::Flowchart, "Flowchart", "A small process flowchart and org chart to start from."),
     (Template::Uml, "UML class diagram", "An abstract class with two subclasses (hollow-triangle inheritance) and an association with its counts. The UML shapes (class, interface, actor, use case, state, lifeline...) are in the Shapes panel."),
@@ -41,6 +43,33 @@ pub const ALL: [(Template, &str, &str); 14] = [
     (Template::Brainstorm, "Brainstorm (mind map)", "A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic."),
     (Template::Bpmn, "BPMN process", "A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel."),
 ];
+
+/// Words a template can be found by, besides its name and its description.
+pub fn keywords(t: Template) -> &'static str {
+    match t {
+        Template::Network => "network topology switch router firewall cisco lan wan ip vlan it infrastructure diagram",
+        Template::Rack => "rack equipment server data centre datacenter network cabling units patch panel it infrastructure",
+        Template::FloorPlan => "floor plan office building rooms walls doors windows layout architecture space network outlets access points",
+        Template::Flowchart => "flowchart flow chart process decision steps procedure org chart organisation people",
+        Template::Uml => "uml class software diagram inheritance object oriented design code programming",
+        Template::Erd => "erd entity relationship database tables schema sql data model software",
+        Template::Electrical => "electrical circuit wiring battery resistor lamp switch engineering power schematic",
+        Template::Pid => "p&id pid process piping instrumentation valves pump tank pipes engineering plant industrial",
+        Template::Hvac => "hvac air heating cooling ventilation duct fan coil engineering building",
+        Template::Example => "example sample demo test testing practice network 27 devices switches cisco topology pages weak points resilience",
+        Template::Calendar => "calendar month planner schedule dates planning year",
+        Template::Venn => "venn diagram circles sets overlap comparison",
+        Template::Swot => "swot analysis strengths weaknesses opportunities threats strategy planning business",
+        Template::Brainstorm => "brainstorm mind map ideas topic branches planning creative",
+        Template::Bpmn => "bpmn business process model workflow tasks gateway events notation",
+    }
+}
+
+/// Does the template match what was typed? Every word typed must appear in its name, description or keywords (any case); nothing typed matches all.
+pub fn matches_search(t: Template, name: &str, about: &str, query: &str) -> bool {
+    let hay = format!("{name} {about} {}", keywords(t)).to_lowercase();
+    query.split_whitespace().all(|w| hay.contains(&w.to_lowercase()))
+}
 
 fn put(doc: &mut Document, page: usize, kind: ShapeKind, at: eframe::egui::Pos2, text: &str) -> u64 {
     let id = doc.alloc_id();
@@ -542,6 +571,7 @@ pub fn build(t: Template) -> Document {
         Template::Electrical => electrical_doc(&mut doc),
         Template::Pid => pid_doc(&mut doc),
         Template::Hvac => hvac_doc(&mut doc),
+        Template::Example => doc = crate::examples::example_network(),
         Template::Venn => venn_doc(&mut doc),
         Template::Swot => swot_doc(&mut doc),
         Template::Brainstorm => brainstorm_doc(&mut doc),
@@ -556,6 +586,8 @@ pub fn build(t: Template) -> Document {
 impl App {
     pub fn open_templates(&mut self) {
         self.templates_open = true;
+        self.template_search.clear();
+        self.template_focus_pending = true;
     }
 
     /// Open a template as a new drawing (it replaces this one only if it is still an untouched blank).
@@ -593,15 +625,37 @@ impl App {
         }
         let mut open = true;
         let mut pick: Option<Template> = None;
-        egui::Window::new("New from template").open(&mut open).collapsible(false).resizable(false).default_width(560.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        // The window is only as tall as the screen allows and its list scrolls; a search box narrows the list by keyword.
+        let list_h = (ctx.content_rect().height() * 0.6).clamp(160.0, 520.0);
+        let query = self.template_search.clone();
+        let shown = ALL.iter().filter(|(t, name, about)| matches_search(*t, name, about, &query)).count();
+        let shown_window = egui::Window::new("New from template").open(&mut open).collapsible(false).resizable(true).default_width(560.0).default_height(list_h + 110.0).min_width(380.0).min_height(220.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Pick a starting point. It opens as a new drawing you can change however you like.").size(11.0).color(Color32::from_gray(100)));
-            ui.add_space(6.0);
-            for (t, name, about) in ALL {
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.template_search).hint_text("Search by keyword: network, database, plan, process...").desired_width(380.0));
+                if self.template_focus_pending {
+                    resp.request_focus();
+                    self.template_focus_pending = false;
+                }
+                if ui.add_enabled(!self.template_search.is_empty(), egui::Button::new("Clear")).clicked() {
+                    self.template_search.clear();
+                }
+                ui.label(RichText::new(format!("{shown} of {}", ALL.len())).size(11.0).color(Color32::from_gray(110)));
+            });
+            ui.add_space(4.0);
+            if shown == 0 {
+                ui.label(RichText::new("No template matches that. Try fewer or different words (network, rack, database, calendar, process, planning...).").color(Color32::from_gray(90)));
+            }
+            // The list takes whatever height the window has: a bigger window shows more of it.
+            egui::ScrollArea::vertical().max_height(ui.available_height().max(120.0)).auto_shrink([false, false]).show(ui, |ui| {
+            let card_w = (ui.available_width() - 20.0).max(300.0);
+            for (t, name, about) in ALL.iter().filter(|(t, name, about)| matches_search(*t, name, about, &query)).copied() {
                 egui::Frame::new().stroke(egui::Stroke::new(1.0, Color32::from_gray(200))).corner_radius(4.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
-                    ui.set_width(520.0);
+                    ui.set_width(card_w);
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
-                            ui.set_width(400.0);
+                            ui.set_width((card_w - 110.0).max(200.0));
                             ui.label(RichText::new(name).strong().size(14.0));
                             ui.label(RichText::new(about).size(11.5).color(Color32::from_gray(80)));
                             if t == Template::Calendar {
@@ -628,7 +682,11 @@ impl App {
                 });
                 ui.add_space(4.0);
             }
+            });
         });
+        if let Some(r) = shown_window {
+            self.template_rect = r.response.rect;
+        }
         if let Some(t) = pick {
             self.new_from_template(t);
             open = false;
@@ -693,6 +751,52 @@ mod tests {
         a.calendar_month = Some((2026, 99));
         a.new_from_template(Template::Calendar);
         assert_eq!(a.cur().name, "December 2026", "a month out of range is held to December");
+    }
+
+    #[test]
+    fn searching_templates_by_keyword_finds_every_one_that_applies() {
+        let find = |q: &str| -> Vec<Template> { ALL.iter().filter(|(t, n, a)| matches_search(*t, n, a, q)).map(|x| x.0).collect() };
+        assert_eq!(find("").len(), ALL.len(), "nothing typed shows everything");
+        let net = find("network");
+        for want in [Template::Network, Template::Rack, Template::Example, Template::FloorPlan] {
+            assert!(net.contains(&want), "{want:?} applies to network: {net:?}");
+        }
+        assert!(!net.contains(&Template::Venn) && !net.contains(&Template::Calendar));
+        assert_eq!(find("NETWORK rack").len(), find("rack network").len(), "case and order don't matter");
+        assert!(find("network rack").contains(&Template::Rack) && !find("network rack").contains(&Template::Venn));
+        assert!(find("database").contains(&Template::Erd));
+        assert!(find("sql").contains(&Template::Erd));
+        assert!(find("mind map").contains(&Template::Brainstorm));
+        assert!(find("zzzz-nothing").is_empty());
+        // Every template can be found by its own name.
+        for (t, name, about) in ALL {
+            assert!(find(name).contains(&t), "{name}");
+            assert!(!keywords(t).is_empty() && about.len() > 20);
+        }
+    }
+
+    #[test]
+    fn the_gallery_window_stays_inside_a_small_screen_and_keeps_its_size_when_searching() {
+        let ctx = egui::Context::default();
+        let mut app = App::with_ctx(&ctx, None, vec![], false);
+        let screen = vec2(900.0, 560.0);
+        let run = |app: &mut App| {
+            let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)), ..Default::default() }, |ui| app.templates_window(ui.ctx()));
+            out.textures_delta.clear();
+        };
+        app.open_templates();
+        run(&mut app);
+        run(&mut app);
+        let rect = app.template_rect;
+        assert!(rect.is_positive(), "the window was drawn");
+        assert!(rect.height() <= screen.y, "the window ({} points) fits a {} point screen: the list scrolls", rect.height(), screen.y);
+        assert!(rect.min.y >= 0.0 && rect.max.y <= screen.y + 1.0, "{rect:?}");
+        // Searching leaves the window the same size (it is the list inside that has less in it), and still on screen.
+        app.template_search = "calendar".into();
+        run(&mut app);
+        run(&mut app);
+        let after = app.template_rect;
+        assert!((after.height() - rect.height()).abs() < 2.0 && after.max.y <= screen.y + 1.0, "{} vs {}", after.height(), rect.height());
     }
 
     #[test]

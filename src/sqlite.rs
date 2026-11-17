@@ -149,7 +149,7 @@ impl Db {
         let reserved = *data.get(20).ok_or("damaged header")? as usize;
         let usable = page_size.checked_sub(reserved).filter(|u| *u >= 480).ok_or("the database has an invalid page layout")?;
         match be32(&data, 56) {
-            Some(1) | Some(0) => {}
+            Some(1 | 0) => {}
             _ => return Err("this database stores text as UTF-16, which isn't supported (export a table to CSV instead)".into()),
         }
         Ok(Db { data, page_size, usable })

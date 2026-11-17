@@ -81,7 +81,7 @@ impl App {
                     for (head, text) in [
                         ("Draw", "Home > Shapes: pick a shape from the drop-down, then drag on the page to draw it. Drag a shape from the Shapes panel on the left to place a ready-made one. Double-click a shape to type in it."),
                         ("Connect", "Home > Connector, then drag from one shape to another. Drag a bend of a line to reshape it; Format panel > Corners > Rounded rounds the bends."),
-                        ("Start from something", "File > From Template has a network diagram, rack layout, floor plan, flowchart, UML, ER, BPMN, electrical, P&ID, HVAC, calendar, Venn, SWOT and brainstorm. Data > Generate View builds pages from tables, pasted network output or plain text."),
+                        ("Start from something", "File > From Template has a network diagram, rack layout, floor plan, flowchart, UML, ER, BPMN, electrical, P&ID, HVAC, calendar, Venn, SWOT and brainstorm. Data > Generate View builds pages from tables or plain text, and the Network tab builds them from pasted network output and checks them."),
                         ("Look", "The Format panel on the right changes fill, line, text and effects. Home > Shape Styles has quick looks and Named Styles you can reuse. Design has page size, background, watermark and themes."),
                         ("Check", "Review > Check Diagram tests the page against rules you write (there are presets for flowcharts, BPMN and network devices). Compare Drawings lists what changed against another file."),
                         ("Share", "File > Save Visio Copy writes a .vsdx; there are also PDF, PNG, SVG, a web page, draw.io, AutoCAD (DXF) and calendar (.ics) exports."),

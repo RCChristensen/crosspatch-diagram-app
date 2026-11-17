@@ -308,6 +308,8 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
         crate::datavisuals::draw_data_visuals(app, &page_painter, &view);
         app.draw_rule_problems(&page_painter, &view);
         app.draw_compare_marks(&page_painter, &view);
+        app.draw_netcheck_marks(&page_painter, &view);
+        app.draw_resilience_marks(&page_painter, &view);
         crate::fields::draw_header_footer(&page_painter, &view, app.cur(), &field_ctx);
         crate::pagelinks::draw_badges(app, &page_painter, &view);
         crate::shapetools::draw_lock_marks(&page_painter, &view, app.cur());
