@@ -1,8 +1,7 @@
 # Changed files (against the source the security team reviewed)
 
 The patch is `patches/0001-security-remediation.patch` (a unified diff made with `diff -ruN` against the reviewed `source/`
-folder; read it as a review diff, or apply it with `patch -p0` after adjusting the path prefix). There is no git history to
-turn into commits (see REMAINING-ISSUES.md), so the changes are grouped here by what they are for.
+folder; read it as a review diff, or apply it with `patch -p0` after adjusting the path prefix). The work is now in git; the changes are grouped here by what they are for.
 
 | File | Why |
 |---|---|
@@ -26,3 +25,22 @@ turn into commits (see REMAINING-ISSUES.md), so the changes are grouped here by 
 Note on 0.1.1: the only source change from 0.1.0 is the version number (`Cargo.toml`, `Cargo.lock`, one test, the change log). The
 review diff above was regenerated against the reviewed `source/` folder for 0.1.1, and `patches/0001-commit.patch` is regenerated
 from the local git history. Neither the build nor the installer script reads the reviewed folder; only this diff does.
+
+# Changed files from 0.1.1 to 0.3.0 (git tags `v0.1.1` and `v0.3.0`)
+
+The patch is `patches/0002-0.1.1-to-0.3.0.patch` (`git diff v0.1.1 v0.3.0` over `src`, `installer`, `Cargo.toml`, `Cargo.lock`, `deny.toml`
+and `build.rs`; the manifest hashes the same set). 99 source files changed. Grouped by what they are for:
+
+| File | Why |
+|---|---|
+| `src/netcheck.rs`, `src/pathview.rs`, `src/genview.rs` (new) | Weak points, failure test, Trace Path (shortest and spanning tree, other paths), path pages, the generated-page strip |
+| `src/resilience.rs`, `src/reachability.rs`, `src/netplan.rs` (new) | Resilience Map, offline reachability from pasted configs, IP planner, config lines, drift check |
+| `src/routetable.rs`, `src/vlantable.rs` (new) | Readers for a pasted `show ip route` and `show vlan brief` (capped, only the routes and VLANs kept), and the window they share |
+| `src/topology.rs`, `src/runconfig.rs` | From Config / From Neighbors redesign, Add to drawn devices, several files at once, port filter, resizable windows |
+| `src/vlanview.rs`, `src/areaview.rs` | VLAN view with VLAN names, IP view lanes and colours, per-area views |
+| `src/canvas/menu.rs`, `src/ribbon.rs`, `src/panels.rs`, `src/app.rs` | Device tools menu, Network tab, generated-page tabs, new state |
+| `src/examples.rs` (new), `src/templates.rs`, `examples/` | The example network and template search (made-up data only) |
+| `src/fuzzing.rs`, `fuzz/`, `fuzz.sh`, `fuzz_deep.sh` | Five more fuzz targets and the unattended deep run |
+| `src/limit_tests.rs`, `src/security_tests.rs`, `src/ui_tests.rs`, `memguard.sh`, `check.sh` | Limit tests, regression tests for the five fuzz finds and five limit finds, the memory guard |
+| `src/emf.rs`, `src/stencils.rs`, `src/sqlite.rs`, `src/limits.rs`, `src/model.rs`, `src/features2.rs`, `src/ipcheck.rs` | Fixes found by fuzzing and limit tests (bounded values, guarded icon drawing, panic-safe spreadsheet reader) |
+| `Cargo.toml`, `Cargo.lock`, `src/appicon.rs` | Version 0.3.0; release overflow checks; calamine exemption |

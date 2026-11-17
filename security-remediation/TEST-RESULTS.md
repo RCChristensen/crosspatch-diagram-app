@@ -1,10 +1,13 @@
 # Test results
 
+Latest build: **0.3.0** (tag `v0.3.0`; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+
 Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.99.1), synthetic data only.
 
 ```
 cargo test
-    test result: ok. 236 passed; 0 failed; 1 ignored   (the ignored one is a developer tool that draws the app icon)
+    test result: ok. 236 passed; 0 failed; 1 ignored   (the ignored one is a developer tool that draws the app icon)   [0.1.1]
+    test result: ok. 477 passed; 0 failed; 3 ignored   [0.3.0, `./check.sh`: build, tests four at a time under a 6 GB guard, clippy with warnings as errors, cargo deny]
 
 cargo deny --locked check advisories bans licenses sources
     advisories ok, bans ok, licenses ok, sources ok   (two licence findings triaged; see CHANGELOG 5.4)
@@ -73,3 +76,20 @@ file outside its container; its settings were written into the container.
 * **Fuzzing** of the importers.
 * **Developer ID signing, notarization, Gatekeeper and SentinelOne behaviour** (separate decisions).
 * **Backups:** files the app deletes may still exist in Time Machine or cloud-folder backups.
+
+## Added for 0.3.0
+
+| Test | Shows |
+|---|---|
+| `limit_tests::pasted_routing_and_vlan_tables_of_any_size_or_shape_are_read_quickly_and_capped` | 60,000 routes, 20,000 VLAN lines, binary junk, 2 MB lines: read within seconds, at most 5,000 routes / 4,094 VLANs kept |
+| `limit_tests::spanning_tree_paths_and_alternates_on_big_chains_rings_and_dense_meshes_finish` | 2,000-device chain and ring, 200-switch full mesh (19,900 lines): a path or none, within the time limit |
+| `limit_tests::the_path_page_and_the_trace_window_cope_with_...` | A 1,000-hop path page is refused with a message; a 300-device path page draws, analyses and exports |
+| `limit_tests::an_ip_view_with_hundreds_of_routers_and_subnets...` | 120 routers x 300 subnets: bounded time and page size, finite line positions |
+| `limit_tests::set_as_spanning_tree_root_and_the_click_to_pick_banner...`, `...the_paste_window_and_the_from_config_match_count...` | 10,000-device drawings and 60,000-line pastes stay usable |
+| `vlanview::tests::router_lines_in_a_big_ip_view_never_run_on_top_of_each_other_or_through_devices` | No two router lines share a stretch and none crosses a device |
+| `ui_tests::from_config_can_put_configs_on_drawn_devices_without_drawing_a_new_page` | Configs go onto matching drawn devices only; no page, nothing drawn; unmatched names reported |
+| `routetable::tests`, `vlantable::tests` | Both pastes are read into short lines, kept on the device, replaced rather than duplicated, and forgotten when the window closes |
+| `genview::tests`, `pathview::tests`, `netcheck::tests` | Generated pages can be left or removed and undone; path pages hold only the path and leave the drawing's own pages untouched; spanning tree blocks one link of a ring |
+
+The 0.3.0 installer build ran the same sandbox self-test as above on the signed app: sandboxed, own folders writable, Documents, Desktop,
+SSH keys and shell history unreadable, Desktop not writable, no network connection or packets (all `ok`). Disk image checksum verified.

@@ -1,16 +1,28 @@
 # DiagramCraft change log
 
-## 0.3.0 (network analysis release)
+## 0.3.0 (network analysis release; installer `dist/DiagramCraft-0.3.0.dmg`, tag `v0.3.0`)
 
-From this version on the program is called 0.3.0. It adds, on top of 0.1.1 (see ROADMAP.md for the full account of each item):
+Version 0.1.1 plus the network analysis work. **No network code, no new dependency, no new entitlement, no new place the app stores
+anything.** Everything in the 0.1.0 and 0.1.1 sections below still holds; the sandbox self-test on this build passes (see TEST-RESULTS.md).
+The exact source is the tag `v0.3.0` (commit cited in the release manifest, which also records the hashes of the source tree, `Cargo.lock`,
+the program and the disk image). A patch of everything that changed since 0.1.1 is `patches/0002-0.1.1-to-0.3.0.patch`; the changed
+files and why are in CHANGED-FILES.md. Each item is **Done** (changed and tested) unless it says otherwise.
 
-- **Network tab:** Find Weak Points, Failure Test, Resilience Map (by network design), Reachability from pasted configs, IP Planner, Config Lines and Drift Check.
-- **Trace Path:** click two devices to trace; shortest or spanning-tree logic (root bridge from an STP priority, blocked links in grey); up to three other paths that share no link with the main one; "Draw this path on a new page".
-- **Views:** IP / subnet view with a colour and lanes of its own for every router line; per-area, VLAN (with VLAN names) and path pages are marked as generated, with a strip to go back or remove them.
-- **From Config / From Neighbors:** a quiet window with options folded away, several files at once, and "Add to drawn devices" to put configs on devices already drawn without drawing a page.
-- **Right-click > Device tools:** Network devices (add neighbors, running config, routing table, VLAN table, subnet, ports, stacks, set spanning tree root) and Rack equipment.
-- **Example network** (File > From Template), template search, resizable windows.
-- **Safety:** limit tests for all of it, fuzz targets for config text, subnet input, icons and stencil streams, and a memory guard for tests. No network code was added.
+| # | What changed | Security relevance | Where | Tested by |
+|---|---|---|---|---|
+| 3.1 | **Network tab:** Find Weak Points, Failure Test, Resilience Map, Reachability, IP Planner, Config Lines, Drift Check | Read the drawing (and text already pasted) in memory only; iterative graph searches (no recursion); results capped at 300-400 lines; an analysis that fails shows a message instead of ending the program (`guarded`) | `netcheck.rs`, `resilience.rs`, `reachability.rs`, `netplan.rs` | `netcheck::tests`, `limit_tests` (2,000-device chain on a small stack, 10,000-device drawings) |
+| 3.2 | **Trace Path:** click two devices; shortest or spanning-tree logic; up to three other paths that share no link; "Draw this path on a new page" | In memory; a path page is refused past 400 devices; the page is a copy of drawing data (device fields, link data) like any generated page | `netcheck.rs`, `pathview.rs` | `netcheck::tests`, `pathview::tests`, `limit_tests` (2,000-hop rings, 200-switch full mesh) |
+| 3.3 | **Generated pages** (VLAN, IP / subnet, per-area, path) marked, with a strip to go back or remove them; IP view lanes | Drawing code only; removing generated pages is undoable | `genview.rs`, `vlanview.rs`, `areaview.rs`, `panels.rs` | `genview::tests`, `vlanview::tests`, `limit_tests` (120 routers x 300 subnets) |
+| 3.4 | **From Config / From Neighbors redesign;** "Add to drawn devices" (configs go into the data of devices already drawn by hostname); several files at once | Same guarded config reader as before. Files are only the ones the person picks; each is limited to 16 MB; a paste is still wiped when the window closes. "Add to drawn devices" writes only the fields the Include switches allow | `topology.rs` | `ui_tests::from_config_can_put_configs_on_drawn_devices...`, existing include/wipe tests in `security_tests.rs`, `limit_tests` (300 configs onto 5,000 devices) |
+| 3.5 | **Right-click > Device tools:** neighbors, running config, **routing table**, **VLAN table**, subnet, ports, stacks, **set spanning tree root**, rack equipment | Two new pasted-text readers (`show ip route`, `show vlan brief`): they read only route prefixes, next hops, exit interfaces, VLAN numbers and names; capped at 5,000 routes / 4,094 VLANs; the paste is overwritten when the window closes; nothing else in the paste is kept | `routetable.rs`, `vlantable.rs`, `canvas/menu.rs`, `netcheck.rs` | `routetable::tests`, `vlantable::tests`, `limit_tests` (60,000-line pastes, 2 MB lines, binary junk) |
+| 3.6 | **Example network** (File > From Template) and the files in `examples/` | Entirely made-up names and documentation or private addresses; no real configuration | `examples.rs` | `examples::tests` |
+| 3.7 | **Fuzz targets** `config_text`, `subnet_input`, `icon`, `vss_stream`, `emf_dib` (19 in all) and five bugs they found, fixed in the 0.1.1-to-0.3.0 period | Crafted files could end the program or allocate billions of pixels (item 29 of REMAINING-ISSUES) | `src/fuzzing.rs`, `fuzz/` | regression tests in `security_tests.rs` |
+| 3.8 | **Limit tests** (`limit_tests.rs`) and `memguard.sh`: five bugs fixed (control characters in exports, dashes on huge shapes, absurd font sizes, extreme zoom, unbounded undo memory) and, in the last round, a trace list that could not scroll and path pages without a size limit | Hostile or huge input gives a message or a result, never a panic or runaway memory | `limit_tests.rs`, `memguard.sh` | the tests themselves |
+| 3.9 | **Release build:** number overflows stop the program instead of wrapping (file readers are guarded; one dependency exempt); undocumented `unsafe` is a lint error; the installer script scans the finished program for the user name, home folder, build folder, Mac name and git e-mail and refuses to package it if any is found | Hardening and anonymity (items 21 and 25 of REMAINING-ISSUES) | `Cargo.toml`, `check.sh`, `installer/build_installer.sh` | `./check.sh`, the installer's own scan |
+
+Not changed, and still open (details in REMAINING-ISSUES.md): Developer ID signing and notarization; a test of the sandboxed build at the
+screen on a clean Mac; real Visio and draw.io files as fuzz seeds; the routing table and VLAN table are stored on devices but the path
+logic does not read the routing table yet.
 
 ## 0.1.1 (sandbox and clean-up release)
 
