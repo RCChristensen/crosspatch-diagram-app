@@ -151,9 +151,10 @@ cp "$SBOM_FILE" "$STAGE/Software bill of materials.txt"
 cp FONT-LICENSING.md "$STAGE/Font licensing.txt"
 cp LICENSING.md "$STAGE/Licensing.txt"
 rm -f "$DMG"
-# (hdiutil now and then fails with a spurious "No space left on device" while the disk has plenty of room; a retry works.)
+# (hdiutil now and then fails with a spurious "No space left on device" while the disk has plenty of room; a retry works. With the macOS 26 default
+# file system for the image it failed every time, so the image is made as HFS+, which every Mac reads.)
 for attempt in 1 2 3; do
-    if hdiutil create -volname "$NAME $VERSION" -srcfolder "$STAGE" -ov -format UDZO "$DMG" > /dev/null 2>&1; then break; fi
+    if hdiutil create -volname "$NAME $VERSION" -srcfolder "$STAGE" -fs HFS+ -ov -format UDZO "$DMG" > /dev/null 2>&1; then break; fi
     echo "hdiutil failed (attempt $attempt of 3), trying again..." >&2
     sleep 5
     [ "$attempt" = "3" ] && { echo "ERROR: could not make the disk image." >&2; exit 1; }
