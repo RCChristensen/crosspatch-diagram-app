@@ -1,6 +1,6 @@
 # Test results
 
-Latest build: **0.3.2** (tag `v0.3.2`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **0.3.3** (tag `v0.3.3`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
 
 Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.99.1), synthetic data only.
 
@@ -9,7 +9,7 @@ cargo test
     test result: ok. 236 passed; 0 failed; 1 ignored   (the ignored one is a developer tool that draws the app icon)   [0.1.1]
     test result: ok. 477 passed; 0 failed; 3 ignored   [0.3.0, `./check.sh`: build, tests four at a time under a 6 GB guard, clippy with warnings as errors, cargo deny]
     test result: ok. 508 passed; 0 failed; 3 ignored   [0.3.1, the same command]
-    test result: ok. 509 passed; 0 failed; 3 ignored   [0.3.2, the same command]
+    test result: ok. 509 passed; 0 failed; 3 ignored   [0.3.2 and 0.3.3, the same command; 0.3.3 also has no advisory]
 
 Fuzzing of 0.3.2: 24 targets (`./fuzz_deep.sh 5`, about 25 target-hours, over 75 million inputs). One find (EMF pen width, CHANGELOG 5.1), fixed; a recheck of that target and of both crash inputs was clean. Final coverage and run counts are in `fuzz/logs/deep.log` (not part of the release).
 
