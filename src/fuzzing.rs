@@ -178,6 +178,70 @@ pub fn subnet_input(data: &[u8]) {
     let _ = crate::ipcheck::parse_subnet_input(&String::from_utf8_lossy(data));
 }
 
+/// A pasted `show ip route`: read, kept on a device, and turned into the routes a trace follows.
+pub fn route_table(data: &[u8]) {
+    let text = String::from_utf8_lossy(data);
+    let routes = crate::routetable::parse(&text);
+    let mut s = Shape::new(1, ShapeKind::Router, eframe::egui::pos2(0.0, 0.0));
+    s.text = "r1".into();
+    s.data.push(DataField { label: "IP address".into(), value: text.chars().take(200).collect() });
+    crate::routetable::put_routes(&mut s, &routes);
+    let mut doc = Document::blank();
+    doc.pages[0].shapes.push(s);
+    let _ = crate::reachability::devs_from_drawing(&doc);
+    let _ = crate::routetable::summary(&routes);
+}
+
+/// A pasted `show vlan brief`.
+pub fn vlan_table(data: &[u8]) {
+    let vlans = crate::vlantable::parse(&String::from_utf8_lossy(data));
+    let mut s = Shape::new(1, ShapeKind::Switch, eframe::egui::pos2(0.0, 0.0));
+    s.text = "sw1".into();
+    crate::vlantable::put_vlans(&mut s, &vlans);
+    let mut page = Page::new("p".to_string());
+    page.shapes.push(s);
+    let _ = crate::vlantable::names_on(&page);
+}
+
+/// A pasted `show interfaces status`, applied to a small drawing whose lines have port names to match.
+pub fn if_status(data: &[u8]) {
+    let devs = crate::ifstatus::parse(&String::from_utf8_lossy(data));
+    let mut doc = Document::blank();
+    let (a, b) = (doc.alloc_id(), doc.alloc_id());
+    for (id, name) in [(a, "sw1"), (b, "sw2")] {
+        let mut s = Shape::new(id, ShapeKind::Switch, eframe::egui::pos2(0.0, 0.0));
+        s.text = name.into();
+        doc.pages[0].shapes.push(s);
+    }
+    let cid = doc.alloc_id();
+    let mut c = Connector::new(cid, End::Shape { shape: a }, End::Shape { shape: b }, Routing::Straight);
+    c.start_label = "Gi1/0/1".into();
+    c.end_label = "Te1/1/1".into();
+    doc.pages[0].connectors.push(c);
+    let _ = crate::ifstatus::apply(&mut doc, &devs, Some("sw1"));
+    let _ = crate::ifstatus::summary(&devs);
+    let _ = crate::ifstatus::parse_speed(&String::from_utf8_lossy(data));
+}
+
+/// An Active Directory export: the first line is split into columns like a CSV table and every row read as a distinguished name.
+pub fn directory(data: &[u8]) {
+    let rows = crate::features2::parse_csv(&String::from_utf8_lossy(data));
+    let _ = crate::wizards::directory_chart(&mut Document::blank(), &rows, [Some(0), Some(1), Some(2), None, None, None], "fuzz");
+}
+
+/// A running configuration read for routes and interface addresses (the reachability test), and the speed and duplex a port sets.
+pub fn reachability(data: &[u8]) {
+    let text = String::from_utf8_lossy(data);
+    let devs = crate::reachability::read(&text);
+    let mid = text.char_indices().nth(text.chars().count() / 2).map_or(0, |(i, _)| i);
+    let from = crate::reachability::addresses_in(&text[..mid]).first().map(|a| a.0);
+    let to = crate::reachability::addresses_in(&text[mid..]).first().map(|a| a.0);
+    if let (Some(a), Some(b)) = (from, to) {
+        let _ = crate::reachability::check(&devs, a, b);
+    }
+    let _ = crate::reachability::summary(&devs);
+}
+
 /// A web, ssh or mail address from a drawing (what the app will open after asking).
 pub fn address(data: &[u8]) {
     let _ = crate::pagelinks::allowed_url(&String::from_utf8_lossy(data));
@@ -299,6 +363,12 @@ mod seeds {
         for (i, t) in ["10.1.0.0/24", "10.1.0.0 255.255.255.0", "/24", "255.255.255.0", "10.1.0.1/33", "0.0.0.0/0"].iter().enumerate() {
             put("subnet_input", &format!("s{i}"), t.as_bytes());
         }
+        put("route_table", "ios", b"core#show ip route\nS*    0.0.0.0/0 [1/0] via 10.0.0.1\n      10.0.0.0/8 is variably subnetted, 4 subnets, 3 masks\nC        10.1.0.0/24 is directly connected, Vlan10\nL        10.1.0.1/32 is directly connected, Vlan10\nO IA     10.4.0.0/24 [110/30] via 10.1.0.3, 2d03h, GigabitEthernet1/0/1\n      172.16.0.0/24 is subnetted, 2 subnets\nS        172.16.2.0 [1/0] via 10.1.0.9\n");
+        put("route_table", "nxos", b"10.1.1.0/24, ubest/mbest: 1/0, attached\n    *via 10.1.1.1, Vlan10, [0/0], 1w, direct\n10.9.0.0/16, ubest/mbest: 1/0\n    *via 10.1.1.254, [1/0], 1w, static\n");
+        put("vlan_table", "brief", b"sw1#show vlan brief\n\nVLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n1    default                          active    Gi1/0/1, Gi1/0/2\n                                                Gi1/0/4\n10   Users                            active    Gi1/0/5\n20   Voice                            active\n1002 fddi-default                     act/unsup\n");
+        put("if_status", "ios", b"core1#show interfaces status\nPort      Name               Status       Vlan       Duplex  Speed Type\nTe1/1/1   to dist1           connected    trunk      full    a-10G SFP-10GBase-SR\nGi1/0/1   to acc a1          connected    trunk      a-full  a-1000 10/100/1000BaseTX\nGi1/0/2                      notconnect   1          auto    auto  10/100/1000BaseTX\nGi1/0/3   spare              err-disabled 1          auto    auto  10/100/1000BaseTX\nsw2#sh int status\nEth1/1        --                 connected 1         full    25G     SFP-H25GB-CU3M\n");
+        put("directory", "ad", b"DistinguishedName,ObjectClass,Name\n\"OU=Sales,DC=corp,DC=local\",organizationalUnit,Sales\n\"CN=Smith\\, Ann,OU=Sales,DC=corp,DC=local\",user,Ann Smith\n\"CN=PC-0042,OU=Workstations,OU=Sales,DC=corp,DC=local\",computer,\n\"CN=Admin,CN=Users,DC=corp,DC=local\",user,\n");
+        put("reachability", "cfg", b"hostname r1\ninterface Gi0/0\n ip address 10.1.0.1 255.255.255.0\n speed 1000\n duplex full\ninterface Gi0/1\n ip address 10.0.0.1 255.255.255.252\nip route 10.2.2.0 255.255.255.0 10.0.0.2\nip route 0.0.0.0 0.0.0.0 10.0.0.2\nrouter ospf 1\nend\n10.1.0.10\n10.2.2.20\n");
         // Text languages.
         put("text_diagram", "sample", crate::textdiagram::SAMPLE.as_bytes());
         put("text_diagram", "styles", b"flowchart LR\nA[[x]] -- hello --> B[(db)] ==> C((o)); C -.-> D{d}\n");

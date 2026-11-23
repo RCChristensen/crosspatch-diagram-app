@@ -822,3 +822,13 @@ fn fuzz_find_drawio_colours_with_multi_byte_letters_do_not_panic() {
     let ok = "<mxfile><diagram name=\"d\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"2\" style=\"fillColor=#f0c;\" vertex=\"1\" parent=\"1\"><mxGeometry width=\"10\" height=\"10\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>";
     assert_eq!(crate::drawio::read_text(ok).unwrap().pages[0].shapes[0].style.fill, eframe::egui::Color32::from_rgb(0xff, 0x00, 0xcc));
 }
+
+#[test]
+fn fuzz_find_an_emf_pen_far_wider_than_the_picture_does_not_panic_the_painter() {
+    // Found by fuzzing (the second find in the EMF picture reader): a pen width that scales to an outline far outside the picture made the
+    // painter's scan-line code assert; the width and the corner spike are now held to sane sizes.
+    let crash: [u8; 196] = [1, 0, 0, 0, 100, 0, 0, 0, 0, 0, 0, 1, 0, 1, 243, 0, 99, 0, 0, 0, 99, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 69, 77, 70, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 232, 3, 0, 0, 232, 3, 0, 0, 4, 1, 0, 0, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 252, 255, 38, 0, 0, 0, 24, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 255, 32, 0, 8, 0, 0, 0, 0, 37, 0, 0, 0, 12, 0, 0, 0, 1, 0, 0, 0, 86, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 99, 0, 0, 0, 3, 0, 0, 0, 10, 0, 10, 1, 2, 0, 0, 0, 0, 0, 4, 0, 14, 0, 0, 0, 20, 0, 0, 0, 0, 0, 216, 0, 0, 0, 0, 77, 70, 0, 0, 0];
+    let _ = crate::emf::render(&crash, 128);
+    let _ = crate::emf::render(&crash, 1);
+    crate::fuzzing::emf(&crash);
+}

@@ -113,6 +113,10 @@ struct Renderer {
     path: Option<PathBuilder>,
 }
 
+/// The widest pen drawn, in picture pixels, and the longest corner spike of a mitred join, in pen widths.
+const MAX_PEN_WIDTH: f32 = 4000.0;
+const MAX_MITER: f32 = 20.0;
+
 impl Renderer {
     /// Logical -> output pixel transform.
     fn m(&self) -> Xf {
@@ -182,7 +186,11 @@ impl Renderer {
         let pen = self.dc.pen;
         let Some(c) = pen.color else { return };
         let w = if pen.cosmetic || pen.width <= 0.0 { 0.0 } else { pen.width * self.m().scale() };
-        let stroke = sk::Stroke { width: if w < 1.0 { 0.0 } else { w }, miter_limit: self.dc.miter.max(1.0), line_cap: pen.cap, line_join: pen.join, dash: None };
+        // A pen thousands of times wider than the picture (or a sharp corner with a huge miter) gives the painter an outline far outside it, and the
+        // painter's scan-line code asserts on that: the width is held to a size no real picture uses, and the corner spike to a few widths.
+        let w = if w.is_finite() { w.min(MAX_PEN_WIDTH) } else { 0.0 };
+        let miter = if self.dc.miter.is_finite() { self.dc.miter.clamp(1.0, MAX_MITER) } else { 10.0 };
+        let stroke = sk::Stroke { width: if w < 1.0 { 0.0 } else { w }, miter_limit: miter, line_cap: pen.cap, line_join: pen.join, dash: None };
         self.pix.stroke_path(path, &Self::paint(c), &stroke, Transform::identity(), self.dc.clip.as_ref());
     }
 

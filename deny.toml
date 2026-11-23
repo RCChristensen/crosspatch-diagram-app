@@ -10,6 +10,11 @@ targets = ["aarch64-apple-darwin"]
 [advisories]
 version = 2
 yanked = "deny"
+# Triaged 2026-11-23, not upgraded (an upgrade needs a download, which was not approved): RUSTSEC-2026-0592 is a stack overflow in `Url::origin()` on a
+# URL with thousands of nested `blob:` prefixes. `url` is only here through `webbrowser` (egui-winit's link opener); neither it, egui-winit nor this
+# program calls `Url::origin()` (searched), and the program opens links through the system, not through that library. Revisit when `cargo update -p url`
+# (to 2.5.9 or later) can be run: then delete this entry.
+ignore = [{ id = "RUSTSEC-2026-0592", reason = "Url::origin() is never called by this program or its link-opening dependency; url 2.5.9 not yet downloaded" }]
 
 [licenses]
 version = 2

@@ -147,3 +147,37 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "route_table"
+path = "fuzz_targets/route_table.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "vlan_table"
+path = "fuzz_targets/vlan_table.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "if_status"
+path = "fuzz_targets/if_status.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "directory"
+path = "fuzz_targets/directory.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "reachability"
+path = "fuzz_targets/reachability.rs"
+test = false
+doc = false
+bench = false

@@ -35,6 +35,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.3.1 for the release after the network analysis release).
-    assert_eq!(crate::app::VERSION, "0.3.1");
+    // The number in the app is the Cargo.toml one (0.3.2 for the release with the second EMF fix and the model search).
+    assert_eq!(crate::app::VERSION, "0.3.2");
 }

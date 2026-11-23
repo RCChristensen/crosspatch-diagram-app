@@ -56,6 +56,11 @@ formula 1200
 macro_text 1200
 address 1200
 subnet_input 1200
+route_table 1200
+vlan_table 1200
+if_status 1200
+directory 1800
+reachability 1800
 csv 1200}"
 say "fuzzing $(echo "$PLAN" | wc -l | tr -d ' ') targets, $WORKERS at a time"
 echo "$PLAN" | xargs -P "$WORKERS" -L 1 bash -c 'run_one "$0" "$1"'

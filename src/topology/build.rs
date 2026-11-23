@@ -164,7 +164,8 @@ pub(super) fn split_view(name: &str) -> (String, View) {
     (n, View::Plain)
 }
 
-/// Stencil model names close to what was typed, best first, when nothing matched exactly.
+/// Stencil model names close to what was typed, best first, when nothing matched exactly: the same letters and digits spaced differently, a name
+/// that starts with what was typed, a name that contains it (typing "9500" finds C9500-24Y4C), or one a letter or two off.
 pub fn suggest_models(typed: &str, stencils: &[crate::stencils::CustomStencil]) -> Vec<String> {
     let key = |s: &str| -> String { s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect() };
     let want = key(typed);
@@ -202,6 +203,9 @@ pub fn suggest_models(typed: &str, stencils: &[crate::stencils::CustomStencil]) 
             0.0
         } else if k.starts_with(&want) || want.starts_with(&k) {
             0.5 + (k.len() as f32 - want.len() as f32).abs() * 0.01
+        } else if want.len() >= 3 && k.contains(&want) {
+            // Part of the model name ("9500" for C9500-24Y4C, "24p" for C9300-24P): the nearer the start and the shorter the name, the better.
+            0.8 + k.find(&want).unwrap_or(0) as f32 * 0.01 + (k.len() - want.len()) as f32 * 0.001
         } else if d <= (want.len() / 4).max(1) {
             d as f32
         } else {
@@ -211,7 +215,7 @@ pub fn suggest_models(typed: &str, stencils: &[crate::stencils::CustomStencil]) 
         scored.push((score, base));
     }
     scored.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.len().cmp(&b.1.len())));
-    scored.into_iter().take(6).map(|s| s.1).collect()
+    scored.into_iter().take(10).map(|s| s.1).collect()
 }
 
 /// Add the topology to the document as a new page (or the current page if it is empty).

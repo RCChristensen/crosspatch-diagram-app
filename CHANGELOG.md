@@ -1,5 +1,15 @@
 # DiagramCraft change log
 
+## 0.3.2 (installer `dist/DiagramCraft-0.3.2.dmg`, tag `v0.3.2`)
+
+0.3.1 plus a full fuzz run and one fix. **No network code, no new dependency, no new entitlement.** Source: the tag `v0.3.2`; the release manifest records the commit and the hashes. A patch of what changed since 0.3.1 is `patches/0004-0.3.1-to-0.3.2.patch`.
+
+| # | What changed | Security relevance | Where | Tested by |
+|---|---|---|---|---|
+| 5.1 | **Full fuzz run** (24 targets, about 25 target-hours, 5 at a time): the 19 earlier targets plus five for the newer readers (`route_table`, `vlan_table`, `if_status`, `directory`, `reachability`), each started from good examples. **One find, fixed:** an EMF picture whose pen scales to an outline thousands of times wider than the picture made the painter (tiny-skia) assert, the same kind of failure as the fifth find of the last run but through the stroke path instead of the fill path. The pen width is now held to 4,000 pixels and a mitre spike to 20 widths. A 15-minute recheck of that target, and the fuzzer on both crash inputs, found nothing | A crafted EMF picture inside a drawing or stencil could end the program (the picture code is guarded, but the painter's assert is raised inside it); the new readers saw no find in 1,200 to 1,800 seconds each | `emf.rs`, `fuzzing.rs`, `fuzz/` | `security_tests::fuzz_find_an_emf_pen_far_wider...` (the fuzzer's own input) |
+| 5.2 | **Root model search** in From Neighbors and From Config: typing part of a stencil name ("9500") now suggests the models that contain it (C9500-24Y4C), not only those that start with it; up to ten suggestions | None (a list of names the app already has) | `topology/build.rs` | `topology::tests::a_typed_model_that_misses...` |
+| 5.3 | **Dependency advisory triaged:** RUSTSEC-2026-0592 (stack overflow in `Url::origin()` of the `url` crate, 2.5.8, pulled in by the link-opening library of the window toolkit). Neither the program nor that library calls `Url::origin()`; the program opens links through the system. Not upgraded because the fix needs a download that was not approved; recorded in `deny.toml` with the reason, to be removed when `cargo update -p url` (2.5.9 or later) is run | An attacker would need the program to ask that library for the origin of a hostile URL: it does not | `deny.toml` | `./check.sh` (cargo deny) |
+
 ## 0.3.1 (installer `dist/DiagramCraft-0.3.1.dmg`, tag `v0.3.1`)
 
 0.3.0 plus the work since. **Still no network code, no new dependency, no new entitlement and no new place the app stores anything.** The exact

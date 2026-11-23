@@ -748,6 +748,14 @@ fn a_typed_model_that_misses_gets_suggestions_that_would_match() {
     assert_eq!(suggest_models("C9606T", &stencils).first().map(String::as_str), Some("C9606R"), "one letter off");
     assert!(suggest_models("C9300X", &stencils).contains(&"C9300X-48HX".to_string()));
     assert!(suggest_models("zzzz", &stencils).is_empty());
+    // A number or a piece from the middle of the name finds it too: "9500" needs no leading C.
+    let s9500 = suggest_models("9500", &stencils);
+    assert_eq!(s9500, vec!["C9500-24Y4C".to_string()], "{s9500:?}");
+    assert!(suggest_models("9500-24", &stencils).contains(&"C9500-24Y4C".to_string()));
+    assert!(suggest_models("c9500", &stencils).contains(&"C9500-24Y4C".to_string()));
+    assert!(suggest_models("9600", &stencils).contains(&"Catalyst 9600".to_string()), "a model number inside a longer name");
+    assert!(suggest_models("48hx", &stencils).contains(&"C9300X-48HX".to_string()));
+    assert!(suggest_models("95", &stencils).is_empty(), "two characters are too few to search inside names");
     assert!(!suggest_models("C9606R", &stencils).contains(&"C9606R".to_string()), "an exact name needs no suggestion");
 }
 
