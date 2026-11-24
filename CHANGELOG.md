@@ -1,5 +1,14 @@
 # DiagramCraft change log
 
+## 0.3.4 (installer `dist/DiagramCraft-0.3.4.dmg`, tag `v0.3.4`)
+
+0.3.3 plus window and ribbon changes only. **No network code, no new dependency, no new entitlement, nothing new stored or read.** Drawing code and layout only: the ribbon is
+a flat white band like desktop Visio's (one word, `FLAT_RIBBON` in `ribbon.rs`, switches back); Shape Styles is one row of swatches with an Effects menu; the Home tab
+fits a 1440-point window (Draw menu, Lock and Group in one column, Styles with Fill and Line) and the ribbon shows scroll arrows when a tab is still wider than the window;
+the font colour button is a red A over a bar in the text's colour; a closed Shapes or Format Shape panel leaves a slim tab on its edge that opens it again. Tested by
+`every_ribbon_tab_fits_a_1440_point_window_without_scrolling` and `a_closed_side_panel_leaves_a_tab_on_the_window_edge_that_opens_it_again` (511 tests in all).
+A patch of what changed since 0.3.3 is `patches/0006-0.3.3-to-0.3.4.patch`.
+
 ## 0.3.3 (installer `dist/DiagramCraft-0.3.3.dmg`, tag `v0.3.3`)
 
 0.3.2 plus the dependency fix. **No network code in the program, no new dependency (two were updated), no new entitlement.** The only change is `Cargo.lock`

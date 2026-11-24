@@ -49,7 +49,6 @@ pub enum Icon {
     SelectAll,
     Delete,
     RotateR,
-    FlipH,
     Undo,
     Redo,
 }
@@ -254,11 +253,6 @@ fn draw_icon(p: &Painter, r: Rect, icon: Icon) {
             let end = *pts.last().unwrap();
             p.add(PathShape::line(pts, st));
             p.add(egui::Shape::convex_polygon(vec![end + vec2(-3.0, -2.0) * u, end + vec2(3.0, -1.0) * u, end + vec2(0.0, 3.0) * u], IC, Stroke::NONE));
-        }
-        Icon::FlipH => {
-            p.line_segment([at(8.0, 1.0), at(8.0, 15.0)], Stroke::new(0.8 * u, IC));
-            render::fill_polygon(p, &[at(6.5, 3.0), at(6.5, 13.0), at(1.0, 13.0)], lighten(IB, 0.4));
-            p.add(PathShape::closed_line(vec![at(9.5, 3.0), at(9.5, 13.0), at(15.0, 13.0)], blue));
         }
         Icon::Undo | Icon::Redo => {
             let undo = matches!(icon, Icon::Undo);
@@ -548,6 +542,10 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
             _ => {}
         }
     });
+}
+
+/// The Replace Shape menu (a grid of shapes to swap the selected ones for).
+fn replace_shape_menu(app: &mut App, ui: &mut Ui) {
     menu_small(ui, Icon::Rect, "Replace Shape", |ui| {
         ui.label(RichText::new("Swap the selected shapes for:").size(11.0).color(Color32::from_gray(110)));
         if let Some(k) = shape_grid(ui, None) {
@@ -565,10 +563,17 @@ fn menu_big(ui: &mut Ui, icon: Icon, label: &str, tip: &str, add: impl FnOnce(&m
     });
 }
 
+/// How wide the Home tab's buttons are, not counting the style swatches: the swatches get what is left of the window.
+const HOME_BASE_W: f32 = 1260.0;
+
+/// The ribbon's look. `true` is the flat band of desktop Visio (the tab row and the buttons on one white surface, a thin line under it, no card or
+/// shadow); `false` is the rounded white card on a pale window colour that Visio for the web has. Change this one word to switch back.
+const FLAT_RIBBON: bool = true;
+
 pub fn ribbon(app: &mut App, ui: &mut Ui) {
     egui::Panel::top("ribbon_tabs")
         .exact_size(30.0)
-        .frame(egui::Frame::new().fill(Color32::from_rgb(0xF3, 0xF3, 0xF3)).inner_margin(egui::Margin { left: 6, right: 6, top: 2, bottom: 0 }))
+        .frame(egui::Frame::new().fill(if FLAT_RIBBON { Color32::WHITE } else { Color32::from_rgb(0xF3, 0xF3, 0xF3) }).inner_margin(egui::Margin { left: 6, right: 6, top: 2, bottom: 0 }))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -590,6 +595,7 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
                     }
                     if resp.clicked() {
                         app.tab = tab;
+                        app.ribbon_scroll = 0.0;
                     }
                 }
             });
@@ -599,17 +605,29 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
     // its words and its picture.
     egui::Panel::top("ribbon")
         .exact_size(126.0)
-        .frame(egui::Frame::new().fill(Color32::from_rgb(0xF3, 0xF3, 0xF3)).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 6 }))
+        .frame(egui::Frame::new().fill(if FLAT_RIBBON { Color32::WHITE } else { Color32::from_rgb(0xF3, 0xF3, 0xF3) }).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 6 }))
         .show(ui, |ui| {
-            egui::Frame::new()
-                .fill(Color32::WHITE)
-                .corner_radius(egui::CornerRadius::same(8))
-                .stroke(Stroke::new(1.0, Color32::from_gray(233)))
-                .shadow(egui::Shadow { offset: [0, 1], blur: 6, spread: 0, color: Color32::from_black_alpha(26) })
-                .inner_margin(egui::Margin { left: 8, right: 8, top: 4, bottom: 2 })
+            // Desktop Visio: the buttons sit directly on the white band, which ends in a thin line. Visio for the web: a white rounded card with a shadow.
+            if FLAT_RIBBON {
+                let r = ui.max_rect();
+                ui.painter().hline(r.x_range().expand(8.0), r.bottom() + 5.5, Stroke::new(1.0, Color32::from_gray(214)));
+            }
+            let card = if FLAT_RIBBON {
+                egui::Frame::new().inner_margin(egui::Margin { left: 4, right: 4, top: 2, bottom: 2 })
+            } else {
+                egui::Frame::new()
+                    .fill(Color32::WHITE)
+                    .corner_radius(egui::CornerRadius::same(8))
+                    .stroke(Stroke::new(1.0, Color32::from_gray(233)))
+                    .shadow(egui::Shadow { offset: [0, 1], blur: 6, spread: 0, color: Color32::from_black_alpha(26) })
+                    .inner_margin(egui::Margin { left: 8, right: 8, top: 4, bottom: 2 })
+            };
+            card
                 .show(ui, |ui| {
                     TALLEST_GROUP.store(0, std::sync::atomic::Ordering::Relaxed);
-                    egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).show(ui, |ui| {
+                    // How much room the ribbon has (measured before its buttons are placed: inside the scroll area a width is as wide as the buttons).
+                    app.ribbon_room_w = ui.available_width();
+                    let scrolled = egui::ScrollArea::horizontal().scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden).scroll_offset(vec2(app.ribbon_scroll, 0.0)).show(ui, |ui| {
                         ui.horizontal_top(|ui| match app.tab {
                             Tab::File => file_tab(app, ui),
                             Tab::Home => home_tab(app, ui),
@@ -621,7 +639,32 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
                             Tab::Data => data_tab(app, ui),
                         });
                         app.ribbon_content_h = f32::from_bits(TALLEST_GROUP.load(std::sync::atomic::Ordering::Relaxed));
+                        app.ribbon_content_w = ui.min_rect().width();
                     });
+                    app.ribbon_content_w = scrolled.content_size.x;
+                    app.ribbon_scroll = scrolled.state.clamped_offset().x;
+                    // When the buttons are wider than the window the ribbon scrolls sideways: arrows at its ends say so and move it (the trackpad or
+                    // mouse wheel works too).
+                    let most = (scrolled.content_size.x - scrolled.inner_rect.width()).max(0.0);
+                    if most > 1.0 {
+                        let area = scrolled.inner_rect;
+                        let step = (area.width() * 0.6).max(200.0);
+                        for (left, enabled) in [(true, app.ribbon_scroll > 1.0), (false, app.ribbon_scroll < most - 1.0)] {
+                            if !enabled {
+                                continue;
+                            }
+                            let rect = if left { egui::Rect::from_min_size(area.min, vec2(20.0, area.height())) } else { egui::Rect::from_min_size(pos2(area.max.x - 20.0, area.min.y), vec2(20.0, area.height())) };
+                            let resp = ui.interact(rect, ui.scope_id().with(("ribbon-arrow", left)), Sense::click()).on_hover_text(if left { "Scroll the ribbon left" } else { "Scroll the ribbon right" });
+                            let p = ui.painter();
+                            p.rect_filled(rect, 0.0, Color32::from_white_alpha(if resp.hovered() { 245 } else { 215 }));
+                            let c = rect.center();
+                            let d = if left { -1.0 } else { 1.0 };
+                            p.add(egui::Shape::convex_polygon(vec![pos2(c.x - d * 3.0, c.y - 6.0), pos2(c.x - d * 3.0, c.y + 6.0), pos2(c.x + d * 4.0, c.y)], ACCENT_DARK, Stroke::NONE));
+                            if resp.clicked() {
+                                app.ribbon_scroll = if left { (app.ribbon_scroll - step).max(0.0) } else { (app.ribbon_scroll + step).min(most) };
+                            }
+                        }
+                    }
                 });
         });
 }
@@ -841,7 +884,14 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                 if ui.button(RichText::new("A-").size(12.0)).on_hover_text("Shrink font").clicked() {
                     app.style_selection(|s| s.font_size = (s.font_size - 2.0).max(6.0));
                 }
-                let resp = ui.button(RichText::new("A").underline().color(st.text_color)).on_hover_text("Font color");
+                // A red "A" over a bar in the colour the text has now (white text would otherwise leave an invisible button).
+                let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 24.0), Sense::click());
+                let hot = resp.hovered();
+                ui.painter().rect(rect, 3.0, if hot { ACCENT_LIGHT } else { Color32::from_gray(236) }, Stroke::new(1.0, if hot { Color32::from_rgb(0xA8, 0xC0, 0xE6) } else { Color32::from_gray(210) }), egui::StrokeKind::Inside);
+                ui.painter().text(pos2(rect.center().x, rect.min.y + 11.0), Align2::CENTER_CENTER, "A", FontId::proportional(14.0), Color32::from_rgb(0xC6, 0x28, 0x28));
+                let bar = egui::Rect::from_min_size(pos2(rect.min.x + 5.0, rect.max.y - 6.0), vec2(rect.width() - 10.0, 3.5));
+                ui.painter().rect(bar, 1.0, st.text_color, Stroke::new(1.0, Color32::from_gray(150)), egui::StrokeKind::Inside);
+                let resp = resp.on_hover_text("Font color");
                 egui::Popup::menu(&resp).show(|ui| color_palette(ui, |c| app.style_selection(|s| s.text_color = c)));
             });
             ui.horizontal(|ui| {
@@ -870,47 +920,86 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
             if small_button(ui, Icon::Line, "Line", app.tool == Tool::Line).clicked() {
                 app.tool = Tool::Line;
             }
-            if small_button(ui, Icon::Pencil, "Freehand", app.tool == Tool::Freehand).on_hover_text("Draw a line by hand: drag on the page (finish near the start to close a loop). Esc or the Pointer tool stops.").clicked() {
-                app.tool = Tool::Freehand;
-            }
-        });
-        column(ui, |ui| {
-            if small_button(ui, Icon::Arc, "Arc", app.tool == Tool::Arc).on_hover_text("Drag corner to corner to draw a quarter-ellipse arc (Shift bulges it the other way). Esc or the Pointer tool stops.").clicked() {
-                app.tool = Tool::Arc;
-                app.curve_pts.clear();
-            }
-            if small_button(ui, Icon::Curve, "Curve", app.tool == Tool::Curve).on_hover_text("Click points one by one for a smooth curve through them; double-click or Return finishes, click the first point to close it, Esc cancels.").clicked() {
-                app.tool = Tool::Curve;
-                app.curve_pts.clear();
-            }
+            // Freehand, arc and curve share one menu (three buttons took a column of their own).
+            let drawing = matches!(app.tool, Tool::Freehand | Tool::Arc | Tool::Curve);
+            let icon = match app.tool {
+                Tool::Arc => Icon::Arc,
+                Tool::Curve => Icon::Curve,
+                _ => Icon::Pencil,
+            };
+            let draw = small_button(ui, icon, &format!("Draw {SYM_OPEN}"), drawing);
+            egui::Popup::menu(&draw).show(|ui| {
+                ui.set_min_width(170.0);
+                if ui.button("Freehand").on_hover_text("Draw a line by hand: drag on the page (finish near the start to close a loop)").clicked() {
+                    app.tool = Tool::Freehand;
+                    ui.close();
+                }
+                if ui.button("Arc").on_hover_text("Drag corner to corner to draw a quarter-ellipse arc (Shift bulges it the other way). Esc cancels.").clicked() {
+                    app.tool = Tool::Arc;
+                    app.curve_pts.clear();
+                    ui.close();
+                }
+                if ui.button("Curve").on_hover_text("Click points one by one for a smooth curve through them; double-click or Return finishes, click the first point to close it, Esc cancels.").clicked() {
+                    app.tool = Tool::Curve;
+                    app.curve_pts.clear();
+                    ui.close();
+                }
+            });
         });
     });
 
     group(ui, "Shape Styles", |ui| {
-        // Quick style gallery.
+        // Quick style gallery: one row of swatches and a button that opens the rest, as in desktop Visio.
         let styles = themes();
-        ui.vertical(|ui| {
-            ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
-            for row in styles.chunks(4) {
-                ui.horizontal(|ui| {
-                    ui.spacing_mut().item_spacing.x = 3.0;
-                    for t in row {
-                        let (r, resp) = ui.allocate_exact_size(vec2(34.0, 20.0), Sense::click());
-                        let p = ui.painter();
-                        p.rect(r, 2.0, t.fill, Stroke::new(if resp.hovered() { 2.0 } else { 1.0 }, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { t.line }), egui::StrokeKind::Inside);
-                        p.text(r.center(), Align2::CENTER_CENTER, "Abc", FontId::proportional(10.5), t.text);
-                        if resp.on_hover_text(format!("{} style", t.name)).clicked() && has_sel {
-                            let (f, l, tx) = (t.fill, t.line, t.text);
-                            app.style_selection(|s| {
-                                s.fill = f;
-                                s.line = l;
-                                s.text_color = tx;
-                                s.no_fill = false;
-                            });
-                        }
-                    }
-                });
+        let apply_style = |app: &mut App, t: &Theme| {
+            let (f, l, tx) = (t.fill, t.line, t.text);
+            app.style_selection(|s| {
+                s.fill = f;
+                s.line = l;
+                s.text_color = tx;
+                s.no_fill = false;
+            });
+        };
+        // As many swatches as the window leaves room for (seven when it is wide); the drop-down beside them has them all.
+        let in_row = (((app.ribbon_room_w - HOME_BASE_W) / 42.0).floor().max(0.0) as usize).clamp(3, 7);
+        ui.horizontal_centered(|ui| {
+            ui.spacing_mut().item_spacing.x = 4.0;
+            for t in styles.iter().take(in_row) {
+                let (r, resp) = ui.allocate_exact_size(vec2(38.0, 34.0), Sense::click());
+                let p = ui.painter();
+                let hot = resp.hovered();
+                p.rect(r, 5.0, t.fill, Stroke::new(if hot { 2.0 } else { 1.0 }, if hot { ACCENT } else { t.line }), egui::StrokeKind::Inside);
+                p.text(r.center(), Align2::CENTER_CENTER, "Abc", FontId::proportional(11.5), t.text);
+                if resp.on_hover_text(format!("{} style", t.name)).clicked() && has_sel {
+                    apply_style(app, t);
+                }
             }
+            // The gallery's own drop-down: every style, as a grid.
+            let (r, more) = ui.allocate_exact_size(vec2(16.0, 34.0), Sense::click());
+            let hot = more.hovered();
+            let p = ui.painter();
+            if hot {
+                p.rect_filled(r, 3.0, ACCENT_LIGHT);
+            }
+            let c = r.center();
+            p.line_segment([pos2(c.x - 4.0, c.y - 3.0), pos2(c.x + 4.0, c.y - 3.0)], Stroke::new(1.2, Color32::from_gray(90)));
+            p.add(egui::Shape::convex_polygon(vec![pos2(c.x - 4.0, c.y + 1.0), pos2(c.x + 4.0, c.y + 1.0), pos2(c.x, c.y + 5.5)], Color32::from_gray(90), Stroke::NONE));
+            let more = more.on_hover_text("All styles");
+            egui::Popup::menu(&more).show(|ui| {
+                for row in styles.chunks(4) {
+                    ui.horizontal(|ui| {
+                        for t in row {
+                            let (r, resp) = ui.allocate_exact_size(vec2(44.0, 30.0), Sense::click());
+                            ui.painter().rect(r, 5.0, t.fill, Stroke::new(if resp.hovered() { 2.0 } else { 1.0 }, if resp.hovered() { ACCENT } else { t.line }), egui::StrokeKind::Inside);
+                            ui.painter().text(r.center(), Align2::CENTER_CENTER, "Abc", FontId::proportional(11.5), t.text);
+                            if resp.on_hover_text(format!("{} style", t.name)).clicked() && has_sel {
+                                apply_style(app, t);
+                                ui.close();
+                            }
+                        }
+                    });
+                }
+            });
         });
         column(ui, |ui| {
             menu_small(ui, Icon::Fill, "Fill", |ui| {
@@ -954,12 +1043,40 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
                     });
                 });
             });
-            let shadow_on = app.selection.first().and_then(|s| if let Sel::Shape(id) = s { app.cur().shape(*id) } else { None }).is_some_and(|s| s.style.shadow);
-            if small_button(ui, Icon::Shadow, "Shadow", shadow_on).clicked() {
-                app.style_selection(|s| s.shadow = !shadow_on);
-            }
+            // Effects: shadow, glow, soft edges, bevel, 3-D depth and reflection in one menu, as in desktop Visio.
+            let now = app.selection.first().and_then(|s| if let Sel::Shape(id) = s { app.cur().shape(*id) } else { None }).map(|s| s.style);
+            menu_small(ui, Icon::Shadow, "Effects", |ui| {
+                if !has_sel {
+                    ui.label("Select a shape first.");
+                }
+                let shadow_on = now.is_some_and(|s| s.shadow);
+                if ui.add_enabled(has_sel, egui::Button::new(format!("{} Shadow", if shadow_on { "\u{2713}" } else { "  " }))).clicked() {
+                    app.style_selection(|s| s.shadow = !shadow_on);
+                    ui.close();
+                }
+                let reflection_on = now.is_some_and(|s| s.reflection);
+                if ui.add_enabled(has_sel, egui::Button::new(format!("{} Reflection", if reflection_on { "\u{2713}" } else { "  " }))).clicked() {
+                    app.style_selection(|s| s.reflection = !reflection_on);
+                    ui.close();
+                }
+                ui.separator();
+                for (label, get) in [("Glow", 0u8), ("Soft edges", 1), ("Bevel", 2), ("3-D depth", 3)] {
+                    let current = now.map(|s| match get { 0 => s.glow, 1 => s.soft_edge, 2 => s.bevel, _ => s.depth }).unwrap_or(0);
+                    ui.add_enabled_ui(has_sel, |ui| {
+                        ui.menu_button(label, |ui| {
+                            for (i, n) in crate::effects::SIZES.iter().enumerate() {
+                                if ui.selectable_label(current as usize == i, *n).clicked() {
+                                    let v = i as u8;
+                                    app.style_selection(|s| match get { 0 => s.glow = v, 1 => s.soft_edge = v, 2 => s.bevel = v, _ => s.depth = v });
+                                    ui.close();
+                                }
+                            }
+                        });
+                    });
+                }
+            });
+            named_styles_menu(app, ui);
         });
-        column(ui, |ui| named_styles_menu(app, ui));
     });
 
     group(ui, "Arrange", |ui| {
@@ -1054,18 +1171,20 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Back, "Send to Back", false, "Send the selection behind other shapes").clicked() {
             app.bring_to_front(false);
         }
-        menu_big(ui, Icon::Group, "Lock", "Lock the selected shapes' position, size or text so they can't be changed by accident", |ui| {
-            crate::shapetools::lock_menu(app, ui);
-        });
-        menu_big(ui, Icon::Group, "Group", "Group or ungroup shapes", |ui| {
-            if ui.button(format!("Group  ({SYM_CMD}G)")).clicked() {
-                app.group();
-                ui.close();
-            }
-            if ui.button(format!("Ungroup  ({SYM_SHIFT}{SYM_CMD}G)")).clicked() {
-                app.ungroup();
-                ui.close();
-            }
+        column(ui, |ui| {
+            menu_small(ui, Icon::Group, "Lock", |ui| {
+                crate::shapetools::lock_menu(app, ui);
+            });
+            menu_small(ui, Icon::Group, "Group", |ui| {
+                if ui.button(format!("Group  ({SYM_CMD}G)")).clicked() {
+                    app.group();
+                    ui.close();
+                }
+                if ui.button(format!("Ungroup  ({SYM_SHIFT}{SYM_CMD}G)")).clicked() {
+                    app.ungroup();
+                    ui.close();
+                }
+            });
         });
     });
 
@@ -1077,9 +1196,7 @@ fn home_tab(app: &mut App, ui: &mut Ui) {
             if small_button(ui, Icon::Delete, "Delete", false).clicked() {
                 app.delete_selection();
             }
-            if small_button(ui, Icon::FlipH, "Flip", false).clicked() {
-                app.flip_selection(true);
-            }
+            replace_shape_menu(app, ui);
         });
     });
 }

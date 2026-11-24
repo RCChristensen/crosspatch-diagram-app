@@ -297,6 +297,11 @@ pub struct App {
     pub net_count_ports: bool,
     /// How tall the ribbon's buttons were last frame (a test keeps every tab inside the ribbon's card).
     pub ribbon_content_h: f32,
+    /// How wide the buttons of the ribbon tab on screen are, and how much room the ribbon has (when the first is more, the ribbon scrolls sideways).
+    pub ribbon_content_w: f32,
+    pub ribbon_room_w: f32,
+    /// How far the ribbon is scrolled sideways (only when its buttons are wider than the window).
+    pub ribbon_scroll: f32,
     pub plan: crate::netplan::PlanState,
     pub res: crate::resilience::ResState,
     /// Presentation mode: full screen, one page at a time, nothing editable.
@@ -472,6 +477,9 @@ impl App {
             net_oversub_limit: 4.0,
             net_count_ports: false,
             ribbon_content_h: 0.0,
+            ribbon_content_w: 0.0,
+            ribbon_room_w: 0.0,
+            ribbon_scroll: 0.0,
             plan: Default::default(),
             res: Default::default(),
             presenting: false,
@@ -804,9 +812,13 @@ impl App {
         self.page_tabs(ui);
         if self.show_shapes {
             self.shapes_panel(ui);
+        } else if edge_tab(ui, true, "Shapes") {
+            self.show_shapes = true;
         }
         if self.show_format {
             self.format_panel(ui);
+        } else if edge_tab(ui, false, "Format Shape") {
+            self.show_format = true;
         }
         egui::CentralPanel::no_frame().show(ui, |ui| {
             crate::canvas::canvas(self, ui);
@@ -816,6 +828,30 @@ impl App {
             ctx.request_repaint();
         }
     }
+}
+
+/// A closed side panel leaves a slim tab on its edge of the window, with its name running up it: click it to open the panel again. Returns true when clicked.
+fn edge_tab(ui: &mut egui::Ui, left: bool, label: &str) -> bool {
+    let panel = if left { egui::Panel::left(("edge-tab", label)) } else { egui::Panel::right(("edge-tab", label)) };
+    let mut clicked = false;
+    panel.exact_size(26.0).resizable(false).frame(egui::Frame::new().fill(PANEL_BG).stroke(Stroke::new(1.0, BORDER))).show(ui, |ui| {
+        let rect = ui.max_rect();
+        // The part that shows is a tab near the top, tall enough for the name.
+        let galley = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(13.0), ACCENT_DARK);
+        let tab = egui::Rect::from_min_size(rect.min + vec2(2.0, 8.0), vec2(22.0, galley.size().x + 38.0));
+        let resp = ui.interact(tab, ui.scope_id().with("tab"), egui::Sense::click()).on_hover_text(format!("Open the {label} panel"));
+        let hot = resp.hovered();
+        ui.painter().rect(tab, 6.0, if hot { ACCENT } else { ACCENT_LIGHT }, Stroke::new(1.0, if hot { ACCENT_DARK } else { Color32::from_rgb(0xA8, 0xC0, 0xE6) }), egui::StrokeKind::Inside);
+        // The name, turned to read upward, and a small arrow pointing into the window.
+        let colour = if hot { Color32::WHITE } else { ACCENT_DARK };
+        let text_pos = pos2(tab.center().x - galley.size().y / 2.0, tab.max.y - 8.0);
+        ui.painter().add(egui::epaint::TextShape::new(text_pos, ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(13.0), colour), colour).with_angle(-std::f32::consts::FRAC_PI_2));
+        let c = pos2(tab.center().x, tab.min.y + 12.0);
+        let d = if left { 1.0 } else { -1.0 };
+        ui.painter().add(egui::Shape::convex_polygon(vec![pos2(c.x - d * 3.0, c.y - 5.0), pos2(c.x - d * 3.0, c.y + 5.0), pos2(c.x + d * 3.5, c.y)], colour, Stroke::NONE));
+        clicked = resp.clicked();
+    });
+    clicked
 }
 
 pub fn routing_label(r: Routing) -> &'static str {

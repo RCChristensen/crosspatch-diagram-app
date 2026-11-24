@@ -2559,3 +2559,37 @@ fn right_click_set_link_speed_writes_the_speed_field_on_every_selected_line_and_
     h.app.set_link_speed(Some("1G"));
     assert!(h.app.status.contains("Select"), "{}", h.app.status);
 }
+
+#[test]
+fn every_ribbon_tab_fits_a_1440_point_window_without_scrolling() {
+    // The ribbon can scroll sideways, but on an ordinary window it should not have to. (Home was the one tab that ran past the edge.)
+    let mut h = Harness::new();
+    for tab in [Tab::File, Tab::Home, Tab::Insert, Tab::Design, Tab::View, Tab::Review, Tab::Network, Tab::Data] {
+        h.app.tab = tab;
+        for _ in 0..3 {
+            h.frame();
+        }
+        assert!(h.app.ribbon_content_w <= h.app.ribbon_room_w + 1.0, "{tab:?} needs {:.0} points and the ribbon has {:.0}", h.app.ribbon_content_w, h.app.ribbon_room_w);
+    }
+}
+
+
+#[test]
+fn a_closed_side_panel_leaves_a_tab_on_the_window_edge_that_opens_it_again() {
+    let mut h = Harness::new();
+    h.app.show_shapes = false;
+    h.app.show_format = false;
+    for _ in 0..3 {
+        h.frame();
+    }
+    // The tab on the left edge brings the Shapes panel back, the one on the right the Format panel.
+    h.click(pos2(13.0, 250.0));
+    h.frame();
+    assert!(h.app.show_shapes && !h.app.show_format, "the left tab opens Shapes");
+    h.app.show_shapes = false;
+    h.frame();
+    h.frame();
+    h.click(pos2(1440.0 - 13.0, 250.0));
+    h.frame();
+    assert!(h.app.show_format && !h.app.show_shapes, "the right tab opens Format Shape");
+}
