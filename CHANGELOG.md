@@ -1,5 +1,15 @@
 # DiagramCraft change log
 
+## 0.3.5 (installer `dist/DiagramCraft-0.3.5.dmg`, tag `v0.3.5`)
+
+0.3.4 plus updated libraries. **No change to the program's own code except the version number; no new direct dependency, no network code, no new entitlement.**
+`cargo update` (the only download, from the public Rust registry, on the owner's request to check for updates) moved 49 packages to their newest compatible versions,
+among them `zip` 9.2.2 to 9.9.0, `webbrowser` 1.2.6 to 1.2.8 (the window toolkit's link opener), `wgpu` and its parts 30.0.1 to 30.0.2, `uuid`, `toml_edit`, `zerocopy`,
+`zlib-rs`, `syn`, `winnow` and others, added two small packages (`zeroize`, `zeroize_derive`) and dropped two (`wasip2`, `wit-bindgen`; WebAssembly only). The whole check
+passed afterwards: the build, 511 tests, clippy with warnings as errors and `cargo deny` (no advisory, licences and sources fine). The software bill of materials in the disk
+image and its hash in the release manifest are the record of exactly what is inside. A patch of what changed since 0.3.4 is `patches/0007-0.3.4-to-0.3.5.patch`
+(`Cargo.lock` and the version).
+
 ## 0.3.4 (installer `dist/DiagramCraft-0.3.4.dmg`, tag `v0.3.4`)
 
 0.3.3 plus window and ribbon changes only. **No network code, no new dependency, no new entitlement, nothing new stored or read.** Drawing code and layout only: the ribbon is
