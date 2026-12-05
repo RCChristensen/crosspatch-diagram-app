@@ -318,6 +318,11 @@ pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>
         return crate::sqlite::read_table(path, Some(table).filter(|t| !t.is_empty()));
     }
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    // The spreadsheet reader's old binary and OpenDocument parsers (.xls, .xlsb, .ods) have an open security advisory (RUSTSEC-2026-0628: a crafted file can
+    // make them panic or ask for unlimited memory, and the second cannot be caught), with no fixed version yet. Until there is one only .xlsx is opened.
+    if matches!(ext.as_str(), "xls" | "xlsb" | "ods" | "xlt" | "xla") {
+        return Err(format!("old spreadsheet files (.{ext}) are not opened for now, because the reader for them has a known security problem. Open the sheet in Excel and save it as .xlsx or .csv, then choose that file"));
+    }
     let mut rows: Vec<Vec<String>> = if ext == "csv" || ext == "txt" {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
         parse_csv(&String::from_utf8_lossy(&bytes))
@@ -326,7 +331,8 @@ pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>
         // inside it is turned into a message here.
         std::panic::catch_unwind(|| -> Result<Vec<Vec<String>>, String> {
             use calamine::Reader;
-            let mut wb = calamine::open_workbook_auto(path).map_err(|e| e.to_string())?;
+            // (.xlsx only, read as such: the file's own extension is not allowed to pick one of the other, advisory-listed readers.)
+            let mut wb: calamine::Xlsx<std::io::BufReader<std::fs::File>> = calamine::open_workbook(path).map_err(|e: calamine::XlsxError| e.to_string())?;
             let range = wb.worksheet_range_at(0).ok_or("the workbook has no sheets")?.map_err(|e| e.to_string())?;
             Ok(range.rows().map(|r| r.iter().map(|c| c.to_string()).collect()).collect())
         })

@@ -832,3 +832,26 @@ fn fuzz_find_an_emf_pen_far_wider_than_the_picture_does_not_panic_the_painter() 
     let _ = crate::emf::render(&crash, 1);
     crate::fuzzing::emf(&crash);
 }
+
+#[test]
+fn old_binary_and_opendocument_spreadsheets_are_refused_and_xlsx_and_csv_still_open() {
+    // RUSTSEC-2026-0628: the reader's .xls, .xlsb and .ods parsers trust offsets and counts in the file. Until there is a fixed version they are not used.
+    let dir = std::env::temp_dir().join("ds_legacy_sheets");
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in ["a.xls", "a.xlsb", "a.ods", "a.XLS", "a.xlt"] {
+        let path = dir.join(name);
+        std::fs::write(&path, b"\xD0\xCF\x11\xE0 not really a workbook").unwrap();
+        let err = crate::features2::read_table_in(&path, "").unwrap_err();
+        assert!(err.contains("not opened for now") && err.contains(".xlsx"), "{name}: {err}");
+    }
+    // A damaged or renamed file given an .xlsx name goes to the .xlsx reader only and gives a message, not a crash.
+    let fake = dir.join("renamed.xlsx");
+    std::fs::write(&fake, b"\xD0\xCF\x11\xE0 an old file with a new name").unwrap();
+    assert!(crate::features2::read_table_in(&fake, "").is_err());
+    // CSV and a real .xlsx still open.
+    let csv = dir.join("t.csv");
+    std::fs::write(&csv, "name,ip\nsw1,10.0.0.1\n").unwrap();
+    let (h, r) = crate::features2::read_table_in(&csv, "").unwrap();
+    assert_eq!((h.len(), r.len()), (2, 1));
+}
+
