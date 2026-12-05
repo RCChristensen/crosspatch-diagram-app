@@ -64,4 +64,15 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
             app.tool = Tool::Connector;
         }
     });
+    group(ui, "Pictures", |ui| {
+        if big_button(ui, Icon::Open, "Picture", false, "Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture").clicked() {
+            app.insert_picture_dialog();
+        }
+        if big_button(ui, Icon::Group, "SVG as Shapes", false, "Insert an SVG drawing as one editable shape made of outlines (recolour it, pull its corners with Edit Points), instead of a flat picture").clicked() {
+            app.insert_svg_shapes_dialog();
+        }
+        if big_button(ui, Icon::Fit, "Crop Picture", app.feat.crop_open, "Cut the edges off the selected picture").clicked() {
+            app.open_crop();
+        }
+    });
 }

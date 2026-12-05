@@ -51,7 +51,7 @@ fn export_everything(h: &mut Harness, tag: &str) -> Vec<String> {
             problems.push(format!("svg is not well-formed XML: {e}"));
         }
     }
-    let html = crate::features4::web_page(&h.app.doc);
+    let html = crate::pictureio::web_page(&h.app.doc);
     if html.contains('\u{0}') {
         problems.push("web page holds a NUL".into());
     }
@@ -613,10 +613,10 @@ fn c_len() -> usize {
 #[test]
 fn data_tables_with_ragged_rows_unbalanced_quotes_and_two_hundred_thousand_lines_parse() {
     let ragged: String = (0..200_000).map(|i| match i % 4 { 0 => format!("a{i},b,c\n"), 1 => format!("a{i}\n"), 2 => format!("a{i},b,c,d,e,f,g,h\n"), _ => "\n".to_string() }).collect();
-    let rows = timed("parse 200,000 ragged lines", 30.0, || crate::features2::parse_csv(&ragged));
+    let rows = timed("parse 200,000 ragged lines", 30.0, || crate::datalink::parse_csv(&ragged));
     assert!(rows.len() > 100_000);
     for odd in ["\"unterminated,field\nnext,line", "\u{feff}name,ip\r\nx,1", "a,\"b\"\"c\",d", &"\"".repeat(100_000), &",".repeat(200_000), &"x".repeat(5_000_000), "\r\r\r\n\n\r"] {
-        let _ = timed("odd table", 30.0, || crate::features2::parse_csv(odd));
+        let _ = timed("odd table", 30.0, || crate::datalink::parse_csv(odd));
     }
 }
 

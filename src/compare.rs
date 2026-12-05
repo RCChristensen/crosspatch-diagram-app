@@ -1,7 +1,9 @@
 //! Compare two drawings: Review > Compare Drawings picks another file (any format that opens here) and lists what was added to
 //! this drawing, what was taken out of it and what changed, page by page. Shapes are matched by number when both files came from
 //! the same drawing, else by kind and label. Added and changed shapes are outlined on the page while the list is open. The other
-//! file is only read; nothing in either drawing is changed.
+//! file is only read; nothing in either drawing is changed until you choose to take a change over: "Take theirs" on a changed shape copies the
+//! other file's version of it here, "Bring in" on a shape that is only in the other file adds it here, and "Take all" does every one of them
+//! (one undo step takes them all back). Lines are listed but not merged: bring in the shapes and draw the line.
 
 use crate::app::{App, Sel};
 use crate::model::*;
@@ -25,6 +27,8 @@ pub struct Item {
     /// The shape in this drawing it is about (None for something taken out, or a whole page).
     pub shape: Option<u64>,
     pub text: String,
+    /// For a shape that changed or is only in the other file: (the other file's page number, its shape's number), so it can be taken over.
+    pub theirs: Option<(usize, u64)>,
 }
 
 #[derive(Default)]
@@ -33,6 +37,8 @@ pub struct CompareState {
     pub other: String,
     pub items: Vec<Item>,
     pub more: usize,
+    /// The other drawing, kept while the list is open so its changes can be taken over.
+    pub other_doc: Option<Document>,
 }
 
 fn name_of(s: &Shape) -> String {
@@ -94,25 +100,25 @@ fn ends(c: &Connector) -> Option<(u64, u64)> {
 }
 
 /// The differences between this page and the other file's version of it.
-fn compare_pages(a: &Page, b: &Page, out: &mut Vec<Item>) {
+fn compare_pages(a: &Page, b: &Page, b_index: usize, out: &mut Vec<Item>) {
     let map = match_shapes(a, b);
     let back: HashMap<u64, u64> = map.iter().map(|(k, v)| (*v, *k)).collect();
     let page = a.name.clone();
-    let mut push = |change, shape, text: String| out.push(Item { page: page.clone(), change, shape, text });
+    let mut push = |change, shape, text: String, theirs: Option<(usize, u64)>| out.push(Item { page: page.clone(), change, shape, text, theirs });
     for s in &a.shapes {
         match map.get(&s.id).and_then(|o| b.shape(*o)) {
-            None => push(Change::Added, Some(s.id), format!("{} was added", name_of(s))),
+            None => push(Change::Added, Some(s.id), format!("{} was added", name_of(s)), None),
             Some(o) => {
                 let what = shape_changes(s, o);
                 if !what.is_empty() {
-                    push(Change::Changed, Some(s.id), format!("{}: {}", name_of(s), what.join(", ")));
+                    push(Change::Changed, Some(s.id), format!("{}: {}", name_of(s), what.join(", ")), Some((b_index, o.id)));
                 }
             }
         }
     }
     for o in &b.shapes {
         if !back.contains_key(&o.id) {
-            push(Change::Removed, None, format!("{} was taken out", name_of(o)));
+            push(Change::Removed, None, format!("{} was taken out", name_of(o)), Some((b_index, o.id)));
         }
     }
     // Lines between shapes, matched by the pair of shapes they join (in either direction).
@@ -125,7 +131,7 @@ fn compare_pages(a: &Page, b: &Page, out: &mut Vec<Item>) {
             _ => None,
         };
         match theirs {
-            None => push(Change::Added, Some(f), format!("A line from {} to {} was added", label(a, f), label(a, t))),
+            None => push(Change::Added, Some(f), format!("A line from {} to {} was added", label(a, f), label(a, t)), None),
             Some(o) => {
                 used.insert(o.id);
                 let mut what = Vec::new();
@@ -139,7 +145,7 @@ fn compare_pages(a: &Page, b: &Page, out: &mut Vec<Item>) {
                     what.push("its arrow ends changed");
                 }
                 if !what.is_empty() {
-                    push(Change::Changed, Some(f), format!("The line from {} to {}: {}", label(a, f), label(a, t), what.join(", ")));
+                    push(Change::Changed, Some(f), format!("The line from {} to {}: {}", label(a, f), label(a, t), what.join(", ")), None);
                 }
             }
         }
@@ -147,7 +153,7 @@ fn compare_pages(a: &Page, b: &Page, out: &mut Vec<Item>) {
     for o in &b.connectors {
         let Some((f, t)) = ends(o) else { continue };
         if !used.contains(&o.id) && back.contains_key(&f) && back.contains_key(&t) {
-            push(Change::Removed, None, format!("The line from {} to {} was taken out", label(b, f), label(b, t)));
+            push(Change::Removed, None, format!("The line from {} to {} was taken out", label(b, f), label(b, t)), None);
         }
     }
 }
@@ -161,14 +167,14 @@ pub fn compare(this: &Document, other: &Document) -> (Vec<Item>, usize) {
         match twin {
             Some(j) if !paired.contains(&j) => {
                 paired.insert(j);
-                compare_pages(p, &other.pages[j], &mut all);
+                compare_pages(p, &other.pages[j], j, &mut all);
             }
-            _ => all.push(Item { page: p.name.clone(), change: Change::Added, shape: None, text: format!("Page \u{201C}{}\u{201D} is only in this drawing", p.name) }),
+            _ => all.push(Item { page: p.name.clone(), change: Change::Added, shape: None, text: format!("Page \u{201C}{}\u{201D} is only in this drawing", p.name), theirs: None }),
         }
     }
     for (j, o) in other.pages.iter().enumerate() {
         if !paired.contains(&j) {
-            all.push(Item { page: o.name.clone(), change: Change::Removed, shape: None, text: format!("Page \u{201C}{}\u{201D} is only in the other file", o.name) });
+            all.push(Item { page: o.name.clone(), change: Change::Removed, shape: None, text: format!("Page \u{201C}{}\u{201D} is only in the other file", o.name), theirs: None });
         }
     }
     let more = all.len().saturating_sub(MAX_ITEMS);
@@ -203,9 +209,83 @@ impl App {
                 }
                 let (items, more) = compare(&self.doc, &other);
                 self.status = if items.is_empty() { format!("No differences from {name}") } else { format!("{} difference{} from {name}", items.len() + more, if items.len() + more == 1 { "" } else { "s" }) };
-                self.compare = CompareState { open: true, other: name, items, more };
+                self.compare = CompareState { open: true, other: name, items, more, other_doc: Some(other) };
             }
             Err(e) => self.status = format!("Couldn't compare with {name}: {e}"),
+        }
+    }
+
+    /// Take one change over from the other drawing (a changed shape's other version, or a shape only the other file has). False if it can't be done.
+    fn take_theirs(&mut self, item: &Item) -> bool {
+        let Some((pj, sid)) = item.theirs else { return false };
+        let Some(other) = self.compare.other_doc.as_ref() else { return false };
+        let Some(theirs) = other.pages.get(pj).and_then(|p| p.shape(sid)).cloned() else { return false };
+        let pictures: Vec<(String, String)> = theirs.images.iter().filter_map(|i| other.images.get(&i.key).map(|d| (i.key.clone(), d.clone()))).collect();
+        let Some(ix) = self.doc.pages.iter().position(|p| p.name == item.page) else { return false };
+        for (k, d) in pictures {
+            self.doc.images.entry(k).or_insert(d);
+        }
+        match (item.change, item.shape) {
+            (Change::Changed, Some(mine)) => {
+                let Some(old) = self.doc.pages[ix].shape(mine).cloned() else { return false };
+                let mut n = theirs;
+                // It stays the same shape here: its number, its group and its layer, so the lines on it and the page's structure are untouched.
+                n.id = old.id;
+                n.group = old.group;
+                n.layer = old.layer;
+                if let Some(s) = self.doc.pages[ix].shape_mut(mine) {
+                    *s = n;
+                }
+                true
+            }
+            (Change::Removed, _) => {
+                let mut n = theirs;
+                n.id = self.doc.alloc_id();
+                n.group = None;
+                n.layer = None;
+                self.doc.pages[ix].shapes.push(n);
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Take over the change at `index` in the list, then compare again.
+    pub fn merge_one(&mut self, index: usize) {
+        let Some(item) = self.compare.items.get(index).cloned() else { return };
+        self.checkpoint();
+        if self.take_theirs(&item) {
+            self.status = format!("Took over: {}", item.text);
+            self.recompare();
+        } else {
+            self.undo.pop();
+        }
+    }
+
+    /// Take over every shape change (changed shapes and shapes only in the other file) in one step.
+    pub fn merge_all(&mut self) {
+        let items: Vec<Item> = self.compare.items.iter().filter(|i| i.theirs.is_some()).cloned().collect();
+        if items.is_empty() {
+            self.status = "Nothing to take over".into();
+            return;
+        }
+        self.checkpoint();
+        let mut done = 0;
+        for i in &items {
+            if self.take_theirs(i) {
+                done += 1;
+            }
+        }
+        self.status = format!("Took over {done} change{} from {}", if done == 1 { "" } else { "s" }, self.compare.other);
+        self.recompare();
+    }
+
+    fn recompare(&mut self) {
+        if let Some(other) = self.compare.other_doc.take() {
+            let (items, more) = compare(&self.doc, &other);
+            self.compare.items = items;
+            self.compare.more = more;
+            self.compare.other_doc = Some(other);
         }
     }
 
@@ -233,6 +313,8 @@ impl App {
         }
         let mut open = true;
         let mut pick: Option<(String, u64)> = None;
+        let mut take: Option<usize> = None;
+        let mut take_all = false;
         crate::app::window("Compare Drawings").open(&mut open).resizable(true).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(format!("This drawing compared with {}", self.compare.other)).size(11.5).color(Color32::from_gray(90)));
             ui.label(RichText::new("Green outline: added here. Amber: changed. Click an entry to go to it.").size(11.0).color(Color32::from_gray(110)));
@@ -240,26 +322,48 @@ impl App {
             if self.compare.items.is_empty() {
                 ui.label(RichText::new("\u{2713} No differences found.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
             }
+            let mergeable = self.compare.items.iter().filter(|i| i.theirs.is_some()).count();
+            if mergeable > 0 {
+                ui.horizontal(|ui| {
+                    if ui.button(format!("Take all ({mergeable})")).on_hover_text("Copy every changed shape from the other file, and bring in every shape only it has. One Undo takes them all back").clicked() {
+                        take_all = true;
+                    }
+                    ui.label(RichText::new("or choose one below").size(11.0).color(Color32::from_gray(110)));
+                });
+            }
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                for i in &self.compare.items {
+                for (n, i) in self.compare.items.iter().enumerate() {
                     let (mark, colour) = match i.change {
                         Change::Added => ("+", Color32::from_rgb(0x2E, 0x7D, 0x32)),
                         Change::Removed => ("\u{2212}", Color32::from_rgb(0xC6, 0x28, 0x28)),
                         Change::Changed => ("~", Color32::from_rgb(0xB2, 0x6A, 0x00)),
                     };
                     let text = format!("{mark}  {}  ({})", i.text, i.page);
-                    let resp = ui.add(egui::Button::new(RichText::new(text).color(colour)).frame(false));
-                    if resp.clicked()
-                        && let Some(id) = i.shape
-                    {
-                        pick = Some((i.page.clone(), id));
-                    }
+                    ui.horizontal(|ui| {
+                        if i.theirs.is_some() {
+                            let label = if i.change == Change::Removed { "Bring in" } else { "Take theirs" };
+                            if ui.small_button(label).on_hover_text("Copy the other file's version here").clicked() {
+                                take = Some(n);
+                            }
+                        }
+                        let resp = ui.add(egui::Button::new(RichText::new(text).color(colour)).frame(false));
+                        if resp.clicked()
+                            && let Some(id) = i.shape
+                        {
+                            pick = Some((i.page.clone(), id));
+                        }
+                    });
                 }
                 if self.compare.more > 0 {
                     ui.label(format!("... and {} more", self.compare.more));
                 }
             });
         });
+        if take_all {
+            self.merge_all();
+        } else if let Some(n) = take {
+            self.merge_one(n);
+        }
         if let Some((page, id)) = pick
             && let Some(ix) = self.doc.pages.iter().position(|p| p.name == page)
         {
@@ -267,6 +371,10 @@ impl App {
             self.selection = vec![Sel::Shape(id)];
         }
         self.compare.open = open;
+        if !open {
+            // The other drawing is not kept once the list is closed.
+            self.compare.other_doc = None;
+        }
     }
 }
 
@@ -340,4 +448,41 @@ mod tests {
         let (items, _) = compare(&more_pages, &old);
         assert!(items.iter().any(|i| i.change == Change::Added && i.text.contains("only in this drawing")));
     }
+
+    #[test]
+    fn changes_can_be_taken_over_from_the_other_drawing_one_at_a_time_or_all_at_once() {
+        let mut a = App::with_ctx(&egui::Context::default(), None, Vec::new(), false);
+        a.doc = base();
+        let mut other = a.doc.clone();
+        // The other file changed one shape's label, moved another, and has one more shape; this drawing is the older one.
+        let ids: Vec<u64> = other.pages[0].shapes.iter().map(|s| s.id).collect();
+        other.pages[0].shapes[0].text = "Renamed over there".into();
+        other.pages[0].shapes[1].center.x += 50.0;
+        let new_id = other.alloc_id();
+        let mut extra = other.pages[0].shapes[0].clone();
+        extra.id = new_id;
+        extra.text = "Only over there".into();
+        other.pages[0].shapes.push(extra);
+        let n = a.doc.pages[0].shapes.len();
+        let (items, more) = compare(&a.doc, &other);
+        a.compare = CompareState { open: true, other: "other.vsdx".into(), items, more, other_doc: Some(other) };
+        assert!(a.compare.items.iter().filter(|i| i.theirs.is_some()).count() >= 3);
+        // One at a time: the renamed shape takes the other file's label, keeping its number.
+        let first = a.compare.items.iter().position(|i| i.change == Change::Changed && i.text.contains("Renamed") || i.text.contains("label")).unwrap();
+        let mine = a.compare.items[first].shape.unwrap();
+        a.merge_one(first);
+        assert_eq!(a.doc.pages[0].shape(mine).unwrap().text, "Renamed over there");
+        assert_eq!(a.doc.pages[0].shapes.len(), n);
+        // All at once: the rest come over, including the shape only the other file has, and nothing is left to take.
+        a.merge_all();
+        assert_eq!(a.doc.pages[0].shapes.len(), n + 1);
+        assert!(a.doc.pages[0].shapes.iter().any(|s| s.text == "Only over there"));
+        assert!(a.compare.items.iter().all(|i| i.theirs.is_none()), "{:?}", a.compare.items);
+        assert_eq!(a.doc.pages[0].shapes.iter().map(|s| s.id).collect::<std::collections::HashSet<_>>().len(), n + 1, "numbers stay unique");
+        let _ = ids;
+        // One Undo takes the take-all back.
+        a.do_undo();
+        assert_eq!(a.doc.pages[0].shapes.len(), n);
+    }
 }
+

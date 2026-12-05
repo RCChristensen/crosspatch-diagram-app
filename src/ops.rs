@@ -11,9 +11,15 @@ pub const UNDO_WEIGHT_LIMIT: usize = 250_000;
 impl App {
     /// Save an undo point before a change.
     pub fn checkpoint(&mut self) {
+        // A change made after going back past the saved copy cuts it off: the redo steps that led to it are about to go.
+        if self.saved_depth.is_some_and(|d| self.undo.len() < d) {
+            self.saved_depth = None;
+        }
+        self.feat.undo_serial += 1;
         self.undo.push((self.doc.clone(), self.page));
         if self.undo.len() > 200 {
             self.undo.remove(0);
+            self.saved_depth = self.saved_depth.and_then(|d| d.checked_sub(1));
         }
         // Each step is a whole copy of the drawing, so a big drawing keeps fewer steps: at most about 250,000 shapes in all.
         let weight = |d: &Document| d.pages.iter().map(|p| p.shapes.len() + p.connectors.len() / 2 + 1).sum::<usize>();
@@ -21,6 +27,7 @@ impl App {
         while self.undo.len() > 1 && total > UNDO_WEIGHT_LIMIT {
             total -= weight(&self.undo[0].0);
             self.undo.remove(0);
+            self.saved_depth = self.saved_depth.and_then(|d| d.checked_sub(1));
         }
         self.redo.clear();
         self.dirty = true;
@@ -28,6 +35,7 @@ impl App {
 
     pub fn do_undo(&mut self) {
         if let Some((d, p)) = self.undo.pop() {
+            self.feat.undo_serial += 1;
             self.redo.push((std::mem::replace(&mut self.doc, d), self.page));
             self.page = p.min(self.doc.pages.len() - 1);
             self.prune_selection();
@@ -37,6 +45,7 @@ impl App {
 
     pub fn do_redo(&mut self) {
         if let Some((d, p)) = self.redo.pop() {
+            self.feat.undo_serial += 1;
             self.undo.push((std::mem::replace(&mut self.doc, d), self.page));
             self.page = p.min(self.doc.pages.len() - 1);
             self.prune_selection();
@@ -588,6 +597,8 @@ impl App {
                 }
                 self.undo.clear();
                 self.redo.clear();
+                self.saved_depth = Some(0);
+                self.feat.undo_serial += 1;
                 let mut d = d;
                 let bad_links = crate::pagelinks::sanitize_links(&mut d);
                 self.doc = d;
@@ -711,7 +722,7 @@ impl App {
                 self.export_image_as(p, [image::ImageFormat::Jpeg, image::ImageFormat::Gif, image::ImageFormat::Tiff][idx - 5]);
                 return;
             }
-            8 => std::fs::write(&p, crate::features4::web_page(&self.output_doc_foreground())).map_err(|e| e.to_string()),
+            8 => std::fs::write(&p, crate::pictureio::web_page(&self.output_doc_foreground())).map_err(|e| e.to_string()),
             // Fields filled in and background pages underneath, as for every export.
             9 => crate::drawio_write::write(&self.output_doc_foreground(), &p),
             10 => {
@@ -750,6 +761,7 @@ impl App {
                 self.status = format!("Saved {name}{verdict}");
                 self.file = Some(p);
                 self.dirty = false;
+                self.saved_depth = Some(self.undo.len());
                 // Saved: its recovery copy is no longer needed and goes now.
                 self.autosave_now();
             }
@@ -1022,7 +1034,8 @@ impl App {
         let mut typed: Option<String> = None;
         let mut nudge = Vec2::ZERO;
         ctx.input_mut(|i| {
-            let table: [(KeyboardShortcut, &'static str); 24] = [
+            let table: [(KeyboardShortcut, &'static str); 25] = [
+                (cmd(Key::K), "commands"),
                 (KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::ALT, Key::C), "brushpick"),
                 (KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::ALT, Key::V), "brushapply"),
                 (cmd_shift(Key::C), "copypic"),
@@ -1096,6 +1109,7 @@ impl App {
                 "copypic" => self.copy_as_picture(),
                 "brushpick" => self.pick_up_format(),
                 "brushapply" => self.apply_brush_to_selection(),
+                "commands" => self.open_command_search(),
                 "undo" => self.do_undo(),
                 "redo" => self.do_redo(),
                 "all" => self.select_all(),
@@ -1121,12 +1135,17 @@ impl App {
                     self.delete_selection();
                 }
                 "paste" => self.paste_from_clipboard(),
-                "delete" => self.delete_selection(),
+                "delete" => {
+                    if !self.delete_selected_vertex() {
+                        self.delete_selection();
+                    }
+                }
                 "curvedone" => self.finish_curve(false),
                 "curveundo" => {
                     self.curve_pts.pop();
                 }
                 "escape" => {
+                    self.edit_pts = None;
                     self.curve_pts.clear();
                     self.brush = None;
                     self.selection.clear();

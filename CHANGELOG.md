@@ -1,5 +1,9 @@
 # DiagramCraft change log
 
+## 0.4.0 (installer `dist/DiagramCraft-0.4.0.dmg`, tag `v0.4.0`, 2026-12-05)
+
+0.3.5 plus the work below. **No new libraries, no network code, no new entitlement.** A patch of what changed since 0.3.5 is `patches/0008-0.3.5-to-0.4.0.patch`. Added: Undo List and Back to Saved; Cmd-K command search; Zoom to Selection; Overview map and named views; Edit Points; list containers; ERD from a database file; Take theirs / Bring in / Take all when comparing drawings; Insert > Picture, SVG as Shapes and Crop Picture; dark appearance with Match system; centimetre rulers; a welcome tour (once); names and focus outlines on hand-drawn buttons for VoiceOver and the keyboard; a permanent picture test; `installer/signing_check.sh`. Also (earlier the same day, committed): `.xls`, `.xlsb` and `.ods` are refused (RUSTSEC-2026-0628), spreadsheet and CSV files are size-limited and an `.xlsx` is unpacked under counted limits, `pin-project-lite` moved off a withdrawn release, and the four `features*` files were renamed (`findlayers`, `datalink`, `netdocs`, `pictureio`). The running app now gives the Dock the same picture that is inside its Applications-folder icon (`installer/AppIcon-512.png`, taken from `AppIcon.icns`), so the two agree. Test count 541.
+
 ## 0.3.5 (installer `dist/DiagramCraft-0.3.5.dmg`, tag `v0.3.5`)
 
 0.3.4 plus updated libraries. **No change to the program's own code except the version number; no new direct dependency, no network code, no new entitlement.**

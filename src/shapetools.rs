@@ -199,7 +199,7 @@ mod tests {
             assert_eq!((img.width(), img.height()), (w, h), "{ext}");
         }
         app.doc.pages.push(Page::new("Second & <more>".into()));
-        let html = crate::features4::web_page(&app.doc);
+        let html = crate::pictureio::web_page(&app.doc);
         assert!(html.starts_with("<!doctype html>") && html.matches("<svg").count() == 2 && html.contains("Second &amp; &lt;more&gt;") && html.contains("href=\"#page-2\""));
     }
 

@@ -244,6 +244,11 @@ impl Db {
             .collect())
     }
 
+    /// Every ordinary table with its columns and the tables its foreign keys name (for an entity-relationship diagram).
+    pub fn erd_tables(&self) -> Result<Vec<crate::erd::Table>, String> {
+        Ok(self.schema()?.into_iter().map(|(name, _, sql)| crate::erd::Table { columns: columns(&sql).0, references: crate::erd::references_in(&sql), name }).collect())
+    }
+
     /// The names of the tables you can read.
     pub fn tables(&self) -> Result<Vec<String>, String> {
         Ok(self.schema()?.into_iter().filter(|(_, _, sql)| !sql.to_ascii_uppercase().contains("WITHOUT ROWID")).map(|(n, _, _)| n).collect())
@@ -343,6 +348,11 @@ fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
 }
 
 /// Tables of a database file.
+/// The tables of a database file with their columns and foreign keys.
+pub fn erd_tables(path: &Path) -> Result<Vec<crate::erd::Table>, String> {
+    Db::open(path)?.erd_tables()
+}
+
 pub fn tables(path: &Path) -> Result<Vec<String>, String> {
     Db::open(path)?.tables()
 }
@@ -388,7 +398,7 @@ mod tests {
         let path = std::env::temp_dir().join("ds_inventory.sqlite");
         std::fs::write(&path, FIXTURE).unwrap();
         assert!(looks_like_sqlite(&path));
-        let (h, rows) = crate::features2::read_table(&path).unwrap();
+        let (h, rows) = crate::datalink::read_table(&path).unwrap();
         assert_eq!(h[1], "hostname");
         assert_eq!(rows.len(), 1200);
         assert_eq!(tables(&path).unwrap().len(), 2);

@@ -173,6 +173,8 @@ impl App {
         self.page = 0;
         self.undo.clear();
         self.redo.clear();
+        self.saved_depth = None;
+        self.feat.undo_serial += 1;
         self.selection.clear();
         self.file = None;
         self.doc_name = format!("{} (recovered)", f.name);

@@ -6,10 +6,83 @@ use crate::model::*;
 use crate::render::View;
 use eframe::egui::{self, Color32, FontId, Painter, Pos2, Rect, RichText, Stroke, pos2, vec2};
 
+/// The data field that makes a container a list ("Vertical" or "Horizontal"): its members are kept in a neat row or column in the order they sit.
+pub const LIST_FIELD: &str = "List";
+/// Space between the members of a list, and around them.
+const LIST_GAP: f32 = 8.0;
+const LIST_PAD: f32 = 12.0;
+/// The title band at the top of a container (members stay below it).
+const LIST_TITLE: f32 = 26.0;
+/// A shape dropped this close past the end of a list (in points) still joins it.
+const LIST_REACH: f32 = 30.0;
+
+/// Which way a container's list runs: Some(true) vertical, Some(false) horizontal, None when it is not a list.
+pub fn list_direction(s: &Shape) -> Option<bool> {
+    if s.kind != ShapeKind::Container {
+        return None;
+    }
+    let v = s.data.iter().find(|d| d.label == LIST_FIELD)?.value.to_lowercase();
+    match v.as_str() {
+        "vertical" => Some(true),
+        "horizontal" => Some(false),
+        _ => None,
+    }
+}
+
 impl Page {
+    /// Keep the members of every list container in order and evenly spaced, and make the container just big enough for them. Members are the shapes
+    /// whose middle is inside the list (or just past its end, so a shape dropped at the end joins it); they are ordered by where they sit along the
+    /// list, so dropping a shape between two others puts it there. Locked shapes stay where they are. True if anything moved.
+    pub fn respace_lists(&mut self) -> bool {
+        let mut changed = false;
+        let lists: Vec<(u64, bool)> = self.shapes.iter().filter(|s| s.angle.abs() < 0.01).filter_map(|s| list_direction(s).map(|v| (s.id, v))).collect();
+        for (id, vertical) in lists {
+            let Some(c) = self.shape(id) else { continue };
+            let b = c.bounds();
+            let reach = if vertical { Rect::from_min_max(b.min, b.max + vec2(0.0, LIST_REACH)) } else { Rect::from_min_max(b.min, b.max + vec2(LIST_REACH, 0.0)) };
+            let mut members: Vec<(u64, egui::Vec2, f32)> = self
+                .shapes
+                .iter()
+                .filter(|s| s.id != id && !s.kind.is_container() && s.angle.abs() < 0.01 && reach.contains(s.center) && !s.lock.pos)
+                .map(|s| (s.id, s.bounds().size(), if vertical { s.center.y } else { s.center.x }))
+                .collect();
+            if members.is_empty() {
+                continue;
+            }
+            members.sort_by(|a, b| a.2.total_cmp(&b.2).then(a.0.cmp(&b.0)));
+            let across = members.iter().map(|m| if vertical { m.1.x } else { m.1.y }).fold(0.0f32, f32::max);
+            let along: f32 = members.iter().map(|m| if vertical { m.1.y } else { m.1.x }).sum::<f32>() + LIST_GAP * (members.len() - 1) as f32;
+            // The container: top-left stays, the other side is what the members need.
+            let (w, h) = if vertical { ((across + 2.0 * LIST_PAD).max(b.width().min(across + 2.0 * LIST_PAD)), along + 2.0 * LIST_PAD + LIST_TITLE) } else { (along + 2.0 * LIST_PAD, across + 2.0 * LIST_PAD + LIST_TITLE) };
+            let (w, h) = (w.max(60.0), h.max(60.0));
+            let new_box = Rect::from_min_size(b.min, vec2(w, h));
+            let mut cursor = if vertical { new_box.min.y + LIST_TITLE + LIST_PAD } else { new_box.min.x + LIST_PAD };
+            let body_mid_y = new_box.min.y + LIST_TITLE + (new_box.height() - LIST_TITLE) / 2.0;
+            for (mid, size, _) in members {
+                let at = if vertical { pos2(new_box.center().x, cursor + size.y / 2.0) } else { pos2(cursor + size.x / 2.0, body_mid_y) };
+                cursor += (if vertical { size.y } else { size.x }) + LIST_GAP;
+                if let Some(s) = self.shape_mut(mid)
+                    && (s.center - at).length() > 0.01
+                {
+                    s.center = at;
+                    changed = true;
+                }
+            }
+            if let Some(c) = self.shape_mut(id)
+                && ((c.center - new_box.center()).length() > 0.01 || (c.size - new_box.size()).length() > 0.01)
+            {
+                c.center = new_box.center();
+                c.size = new_box.size();
+                changed = true;
+            }
+        }
+        changed
+    }
+
     /// Grow containers and swimlanes so the shapes sitting in them fit inside (never shrinks).
     pub fn fit_containers(&mut self) -> bool {
-        let mut changed = false;
+        // Lists first: they set their members' places and their own size exactly.
+        let mut changed = self.respace_lists();
         let boxes: Vec<(u64, Rect, ShapeKind)> = self.shapes.iter().filter(|s| s.kind.is_container() && s.angle.abs() < 0.01).map(|s| (s.id, s.bounds(), s.kind)).collect();
         for (id, b, kind) in boxes {
             // Members: shapes whose centre lies inside the container.
@@ -37,6 +110,31 @@ impl Page {
 }
 
 impl App {
+    /// Make the selected container a list (`Some(vertical)`) or an ordinary container again (`None`).
+    pub fn set_container_list(&mut self, direction: Option<bool>) {
+        let ids = self.selected_shapes();
+        let containers: Vec<u64> = ids.into_iter().filter(|id| self.cur().shape(*id).is_some_and(|s| s.kind == ShapeKind::Container)).collect();
+        if containers.is_empty() {
+            self.status = "Lists: select a container first (Insert > Container)".into();
+            return;
+        }
+        self.checkpoint();
+        for id in &containers {
+            if let Some(s) = self.cur_mut().shape_mut(*id) {
+                s.data.retain(|d| d.label != LIST_FIELD);
+                if let Some(v) = direction {
+                    s.data.push(DataField { label: LIST_FIELD.into(), value: if v { "Vertical" } else { "Horizontal" }.into() });
+                }
+            }
+        }
+        self.cur_mut().fit_containers();
+        self.status = match direction {
+            Some(true) => "The container is now a vertical list: its shapes stay in a neat column in the order they sit".into(),
+            Some(false) => "The container is now a horizontal list: its shapes stay in a neat row in the order they sit".into(),
+            None => "The container is an ordinary container again".into(),
+        };
+    }
+
     pub fn fit_containers(&mut self) {
         if self.cur_mut().fit_containers() {
             self.status = "Container resized to fit".into();
@@ -498,4 +596,64 @@ mod tests {
         assert!(cb.contains_rect(p.shape(2).unwrap().bounds()));
         assert!(!p.fit_containers(), "already fits");
     }
+
+    #[test]
+    fn a_list_container_keeps_its_members_in_order_evenly_spaced_and_takes_a_new_one_where_it_is_dropped() {
+        let mut p = Page::new("P".into());
+        let mut c = Shape::new(1, ShapeKind::Container, pos2(300.0, 300.0));
+        c.size = vec2(200.0, 300.0);
+        c.data.push(DataField { label: LIST_FIELD.into(), value: "Vertical".into() });
+        p.shapes.push(c);
+        // Three boxes dropped untidily: out of order, off centre, unequal gaps.
+        for (id, x, y) in [(2u64, 320.0f32, 330.0f32), (3, 270.0, 250.0), (4, 300.0, 400.0)] {
+            let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(x, y));
+            s.size = vec2(80.0, 40.0);
+            p.shapes.push(s);
+        }
+        assert!(p.fit_containers());
+        let mut order: Vec<&Shape> = p.shapes.iter().filter(|s| s.id != 1).collect();
+        order.sort_by(|a, b| a.center.y.total_cmp(&b.center.y));
+        assert_eq!(order.iter().map(|s| s.id).collect::<Vec<_>>(), vec![3, 2, 4], "ordered by where they sat");
+        let gap = |a: &Shape, b: &Shape| b.bounds().min.y - a.bounds().max.y;
+        assert!((gap(order[0], order[1]) - LIST_GAP).abs() < 0.01 && (gap(order[1], order[2]) - LIST_GAP).abs() < 0.01);
+        assert!(order.iter().all(|s| (s.center.x - p.shape(1).unwrap().center.x).abs() < 0.01), "centred in the list");
+        assert!(p.shape(1).unwrap().bounds().contains_rect(order[2].bounds()), "the container fits them");
+        let (y0, y1) = (order[0].center.y, order[1].center.y);
+        assert!(!p.fit_containers(), "tidy stays tidy");
+        // A new shape dropped between the first two joins there; the list grows to take it.
+        let mut s = Shape::new(5, ShapeKind::Rectangle, pos2(300.0, (y0 + y1) / 2.0 + 3.0));
+        s.size = vec2(80.0, 40.0);
+        p.shapes.push(s);
+        let before = p.shape(1).unwrap().size.y;
+        assert!(p.fit_containers());
+        let mut order: Vec<&Shape> = p.shapes.iter().filter(|s| s.id != 1).collect();
+        order.sort_by(|a, b| a.center.y.total_cmp(&b.center.y));
+        assert_eq!(order.iter().map(|s| s.id).collect::<Vec<_>>(), vec![3, 5, 2, 4]);
+        assert!(p.shape(1).unwrap().size.y > before);
+        // Taking the list away leaves an ordinary container that no longer moves things.
+        p.shape_mut(1).unwrap().data.clear();
+        p.shape_mut(2).unwrap().center.x += 20.0;
+        let x = p.shape(2).unwrap().center.x;
+        p.fit_containers();
+        assert_eq!(p.shape(2).unwrap().center.x, x);
+    }
+
+    #[test]
+    fn a_horizontal_list_runs_left_to_right() {
+        let mut p = Page::new("P".into());
+        let mut c = Shape::new(1, ShapeKind::Container, pos2(300.0, 200.0));
+        c.size = vec2(400.0, 120.0);
+        c.data.push(DataField { label: LIST_FIELD.into(), value: "Horizontal".into() });
+        p.shapes.push(c);
+        for (id, x) in [(2u64, 360.0f32), (3, 240.0)] {
+            let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(x, 210.0));
+            s.size = vec2(60.0, 40.0);
+            p.shapes.push(s);
+        }
+        assert!(p.fit_containers());
+        assert!(p.shape(3).unwrap().center.x < p.shape(2).unwrap().center.x);
+        assert!((p.shape(2).unwrap().bounds().min.x - p.shape(3).unwrap().bounds().max.x - LIST_GAP).abs() < 0.01);
+        assert!((p.shape(2).unwrap().center.y - p.shape(3).unwrap().center.y).abs() < 0.01);
+    }
 }
+

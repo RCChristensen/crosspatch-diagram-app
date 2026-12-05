@@ -13,6 +13,10 @@ pub(super) fn data_tab(app: &mut App, ui: &mut Ui) {
                 app.open_wizard(crate::wizards::Kind::Directory);
                 ui.close();
             }
+            if ui.button("ERD from a database file...").on_hover_text("A SQLite database file becomes a box per table listing its columns, with a line (crow's foot at the table that holds the key) for every foreign key").clicked() {
+                app.erd_from_database_dialog();
+                ui.close();
+            }
             if ui.button("Gantt chart from a table...").on_hover_text("Task, start and end columns become bars on a month scale, with milestones and a today line").clicked() {
                 app.open_wizard(crate::wizards::Kind::Gantt);
                 ui.close();

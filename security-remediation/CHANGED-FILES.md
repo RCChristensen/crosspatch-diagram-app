@@ -42,5 +42,10 @@ and `build.rs`; the manifest hashes the same set). 99 source files changed. Grou
 | `src/examples.rs` (new), `src/templates.rs`, `examples/` | The example network and template search (made-up data only) |
 | `src/fuzzing.rs`, `fuzz/`, `fuzz.sh`, `fuzz_deep.sh` | Five more fuzz targets and the unattended deep run |
 | `src/limit_tests.rs`, `src/security_tests.rs`, `src/ui_tests.rs`, `memguard.sh`, `check.sh` | Limit tests, regression tests for the five fuzz finds and five limit finds, the memory guard |
-| `src/emf.rs`, `src/stencils.rs`, `src/sqlite.rs`, `src/limits.rs`, `src/model.rs`, `src/features2.rs`, `src/ipcheck.rs` | Fixes found by fuzzing and limit tests (bounded values, guarded icon drawing, panic-safe spreadsheet reader) |
+| `src/emf.rs`, `src/stencils.rs`, `src/sqlite.rs`, `src/limits.rs`, `src/model.rs`, `src/datalink.rs`, `src/ipcheck.rs` | Fixes found by fuzzing and limit tests (bounded values, guarded icon drawing, panic-safe spreadsheet reader) |
 | `Cargo.toml`, `Cargo.lock`, `src/appicon.rs` | Version 0.3.0; release overflow checks; calamine exemption |
+
+Renamed 2026-12-05 (no change in behaviour): `features.rs` is now `findlayers.rs` (find and replace, shape data, comments, layers), `features2.rs` is `datalink.rs` (containers, data graphics, spreadsheet links), `features3.rs` is `netdocs.rs` (port labels, link types, legend, title block, cable and inventory reports) and `features4.rs` is `pictureio.rs` (pictures in and out, data editing, Excel workbook). Older entries in the change log and patches use the old names.
+
+Added 2026-12-05 (0.4.0): `installer/AppIcon-512.png` (the Dock icon, from `AppIcon.icns`), set in `src/lib.rs`; `src/undolist.rs`, `src/commands.rs` (command search only), `src/appearance.rs` (light and dark colours, Match system, button names for screen readers; moved out of `app.rs` and `commands.rs`), `src/erd.rs`, `src/editpoints.rs`, `src/svgshapes.rs`, `src/cropping.rs`, `src/viewmarks.rs` (also Zoom to Selection, moved from `commands.rs`), `src/picture_tests.rs` with `src/testdata/picture_signatures.txt`, `installer/signing_check.sh`; changed: `src/datalink.rs` (list containers), `src/compare.rs` (merge), `src/app.rs` (appearance, button names), `src/privacy.rs` (four settings), `src/canvas.rs` and `src/canvas/draw.rs` (Edit Points, rulers), the ribbon tabs (new buttons).
+

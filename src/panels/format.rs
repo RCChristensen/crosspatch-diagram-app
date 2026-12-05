@@ -8,7 +8,7 @@ impl App {
             .default_size(250.0)
             .size_range(200.0..=360.0)
             .resizable(true)
-            .frame(egui::Frame::new().fill(PANEL_BG).stroke(Stroke::new(1.0, BORDER)).inner_margin(Margin::symmetric(10, 8)))
+            .frame(egui::Frame::new().fill(panel_bg()).stroke(Stroke::new(1.0, border())).inner_margin(Margin::symmetric(10, 8)))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     let title = match (self.selected_shapes().len(), self.selected_conns().len()) {
@@ -82,7 +82,7 @@ impl App {
         ui.add_space(8.0);
         ui.label(
             RichText::new("Tip: select a shape to change its fill, line, text and size here.")
-                .color(Color32::from_gray(110))
+                .color(grey(110))
                 .size(11.5),
         );
     }
@@ -160,7 +160,7 @@ impl App {
             }
             // Effects.
             ui.add_space(4.0);
-            ui.label(RichText::new("Effects").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new("Effects").size(11.0).color(grey(110)));
             egui::Grid::new("effects").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                 for (label, id, value) in [("Glow", "fxglow", &mut st.glow), ("Soft edges", "fxsoft", &mut st.soft_edge), ("Bevel", "fxbevel", &mut st.bevel), ("3-D depth", "fxdepth", &mut st.depth)] {
                     ui.label(label);

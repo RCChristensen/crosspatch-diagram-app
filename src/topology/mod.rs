@@ -4,7 +4,7 @@
 //! link is drawn with its port names at both ends.
 
 use crate::app::*;
-use crate::features2::parse_csv;
+use crate::datalink::parse_csv;
 use crate::model::*;
 use eframe::egui::{self, Color32, Rect, RichText, pos2, vec2};
 use std::collections::{BTreeMap, HashMap, VecDeque};

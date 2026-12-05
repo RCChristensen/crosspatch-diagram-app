@@ -11,9 +11,8 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 pub const ACCENT: Color32 = Color32::from_rgb(0x2F, 0x55, 0x9E);
 pub const ACCENT_DARK: Color32 = Color32::from_rgb(0x24, 0x44, 0x80);
 pub const ACCENT_LIGHT: Color32 = Color32::from_rgb(0xDC, 0xE6, 0xF5);
-pub const PANEL_BG: Color32 = Color32::from_rgb(0xF6, 0xF6, 0xF6);
-pub const BORDER: Color32 = Color32::from_rgb(0xD6, 0xD6, 0xD6);
-pub const CANVAS_BG: Color32 = Color32::from_rgb(0xE4, 0xE4, 0xE4);
+
+pub use crate::appearance::*;
 pub const SELECT: Color32 = Color32::from_rgb(0x2B, 0x7C, 0xE0);
 
 /// The blue main-action button: white text on the app's blue. Use it for the one or two buttons in a window that do the job.
@@ -205,6 +204,12 @@ pub enum Drag {
         id: u64,
         idx: usize,
     },
+    /// A corner of an outline being moved in Edit Points.
+    Vertex {
+        id: u64,
+        path: usize,
+        idx: usize,
+    },
 }
 
 pub struct Shot {
@@ -220,6 +225,10 @@ pub struct App {
     pub page: usize,
     pub undo: Vec<(Document, usize)>,
     pub redo: Vec<(Document, usize)>,
+    /// How many undo steps there were when the drawing was last saved or opened (None: that state can no longer be reached by undo).
+    pub saved_depth: Option<usize>,
+    /// The outline whose corners are being edited (Home > Operations > Edit Points).
+    pub edit_pts: Option<crate::editpoints::EditPoints>,
     pub selection: Vec<Sel>,
     pub tool: Tool,
     /// The shape the Shapes tool draws: the last one picked in the Home > Shapes drop-down.
@@ -360,7 +369,7 @@ pub struct App {
     /// macOS has been told not to restore this window.
     pub restoration_off: bool,
     /// A shape data value (e.g. an IP address shown under a device) being edited in place.
-    pub data_edit: Option<crate::features4::DataEdit>,
+    pub data_edit: Option<crate::pictureio::DataEdit>,
     /// Fingerprint of the picture last seen on the clipboard (so an old one isn't pasted twice).
     pub clip_image_seen: Option<u64>,
     pub custom_stencils: Vec<crate::stencils::CustomStencil>,
@@ -379,10 +388,10 @@ pub struct App {
     pub doc_name: String,
     pub untitled: u32,
     pub closing_tab: Option<usize>,
-    pub feat: crate::features::FeatureState,
+    pub feat: crate::findlayers::FeatureState,
     pub spell: crate::spell::SpellState,
-    pub link: crate::features2::LinkState,
-    pub net: crate::features3::NetState,
+    pub link: crate::datalink::LinkState,
+    pub net: crate::netdocs::NetState,
     pub bundled_rx: Option<std::sync::mpsc::Receiver<Vec<crate::stencils::CustomStencil>>>,
 }
 
@@ -402,6 +411,14 @@ impl App {
             crate::privacy::clean_print_files();
             crate::history::prune_all(&app.history_root);
         }
+        // A first run shows the welcome tour once (never in a test or a picture-taking run).
+        if !cfg!(test) && !screenshot_run && !app.privacy.seen_tour {
+            app.feat.tour_open = true;
+        }
+        // (--dark on the command line asked for it before the settings were read.)
+        if !cfg!(test) && is_dark() {
+            app.privacy.dark = true;
+        }
         app
     }
 
@@ -415,6 +432,8 @@ impl App {
             page: 0,
             undo: Vec::new(),
             redo: Vec::new(),
+            saved_depth: Some(0),
+            edit_pts: None,
             selection: Vec::new(),
             tool: Tool::Pointer,
             draw_kind: ShapeKind::Rectangle,
@@ -533,7 +552,7 @@ impl App {
             doc_name: "Drawing1".into(),
             untitled: 1,
             closing_tab: None,
-            feat: crate::features::FeatureState::new(),
+            feat: crate::findlayers::FeatureState::new(),
             spell: Default::default(),
             link: Default::default(),
             net: Default::default(),
@@ -728,6 +747,15 @@ impl App {
     pub fn draw(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.window_housekeeping(&ctx);
+        // With "Match system" on, the Mac's own light or dark setting (reported with the window) decides.
+        let system = ctx.input(|i| i.raw.system_theme);
+        self.follow_system_theme(system);
+        // The dark appearance is a setting kept with the others; the window's colours follow it.
+        if self.privacy.dark != is_dark() {
+            set_dark(self.privacy.dark);
+            setup_style(&ctx);
+            ctx.request_repaint();
+        }
         // Dimension lines read their own length.
         for p in &mut self.doc.pages {
             if p.connectors.iter().any(|c| c.dimension) {
@@ -834,7 +862,7 @@ impl App {
 fn edge_tab(ui: &mut egui::Ui, left: bool, label: &str) -> bool {
     let panel = if left { egui::Panel::left(("edge-tab", label)) } else { egui::Panel::right(("edge-tab", label)) };
     let mut clicked = false;
-    panel.exact_size(26.0).resizable(false).frame(egui::Frame::new().fill(PANEL_BG).stroke(Stroke::new(1.0, BORDER))).show(ui, |ui| {
+    panel.exact_size(26.0).resizable(false).frame(egui::Frame::new().fill(panel_bg()).stroke(Stroke::new(1.0, border()))).show(ui, |ui| {
         let rect = ui.max_rect();
         // The part that shows is a tab near the top, tall enough for the name.
         let galley = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(13.0), ACCENT_DARK);
@@ -894,26 +922,26 @@ pub fn snap_pos(p: Pos2, grid: f32) -> Pos2 {
     pos2((p.x / grid).round() * grid, (p.y / grid).round() * grid)
 }
 
-fn setup_style(ctx: &egui::Context) {
-    ctx.set_visuals(egui::Visuals::light());
+pub fn setup_style(ctx: &egui::Context) {
+    ctx.set_visuals(if is_dark() { egui::Visuals::dark() } else { egui::Visuals::light() });
     ctx.global_style_mut(|style| {
         style.spacing.item_spacing = vec2(6.0, 4.0);
         style.spacing.button_padding = vec2(6.0, 3.0);
-        style.visuals.panel_fill = PANEL_BG;
-        style.visuals.selection.bg_fill = ACCENT_LIGHT;
-        style.visuals.selection.stroke = Stroke::new(1.0, ACCENT);
-        style.visuals.widgets.hovered.weak_bg_fill = ACCENT_LIGHT;
+        style.visuals.panel_fill = panel_bg();
+        style.visuals.selection.bg_fill = if is_dark() { ACCENT_DARK } else { ACCENT_LIGHT };
+        style.visuals.selection.stroke = Stroke::new(1.0, if is_dark() { Color32::from_rgb(0x9D, 0xB8, 0xF0) } else { ACCENT });
+        style.visuals.widgets.hovered.weak_bg_fill = if is_dark() { Color32::from_rgb(0x3C, 0x4A, 0x66) } else { ACCENT_LIGHT };
         style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, Color32::from_rgb(0xA8, 0xC0, 0xE6));
-        style.visuals.widgets.active.weak_bg_fill = Color32::from_rgb(0xC5, 0xD6, 0xF0);
-        style.visuals.widgets.inactive.weak_bg_fill = Color32::from_gray(236);
+        style.visuals.widgets.active.weak_bg_fill = if is_dark() { Color32::from_rgb(0x4A, 0x5C, 0x80) } else { Color32::from_rgb(0xC5, 0xD6, 0xF0) };
+        style.visuals.widgets.inactive.weak_bg_fill = grey(236);
         // Pop-up windows and menus match the ribbon: a white rounded card with a thin light edge and a soft shadow (as in Visio for the web).
-        style.visuals.window_fill = Color32::WHITE;
+        style.visuals.window_fill = surface();
         style.visuals.window_corner_radius = CornerRadius::same(8);
-        style.visuals.window_stroke = Stroke::new(1.0, Color32::from_gray(222));
+        style.visuals.window_stroke = Stroke::new(1.0, grey(222));
         style.visuals.window_shadow = egui::Shadow { offset: [0, 3], blur: 14, spread: 0, color: Color32::from_black_alpha(34) };
         style.visuals.popup_shadow = egui::Shadow { offset: [0, 2], blur: 10, spread: 0, color: Color32::from_black_alpha(30) };
         style.visuals.menu_corner_radius = CornerRadius::same(8);
-        style.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, Color32::from_gray(228));
+        style.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, grey(228));
         for w in [&mut style.visuals.widgets.inactive, &mut style.visuals.widgets.hovered, &mut style.visuals.widgets.active] {
             w.corner_radius = CornerRadius::same(5);
         }

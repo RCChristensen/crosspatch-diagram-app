@@ -3,7 +3,7 @@
 //! The SVG shows everything the app shows: colour-by-data, hidden layers, line jumps,
 //! port labels, legend, title block and data graphics.
 
-use crate::features3 as net;
+use crate::netdocs as net;
 use crate::model::*;
 use crate::pdf::{text_w, wrap};
 use eframe::egui::{Color32, Pos2, Rect, pos2, vec2};
@@ -434,11 +434,11 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
     }
     // Data graphics: chosen shape data fields under each shape.
     for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
-        let lines = crate::features2::data_lines(page, s);
+        let lines = crate::datalink::data_lines(page, s);
         if lines.is_empty() {
             continue;
         }
-        let (at, w) = crate::features2::data_anchor_in(page, s);
+        let (at, w) = crate::datalink::data_anchor_in(page, s);
         let st = Style { font_size: 9.5, text_color: Color32::from_gray(45), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
         let tw = lines.iter().map(|l| text_w(l, st.font_size, false)).fold(0.0, f32::max);
         let th = lines.len() as f32 * st.font_size * 1.25 + 4.0;

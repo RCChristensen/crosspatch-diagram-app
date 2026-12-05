@@ -214,7 +214,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     let pointer_page = pointer.map(|p| view.to_page(p));
 
     // --- Paint background, page, grid -------------------------------------------------
-    painter.rect_filled(rect, 0.0, CANVAS_BG);
+    painter.rect_filled(rect, 0.0, canvas_bg());
     let page_rect = view.rect_to_screen(Rect::from_min_size(Pos2::ZERO, page_size));
     painter.rect_filled(page_rect.translate(vec2(3.0, 3.0)), 0.0, Color32::from_black_alpha(40));
     painter.rect_filled(page_rect, 0.0, app.cur().background);
@@ -240,9 +240,9 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
         };
         for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer) && (on_screen(s.bounds()) || app.editing == Some(Sel::Shape(s.id)))) {
             // Colour-by-data rules recolour shapes (pictures get a coloured outline).
-            let ruled = crate::features3::styled_for_rules(page, s);
+            let ruled = crate::netdocs::styled_for_rules(page, s);
             if let Some((t, Some(c))) = &ruled {
-                crate::features3::draw_halo(&page_painter, &view, t, *c);
+                crate::netdocs::draw_halo(&page_painter, &view, t, *c);
             }
             let s = ruled.as_ref().map(|r| &r.0).unwrap_or(s);
             // Fields in a label ({page}, {date}...) show their value.
@@ -264,7 +264,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
             }
         }
         let paths = page.connector_paths_in(Rect::from_min_max(view.to_page(near.min), view.to_page(near.max)));
-        let port_spots = crate::features3::port_label_layout_with(page, &paths);
+        let port_spots = crate::netdocs::port_label_layout_with(page, &paths);
         for (id, path) in &paths {
             let Some(c) = page.connector(*id) else { continue };
             let sel = app.selection.contains(&Sel::Conn(c.id));
@@ -279,10 +279,10 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
         // Port names are a top layer: no line is ever drawn over one.
         for (id, path) in &paths {
             let Some(c) = page.connector(*id) else { continue };
-            crate::features3::draw_port_labels(&page_painter, &view, path, c, port_spots.get(&c.id).copied());
+            crate::netdocs::draw_port_labels(&page_painter, &view, path, c, port_spots.get(&c.id).copied());
         }
-        crate::features3::draw_legend(&page_painter, &view, page);
-        crate::features3::draw_title_block(&page_painter, &view, page);
+        crate::netdocs::draw_legend(&page_painter, &view, page);
+        crate::netdocs::draw_title_block(&page_painter, &view, page);
     }
 
     // --- Hover tracking (kept while the pointer is near the shape so arrows are reachable)
@@ -310,7 +310,8 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     // --- Overlays ------------------------------------------------------------------------
     if !app.hide_chrome_for_export && !app.presenting {
         draw_selection(app, &page_painter, &view);
-        crate::features2::draw_data_graphics(app, &page_painter, &view);
+        crate::editpoints::overlay(app, ui, &resp, &view, &page_painter);
+        crate::datalink::draw_data_graphics(app, &page_painter, &view);
         crate::datavisuals::draw_data_visuals(app, &page_painter, &view);
         app.draw_rule_problems(&page_painter, &view);
         app.draw_compare_marks(&page_painter, &view);
@@ -320,7 +321,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
         crate::pagelinks::draw_badges(app, &page_painter, &view);
         crate::shapetools::draw_lock_marks(&page_painter, &view, app.cur());
         crate::rack::draw_rulers(&page_painter, &view, app.cur());
-        crate::features::draw_comment_markers(app, &page_painter, &view);
+        crate::findlayers::draw_comment_markers(app, &page_painter, &view);
         if !dragging || matches!(app.drag, Drag::NewConnector { .. } | Drag::ConnEnd { .. }) {
             draw_hover(app, &page_painter, &view, hover, pointer_page);
         }
@@ -380,6 +381,11 @@ fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View, hover: Opt
     if resp.drag_started_by(PointerButton::Primary) {
         app.commit_edit();
         let start = view.to_page(press_origin.unwrap_or_default());
+        // While a shape's corners are being edited, a corner under the pointer is dragged before anything else.
+        if let Some(d) = crate::editpoints::begin_drag(app, view, start) {
+            app.drag = d;
+            return;
+        }
         let hit = hit_test(app, view, start, hover);
         let own_point = hover.and_then(|id| app.cur().shape(id).filter(|s| !s.lock.pos).and_then(|s| s.custom_point_near(start, 6.0 / view.zoom)).map(|i| (id, i)));
         app.drag = match app.tool {
@@ -496,7 +502,7 @@ fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View, hover: Opt
             }
             return;
         }
-        if let Some(id) = cur.and_then(|c| crate::features::comment_at(app, view, c)) {
+        if let Some(id) = cur.and_then(|c| crate::findlayers::comment_at(app, view, c)) {
             app.feat.comments_open = true;
             app.feat.active_comment = Some(id);
             return;
@@ -564,14 +570,14 @@ fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View, hover: Opt
         }
     }
 
-    if resp.double_clicked() {
+    if resp.double_clicked() && app.edit_pts.is_none() {
         if app.tool == Tool::Curve {
             app.finish_curve(false);
             return;
         }
         let p = view.to_page(cur.unwrap_or_default());
         // Double-clicking a line of shape data under a device (its IP address...) edits that value.
-        let data_hit = crate::features2::data_graphic_at(app.cur(), p);
+        let data_hit = crate::datalink::data_graphic_at(app.cur(), p);
         if let Some((id, label)) = &data_hit {
             app.start_data_edit(*id, label);
         }
@@ -823,6 +829,10 @@ fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt: bool) {
             // A rack's height is a whole number of units, and its equipment stays on its own U.
             app.refit_rack(id, hy);
         }
+        Drag::Vertex { id, path, idx } => {
+            let (id, path, idx) = (*id, *path, *idx);
+            crate::editpoints::move_vertex(app, id, path, idx, p);
+        }
         Drag::Rotate { id } => {
             let id = *id;
             if let Some(s) = app.cur_mut().shape_mut(id) {
@@ -968,6 +978,7 @@ fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
         Drag::Arc { start } => app.finish_arc(start, p, additive),
         Drag::Wall { start } => app.finish_wall(start, p),
         Drag::MovePoint { .. } => app.status = "Connection point moved".into(),
+        Drag::Vertex { id, .. } => crate::editpoints::finish_vertex(app, id),
         Drag::Draw { kind, start } => {
             let r = Rect::from_two_pos(start, p);
             if r.width() * view.zoom < 4.0 && r.height() * view.zoom < 4.0 {
@@ -1333,7 +1344,7 @@ fn set_cursor(app: &App, ui: &Ui, resp: &Response, view: &View, hover: Option<u6
         Drag::Move { .. } => Some(CursorIcon::Grabbing),
         Drag::Rotate { .. } => Some(CursorIcon::Alias),
         Drag::NewConnector { .. } | Drag::ConnEnd { .. } | Drag::Draw { .. } | Drag::Freehand { .. } | Drag::Arc { .. } | Drag::Wall { .. } => Some(CursorIcon::Crosshair),
-        Drag::MovePoint { .. } => Some(CursorIcon::Grabbing),
+        Drag::MovePoint { .. } | Drag::Vertex { .. } => Some(CursorIcon::Grabbing),
         _ => None,
     };
     let icon = icon.or_else(|| {

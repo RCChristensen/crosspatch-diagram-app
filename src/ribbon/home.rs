@@ -50,7 +50,7 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                         }
                     }
                     ui.separator();
-                    ui.label(egui::RichText::new("Fonts from your Mac are used as they are there;\nthey are not copied into drawings or exports.").size(10.0).color(Color32::from_gray(110)));
+                    ui.label(egui::RichText::new("Fonts from your Mac are used as they are there;\nthey are not copied into drawings or exports.").size(10.0).color(grey(110)));
                 });
                 let mut size = st.font_size;
                 egui::ComboBox::from_id_salt("fsize").selected_text(format!("{size:.0}pt")).width(48.0).show_ui(ui, |ui| {
@@ -87,10 +87,10 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                 // A red "A" over a bar in the colour the text has now (white text would otherwise leave an invisible button).
                 let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 24.0), Sense::click());
                 let hot = resp.hovered();
-                ui.painter().rect(rect, 3.0, if hot { ACCENT_LIGHT } else { Color32::from_gray(236) }, Stroke::new(1.0, if hot { Color32::from_rgb(0xA8, 0xC0, 0xE6) } else { Color32::from_gray(210) }), egui::StrokeKind::Inside);
+                ui.painter().rect(rect, 3.0, if hot { accent_wash() } else { grey(236) }, Stroke::new(1.0, if hot { Color32::from_rgb(0xA8, 0xC0, 0xE6) } else { grey(210) }), egui::StrokeKind::Inside);
                 ui.painter().text(pos2(rect.center().x, rect.min.y + 11.0), Align2::CENTER_CENTER, "A", FontId::proportional(14.0), Color32::from_rgb(0xC6, 0x28, 0x28));
                 let bar = egui::Rect::from_min_size(pos2(rect.min.x + 5.0, rect.max.y - 6.0), vec2(rect.width() - 10.0, 3.5));
-                ui.painter().rect(bar, 1.0, st.text_color, Stroke::new(1.0, Color32::from_gray(150)), egui::StrokeKind::Inside);
+                ui.painter().rect(bar, 1.0, st.text_color, Stroke::new(1.0, grey(150)), egui::StrokeKind::Inside);
                 let resp = resp.on_hover_text("Font color");
                 egui::Popup::menu(&resp).show(|ui| color_palette(ui, |c| app.style_selection(|s| s.text_color = c)));
             });
@@ -179,11 +179,11 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
             let hot = more.hovered();
             let p = ui.painter();
             if hot {
-                p.rect_filled(r, 3.0, ACCENT_LIGHT);
+                p.rect_filled(r, 3.0, accent_wash());
             }
             let c = r.center();
-            p.line_segment([pos2(c.x - 4.0, c.y - 3.0), pos2(c.x + 4.0, c.y - 3.0)], Stroke::new(1.2, Color32::from_gray(90)));
-            p.add(egui::Shape::convex_polygon(vec![pos2(c.x - 4.0, c.y + 1.0), pos2(c.x + 4.0, c.y + 1.0), pos2(c.x, c.y + 5.5)], Color32::from_gray(90), Stroke::NONE));
+            p.line_segment([pos2(c.x - 4.0, c.y - 3.0), pos2(c.x + 4.0, c.y - 3.0)], Stroke::new(1.2, grey(90)));
+            p.add(egui::Shape::convex_polygon(vec![pos2(c.x - 4.0, c.y + 1.0), pos2(c.x + 4.0, c.y + 1.0), pos2(c.x, c.y + 5.5)], grey(90), Stroke::NONE));
             let more = more.on_hover_text("All styles");
             egui::Popup::menu(&more).show(|ui| {
                 for row in styles.chunks(4) {
@@ -291,6 +291,24 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                         app.shape_operation(op);
                         ui.close();
                     }
+                }
+                ui.separator();
+                let has_container = app.selected_shapes().iter().any(|id| app.cur().shape(*id).is_some_and(|s| s.kind == ShapeKind::Container));
+                for (label, dir, tip) in [
+                    ("Make a Vertical List", Some(true), "Keep the shapes in the selected container in a neat column, in the order they sit; drop one between two to put it there"),
+                    ("Make a Horizontal List", Some(false), "Keep the shapes in the selected container in a neat row, in the order they sit"),
+                    ("Stop Being a List", None, "Make the selected container an ordinary container again"),
+                ] {
+                    if ui.add_enabled(has_container, egui::Button::new(label)).on_hover_text(tip).clicked() {
+                        app.set_container_list(dir);
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                let one = app.selected_shapes().len() == 1 && app.selection.len() == 1;
+                if ui.add_enabled(one, egui::Button::new("Edit Points")).on_hover_text("Pull the corners of the selected shape into a new outline: drag a corner, double-click an edge to add one, click a corner and press Delete to remove it").clicked() {
+                    app.start_edit_points();
+                    ui.close();
                 }
             });
             menu_small(ui, Icon::Align, "Align", |ui| {

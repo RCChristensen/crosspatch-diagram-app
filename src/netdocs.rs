@@ -68,11 +68,11 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
         .collect();
     // The shape data shown under a device (IP address...) is kept clear of port labels too.
     for s in &page.shapes {
-        let lines = crate::features2::data_lines(page, s);
+        let lines = crate::datalink::data_lines(page, s);
         if lines.is_empty() {
             continue;
         }
-        let (at, aw) = crate::features2::data_anchor_in(page, s);
+        let (at, aw) = crate::datalink::data_anchor_in(page, s);
         let width = lines.iter().map(|l| l.chars().count()).max().unwrap_or(0) as f32 * 5.6 + 12.0;
         let cx = at.x + aw / 2.0;
         taken.push(Rect::from_min_max(pos2(cx - width / 2.0, at.y - 3.0), pos2(cx + width / 2.0, at.y + lines.len() as f32 * 13.5 + 3.0)));
@@ -99,7 +99,7 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
         // A member of a side-by-side switch stack puts its port labels on the outer side of its line (away from the
         // middle of the stack), so they never sit between the members, over a name.
         let outer = |e: &End, at: Pos2| -> f32 {
-            e.glued_shape().and_then(|s| page.shape(s)).and_then(|s| crate::features2::stack_center_x(page, s)).map(|cx| if at.x < cx - 2.0 { -1.0 } else if at.x > cx + 2.0 { 1.0 } else { 0.0 }).unwrap_or(0.0)
+            e.glued_shape().and_then(|s| page.shape(s)).and_then(|s| crate::datalink::stack_center_x(page, s)).map(|cx| if at.x < cx - 2.0 { -1.0 } else if at.x > cx + 2.0 { 1.0 } else { 0.0 }).unwrap_or(0.0)
         };
         let (outer_a, outer_b) = (outer(&c.from, path[0]), outer(&c.to, path[path.len() - 1]));
         let place = |taken: &mut Vec<Rect>, pts: &[Pos2], label: &str, fixed: Option<f32>, prefer: f32| -> Pos2 {
@@ -172,12 +172,12 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
         let n = path.len();
         let (a, b) = if hub(&c.from) && yb > ya + 20.0 {
             // The link runs down from a hub: the switch's own port label is lowest, the hub's port above it.
-            let cx = c.to.glued_shape().and_then(|s| page.shape(s)).map(|s| crate::features2::stack_center_x(page, s).unwrap_or(s.center.x));
+            let cx = c.to.glued_shape().and_then(|s| page.shape(s)).map(|s| crate::datalink::stack_center_x(page, s).unwrap_or(s.center.x));
             let (up, own, rects) = stacked(path[n - 1], path[n - 2], cx, &c.end_label, &c.start_label);
             taken.extend(rects);
             (up, own)
         } else if hub(&c.to) && ya > yb + 20.0 {
-            let cx = c.from.glued_shape().and_then(|s| page.shape(s)).map(|s| crate::features2::stack_center_x(page, s).unwrap_or(s.center.x));
+            let cx = c.from.glued_shape().and_then(|s| page.shape(s)).map(|s| crate::datalink::stack_center_x(page, s).unwrap_or(s.center.x));
             let (up, own, rects) = stacked(path[0], path[1], cx, &c.start_label, &c.end_label);
             taken.extend(rects);
             (own, up)
@@ -410,7 +410,7 @@ impl App {
         });
         ui.add_space(4.0);
         let mut remove = None;
-        let (label_w, value_w) = crate::features::data_box_widths(ui);
+        let (label_w, value_w) = crate::findlayers::data_box_widths(ui);
         for (i, d) in data.iter_mut().enumerate() {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
@@ -476,13 +476,13 @@ impl App {
         let page = self.cur_mut();
         page.title_block = match page.title_block.take() {
             Some(_) => None,
-            None => Some(TitleBlock { revision: "1".into(), author, date: crate::features::today(), ..Default::default() }),
+            None => Some(TitleBlock { revision: "1".into(), author, date: crate::findlayers::today(), ..Default::default() }),
         };
     }
 
     /// Saving stamps today's date into every title block.
     pub fn stamp_title_blocks(&mut self) {
-        let today = crate::features::today();
+        let today = crate::findlayers::today();
         for p in &mut self.doc.pages {
             if let Some(tb) = p.title_block.as_mut() {
                 tb.date = today.clone();

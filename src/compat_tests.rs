@@ -122,7 +122,7 @@ fn comments_title_block_legend_and_colour_rules_survive_a_visio_save() {
     assert!(rules > 0, "the demo has a colour rule");
     let shapes = p.shapes.len();
     let fill_before: Vec<_> = p.shapes.iter().map(|s| s.style.fill).collect();
-    let down = p.shapes.iter().position(|s| crate::features3::rule_color(p, s).is_some()).unwrap();
+    let down = p.shapes.iter().position(|s| crate::netdocs::rule_color(p, s).is_some()).unwrap();
 
     let path = std::env::temp_dir().join("ds_extras.vsdx");
     write(&doc, &path).unwrap();
@@ -134,7 +134,7 @@ fn comments_title_block_legend_and_colour_rules_survive_a_visio_save() {
     for needle in ["Title block", "HQ network", "Legend", "Check the uplink"] {
         assert!(page.contains(needle), "{needle} is drawn in the file");
     }
-    let rule_hex = crate::features3::rule_color(&doc.pages[0], &doc.pages[0].shapes[down]).map(|c| format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b())).unwrap();
+    let rule_hex = crate::netdocs::rule_color(&doc.pages[0], &doc.pages[0].shapes[down]).map(|c| format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b())).unwrap();
     assert!(page.contains(&rule_hex), "colour rule drawn into the file");
 
     // Reading it back restores the real settings and doesn't duplicate the drawn copies.

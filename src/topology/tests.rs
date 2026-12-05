@@ -212,7 +212,7 @@ fn a_core_with_many_switches_keeps_its_port_labels_next_to_the_switches() {
         assert_eq!(ends.len(), 2, "{name} has two uplinks");
         assert!(ends[0].distance(ends[1]) > 20.0, "{name}'s uplinks run apart: {ends:?}");
     }
-    let spots = crate::features3::port_label_layout(p);
+    let spots = crate::netdocs::port_label_layout(p);
     let core = p.shapes.iter().find(|s| s.text == "core").unwrap().center;
     let mut boxes: Vec<eframe::egui::Rect> = Vec::new();
     for c in &p.connectors {
@@ -625,7 +625,7 @@ fn a_side_by_side_stack_gets_its_address_in_the_middle_and_port_names_on_the_out
     let m2 = p.shapes.iter().find(|s| s.text == "DEMOLAND-Core (2)").unwrap().clone();
     let holder = [&m1, &m2].into_iter().find(|s| s.data.iter().any(|d| d.label == "IP address" && d.value == "10.9.0.1")).expect("the address is held by one member");
     // Its block is centred under the whole stack, not under that one member.
-    let (at, w) = crate::features2::data_anchor_in(p, holder);
+    let (at, w) = crate::datalink::data_anchor_in(p, holder);
     let middle = (m1.center.x + m2.center.x) / 2.0;
     assert!((at.x + w / 2.0 - middle).abs() < 1.0, "block centre {} vs stack middle {middle}", at.x + w / 2.0);
     assert!((at.x + w / 2.0 - holder.center.x).abs() > 50.0, "and so away from the member that holds it");
@@ -642,7 +642,7 @@ fn a_side_by_side_stack_gets_its_address_in_the_middle_and_port_names_on_the_out
     build_page_opts(&mut doc2, 0, &t2, Routing::RightAngle, &[], Include { stack: true, ..Include::default() });
     let p2 = &doc2.pages[0];
     let (l, r) = (p2.shapes.iter().find(|s| s.text == "Core (1)").unwrap().clone(), p2.shapes.iter().find(|s| s.text == "Core (2)").unwrap().clone());
-    let spots = crate::features3::port_label_layout(p2);
+    let spots = crate::netdocs::port_label_layout(p2);
     let middle = (l.center.x + r.center.x) / 2.0;
     let (mut outer, mut total) = (0, 0);
     for c in &p2.connectors {
@@ -768,7 +768,7 @@ fn port_labels_stay_off_the_name_and_address_under_a_device() {
     let mut doc = Document::blank();
     build_page(&mut doc, 0, &t, Routing::RightAngle);
     let p = &doc.pages[0];
-    let spots = crate::features3::port_label_layout(p);
+    let spots = crate::netdocs::port_label_layout(p);
     for c in &p.connectors {
         let (a, b) = spots[&c.id];
         for (spot, label) in [(a, &c.start_label), (b, &c.end_label)] {
@@ -776,11 +776,11 @@ fn port_labels_stay_off_the_name_and_address_under_a_device() {
             for s in &p.shapes {
                 // The device's name sits under its picture, and the address under the name.
                 let name_lines = if s.label_below() { s.text.lines().count() } else { 0 } as f32;
-                let ip = crate::features2::data_lines(p, s);
+                let ip = crate::datalink::data_lines(p, s);
                 if ip.is_empty() {
                     continue;
                 }
-                let (at, aw) = crate::features2::data_anchor_in(p, s);
+                let (at, aw) = crate::datalink::data_anchor_in(p, s);
                 let cx = at.x + aw / 2.0;
                 let block = Rect::from_min_max(pos2(cx - 40.0, s.bounds().max.y + 6.0 + name_lines * 0.0), pos2(cx + 40.0, at.y + ip.len() as f32 * 12.0));
                 assert!(!r.intersects(block), "port label {label} sits on {}'s name/address", s.text);

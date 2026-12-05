@@ -1,0 +1,255 @@
+//! Command search ("tell me what you want to do"): press Cmd-K (or the magnifier in the top bar), type a few words, and run the ribbon command that matches.
+//!
+//! The list below names the commands people reach for; each runs the same thing the ribbon button runs. A command that needs something selected or
+//! pasted says so in the status line, exactly as the button does.
+
+use crate::app::*;
+use crate::model::*;
+use eframe::egui::{self, Key, RichText, pos2};
+
+/// One command: its name, the ribbon tab it lives on, other words that should find it, and what it does.
+pub struct Command {
+    pub name: &'static str,
+    pub tab: &'static str,
+    pub words: &'static str,
+    pub run: fn(&mut App, &egui::Context),
+}
+
+macro_rules! cmds {
+    ($(($name:expr, $tab:expr, $words:expr, $run:expr)),* $(,)?) => {
+        &[$(Command { name: $name, tab: $tab, words: $words, run: $run }),*]
+    };
+}
+
+/// Every command the search knows.
+pub const COMMANDS: &[Command] = cmds![
+    ("New drawing", "File", "blank create tab", |a, _| a.new_document()),
+    ("Open a drawing", "File", "file load browse", |a, _| a.open_dialog()),
+    ("From Template", "File", "templates gallery new example", |a, _| a.open_templates()),
+    ("Save", "File", "store write", |a, _| a.save(false)),
+    ("Save As", "File", "copy rename write", |a, _| a.save(true)),
+    ("Print", "File", "paper pdf preview", |a, _| a.print()),
+    ("Version History", "File", "versions restore earlier", |a, _| a.open_history()),
+    ("Save a Version", "File", "snapshot keep copy", |a, _| a.save_version("")),
+    ("Undo", "File", "take back", |a, _| a.do_undo()),
+    ("Redo", "File", "again", |a, _| a.do_redo()),
+    ("Undo List", "File", "history steps go back", |a, _| a.feat.undo_open = true),
+    ("Back to Saved", "File", "revert undo everything since save", |a, _| a.back_to_saved()),
+    ("Import Stencil", "File", "shapes vssx icons add", |a, _| a.import_stencil_dialog(false)),
+    ("Export as PDF", "File", "save pdf", |a, _| a.export_pdf()),
+    ("Export as SVG", "File", "save svg vector", |a, _| a.export_svg()),
+    ("Export as PNG picture", "File", "save png image", |a, _| a.export_png()),
+    ("Help and Privacy", "File", "shortcuts keyboard guide about", |a, _| a.help_tab = Some(crate::help::HelpTab::Start)),
+    ("Saved Copies", "File", "privacy recovery delete history", |a, _| a.privacy_open = true),
+    ("Paste", "Home", "clipboard", |a, _| a.paste_from_clipboard()),
+    ("Copy", "Home", "clipboard", |a, _| a.copy_selection()),
+    ("Duplicate", "Home", "clone copy twice", |a, _| a.duplicate()),
+    ("Copy as Picture", "Home", "image clipboard", |a, _| a.copy_as_picture()),
+    ("Select All", "Home", "everything", |a, _| a.select_all()),
+    ("Delete", "Home", "remove erase", |a, _| a.delete_selection()),
+    ("Group", "Home", "combine together", |a, _| a.group()),
+    ("Ungroup", "Home", "separate split", |a, _| a.ungroup()),
+    ("Rotate 90 degrees", "Home", "turn", |a, _| a.rotate_selection(90.0)),
+    ("Bring to Front", "Home", "arrange order top", |a, _| a.bring_to_front(true)),
+    ("Send to Back", "Home", "arrange order bottom", |a, _| a.bring_to_front(false)),
+    ("Make a Vertical List", "Home", "container list stack column order space", |a, _| a.set_container_list(Some(true))),
+    ("Make a Horizontal List", "Home", "container list row order space", |a, _| a.set_container_list(Some(false))),
+    ("Stop Being a List", "Home", "container list ordinary", |a, _| a.set_container_list(None)),
+    ("Edit Points", "Home", "vertex corners outline reshape nodes", |a, _| a.start_edit_points()),
+    ("Align Left", "Home", "arrange position", |a, _| a.align("left")),
+    ("Align Center", "Home", "arrange position", |a, _| a.align("center")),
+    ("Align Right", "Home", "arrange position", |a, _| a.align("right")),
+    ("Align Top", "Home", "arrange position", |a, _| a.align("top")),
+    ("Align Middle", "Home", "arrange position", |a, _| a.align("middle")),
+    ("Align Bottom", "Home", "arrange position", |a, _| a.align("bottom")),
+    ("Pointer Tool", "Home", "select arrow", |a, _| a.tool = Tool::Pointer),
+    ("Connector Tool", "Home", "line join link", |a, _| a.tool = Tool::Connector),
+    ("Text Tool", "Home", "label type", |a, _| a.tool = Tool::Text),
+    ("Line Tool", "Home", "draw", |a, _| a.tool = Tool::Line),
+    ("Blank Page", "Insert", "new page add", |a, _| a.new_page()),
+    ("Delete Page", "Insert", "remove page", |a, _| a.delete_page(a.page)),
+    ("Rectangle", "Insert", "shape box add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Rectangle, c); }),
+    ("Ellipse", "Insert", "shape circle oval add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Ellipse, c); }),
+    ("Container", "Insert", "shape group box add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Container, c); }),
+    ("Swimlane", "Insert", "shape lane add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Swimlane, c); }),
+    ("Callout", "Insert", "shape note add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Callout, c); }),
+    ("Note", "Insert", "shape sticky add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Note, c); }),
+    ("Insert a picture", "Insert", "image photo png jpg file add", |a, _| a.insert_picture_dialog()),
+    ("SVG as Shapes", "Insert", "svg vector drawing editable import logo", |a, _| a.insert_svg_shapes_dialog()),
+    ("Crop Picture", "Insert", "cut picture edges trim", |a, _| a.open_crop()),
+    ("Header and Footer", "Insert", "page number date", |a, _| a.open_header_footer()),
+    ("Title Block", "Insert", "frame drawing info", |a, _| a.toggle_title_block()),
+    ("Dimension Line", "Design", "measure length", |a, _| a.add_dimension()),
+    ("Drawing Scale", "Design", "ruler units metric imperial", |a, _| a.scale_open = true),
+    ("ERD from a database", "Data", "entity relationship diagram sqlite tables foreign keys schema", |a, _| a.erd_from_database_dialog()),
+    ("Link Data", "Data", "spreadsheet csv excel database import", |a, _| a.link_data_dialog()),
+    ("Macros", "Data", "automate script", |a, _| a.macros.open = true),
+    ("Data Visuals", "Data", "icons bars colour data", |a, _| a.net.visuals_open = true),
+    ("Shape Data Report", "Data", "export csv fields", |a, _| a.export_shape_report()),
+    ("Excel Workbook", "Data", "export reports xlsx", |a, _| a.export_excel()),
+    ("From Neighbors", "Network", "cdp lldp build topology paste", |a, _| a.net.topo.open = true),
+    ("From Config", "Network", "running config build topology paste", |a, _| a.net.cfg.open = true),
+    ("Link Speeds", "Network", "interface status show interfaces", |a, _| a.open_status_for_all()),
+    ("Find Weak Points", "Network", "single point of failure check", |a, _| a.find_weak_points()),
+    ("Trace Path", "Network", "route hops between devices", |a, _| a.trace_selected_path()),
+    ("Failure Test", "Network", "what if fails outage", |a, _| a.failure_test_selected()),
+    ("IP Planner", "Network", "subnet free block vlsm", |a, _| a.open_planner(crate::netplan::Tab::Ip)),
+    ("Config Lines", "Network", "interface description write", |a, _| a.open_planner(crate::netplan::Tab::Config)),
+    ("Reachability", "Network", "routing can reach packet", |a, _| a.open_planner(crate::netplan::Tab::Reach)),
+    ("Drift Check", "Network", "compare network drawing differences", |a, _| a.open_planner(crate::netplan::Tab::Drift)),
+    ("Colour by Data", "Network", "rules colour devices", |a, _| a.net.rules_open = true),
+    ("Check IPs", "Network", "addresses duplicate overlap", |a, _| a.run_ip_check()),
+    ("Cable List", "Network", "report export csv", |a, _| a.export_cable_report()),
+    ("Inventory", "Network", "report export devices csv", |a, _| a.export_inventory_report()),
+    ("Rack Report", "Network", "report export rack", |a, _| a.export_rack_report()),
+    ("Accessibility Check", "Review", "alt text screen reader", |a, _| a.run_access_check()),
+    ("Compare Tabs", "Review", "planned as-built delta", |a, _| a.open_delta()),
+    ("Compare Drawings", "Review", "difference file", |a, _| a.compare_dialog()),
+    ("Check Diagram", "Review", "rules validate", |a, _| a.check_diagram()),
+    ("Rules", "Review", "validation check diagram", |a, _| a.validate.rules_open = true),
+    ("New Comment", "Review", "note add", |a, _| a.add_comment()),
+    ("Comments", "Review", "notes list", |a, _| a.feat.comments_open = true),
+    ("Find and Replace", "Review", "search text", |a, _| a.feat.find_open = true),
+    ("Spelling", "Review", "spell check typos", |a, _| a.start_spellcheck()),
+    ("Layers", "Review", "visible lock", |a, _| a.feat.layers_open = true),
+    ("Present", "View", "slideshow full screen", |a, c| a.start_presenting(c)),
+    ("Fit to Window", "View", "zoom whole page", |a, _| a.need_fit = true),
+    ("Zoom to 100%", "View", "actual size", |a, _| a.zoom_by(1.0 / a.zoom)),
+    ("Zoom In", "View", "bigger", |a, _| a.zoom_by(1.25)),
+    ("Zoom Out", "View", "smaller", |a, _| a.zoom_by(0.8)),
+    ("Overview and Views", "View", "map bookmark named view navigate", |a, _| a.feat.views_open = true),
+    ("Save this view", "View", "bookmark remember spot zoom", |a, _| { a.add_view_mark(""); }),
+    ("Welcome Tour", "File", "intro help getting started tutorial", |a, _| { a.feat.tour_step = 0; a.feat.tour_open = true; }),
+    ("Zoom to Selection", "View", "focus selected fit", |a, _| a.zoom_to_selection()),
+    ("Show or hide the grid", "View", "grid lines", |a, _| a.show_grid = !a.show_grid),
+    ("Show or hide the rulers", "View", "ruler", |a, _| a.show_rulers = !a.show_rulers),
+    ("Rulers in centimetres or inches", "View", "metric imperial units ruler cm", |a, _| { a.privacy.metric_rulers = !a.privacy.metric_rulers; if !cfg!(test) { a.privacy.save(); } }),
+    ("Show or hide Shapes panel", "View", "stencils panel left", |a, _| a.show_shapes = !a.show_shapes),
+    ("Show or hide Format panel", "View", "format shape panel right", |a, _| a.show_format = !a.show_format),
+    ("Match system appearance", "View", "follow mac light dark automatic auto system", |a, _| a.set_appearance(true, a.privacy.dark)),
+    ("Dark appearance", "View", "dark mode night theme light", |a, _| a.toggle_dark()),
+];
+
+/// The commands that match what was typed, best first: every word typed must be somewhere in the name, the tab or the extra words.
+pub fn search(query: &str) -> Vec<&'static Command> {
+    let words: Vec<String> = query.to_lowercase().split_whitespace().map(|w| w.to_string()).collect();
+    if words.is_empty() {
+        return Vec::new();
+    }
+    let mut scored: Vec<(u32, &Command)> = Vec::new();
+    for c in COMMANDS {
+        let name = c.name.to_lowercase();
+        let hay = format!("{name} {} {}", c.tab.to_lowercase(), c.words);
+        if !words.iter().all(|w| hay.contains(w.as_str())) {
+            continue;
+        }
+        let mut score = 0;
+        if name == query.to_lowercase().trim() {
+            score += 100;
+        }
+        for w in &words {
+            if name.starts_with(w.as_str()) {
+                score += 10;
+            } else if name.split_whitespace().any(|n| n.starts_with(w.as_str())) {
+                score += 6;
+            } else if name.contains(w.as_str()) {
+                score += 3;
+            }
+        }
+        scored.push((score, c));
+    }
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.name.cmp(b.1.name)));
+    scored.into_iter().map(|(_, c)| c).take(12).collect()
+}
+
+impl App {
+    /// Open the command search with an empty box.
+    pub fn open_command_search(&mut self) {
+        self.feat.cmd_open = true;
+        self.feat.cmd_query.clear();
+        self.feat.cmd_sel = 0;
+        self.feat.cmd_focus = true;
+    }
+
+    pub fn command_window(&mut self, ctx: &egui::Context) {
+        let mut open = self.feat.cmd_open;
+        let mut run: Option<&'static Command> = None;
+        let found = search(&self.feat.cmd_query);
+        // Arrow keys move the choice; Enter runs it; Escape closes.
+        let (down, up, enter, esc) = ctx.input(|i| (i.key_pressed(Key::ArrowDown), i.key_pressed(Key::ArrowUp), i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
+        if down && self.feat.cmd_sel + 1 < found.len() {
+            self.feat.cmd_sel += 1;
+        }
+        if up && self.feat.cmd_sel > 0 {
+            self.feat.cmd_sel -= 1;
+        }
+        self.feat.cmd_sel = self.feat.cmd_sel.min(found.len().saturating_sub(1));
+        if enter && let Some(c) = found.get(self.feat.cmd_sel) {
+            run = Some(c);
+        }
+        if esc {
+            open = false;
+        }
+        let sel = self.feat.cmd_sel;
+        let focus = std::mem::take(&mut self.feat.cmd_focus);
+        let query_empty = self.feat.cmd_query.trim().is_empty();
+        let screen = ctx.content_rect();
+        crate::app::window("What do you want to do?").open(&mut open).default_width(420.0).resizable(false).default_pos(pos2(screen.center().x - 210.0, screen.top() + 90.0)).show(ctx, |ui| {
+            let r = ui.add(egui::TextEdit::singleline(&mut self.feat.cmd_query).hint_text("Type a few words, like  grid  or  export pdf  or  align").desired_width(f32::INFINITY));
+            if focus {
+                r.request_focus();
+            }
+            if r.changed() {
+                self.feat.cmd_sel = 0;
+            }
+            ui.add_space(4.0);
+            if query_empty {
+                ui.label(RichText::new("Press Enter to run the first one, the arrow keys to choose, Esc to close.").weak());
+            } else if found.is_empty() {
+                ui.label(RichText::new("Nothing matches. Try fewer or different words.").weak());
+            }
+            for (i, c) in found.iter().enumerate() {
+                let text = format!("{}    {}", c.name, c.tab);
+                let r = ui.add(egui::Button::selectable(i == sel, text).min_size(egui::vec2(ui.available_width(), 22.0)));
+                if r.clicked() {
+                    run = Some(c);
+                }
+            }
+        });
+        self.feat.cmd_open = open;
+        if let Some(c) = run {
+            self.feat.cmd_open = false;
+            (c.run)(self, ctx);
+            if self.status.is_empty() || self.status == "Ready" {
+                self.status = c.name.to_string();
+            }
+        }
+    }
+
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn typed_words_find_the_command() {
+        assert_eq!(search("export pdf").first().map(|c| c.name), Some("Export as PDF"));
+        assert_eq!(search("grid").first().map(|c| c.name), Some("Show or hide the grid"));
+        assert_eq!(search("align left").first().map(|c| c.name), Some("Align Left"));
+        assert!(search("zzzz").is_empty());
+        assert!(search("   ").is_empty());
+        // Extra words find a command by what it is for.
+        assert!(search("spreadsheet").iter().any(|c| c.name == "Link Data"));
+        assert!(search("dark").iter().any(|c| c.name == "Dark appearance"));
+    }
+
+    #[test]
+    fn no_two_commands_share_a_name() {
+        let mut names: Vec<&str> = COMMANDS.iter().map(|c| c.name).collect();
+        names.sort();
+        let n = names.len();
+        names.dedup();
+        assert_eq!(names.len(), n);
+    }
+}

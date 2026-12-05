@@ -390,7 +390,7 @@ fn spreadsheet_link_fills_shape_data_and_shows_it() {
     // CSV matched by shape text.
     let csv = std::env::temp_dir().join("ds_link.csv");
     std::fs::write(&csv, "Name,Owner,IP Address\nReceive request,Sales,10.0.0.5\nOrders,DBA team,10.0.0.9\n").unwrap();
-    let (hd, rows) = crate::features2::read_table(&csv).unwrap();
+    let (hd, rows) = crate::datalink::read_table(&csv).unwrap();
     let link = DataLink { path: csv.display().to_string(), key_column: "Name".into(), match_field: String::new(), table: String::new(), add_missing: false };
     assert_eq!(h.app.apply_data_link(&link, &hd, &rows), 2);
     let s = h.shape(REQUEST);
@@ -512,15 +512,15 @@ fn network_features_render_report_and_round_trip() {
     std::fs::write(dir.join("ds_network.diagram"), serde_json::to_string(&doc).unwrap()).unwrap();
     crate::pdf::write(&doc, &dir.join("ds_network.pdf")).unwrap();
     // Cable list: both ends, ports and link data.
-    let (csv, n) = crate::features3::cable_csv(&doc);
+    let (csv, n) = crate::netdocs::cable_csv(&doc);
     assert_eq!(n, 3);
     assert!(csv.contains("\"core-sw1\",\"Te1/0/10\",\"acc-sw1\",\"Te1/1/1\",\"Trunk\""), "{csv}");
     assert!(csv.lines().next().unwrap().ends_with("\"Speed\""));
     // Inventory counts by model.
-    assert!(crate::features3::inventory_csv(&doc).contains("\"C9300-48P\",2"));
+    assert!(crate::netdocs::inventory_csv(&doc).contains("\"C9300-48P\",2"));
     // Colour rule matches the Down switch.
     let p = &doc.pages[0];
-    assert!(crate::features3::rule_color(p, &p.shapes[2]).is_some());
+    assert!(crate::netdocs::rule_color(p, &p.shapes[2]).is_some());
     // Ports, link type and link data survive a Visio round trip.
     let path = dir.join("ds_network.vsdx");
     crate::vsdx_write::write(&doc, &path).unwrap();
@@ -592,7 +592,7 @@ fn copy_as_picture_crops_to_the_selection_and_pasting_adds_a_picture() {
 fn excel_workbook_has_cable_list_inventory_and_shape_data() {
     let doc = network_demo();
     let path = std::env::temp_dir().join("ds_reports.xlsx");
-    crate::xlsx::write(&path, &crate::features4::workbook_sheets(&doc)).unwrap();
+    crate::xlsx::write(&path, &crate::pictureio::workbook_sheets(&doc)).unwrap();
     use calamine::Reader;
     let mut wb = calamine::open_workbook_auto(&path).unwrap();
     assert_eq!(wb.sheet_names(), vec!["Cable list", "Inventory", "Shape data"]);
@@ -779,7 +779,7 @@ fn double_clicking_an_address_under_a_device_edits_it() {
     h.frame();
     h.frame();
     let shape = h.app.cur().shapes[0].clone();
-    let (at, w) = crate::features2::data_anchor(&shape);
+    let (at, w) = crate::datalink::data_anchor(&shape);
     let spot = h.screen(pos2(at.x + w / 2.0, at.y + 6.0));
     h.double_click(spot);
     let edit = h.app.data_edit.clone().expect("the editor opened on the line that was clicked");
@@ -1177,7 +1177,7 @@ fn a_stack_lists_its_address_once_under_the_last_box_and_is_not_a_duplicate() {
     }
     h.app.cur_mut().data_graphics = vec!["IP address".into()];
     let page = h.app.cur();
-    let shown: Vec<bool> = ids.iter().map(|id| !crate::features2::data_lines(page, page.shape(*id).unwrap()).is_empty()).collect();
+    let shown: Vec<bool> = ids.iter().map(|id| !crate::datalink::data_lines(page, page.shape(*id).unwrap()).is_empty()).collect();
     assert_eq!(shown, vec![false, false, true], "only the last (lowest) box shows the address");
     // Side by side: listed once too, under the last (rightmost) one.
     let mut side = Document::blank();
@@ -1188,7 +1188,7 @@ fn a_stack_lists_its_address_once_under_the_last_box_and_is_not_a_duplicate() {
         side.pages[0].shapes.push(s);
     }
     side.pages[0].data_graphics = vec!["IP address".into()];
-    let shown: Vec<bool> = side.pages[0].shapes.iter().map(|s| !crate::features2::data_lines(&side.pages[0], s).is_empty()).collect();
+    let shown: Vec<bool> = side.pages[0].shapes.iter().map(|s| !crate::datalink::data_lines(&side.pages[0], s).is_empty()).collect();
     assert_eq!(shown, vec![false, true]);
     // The IP check doesn't call a stack sharing its address a duplicate; two different devices still are.
     h.app.run_ip_check();
@@ -1548,7 +1548,7 @@ fn shape_data_boxes_share_the_width_the_panel_has() {
         let mut out = (0.0, 0.0);
         let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(1000.0, 600.0))), ..Default::default() };
         let mut full = ctx.run_ui(raw, |ui| {
-            ui.allocate_ui(vec2(w, 100.0), |ui| out = crate::features::data_box_widths(ui));
+            ui.allocate_ui(vec2(w, 100.0), |ui| out = crate::findlayers::data_box_widths(ui));
         });
         full.textures_delta.clear();
         out

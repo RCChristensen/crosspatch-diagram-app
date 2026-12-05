@@ -13,6 +13,7 @@ pub struct DocTab {
     pub page: usize,
     pub undo: Vec<(Document, usize)>,
     pub redo: Vec<(Document, usize)>,
+    pub saved_depth: Option<usize>,
     pub selection: Vec<Sel>,
     pub file: Option<PathBuf>,
     pub dirty: bool,
@@ -42,6 +43,7 @@ impl App {
             page: self.page,
             undo: std::mem::take(&mut self.undo),
             redo: std::mem::take(&mut self.redo),
+            saved_depth: self.saved_depth.replace(0),
             selection: std::mem::take(&mut self.selection),
             file: self.file.take(),
             dirty: self.dirty,
@@ -57,6 +59,8 @@ impl App {
         self.page = t.page.min(self.doc.pages.len().saturating_sub(1));
         self.undo = t.undo;
         self.redo = t.redo;
+        self.saved_depth = t.saved_depth;
+        self.feat.undo_serial += 1;
         self.selection = t.selection;
         self.file = t.file;
         self.dirty = t.dirty;
@@ -157,7 +161,7 @@ impl App {
     pub fn tab_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::top("doctabs")
             .exact_size(30.0)
-            .frame(egui::Frame::new().fill(Color32::from_rgb(0xE9, 0xEB, 0xEF)).stroke(Stroke::new(1.0, BORDER)).inner_margin(Margin { left: 6, right: 6, top: 4, bottom: 0 }))
+            .frame(egui::Frame::new().fill(band()).stroke(Stroke::new(1.0, border())).inner_margin(Margin { left: 6, right: 6, top: 4, bottom: 0 }))
             .show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 2.0;
@@ -170,15 +174,16 @@ impl App {
                         let g = ui.painter().layout_no_wrap(label.clone(), FontId::proportional(12.5), Color32::BLACK);
                         let w = (g.size().x + 44.0).clamp(110.0, 240.0);
                         let (rect, resp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::click());
+                        a11y_button(ui, &resp, &format!("Drawing {name}"), Some(active));
                         let p = ui.painter();
                         let fill = if active {
-                            Color32::WHITE
+                            surface()
                         } else if resp.hovered() {
-                            Color32::from_rgb(0xF4, 0xF5, 0xF7)
+                            panel_bg()
                         } else {
-                            Color32::from_rgb(0xDD, 0xE0, 0xE5)
+                            pick_tab()
                         };
-                        p.rect(rect, CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 }, fill, Stroke::new(1.0, BORDER), egui::StrokeKind::Inside);
+                        p.rect(rect, CornerRadius { nw: 5, ne: 5, sw: 0, se: 0 }, fill, Stroke::new(1.0, border()), egui::StrokeKind::Inside);
                         if active {
                             p.line_segment([rect.left_top() + vec2(3.0, 1.0), rect.right_top() + vec2(-3.0, 1.0)], Stroke::new(2.5, ACCENT));
                         }
@@ -186,14 +191,14 @@ impl App {
                         let icon = egui::Rect::from_min_size(rect.left_center() + vec2(8.0, -6.0), vec2(9.0, 12.0));
                         p.rect(icon, 1.0, Color32::WHITE, Stroke::new(1.0, ACCENT), egui::StrokeKind::Inside);
                         let text_rect = egui::Rect::from_min_max(rect.left_top() + vec2(22.0, 0.0), rect.right_bottom() - vec2(22.0, 0.0));
-                        p.with_clip_rect(text_rect).text(text_rect.left_center(), Align2::LEFT_CENTER, &label, FontId::proportional(12.5), if active { Color32::from_gray(20) } else { Color32::from_gray(70) });
+                        p.with_clip_rect(text_rect).text(text_rect.left_center(), Align2::LEFT_CENTER, &label, FontId::proportional(12.5), if active { grey(20) } else { grey(70) });
                         let x_rect = egui::Rect::from_center_size(rect.right_center() - vec2(12.0, 0.0), vec2(16.0, 16.0));
                         let x_resp = ui.interact(x_rect, ui.scope_id().with(("close-tab", i)), Sense::click());
                         if x_resp.hovered() {
-                            p.rect_filled(x_rect, 3.0, Color32::from_gray(210));
+                            p.rect_filled(x_rect, 3.0, grey(210));
                         }
                         if active || resp.hovered() || x_resp.hovered() {
-                            p.text(x_rect.center(), Align2::CENTER_CENTER, SYM_CLOSE, FontId::proportional(14.0), Color32::from_gray(80));
+                            p.text(x_rect.center(), Align2::CENTER_CENTER, SYM_CLOSE, FontId::proportional(14.0), grey(80));
                         }
                         if x_resp.on_hover_text(format!("Close ({SYM_CMD}W)")).clicked() {
                             close = Some(i);

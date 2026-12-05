@@ -1343,6 +1343,9 @@ pub struct Page {
     /// Shape data fields shown on the diagram under each shape ("data graphics").
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub data_graphics: Vec<String>,
+    /// Named spots and zooms on this page (View > Overview).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub view_marks: Vec<crate::viewmarks::ViewMark>,
     /// Turn off routing right-angle connectors around shapes in the way.
     #[serde(default)]
     pub no_smart_routing: bool,
@@ -1413,6 +1416,7 @@ impl Page {
             comments: Vec::new(),
             no_line_jumps: false,
             data_graphics: Vec::new(),
+            view_marks: Vec::new(),
             no_smart_routing: false,
             color_rules: Vec::new(),
             data_visuals: Vec::new(),

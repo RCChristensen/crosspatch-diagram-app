@@ -21,10 +21,10 @@ mod emf;
 mod export;
 mod fields;
 pub mod fuzzing;
-mod features;
-mod features2;
-mod features3;
-mod features4;
+mod findlayers;
+mod datalink;
+mod netdocs;
+mod pictureio;
 mod folders;
 mod areaview;
 mod arrange;
@@ -89,6 +89,14 @@ mod savepanel;
 mod spell;
 mod stencils;
 mod tabs;
+mod appearance;
+mod commands;
+mod erd;
+mod viewmarks;
+mod cropping;
+mod svgshapes;
+mod editpoints;
+mod undolist;
 mod templates;
 mod topology;
 mod vdx;
@@ -99,6 +107,8 @@ mod ui_tests;
 mod security_tests;
 #[cfg(test)]
 mod limit_tests;
+#[cfg(test)]
+mod picture_tests;
 mod vss_convert;
 mod vss_read;
 mod vsdx_check;
@@ -237,12 +247,15 @@ pub fn run() -> eframe::Result {
         if args[i] == "--screenshot" && i + 1 < args.len() {
             screenshot = Some(std::path::PathBuf::from(&args[i + 1]));
             i += 1;
+        } else if args[i] == "--dark" {
+            // A look at the dark appearance for one run (not kept as a setting).
+            app::set_dark(true);
         } else if args[i] == "--screenshot" {
             eprintln!("--screenshot needs a file name, e.g. --screenshot shots/now.png");
             std::process::exit(2);
         } else if args[i].starts_with("--") {
             // Never open a window for an option we don't know: it would just sit there.
-            eprintln!("Unknown option {}. Usage: diagramcraft [files to open] [--screenshot out.png]", args[i]);
+            eprintln!("Unknown option {}. Usage: diagramcraft [files to open] [--screenshot out.png] [--dark]", args[i]);
             std::process::exit(2);
         } else {
             open.push(std::path::PathBuf::from(&args[i]));
@@ -253,6 +266,9 @@ pub fn run() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("DiagramCraft")
+            // The Dock shows this picture while the app runs; it is the very picture inside the app's own icon (installer/AppIcon.icns), so the Dock and
+            // the Applications folder agree. (Without it the window library shows its own default icon in the Dock.)
+            .with_icon(std::sync::Arc::new(eframe::icon_data::from_png_bytes(include_bytes!("../installer/AppIcon-512.png")).expect("the app icon is a valid picture")))
             .with_inner_size([1440.0, 900.0])
             .with_min_inner_size([900.0, 560.0]),
         // The window always opens at its normal size, in a normal window. eframe reads the window state saved

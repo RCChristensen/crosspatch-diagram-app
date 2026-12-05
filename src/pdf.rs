@@ -292,7 +292,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         let mut used_images: Vec<String> = Vec::new();
         for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
             // Colour-by-data rules (pictures get a coloured outline).
-            let ruled = crate::features3::styled_for_rules(page, s0);
+            let ruled = crate::netdocs::styled_for_rules(page, s0);
             if let Some((t, Some(c))) = &ruled {
                 let b = t.bounds().expand(4.0);
                 cv.draw(&[b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom()], true, Some(c.gamma_multiply(0.18)), Some((*c, 2.5, LinePattern::Solid)));
@@ -370,7 +370,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 cv.draw(&[first.slot.left_bottom(), first.slot.right_bottom()], false, None, Some((Color32::from_gray(205), 0.7, LinePattern::Solid)));
             }
         }
-        let port_spots = crate::features3::port_label_layout(page);
+        let port_spots = crate::netdocs::port_label_layout(page);
         // Port names are drawn after every line, as a top layer.
         let mut top: Vec<(Pos2, String, Color32)> = Vec::new();
         for (id, path) in page.connector_paths() {
@@ -433,7 +433,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 }
             }
             if !c.start_label.trim().is_empty() || !c.end_label.trim().is_empty() {
-                let (sa, sb) = port_spots.get(&c.id).copied().unwrap_or_else(|| crate::features3::port_label_spots(&path));
+                let (sa, sb) = port_spots.get(&c.id).copied().unwrap_or_else(|| crate::netdocs::port_label_spots(&path));
                 for (spot, label) in [(sa, &c.start_label), (sb, &c.end_label)] {
                     if label.trim().is_empty() {
                         continue;
@@ -463,20 +463,20 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         }
 
         // Legend of link types and colour rules.
-        if let Some(r) = crate::features3::legend_rect(page) {
+        if let Some(r) = crate::netdocs::legend_rect(page) {
             cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(Color32::WHITE), Some((Color32::from_gray(150), 0.75, LinePattern::Solid)));
             let head = Style { font_size: 11.0, text_color: Color32::from_gray(25), align: HAlign::Left, bold: true, italic: false, ..Style::default() };
             cv.text(&["Legend".to_string()], &head, pos2(r.min.x + 8.0, r.min.y + 4.0), 100.0, 0.0);
             let body = Style { font_size: 10.0, text_color: Color32::from_gray(35), align: HAlign::Left, bold: false, italic: false, ..Style::default() };
-            for (i, item) in crate::features3::legend_items(page).iter().enumerate() {
+            for (i, item) in crate::netdocs::legend_items(page).iter().enumerate() {
                 let y = r.min.y + 24.0 + i as f32 * 18.0 + 9.0;
                 let label = match item {
-                    crate::features3::LegendItem::Link(t) => {
+                    crate::netdocs::LegendItem::Link(t) => {
                         let (c, w, pat) = t.look();
                         cv.draw(&[pos2(r.min.x + 10.0, y), pos2(r.min.x + 52.0, y)], false, None, Some((c, w, pat)));
                         t.label().to_string()
                     }
-                    crate::features3::LegendItem::Rule(rule) => {
+                    crate::netdocs::LegendItem::Rule(rule) => {
                         let sw = eframe::egui::Rect::from_center_size(pos2(r.min.x + 31.0, y), eframe::egui::vec2(20.0, 11.0));
                         cv.draw(&[sw.left_top(), sw.right_top(), sw.right_bottom(), sw.left_bottom()], true, Some(rule.color), Some((Color32::from_gray(90), 0.75, LinePattern::Solid)));
                         format!("{} = {}", rule.field, rule.equals)
@@ -486,10 +486,10 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             }
         }
         // Title block.
-        if let (Some(tb), Some(r)) = (page.title_block.as_ref(), crate::features3::title_rect(page)) {
+        if let (Some(tb), Some(r)) = (page.title_block.as_ref(), crate::netdocs::title_rect(page)) {
             cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(Color32::WHITE), Some((Color32::from_gray(60), 1.0, LinePattern::Solid)));
             cv.draw(&[pos2(r.min.x + 70.0, r.min.y), pos2(r.min.x + 70.0, r.max.y)], false, None, Some((Color32::from_gray(170), 0.75, LinePattern::Solid)));
-            for (i, (k, v)) in crate::features3::title_rows(tb, page).iter().enumerate() {
+            for (i, (k, v)) in crate::netdocs::title_rows(tb, page).iter().enumerate() {
                 let y0 = r.min.y + i as f32 * 20.0;
                 if i > 0 {
                     cv.draw(&[pos2(r.min.x, y0), pos2(r.max.x, y0)], false, None, Some((Color32::from_gray(170), 0.75, LinePattern::Solid)));
@@ -502,11 +502,11 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         }
         // Data graphics: chosen shape data fields under each shape.
         for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
-            let lines = crate::features2::data_lines(page, s);
+            let lines = crate::datalink::data_lines(page, s);
             if lines.is_empty() {
                 continue;
             }
-            let (at, w) = crate::features2::data_anchor_in(page, s);
+            let (at, w) = crate::datalink::data_anchor_in(page, s);
             let st = Style { font_size: 9.5, text_color: Color32::from_gray(45), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
             let tw = lines.iter().map(|l| text_w(l, st.font_size, false)).fold(0.0, f32::max);
             let th = lines.len() as f32 * st.font_size * 1.2 + 4.0;

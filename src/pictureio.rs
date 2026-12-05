@@ -3,8 +3,8 @@
 
 use crate::app::*;
 use crate::export;
-use crate::features2::parse_csv;
-use crate::features3::{cable_csv, inventory_csv};
+use crate::datalink::parse_csv;
+use crate::netdocs::{cable_csv, inventory_csv};
 use crate::model::*;
 use crate::xlsx::{self, Sheet};
 use eframe::egui::{self, Pos2, Rect, pos2, vec2};
@@ -264,7 +264,7 @@ impl App {
             self.data_edit = None;
             return;
         };
-        let (at, w) = crate::features2::data_anchor_in(self.cur(), shape);
+        let (at, w) = crate::datalink::data_anchor_in(self.cur(), shape);
         let origin = self.canvas_rect.min + self.pan;
         let top_left = origin + at.to_vec2() * self.zoom;
         let width = (w * self.zoom).clamp(150.0, 260.0);
@@ -441,6 +441,22 @@ impl App {
         self.selection = vec![Sel::Shape(id)];
         self.status = format!("Added the picture {name}");
         Some(id)
+    }
+
+    /// Insert > Picture: choose a picture file.
+    pub fn insert_picture_dialog(&mut self) {
+        let Some(p) = rfd::FileDialog::new().set_title("Choose a picture").add_filter("Pictures", &PICTURE_EXTS).pick_file() else { return };
+        let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        if std::fs::metadata(&p).is_ok_and(|m| m.len() > crate::limits::MAX_PART_BYTES) {
+            self.status = format!("{name} is too large to insert");
+            return;
+        }
+        match std::fs::read(&p) {
+            Ok(b) => {
+                self.insert_picture(&name, b, None);
+            }
+            Err(e) => self.status = format!("Couldn't read {name}: {e}"),
+        }
     }
 
     /// Remember which picture is on the clipboard right now, so an older one isn't pasted by mistake.

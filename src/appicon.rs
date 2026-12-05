@@ -27,6 +27,10 @@ fn the_installer_files_agree_with_the_app_version() {
     let script = std::fs::read_to_string(root.join("build_installer.sh")).unwrap();
     assert!(script.contains("Cargo.toml") && script.contains("codesign") && script.contains("hdiutil"));
     assert!(root.join("AppIcon.icns").exists() && root.join("AppIcon.svg").exists());
+    // The picture the running app gives the Dock is the same one that is inside the .icns the Applications folder shows.
+    let png = std::fs::read(root.join("AppIcon-512.png")).unwrap();
+    assert!(eframe::icon_data::from_png_bytes(&png).is_ok_and(|i| i.width == 512 && i.height == 512));
+    assert!(std::fs::read_to_string(env!("CARGO_MANIFEST_DIR").to_string() + "/src/lib.rs").unwrap().contains("with_icon"), "the window sets the Dock icon");
     // The sandbox: switched on, files you choose allowed, and no network entitlement of any kind.
     let ent = std::fs::read_to_string(root.join("DiagramCraft.entitlements")).unwrap();
     assert!(ent.contains("com.apple.security.app-sandbox") && ent.contains("com.apple.security.files.user-selected.read-write"));
@@ -35,6 +39,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.3.5 for the release with the updated libraries).
-    assert_eq!(crate::app::VERSION, "0.3.5");
+    // The number in the app is the Cargo.toml one (0.4.0 for the release with Edit Points, command search, the dark appearance and the security fixes).
+    assert_eq!(crate::app::VERSION, "0.4.0");
 }

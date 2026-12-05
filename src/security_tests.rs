@@ -777,7 +777,7 @@ fn fuzz_find_a_damaged_workbook_that_overflows_the_spreadsheet_reader_gives_a_me
     let bytes: Vec<u8> = (0..hex.len() / 2).map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).unwrap()).collect();
     let path = std::env::temp_dir().join("ds_fuzz_find_workbook.xlsx");
     std::fs::write(&path, &bytes).unwrap();
-    let r = crate::features2::read_table_in(&path, "");
+    let r = crate::datalink::read_table_in(&path, "");
     assert!(r.is_err() || r.is_ok(), "(either answer is fine; a panic is not)");
 }
 
@@ -841,21 +841,21 @@ fn old_binary_and_opendocument_spreadsheets_are_refused_and_xlsx_and_csv_still_o
     for name in ["a.xls", "a.xlsb", "a.ods", "a.XLS", "a.xlt"] {
         let path = dir.join(name);
         std::fs::write(&path, b"\xD0\xCF\x11\xE0 not really a workbook").unwrap();
-        let err = crate::features2::read_table_in(&path, "").unwrap_err();
+        let err = crate::datalink::read_table_in(&path, "").unwrap_err();
         assert!(err.contains("not opened for now") && err.contains(".xlsx"), "{name}: {err}");
     }
     // A damaged or renamed file given an .xlsx name goes to the .xlsx reader only and gives a message, not a crash.
     let fake = dir.join("renamed.xlsx");
     std::fs::write(&fake, b"\xD0\xCF\x11\xE0 an old file with a new name").unwrap();
-    assert!(crate::features2::read_table_in(&fake, "").is_err());
+    assert!(crate::datalink::read_table_in(&fake, "").is_err());
     // CSV and a real .xlsx (unpacked under the limits, packed again and read) still open.
     let real = dir.join("real.xlsx");
     crate::xlsx::write(&real, &[crate::xlsx::Sheet { name: "Devices".into(), rows: vec![vec!["name".into(), "ip".into()], vec!["core-sw1".into(), "10.0.0.1".into()]] }]).unwrap();
-    let (h, r) = crate::features2::read_table_in(&real, "").unwrap();
+    let (h, r) = crate::datalink::read_table_in(&real, "").unwrap();
     assert_eq!((h, r), (vec!["name".to_string(), "ip".to_string()], vec![vec!["core-sw1".to_string(), "10.0.0.1".to_string()]]));
     let csv = dir.join("t.csv");
     std::fs::write(&csv, "name,ip\nsw1,10.0.0.1\n").unwrap();
-    let (h, r) = crate::features2::read_table_in(&csv, "").unwrap();
+    let (h, r) = crate::datalink::read_table_in(&csv, "").unwrap();
     assert_eq!((h.len(), r.len()), (2, 1));
 }
 
@@ -866,8 +866,8 @@ fn a_table_file_that_is_too_big_or_unpacks_to_far_too_much_is_refused_before_it_
     std::fs::create_dir_all(&dir).unwrap();
     // A CSV past the size limit (a sparse file: no disk space is used) is refused by size alone.
     let big = dir.join("huge.csv");
-    std::fs::File::create(&big).unwrap().set_len(crate::features2::MAX_TABLE_FILE_BYTES + 1).unwrap();
-    let err = crate::features2::read_table_in(&big, "").unwrap_err();
+    std::fs::File::create(&big).unwrap().set_len(crate::datalink::MAX_TABLE_FILE_BYTES + 1).unwrap();
+    let err = crate::datalink::read_table_in(&big, "").unwrap_err();
     assert!(err.contains("larger than"), "{err}");
     // A small .xlsx-named zip whose one part unpacks to 300 MB of zeros is stopped at the limit while being unpacked, never held whole.
     let bomb = dir.join("bomb.xlsx");
@@ -881,7 +881,7 @@ fn a_table_file_that_is_too_big_or_unpacks_to_far_too_much_is_refused_before_it_
         z.finish().unwrap();
     }
     assert!(std::fs::metadata(&bomb).unwrap().len() < 2 * 1024 * 1024, "the test file should be small");
-    let err = crate::features2::read_table_in(&bomb, "").unwrap_err();
+    let err = crate::datalink::read_table_in(&bomb, "").unwrap_err();
     assert!(err.contains("unpacks to more than"), "{err}");
     // The size the file CLAIMS does not matter: a part that lies about its size (small claim, real 300 MB) is stopped by counting what comes out.
     // (The zip writer cannot be told to lie, so the claim-free route is the one above: the limit is on the bytes actually produced.)

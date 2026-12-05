@@ -255,15 +255,15 @@ pub(super) fn draw_drag_preview(app: &App, painter: &Painter, view: &View, point
 }
 
 pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, view: &View, pointer: Option<Pos2>) {
-    let bg = Color32::from_rgb(0xF5, 0xF5, 0xF5);
+    let bg = if is_dark() { Color32::from_rgb(0x2B, 0x2B, 0x2F) } else { Color32::from_rgb(0xF5, 0xF5, 0xF5) };
     let tick = Color32::from_gray(140);
     let top = Rect::from_min_max(pos2(rect.min.x, full.min.y), pos2(full.max.x, rect.min.y));
     let left = Rect::from_min_max(pos2(full.min.x, rect.min.y), pos2(rect.min.x, full.max.y));
     painter.rect_filled(top, 0.0, bg);
     painter.rect_filled(left, 0.0, bg);
-    painter.rect_filled(Rect::from_min_max(full.min, rect.min), 0.0, Color32::from_gray(230));
-    painter.line_segment([top.left_bottom(), top.right_bottom()], Stroke::new(1.0, BORDER));
-    painter.line_segment([left.right_top(), left.right_bottom()], Stroke::new(1.0, BORDER));
+    painter.rect_filled(Rect::from_min_max(full.min, rect.min), 0.0, grey(230));
+    painter.line_segment([top.left_bottom(), top.right_bottom()], Stroke::new(1.0, border()));
+    painter.line_segment([left.right_top(), left.right_bottom()], Stroke::new(1.0, border()));
 
     // Highlight the selection extent on the rulers.
     let mut b = Rect::NOTHING;
@@ -278,8 +278,12 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
         painter.rect_filled(Rect::from_min_max(pos2(left.min.x, sb.min.y.max(left.min.y)), pos2(left.max.x, sb.max.y)), 0.0, Color32::from_rgb(0xD5, 0xE4, 0xF7));
     }
 
-    let inch = PX_PER_INCH * view.zoom;
-    let sub = if inch > 120.0 { 8 } else if inch > 50.0 { 4 } else if inch > 20.0 { 2 } else { 1 };
+    // One ruler unit is an inch, or a centimetre (View > Visual Aids > Centimetres on the ruler).
+    let metric = app.privacy.metric_rulers;
+    let inch = if metric { PX_PER_INCH / 2.54 } else { PX_PER_INCH } * view.zoom;
+    let sub = if metric {
+        if inch > 120.0 { 10 } else if inch > 50.0 { 5 } else if inch > 20.0 { 2 } else { 1 }
+    } else if inch > 120.0 { 8 } else if inch > 50.0 { 4 } else if inch > 20.0 { 2 } else { 1 };
     let label_every = if inch < 18.0 { 4 } else if inch < 36.0 { 2 } else { 1 };
     let font = FontId::proportional(9.5);
     let top_painter = painter.with_clip_rect(top);
@@ -294,7 +298,7 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
     for i in span(top.min.x - view.origin.x, top.max.x - view.origin.x).into_iter().flatten() {
         for k in 0..sub {
             let x = view.origin.x + (i as f32 + k as f32 / sub as f32) * inch;
-            let h = if k == 0 { 10.0 } else if sub >= 4 && k == sub / 2 { 6.0 } else { 3.5 };
+            let h = if k == 0 { 10.0 } else if sub % 2 == 0 && sub >= 4 && k == sub / 2 { 6.0 } else { 3.5 };
             top_painter.line_segment([pos2(x, top.max.y - h), pos2(x, top.max.y)], Stroke::new(1.0, tick));
         }
         if i % label_every == 0 {
@@ -306,7 +310,7 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
     for j in span(left.min.y - view.origin.y, left.max.y - view.origin.y).into_iter().flatten() {
         for k in 0..sub {
             let y = view.origin.y + (j as f32 + k as f32 / sub as f32) * inch;
-            let w = if k == 0 { 10.0 } else if sub >= 4 && k == sub / 2 { 6.0 } else { 3.5 };
+            let w = if k == 0 { 10.0 } else if sub % 2 == 0 && sub >= 4 && k == sub / 2 { 6.0 } else { 3.5 };
             left_painter.line_segment([pos2(left.max.x - w, y), pos2(left.max.x, y)], Stroke::new(1.0, tick));
         }
         if j % label_every == 0 {

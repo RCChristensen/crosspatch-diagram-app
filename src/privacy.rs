@@ -29,13 +29,26 @@ pub struct Privacy {
     /// version by hand with File > Save a Version.
     #[serde(default)]
     pub keep_history: bool,
+    /// Rulers in centimetres instead of inches (View > Visual Aids).
+    #[serde(default)]
+    pub metric_rulers: bool,
+    /// The welcome tour has been shown (it appears by itself only on a first run).
+    #[serde(default)]
+    pub seen_tour: bool,
+    /// Follow the Mac's own light or dark setting (View > Match system). The window library reports that setting with the window; nothing is read
+    /// from disk and nothing leaves the Mac.
+    #[serde(default)]
+    pub follow_system: bool,
+    /// The window's dark appearance (View > Dark appearance).
+    #[serde(default)]
+    pub dark: bool,
     #[serde(skip)]
     path: Option<PathBuf>,
 }
 
 impl Default for Privacy {
     fn default() -> Self {
-        Privacy { autosave: true, keep_history: false, path: None }
+        Privacy { autosave: true, keep_history: false, metric_rulers: false, seen_tour: false, follow_system: false, dark: false, path: None }
     }
 }
 

@@ -111,7 +111,7 @@ impl App {
             // Background pages aren't numbered or counted: "Page 2 of 3" means the 2nd of 3 real pages.
             page_no: self.doc.pages.iter().take(page_idx + 1).filter(|p| !p.is_background).count().max(1),
             pages: self.doc.pages.iter().filter(|p| !p.is_background).count().max(1),
-            date: crate::features::today(),
+            date: crate::findlayers::today(),
             file: self.doc_title().trim_end_matches(SYM_DOT).trim().to_string(),
             page_name: self.doc.pages.get(page_idx).map(|p| p.name.clone()).unwrap_or_default(),
             scale: self.doc.pages.get(page_idx).and_then(|p| p.scale.as_ref().map(|s| s.label())).unwrap_or_else(|| "no scale".into()),

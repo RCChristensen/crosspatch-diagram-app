@@ -649,7 +649,7 @@ impl App {
     fn wizard_load(&mut self, path: std::path::PathBuf, table: &str) {
         let tables = if crate::sqlite::looks_like_sqlite(&path) { crate::sqlite::tables(&path).unwrap_or_default() } else { Vec::new() };
         let table = if table.is_empty() { tables.first().cloned().unwrap_or_default() } else { table.to_string() };
-        match crate::features2::read_table_in(&path, &table) {
+        match crate::datalink::read_table_in(&path, &table) {
             Ok((h, r)) => {
                 let w = &mut self.wizard;
                 let v: Vec<Option<usize>> = match w.open {
@@ -891,7 +891,7 @@ mod tests {
     fn today_is_one_date_everywhere() {
         let (y, m, d) = today_ymd();
         assert!((2026..2200).contains(&y) && (1..=12).contains(&m) && (1..=31).contains(&d));
-        assert_eq!(crate::features::today(), format!("{y:04}-{m:02}-{d:02}"), "the header date and the calendar agree");
+        assert_eq!(crate::findlayers::today(), format!("{y:04}-{m:02}-{d:02}"), "the header date and the calendar agree");
         assert_eq!(days_from_civil(y, m, d), today());
         assert!(unix_secs() > 1_700_000_000);
     }

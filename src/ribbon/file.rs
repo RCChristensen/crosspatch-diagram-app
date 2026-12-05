@@ -24,7 +24,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
     // for them). Calendar and stencils keep their own groups.
     group(ui, "Export", |ui| {
         menu_big(ui, Icon::Export, "Export", "Save this drawing as a Visio, draw.io or AutoCAD file, a picture, a PDF or a web page", |ui| {
-            ui.label(egui::RichText::new("Drawing files").size(11.0).color(Color32::from_gray(110)));
+            ui.label(egui::RichText::new("Drawing files").size(11.0).color(grey(110)));
             if ui.button("Visio copy (.vsdx)").on_hover_text("Save a copy of this drawing as a Visio file").clicked() {
                 app.export_vsdx();
                 ui.close();
@@ -38,13 +38,13 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                 ui.close();
             }
             ui.separator();
-            ui.label(egui::RichText::new("Pictures").size(11.0).color(Color32::from_gray(110)));
+            ui.label(egui::RichText::new("Pictures").size(11.0).color(grey(110)));
             if ui.button("PNG picture (.png)").on_hover_text("Export this page as a PNG image at the chosen quality").clicked() {
                 app.export_png();
                 ui.close();
             }
             ui.menu_button("PNG quality", |ui| {
-                for (label, scale) in crate::features4::PNG_SCALES {
+                for (label, scale) in crate::pictureio::PNG_SCALES {
                     if ui.selectable_label((app.png_scale - scale).abs() < 0.01, label).clicked() {
                         app.png_scale = scale;
                         ui.close();
@@ -62,7 +62,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                 ui.close();
             }
             ui.separator();
-            ui.label(egui::RichText::new("Documents").size(11.0).color(Color32::from_gray(110)));
+            ui.label(egui::RichText::new("Documents").size(11.0).color(grey(110)));
             if ui.button("PDF, every page (.pdf)").clicked() {
                 app.export_pdf();
                 ui.close();
@@ -95,6 +95,12 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Redo, "Redo", false, &format!("Redo ({SYM_SHIFT}{SYM_CMD}Z)")).clicked() {
             app.do_redo();
         }
+        if big_button(ui, Icon::RotateR, "Undo List", app.feat.undo_open, "See every step that can be taken back, in words, and go back to just before any of them").clicked() {
+            app.feat.undo_open = !app.feat.undo_open;
+        }
+        if big_button(ui, Icon::Undo, "Back to Saved", false, "Take back everything since the drawing was last saved or opened").clicked() {
+            app.back_to_saved();
+        }
     });
     group(ui, "Stencils", |ui| {
         if big_button(ui, Icon::Container, "Import Stencil", false, "Add Visio stencils (.vssx) or icon pictures to My Shapes").clicked() {
@@ -121,6 +127,10 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::SelectAll, "Help & Privacy", app.help_tab.is_some(), "Getting started, the keyboard shortcuts, and what the app does with your files (it never uses the network)").clicked() {
             app.help_tab = Some(crate::help::HelpTab::Start);
         }
+        if big_button(ui, Icon::Fit, "Welcome Tour", app.feat.tour_open, "Six short steps on what to try first").clicked() {
+            app.feat.tour_step = 0;
+            app.feat.tour_open = true;
+        }
     });
     group(ui, "About", |ui| {
         column(ui, |ui| {
@@ -129,8 +139,8 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                 ui.add(egui::Label::new(t).wrap_mode(egui::TextWrapMode::Extend));
             };
             line(ui, egui::RichText::new("DiagramCraft").strong().size(13.0));
-            line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(Color32::from_gray(90)));
-            line(ui, egui::RichText::new("No data leaves this Mac").size(11.0).color(Color32::from_gray(110)));
+            line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(grey(90)));
+            line(ui, egui::RichText::new("No data leaves this Mac").size(11.0).color(grey(110)));
         });
     });
 }

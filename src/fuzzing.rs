@@ -103,7 +103,7 @@ pub fn sqlite(data: &[u8]) {
 
 /// A pasted table (CSV).
 pub fn csv(data: &[u8]) {
-    let _ = crate::features2::parse_csv(&String::from_utf8_lossy(data));
+    let _ = crate::datalink::parse_csv(&String::from_utf8_lossy(data));
 }
 
 /// An Excel workbook, through the third-party reader.
@@ -113,7 +113,7 @@ pub fn workbook(data: &[u8]) {
     // escapes the program's catch still unwinds out of this function and the fuzzer aborts on it.
     std::panic::set_hook(Box::new(|_| {}));
     let path = scratch("xlsx", data);
-    let _ = crate::features2::read_table_in(&path, "");
+    let _ = crate::datalink::read_table_in(&path, "");
 }
 
 /// A downloaded stencil ZIP (or a single stencil file).
@@ -225,8 +225,13 @@ pub fn if_status(data: &[u8]) {
 
 /// An Active Directory export: the first line is split into columns like a CSV table and every row read as a distinguished name.
 pub fn directory(data: &[u8]) {
-    let rows = crate::features2::parse_csv(&String::from_utf8_lossy(data));
+    let rows = crate::datalink::parse_csv(&String::from_utf8_lossy(data));
     let _ = crate::wizards::directory_chart(&mut Document::blank(), &rows, [Some(0), Some(1), Some(2), None, None, None], "fuzz");
+}
+
+/// An SVG drawing turned into one shape of outlines (Insert > SVG as Shapes).
+pub fn svg_shapes(data: &[u8]) {
+    let _ = crate::svgshapes::svg_to_shape(data);
 }
 
 /// A running configuration read for routes and interface addresses (the reachability test), and the speed and duplex a port sets.
@@ -368,6 +373,7 @@ mod seeds {
         put("vlan_table", "brief", b"sw1#show vlan brief\n\nVLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n1    default                          active    Gi1/0/1, Gi1/0/2\n                                                Gi1/0/4\n10   Users                            active    Gi1/0/5\n20   Voice                            active\n1002 fddi-default                     act/unsup\n");
         put("if_status", "ios", b"core1#show interfaces status\nPort      Name               Status       Vlan       Duplex  Speed Type\nTe1/1/1   to dist1           connected    trunk      full    a-10G SFP-10GBase-SR\nGi1/0/1   to acc a1          connected    trunk      a-full  a-1000 10/100/1000BaseTX\nGi1/0/2                      notconnect   1          auto    auto  10/100/1000BaseTX\nGi1/0/3   spare              err-disabled 1          auto    auto  10/100/1000BaseTX\nsw2#sh int status\nEth1/1        --                 connected 1         full    25G     SFP-H25GB-CU3M\n");
         put("directory", "ad", b"DistinguishedName,ObjectClass,Name\n\"OU=Sales,DC=corp,DC=local\",organizationalUnit,Sales\n\"CN=Smith\\, Ann,OU=Sales,DC=corp,DC=local\",user,Ann Smith\n\"CN=PC-0042,OU=Workstations,OU=Sales,DC=corp,DC=local\",computer,\n\"CN=Admin,CN=Users,DC=corp,DC=local\",user,\n");
+        put("svg_shapes", "logo", br##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><rect width="50" height="50" fill="#f00"/><circle cx="75" cy="25" r="20" fill="none" stroke="#00f" stroke-width="4"/><path d="M 10 10 C 20 0 30 0 40 10 Q 25 40 10 10 Z" fill="#0f0" transform="rotate(10)"/><g opacity="0.5"><ellipse cx="20" cy="20" rx="9" ry="4"/></g><linearGradient id="g"><stop offset="0" stop-color="#123"/></linearGradient><rect x="60" width="30" height="30" fill="url(#g)"/></svg>"##);
         put("reachability", "cfg", b"hostname r1\ninterface Gi0/0\n ip address 10.1.0.1 255.255.255.0\n speed 1000\n duplex full\ninterface Gi0/1\n ip address 10.0.0.1 255.255.255.252\nip route 10.2.2.0 255.255.255.0 10.0.0.2\nip route 0.0.0.0 0.0.0.0 10.0.0.2\nrouter ospf 1\nend\n10.1.0.10\n10.2.2.20\n");
         // Text languages.
         put("text_diagram", "sample", crate::textdiagram::SAMPLE.as_bytes());

@@ -10,7 +10,7 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
             let p = ui.painter();
             let hov = resp.hovered();
             let on = current.as_ref().is_some_and(|c| c.name == t.name);
-            p.rect(r.shrink(2.0), 3.0, t.background, Stroke::new(if hov || on { 2.0 } else { 1.0 }, if hov { Color32::from_rgb(0xF0, 0x8C, 0x00) } else if on { Color32::from_rgb(0x1E, 0x6F, 0xD9) } else { BORDER }), egui::StrokeKind::Inside);
+            p.rect(r.shrink(2.0), 3.0, t.background, Stroke::new(if hov || on { 2.0 } else { 1.0 }, if hov { Color32::from_rgb(0xF0, 0x8C, 0x00) } else if on { Color32::from_rgb(0x1E, 0x6F, 0xD9) } else { border() }), egui::StrokeKind::Inside);
             let v = current.as_ref().filter(|c| c.name == t.name).map(|c| c.variant as usize).unwrap_or(0);
             let b1 = Rect::from_min_size(r.min + vec2(8.0, 8.0), vec2(22.0, 14.0));
             let b2 = Rect::from_min_size(r.min + vec2(24.0, 30.0), vec2(22.0, 14.0));
@@ -30,7 +30,7 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
             ui.horizontal(|ui| {
                 for (k, col) in theme.accents.iter().enumerate() {
                     let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
-                    ui.painter().rect(r, 3.0, *col, Stroke::new(if k == vsel && current.is_some() { 2.5 } else { 1.0 }, if k == vsel && current.is_some() { Color32::from_rgb(0x1E, 0x6F, 0xD9) } else { BORDER }), egui::StrokeKind::Inside);
+                    ui.painter().rect(r, 3.0, *col, Stroke::new(if k == vsel && current.is_some() { 2.5 } else { 1.0 }, if k == vsel && current.is_some() { Color32::from_rgb(0x1E, 0x6F, 0xD9) } else { border() }), egui::StrokeKind::Inside);
                     if resp.on_hover_text(format!("Colour {} of the {} theme", k + 1, theme.name)).clicked() {
                         app.apply_page_theme(ti, k, app.theme_all_pages);
                     }

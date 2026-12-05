@@ -357,17 +357,17 @@ fn write_extras_shapes(out: &mut String, next: &mut u32, page: &Page, fctx: &cra
         };
         generated_shape(out, next, ph, "Header or footer", Rect::from_min_size(pos2(min_x, at.y - 8.0), vec2(w, 16.0)), None, None, &text, 9.0, a == HAlign::Left);
     }
-    if let (Some(tb), Some(r)) = (page.title_block.as_ref(), crate::features3::title_rect(page)) {
-        let text: Vec<String> = crate::features3::title_rows(tb, page).into_iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| format!("{k}: {v}")).collect();
+    if let (Some(tb), Some(r)) = (page.title_block.as_ref(), crate::netdocs::title_rect(page)) {
+        let text: Vec<String> = crate::netdocs::title_rows(tb, page).into_iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| format!("{k}: {v}")).collect();
         generated_shape(out, next, ph, "Title block", r, Some(Color32::WHITE), Some(Color32::from_gray(60)), &text.join("\n"), 9.0, true);
     }
-    if let Some(r) = crate::features3::legend_rect(page) {
+    if let Some(r) = crate::netdocs::legend_rect(page) {
         generated_shape(out, next, ph, "Legend", r, Some(Color32::WHITE), Some(Color32::from_gray(150)), "Legend", 8.0, true);
-        for (i, item) in crate::features3::legend_items(page).iter().enumerate() {
+        for (i, item) in crate::netdocs::legend_items(page).iter().enumerate() {
             let y = r.min.y + 24.0 + i as f32 * 18.0 + 9.0;
             let (swatch, label, line) = match item {
-                crate::features3::LegendItem::Link(t) => (t.look().0, t.label().to_string(), None),
-                crate::features3::LegendItem::Rule(rule) => (rule.color, format!("{} = {}", rule.field, rule.equals), Some(Color32::from_gray(90))),
+                crate::netdocs::LegendItem::Link(t) => (t.look().0, t.label().to_string(), None),
+                crate::netdocs::LegendItem::Rule(rule) => (rule.color, format!("{} = {}", rule.field, rule.equals), Some(Color32::from_gray(90))),
             };
             let sw = Rect::from_center_size(pos2(r.min.x + 31.0, y), vec2(42.0, if line.is_some() { 11.0 } else { 3.0 }));
             generated_shape(out, next, ph, "Legend swatch", sw, Some(swatch), line, "", 8.0, false);
@@ -472,7 +472,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let (w, h) = (s.size.x / PX_PER_INCH, s.size.y / PX_PER_INCH);
         let local = |p: Pos2| pos2(p.x + w / 2.0, h / 2.0 - p.y);
         // A colour rule that applies is drawn into the file; the original fill is kept in a hidden cell.
-        let ruled = crate::features3::styled_for_rules(page, s).filter(|(_, halo)| halo.is_none()).filter(|_| s.paths.iter().all(|p| p.fill_color.is_none())).map(|(t, _)| t);
+        let ruled = crate::netdocs::styled_for_rules(page, s).filter(|(_, halo)| halo.is_none()).filter(|_| s.paths.iter().all(|p| p.fill_color.is_none())).map(|(t, _)| t);
         let sv: &Shape = ruled.as_ref().unwrap_or(s);
         let needs_group = s.kind == ShapeKind::Custom && (!s.images.is_empty() || s.paths.iter().any(|p| p.fill_color.is_some() || p.line_color.is_some()));
         let typ = if needs_group { "Group" } else { "Shape" };
@@ -826,7 +826,7 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let fctx = crate::fields::FieldCtx { page_no: i + 1, pages: doc.pages.len(), date: crate::features::today(), file: file.clone(), page_name: p.name.clone(), scale: p.scale.as_ref().map(|s| s.label()).unwrap_or_else(|| "no scale".into()) };
+            let fctx = crate::fields::FieldCtx { page_no: i + 1, pages: doc.pages.len(), date: crate::findlayers::today(), file: file.clone(), page_name: p.name.clone(), scale: p.scale.as_ref().map(|s| s.label()).unwrap_or_else(|| "no scale".into()) };
             write_page(doc, p, &mut media, &fctx)
         })
         .collect();

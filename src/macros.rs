@@ -257,6 +257,7 @@ impl App {
             done += 1;
         }
         self.undo.truncate(keep.max(1));
+        self.feat.undo_serial += 1;
         self.status = format!("Macro ran: {done} command{}", if done == 1 { "" } else { "s" });
         done
     }

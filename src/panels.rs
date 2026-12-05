@@ -30,6 +30,9 @@ impl App {
                     if qat_button(ui, SYM_REDO, &format!("Redo ({SYM_SHIFT}{SYM_CMD}Z)")).clicked() {
                         self.do_redo();
                     }
+                    if qat_button(ui, "\u{1F50D}", &format!("Tell me what you want to do ({SYM_CMD}K)")).clicked() {
+                        self.open_command_search();
+                    }
                     let title = format!("{} - DiagramCraft", self.doc_title());
                     let r = ui.max_rect();
                     ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, title, FontId::proportional(13.0), Color32::WHITE);
@@ -42,8 +45,8 @@ impl App {
             .exact_size(28.0)
             .frame(
                 egui::Frame::new()
-                    .fill(Color32::from_rgb(0xEE, 0xEE, 0xEE))
-                    .stroke(Stroke::new(1.0, BORDER))
+                    .fill(band())
+                    .stroke(Stroke::new(1.0, border()))
                     .inner_margin(Margin::symmetric(6, 0)),
             )
             .show(ui, |ui| {
@@ -74,17 +77,18 @@ impl App {
                         let name = if self.doc.pages[i].is_background { format!("\u{25A6} {}", self.doc.pages[i].name) } else { self.doc.pages[i].name.clone() };
                         let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(12.5), Color32::BLACK);
                         let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, 24.0), Sense::click());
+                        a11y_button(ui, &resp, &format!("Page {name}"), Some(i == self.page));
                         let p = ui.painter();
                         if active {
-                            p.rect(rect, CornerRadius { nw: 0, ne: 0, sw: 3, se: 3 }, Color32::WHITE, Stroke::new(1.0, BORDER), egui::StrokeKind::Inside);
+                            p.rect(rect, CornerRadius { nw: 0, ne: 0, sw: 3, se: 3 }, surface(), Stroke::new(1.0, border()), egui::StrokeKind::Inside);
                             p.line_segment([rect.left_top(), rect.right_top()], Stroke::new(2.0, ACCENT));
                         } else if resp.hovered() {
-                            p.rect_filled(rect, 3.0, Color32::from_gray(225));
+                            p.rect_filled(rect, 3.0, grey(225));
                         } else if self.doc.pages[i].generated.is_some() {
                             // A page made from another (a view) is tinted blue so it is plain it is a new page.
                             p.rect_filled(rect, 3.0, Color32::from_rgb(0xDC, 0xE9, 0xFA));
                         }
-                        let color = if active { ACCENT_DARK } else { Color32::from_gray(60) };
+                        let color = if active { accent_ink() } else { grey(60) };
                         p.text(rect.center(), egui::Align2::CENTER_CENTER, name, FontId::proportional(12.5), color);
                         let resp = if self.doc.pages[i].generated.is_some() { resp.on_hover_text("A page generated from another one (a view). The page it was made from is unchanged.") } else { resp };
                         if resp.clicked() {
@@ -178,10 +182,10 @@ impl App {
     pub fn status_bar(&mut self, ui: &mut egui::Ui) {
         egui::Panel::bottom("status")
             .exact_size(24.0)
-            .frame(egui::Frame::new().fill(Color32::from_rgb(0xF3, 0xF3, 0xF3)).inner_margin(Margin::symmetric(10, 0)))
+            .frame(egui::Frame::new().fill(band()).inner_margin(Margin::symmetric(10, 0)))
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
-                    let small = |t: String| RichText::new(t).size(11.5).color(Color32::from_gray(70));
+                    let small = |t: String| RichText::new(t).size(11.5).color(grey(70));
                     ui.label(small(format!("Page {} of {}", self.page + 1, self.doc.pages.len())));
                     ui.separator();
                     let ids = self.selected_shapes();
@@ -209,6 +213,10 @@ impl App {
                         {
                             self.need_fit = true;
                         }
+                        let label = if self.privacy.follow_system { "System" } else if self.privacy.dark { "Dark" } else { "Light" };
+                        if ui.selectable_label(self.privacy.dark, label).on_hover_text("Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colours do not change").clicked() {
+                            self.cycle_appearance();
+                        }
                         if ui.selectable_label(self.show_grid, "Grid").on_hover_text("Show or hide the grid lines on the page").clicked() {
                             self.show_grid = !self.show_grid;
                         }
@@ -234,6 +242,7 @@ impl App {
 
 fn qat_button(ui: &mut egui::Ui, icon: &str, tip: &str) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 24.0), Sense::click());
+    a11y_button(ui, &resp, tip, None);
     if resp.hovered() {
         ui.painter().rect_filled(rect, 3.0, ACCENT_DARK);
     }
@@ -243,8 +252,8 @@ fn qat_button(ui: &mut egui::Ui, icon: &str, tip: &str) -> egui::Response {
 
 fn section(ui: &mut egui::Ui, name: &str) {
     ui.add_space(2.0);
-    ui.label(RichText::new(name.to_uppercase()).size(11.0).strong().color(ACCENT_DARK));
+    ui.label(RichText::new(name.to_uppercase()).size(11.0).strong().color(accent_ink()));
     let r = ui.available_rect_before_wrap();
-    ui.painter().line_segment([pos2(r.min.x, r.min.y), pos2(r.max.x, r.min.y)], Stroke::new(1.0, BORDER));
+    ui.painter().line_segment([pos2(r.min.x, r.min.y), pos2(r.max.x, r.min.y)], Stroke::new(1.0, border()));
     ui.add_space(4.0);
 }

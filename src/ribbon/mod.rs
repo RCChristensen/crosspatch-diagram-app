@@ -9,20 +9,21 @@ use eframe::egui::{
 };
 
 fn big_button(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> Response {
-    let galley = ui.painter().layout(label.to_string(), FontId::proportional(11.5), Color32::from_gray(40), 64.0);
+    let galley = ui.painter().layout(label.to_string(), FontId::proportional(11.5), grey(40), 64.0);
     let w = galley.size().x.max(32.0) + 10.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 68.0), Sense::click());
+    a11y_button(ui, &resp, label, Some(active));
     let p = ui.painter();
     if active {
-        p.rect(rect, 3.0, Color32::from_rgb(0xC9, 0xDA, 0xF2), Stroke::new(1.0, Color32::from_rgb(0x9A, 0xB8, 0xE3)), egui::StrokeKind::Inside);
+        p.rect(rect, 3.0, if is_dark() { Color32::from_rgb(0x4A, 0x5C, 0x80) } else { Color32::from_rgb(0xC9, 0xDA, 0xF2) }, Stroke::new(1.0, Color32::from_rgb(0x9A, 0xB8, 0xE3)), egui::StrokeKind::Inside);
     } else if resp.hovered() {
-        p.rect(rect, 3.0, ACCENT_LIGHT, Stroke::new(1.0, Color32::from_rgb(0xB9, 0xCE, 0xEC)), egui::StrokeKind::Inside);
+        p.rect(rect, 3.0, accent_wash(), Stroke::new(1.0, Color32::from_rgb(0xB9, 0xCE, 0xEC)), egui::StrokeKind::Inside);
     }
     let ir = Rect::from_center_size(pos2(rect.center().x, rect.min.y + 20.0), vec2(28.0, 28.0));
     draw_icon(p, ir, icon);
     let gpos = pos2(rect.center().x, rect.min.y + 38.0);
     let gw = galley.size().x;
-    p.galley(pos2(gpos.x - gw / 2.0, gpos.y), galley, Color32::from_gray(40));
+    p.galley(pos2(gpos.x - gw / 2.0, gpos.y), galley, grey(40));
     resp.on_hover_text(tip)
 }
 
@@ -32,17 +33,18 @@ fn small_button(ui: &mut Ui, icon: Icon, label: &str, active: bool) -> Response 
 
 /// A small ribbon button whose 16-pixel picture is painted by `draw`.
 fn small_button_drawn(ui: &mut Ui, label: &str, active: bool, draw: impl FnOnce(&Painter, Rect)) -> Response {
-    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(11.5), Color32::from_gray(40));
+    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(11.5), grey(40));
     let w = galley.size().x + 28.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 21.0), Sense::click());
+    a11y_button(ui, &resp, label, Some(active));
     let p = ui.painter();
     if active {
-        p.rect(rect, 3.0, Color32::from_rgb(0xC9, 0xDA, 0xF2), Stroke::new(1.0, Color32::from_rgb(0x9A, 0xB8, 0xE3)), egui::StrokeKind::Inside);
+        p.rect(rect, 3.0, if is_dark() { Color32::from_rgb(0x4A, 0x5C, 0x80) } else { Color32::from_rgb(0xC9, 0xDA, 0xF2) }, Stroke::new(1.0, Color32::from_rgb(0x9A, 0xB8, 0xE3)), egui::StrokeKind::Inside);
     } else if resp.hovered() {
-        p.rect_filled(rect, 3.0, ACCENT_LIGHT);
+        p.rect_filled(rect, 3.0, accent_wash());
     }
     draw(p, Rect::from_min_size(rect.min + vec2(4.0, 2.5), vec2(16.0, 16.0)));
-    p.galley(pos2(rect.min.x + 24.0, rect.center().y - galley.size().y / 2.0), galley, Color32::from_gray(40));
+    p.galley(pos2(rect.min.x + 24.0, rect.center().y - galley.size().y / 2.0), galley, grey(40));
     resp
 }
 
@@ -62,7 +64,7 @@ fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
             row_h = inner.response.rect.height();
             let w = inner.response.rect.width().max(40.0);
             let (r, _) = ui.allocate_exact_size(vec2(w, 14.0), Sense::hover());
-            ui.painter().text(r.center(), Align2::CENTER_CENTER, label, FontId::proportional(10.5), Color32::from_gray(110));
+            ui.painter().text(r.center(), Align2::CENTER_CENTER, label, FontId::proportional(10.5), grey(110));
         })
         .response;
     let h = row_h + 14.0;
@@ -71,7 +73,7 @@ fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
     }
     let x = resp.rect.max.x + 5.0;
     ui.add_space(10.0);
-    ui.painter().line_segment([pos2(x, resp.rect.min.y + 6.0), pos2(x, resp.rect.max.y - 4.0)], Stroke::new(1.0, Color32::from_gray(226)));
+    ui.painter().line_segment([pos2(x, resp.rect.min.y + 6.0), pos2(x, resp.rect.max.y - 4.0)], Stroke::new(1.0, grey(226)));
 }
 
 fn column(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
@@ -95,7 +97,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
         Color32::from_rgb(0x5B, 0x9B, 0xD5),
         Color32::from_rgb(0x70, 0xAD, 0x47),
     ];
-    ui.label(RichText::new("Theme Colors").size(11.0).color(Color32::from_gray(90)));
+    ui.label(RichText::new("Theme Colors").size(11.0).color(grey(90)));
     for row in 0..6 {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
@@ -109,7 +111,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
                     _ => darken(b, 0.5),
                 };
                 let (r, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
-                ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { Color32::from_gray(200) }), egui::StrokeKind::Inside);
+                ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { grey(200) }), egui::StrokeKind::Inside);
                 if resp.clicked() {
                     on_pick(c);
                     ui.close();
@@ -121,7 +123,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
         }
     }
     ui.add_space(4.0);
-    ui.label(RichText::new("Standard Colors").size(11.0).color(Color32::from_gray(90)));
+    ui.label(RichText::new("Standard Colors").size(11.0).color(grey(90)));
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
         for c in [
@@ -138,7 +140,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
         ] {
             let c = Color32::from_rgb(c.0, c.1, c.2);
             let (r, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
-            ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { Color32::from_gray(200) }), egui::StrokeKind::Inside);
+            ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { grey(200) }), egui::StrokeKind::Inside);
             if resp.clicked() {
                 on_pick(c);
                 ui.close();
@@ -208,7 +210,7 @@ const DRAWABLE_SHAPES: &[(&str, &[ShapeKind])] = &[
 fn shapes_menu(app: &mut App, ui: &mut Ui) {
     let kind = app.draw_kind;
     let label = format!("{} {SYM_OPEN}", kind.label());
-    let resp = small_button_drawn(ui, &label, app.tool == Tool::Shape, |p, r| render::draw_stencil_icon(p, r, kind, Color32::from_rgb(0xDD, 0xE8, 0xF7), Color32::from_gray(70)))
+    let resp = small_button_drawn(ui, &label, app.tool == Tool::Shape, |p, r| render::draw_stencil_icon(p, r, kind, Color32::from_rgb(0xDD, 0xE8, 0xF7), grey(70)))
         .on_hover_text("Pick a shape, then drag on the page to draw it. Esc or the Pointer tool stops.");
     egui::Popup::menu(&resp).show(|ui| {
         if let Some(k) = shape_grid(ui, Some(app.draw_kind)) {
@@ -223,19 +225,20 @@ fn shape_grid(ui: &mut Ui, current: Option<ShapeKind>) -> Option<ShapeKind> {
     ui.set_min_width(200.0);
     let mut picked = None;
     for (title, kinds) in DRAWABLE_SHAPES {
-        ui.label(RichText::new(*title).size(11.0).strong().color(Color32::from_gray(90)));
+        ui.label(RichText::new(*title).size(11.0).strong().color(grey(90)));
         for row in kinds.chunks(6) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
                 for &k in row {
                     let (r, resp) = ui.allocate_exact_size(vec2(30.0, 26.0), Sense::click());
+                    a11y_button(ui, &resp, "Shape style", Some(current == Some(k)));
                     let p = ui.painter();
                     if current == Some(k) {
-                        p.rect(r, 3.0, Color32::from_rgb(0xC9, 0xDA, 0xF2), Stroke::new(1.0, Color32::from_rgb(0x9A, 0xB8, 0xE3)), egui::StrokeKind::Inside);
+                        p.rect(r, 3.0, if is_dark() { Color32::from_rgb(0x4A, 0x5C, 0x80) } else { Color32::from_rgb(0xC9, 0xDA, 0xF2) }, Stroke::new(1.0, Color32::from_rgb(0x9A, 0xB8, 0xE3)), egui::StrokeKind::Inside);
                     } else if resp.hovered() {
-                        p.rect_filled(r, 3.0, ACCENT_LIGHT);
+                        p.rect_filled(r, 3.0, accent_wash());
                     }
-                    render::draw_stencil_icon(p, r.shrink(3.0), k, Color32::from_rgb(0xDD, 0xE8, 0xF7), Color32::from_gray(70));
+                    render::draw_stencil_icon(p, r.shrink(3.0), k, Color32::from_rgb(0xDD, 0xE8, 0xF7), grey(70));
                     if resp.on_hover_text(k.label()).clicked() {
                         picked = Some(k);
                     }
@@ -253,7 +256,7 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
         ui.set_min_width(230.0);
         let names: Vec<String> = app.doc.named_styles.iter().map(|n| n.name.clone()).collect();
         if names.is_empty() {
-            ui.label(RichText::new("No named styles yet. Format a shape, then save its look below.").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new("No named styles yet. Format a shape, then save its look below.").size(11.0).color(grey(110)));
         }
         let mut action: Option<(&str, String)> = None;
         for name in &names {
@@ -293,7 +296,7 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
 /// The Replace Shape menu (a grid of shapes to swap the selected ones for).
 fn replace_shape_menu(app: &mut App, ui: &mut Ui) {
     menu_small(ui, Icon::Rect, "Replace Shape", |ui| {
-        ui.label(RichText::new("Swap the selected shapes for:").size(11.0).color(Color32::from_gray(110)));
+        ui.label(RichText::new("Swap the selected shapes for:").size(11.0).color(grey(110)));
         if let Some(k) = shape_grid(ui, None) {
             app.replace_shapes(k);
             ui.close();
@@ -319,7 +322,7 @@ const FLAT_RIBBON: bool = true;
 pub fn ribbon(app: &mut App, ui: &mut Ui) {
     egui::Panel::top("ribbon_tabs")
         .exact_size(30.0)
-        .frame(egui::Frame::new().fill(if FLAT_RIBBON { Color32::WHITE } else { Color32::from_rgb(0xF3, 0xF3, 0xF3) }).inner_margin(egui::Margin { left: 6, right: 6, top: 2, bottom: 0 }))
+        .frame(egui::Frame::new().fill(if FLAT_RIBBON { surface() } else { Color32::from_rgb(0xF3, 0xF3, 0xF3) }).inner_margin(egui::Margin { left: 6, right: 6, top: 2, bottom: 0 }))
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
@@ -327,12 +330,13 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
                     let galley = ui.painter().layout_no_wrap(name.to_string(), FontId::proportional(13.0), Color32::BLACK);
                     let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 26.0, 28.0), Sense::click());
                     let active = app.tab == tab;
+                    a11y_button(ui, &resp, &format!("{name} tab"), Some(active));
                     let p = ui.painter();
                     // Plain text tabs, the active one in the accent colour with a rounded underline (File included: it opens the File tab like the others).
                     if resp.hovered() && !active {
-                        p.rect_filled(r.shrink2(vec2(2.0, 3.0)), 4.0, Color32::from_gray(231));
+                        p.rect_filled(r.shrink2(vec2(2.0, 3.0)), 4.0, grey(231));
                     }
-                    let color = if active { ACCENT_DARK } else { Color32::from_gray(45) };
+                    let color = if active { accent_ink() } else { grey(45) };
                     p.text(r.center(), Align2::CENTER_CENTER, name, FontId::proportional(13.5), color);
                     if active {
                         let w = galley.size().x;
@@ -351,20 +355,20 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
     // its words and its picture.
     egui::Panel::top("ribbon")
         .exact_size(126.0)
-        .frame(egui::Frame::new().fill(if FLAT_RIBBON { Color32::WHITE } else { Color32::from_rgb(0xF3, 0xF3, 0xF3) }).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 6 }))
+        .frame(egui::Frame::new().fill(if FLAT_RIBBON { surface() } else { Color32::from_rgb(0xF3, 0xF3, 0xF3) }).inner_margin(egui::Margin { left: 8, right: 8, top: 3, bottom: 6 }))
         .show(ui, |ui| {
             // Desktop Visio: the buttons sit directly on the white band, which ends in a thin line. Visio for the web: a white rounded card with a shadow.
             if FLAT_RIBBON {
                 let r = ui.max_rect();
-                ui.painter().hline(r.x_range().expand(8.0), r.bottom() + 5.5, Stroke::new(1.0, Color32::from_gray(214)));
+                ui.painter().hline(r.x_range().expand(8.0), r.bottom() + 5.5, Stroke::new(1.0, grey(214)));
             }
             let card = if FLAT_RIBBON {
                 egui::Frame::new().inner_margin(egui::Margin { left: 4, right: 4, top: 2, bottom: 2 })
             } else {
                 egui::Frame::new()
-                    .fill(Color32::WHITE)
+                    .fill(surface())
                     .corner_radius(egui::CornerRadius::same(8))
-                    .stroke(Stroke::new(1.0, Color32::from_gray(233)))
+                    .stroke(Stroke::new(1.0, grey(233)))
                     .shadow(egui::Shadow { offset: [0, 1], blur: 6, spread: 0, color: Color32::from_black_alpha(26) })
                     .inner_margin(egui::Margin { left: 8, right: 8, top: 4, bottom: 2 })
             };

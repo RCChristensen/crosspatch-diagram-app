@@ -22,9 +22,24 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
             ui.checkbox(&mut app.show_guides, "Alignment guides");
         });
     });
+    group(ui, "Appearance", |ui| {
+        column(ui, |ui| {
+            let mut dark = app.privacy.dark;
+            if ui.checkbox(&mut dark, "Dark appearance").on_hover_text("Dark window, ribbon and panels. The drawing's own colours do not change").changed() {
+                app.toggle_dark();
+            }
+            let mut follow = app.privacy.follow_system;
+            if ui.checkbox(&mut follow, "Match system").on_hover_text("Follow the Mac's own light or dark setting (System Settings > Appearance)").changed() {
+                app.set_appearance(follow, app.privacy.dark);
+            }
+        });
+    });
     group(ui, "Visual Aids", |ui| {
         column(ui, |ui| {
             ui.checkbox(&mut app.snap, "Snap to grid");
+            if ui.checkbox(&mut app.privacy.metric_rulers, "Centimetre ruler").on_hover_text("Number the rulers in centimetres instead of inches").changed() && !cfg!(test) {
+                app.privacy.save();
+            }
         });
     });
     group(ui, "Task Panes", |ui| {
@@ -32,6 +47,14 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
             ui.checkbox(&mut app.show_shapes, "Shapes");
             ui.checkbox(&mut app.show_format, "Format Shape");
         });
+    });
+    group(ui, "Views", |ui| {
+        if big_button(ui, Icon::Fit, "Overview", app.feat.views_open, "A map of the page with the part on screen outlined (click in it to move there), and named views you can come back to").clicked() {
+            app.feat.views_open = !app.feat.views_open;
+        }
+        if big_button(ui, Icon::ZoomIn, "Zoom to Selection", false, "Fill the window with the selected shapes").clicked() {
+            app.zoom_to_selection();
+        }
     });
     group(ui, "Zoom", |ui| {
         if big_button(ui, Icon::Fit, "Fit to Window", false, &format!("Show the whole page ({SYM_CMD}0)")).clicked() {

@@ -19,6 +19,24 @@ pub struct FeatureState {
     pub layers_open: bool,
     pub new_layer: String,
     pub show_comments: bool,
+    /// The Undo List window, and the words for its steps (kept until `undo_serial` moves on).
+    pub undo_open: bool,
+    pub undo_serial: u64,
+    pub undo_cache_serial: u64,
+    pub undo_cache: Vec<String>,
+    /// The command search window (Cmd-K): its box, the chosen line, and whether the box should take the keyboard on the next frame.
+    pub cmd_open: bool,
+    pub cmd_query: String,
+    pub cmd_sel: usize,
+    pub cmd_focus: bool,
+    /// The Crop Picture window and the percentages cut from each side (left, top, right, bottom).
+    pub crop_open: bool,
+    pub crop: [f32; 4],
+    /// The Overview window, its name box, and the welcome tour with the step it is on.
+    pub views_open: bool,
+    pub view_name: String,
+    pub tour_open: bool,
+    pub tour_step: usize,
 }
 
 impl FeatureState {
@@ -203,7 +221,7 @@ impl App {
                 }
             });
             if !self.feat.find_note.is_empty() {
-                ui.label(RichText::new(&self.feat.find_note).color(ACCENT_DARK));
+                ui.label(RichText::new(&self.feat.find_note).color(accent_ink()));
             }
         });
         self.feat.find_open = open;
@@ -263,7 +281,7 @@ impl App {
     /// Shape data of every shape on every page as CSV (a simple "shape report").
     pub fn export_shape_report(&mut self) {
         let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name(format!("{} shape data.csv", self.doc_title().trim_end_matches(SYM_DOT).trim())).save_file() else { return };
-        match std::fs::write(&path, crate::features4::shape_data_csv(&self.doc)) {
+        match std::fs::write(&path, crate::pictureio::shape_data_csv(&self.doc)) {
             Ok(()) => self.status = "Exported the shape data report".into(),
             Err(e) => self.status = format!("Couldn't export: {e}"),
         }
@@ -311,7 +329,7 @@ impl App {
                 for c in &mut self.doc.pages[page].comments {
                     let frame = egui::Frame::new()
                         .fill(if Some(c.id) == active { Color32::from_rgb(0xFF, 0xF6, 0xD5) } else { Color32::from_gray(248) })
-                        .stroke(Stroke::new(1.0, BORDER))
+                        .stroke(Stroke::new(1.0, border()))
                         .corner_radius(4)
                         .inner_margin(6);
                     frame.show(ui, |ui| {
@@ -468,6 +486,21 @@ impl App {
         }
         if self.feat.layers_open {
             self.layers_window(ctx);
+        }
+        if self.feat.undo_open {
+            self.undo_window(ctx);
+        }
+        if self.feat.cmd_open {
+            self.command_window(ctx);
+        }
+        if self.feat.crop_open {
+            self.crop_window(ctx);
+        }
+        if self.feat.views_open {
+            self.views_window(ctx);
+        }
+        if self.feat.tour_open {
+            self.tour_window(ctx);
         }
     }
 }
