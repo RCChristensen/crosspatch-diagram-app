@@ -59,7 +59,7 @@ impl App {
     // ---- Spreadsheet link ---------------------------------------------------------------
 
     pub fn link_data_dialog(&mut self) {
-        let Some(p) = rfd::FileDialog::new().set_title("Choose a spreadsheet or database").add_filter("Spreadsheet or database", &["csv", "xlsx", "xls", "ods", "sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
+        let Some(p) = rfd::FileDialog::new().set_title("Choose a spreadsheet or database").add_filter("Spreadsheet or database", &["csv", "xlsx", "sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
         let tables = if crate::sqlite::looks_like_sqlite(&p) { crate::sqlite::tables(&p).unwrap_or_default() } else { Vec::new() };
         let table = tables.first().cloned().unwrap_or_default();
         match read_table_in(&p, &table) {
@@ -312,6 +312,38 @@ fn guess_kind(headers: &[String], row: &[String]) -> ShapeKind {
     }
 }
 
+/// The largest spreadsheet or CSV file read for a table: far more than any device list, and small enough that reading it whole cannot use up the memory.
+pub const MAX_TABLE_FILE_BYTES: u64 = 64 * 1024 * 1024;
+
+/// Refuse a table file that is too big by its size on disk.
+fn check_table_file(path: &std::path::Path) -> Result<(), String> {
+    let len = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if len > MAX_TABLE_FILE_BYTES {
+        return Err(format!("the file is larger than {} MB, which no device list is", MAX_TABLE_FILE_BYTES / (1024 * 1024)));
+    }
+    Ok(())
+}
+
+/// An .xlsx (a zip archive) unpacked here under counted limits and packed again, uncompressed, in memory, for the spreadsheet reader to open. The unpacking
+/// counts the bytes it actually produces, so a file that lies about its unpacked size ("zip bomb") is stopped at the limit; the reader then only ever sees
+/// an archive whose sizes are true and small.
+fn clean_xlsx(path: &std::path::Path) -> Result<std::io::Cursor<Vec<u8>>, String> {
+    use std::io::Write;
+    let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
+    let lim = crate::limits::ArchiveLimits { input_bytes: MAX_TABLE_FILE_BYTES, part_bytes: 128 * 1024 * 1024, total_bytes: 256 * 1024 * 1024, parts: crate::limits::MAX_ARCHIVE_PARTS };
+    let parts = crate::limits::read_zip_parts(&bytes, lim, |name| Some(name.to_string()))?;
+    drop(bytes);
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    for (name, data) in parts {
+        zip.start_file(name, opts).map_err(|e| e.to_string())?;
+        zip.write_all(&data).map_err(|e| e.to_string())?;
+    }
+    let mut out = zip.finish().map_err(|e| e.to_string())?;
+    out.set_position(0);
+    Ok(out)
+}
+
 /// Headers and rows of a spreadsheet, or of one table (the first when `table` is empty) of a database file.
 pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
     if crate::sqlite::looks_like_sqlite(path) {
@@ -323,16 +355,18 @@ pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>
     if matches!(ext.as_str(), "xls" | "xlsb" | "ods" | "xlt" | "xla") {
         return Err(format!("old spreadsheet files (.{ext}) are not opened for now, because the reader for them has a known security problem. Open the sheet in Excel and save it as .xlsx or .csv, then choose that file"));
     }
+    check_table_file(path)?;
     let mut rows: Vec<Vec<String>> = if ext == "csv" || ext == "txt" {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
         parse_csv(&String::from_utf8_lossy(&bytes))
     } else {
         // The spreadsheet reader is someone else's code: a damaged file once made it panic (an overflow in reading a cell range), so a panic
         // inside it is turned into a message here.
-        std::panic::catch_unwind(|| -> Result<Vec<Vec<String>>, String> {
+        let clean = clean_xlsx(path)?;
+        std::panic::catch_unwind(move || -> Result<Vec<Vec<String>>, String> {
             use calamine::Reader;
             // (.xlsx only, read as such: the file's own extension is not allowed to pick one of the other, advisory-listed readers.)
-            let mut wb: calamine::Xlsx<std::io::BufReader<std::fs::File>> = calamine::open_workbook(path).map_err(|e: calamine::XlsxError| e.to_string())?;
+            let mut wb: calamine::Xlsx<std::io::Cursor<Vec<u8>>> = calamine::Xlsx::new(clean).map_err(|e: calamine::XlsxError| e.to_string())?;
             let range = wb.worksheet_range_at(0).ok_or("the workbook has no sheets")?.map_err(|e| e.to_string())?;
             Ok(range.rows().map(|r| r.iter().map(|c| c.to_string()).collect()).collect())
         })

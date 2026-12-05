@@ -848,10 +848,43 @@ fn old_binary_and_opendocument_spreadsheets_are_refused_and_xlsx_and_csv_still_o
     let fake = dir.join("renamed.xlsx");
     std::fs::write(&fake, b"\xD0\xCF\x11\xE0 an old file with a new name").unwrap();
     assert!(crate::features2::read_table_in(&fake, "").is_err());
-    // CSV and a real .xlsx still open.
+    // CSV and a real .xlsx (unpacked under the limits, packed again and read) still open.
+    let real = dir.join("real.xlsx");
+    crate::xlsx::write(&real, &[crate::xlsx::Sheet { name: "Devices".into(), rows: vec![vec!["name".into(), "ip".into()], vec!["core-sw1".into(), "10.0.0.1".into()]] }]).unwrap();
+    let (h, r) = crate::features2::read_table_in(&real, "").unwrap();
+    assert_eq!((h, r), (vec!["name".to_string(), "ip".to_string()], vec![vec!["core-sw1".to_string(), "10.0.0.1".to_string()]]));
     let csv = dir.join("t.csv");
     std::fs::write(&csv, "name,ip\nsw1,10.0.0.1\n").unwrap();
     let (h, r) = crate::features2::read_table_in(&csv, "").unwrap();
     assert_eq!((h.len(), r.len()), (2, 1));
+}
+
+#[test]
+fn a_table_file_that_is_too_big_or_unpacks_to_far_too_much_is_refused_before_it_is_read() {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("ds_sec_table_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    // A CSV past the size limit (a sparse file: no disk space is used) is refused by size alone.
+    let big = dir.join("huge.csv");
+    std::fs::File::create(&big).unwrap().set_len(crate::features2::MAX_TABLE_FILE_BYTES + 1).unwrap();
+    let err = crate::features2::read_table_in(&big, "").unwrap_err();
+    assert!(err.contains("larger than"), "{err}");
+    // A small .xlsx-named zip whose one part unpacks to 300 MB of zeros is stopped at the limit while being unpacked, never held whole.
+    let bomb = dir.join("bomb.xlsx");
+    {
+        let mut z = zip::ZipWriter::new(std::fs::File::create(&bomb).unwrap());
+        z.start_file("xl/worksheets/sheet1.xml", zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)).unwrap();
+        let chunk = vec![0u8; 1024 * 1024];
+        for _ in 0..300 {
+            z.write_all(&chunk).unwrap();
+        }
+        z.finish().unwrap();
+    }
+    assert!(std::fs::metadata(&bomb).unwrap().len() < 2 * 1024 * 1024, "the test file should be small");
+    let err = crate::features2::read_table_in(&bomb, "").unwrap_err();
+    assert!(err.contains("unpacks to more than"), "{err}");
+    // The size the file CLAIMS does not matter: a part that lies about its size (small claim, real 300 MB) is stopped by counting what comes out.
+    // (The zip writer cannot be told to lie, so the claim-free route is the one above: the limit is on the bytes actually produced.)
+    std::fs::remove_dir_all(&dir).ok();
 }
 
