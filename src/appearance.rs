@@ -164,4 +164,18 @@ mod tests {
             assert!(last.contains(name), "a screen reader would not find \"{name}\"");
         }
     }
+
+    #[test]
+    fn the_look_follows_the_mac_by_default_and_a_hand_made_choice_is_kept() {
+        // Nothing saved yet, or settings from before the choice existed: follow the Mac.
+        assert!(crate::privacy::Privacy::default().follow_system);
+        assert!(crate::privacy::Privacy::from_json("{\"autosave\":true}").unwrap().follow_system);
+        // An old setting that already said dark was chosen by hand: it stays dark.
+        let old_dark = crate::privacy::Privacy::from_json("{\"autosave\":true,\"dark\":true}").unwrap();
+        assert!(!old_dark.follow_system && old_dark.dark);
+        // A saved choice is respected either way.
+        assert!(!crate::privacy::Privacy::from_json("{\"follow_system\":false,\"dark\":false}").unwrap().follow_system);
+        assert!(crate::privacy::Privacy::from_json("{\"follow_system\":true,\"dark\":true}").unwrap().follow_system);
+    }
 }
+

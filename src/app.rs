@@ -415,6 +415,11 @@ impl App {
         if !cfg!(test) && !screenshot_run && !app.privacy.seen_tour {
             app.feat.tour_open = true;
         }
+        // A picture-taking run is always light (or dark with --dark), whatever the Mac or the saved settings say, so pictures are comparable.
+        if screenshot_run {
+            app.privacy.follow_system = false;
+            app.privacy.dark = false;
+        }
         // (--dark on the command line asked for it before the settings were read.)
         if !cfg!(test) && is_dark() {
             app.privacy.dark = true;

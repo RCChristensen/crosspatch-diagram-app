@@ -99,6 +99,10 @@ pub fn sqlite(data: &[u8]) {
     let path = scratch("sqlite", data);
     let _ = crate::sqlite::tables(&path);
     let _ = crate::sqlite::read_table(&path, None);
+    // The entity-relationship diagram reads the same file's table definitions and draws them.
+    if let Ok(tables) = crate::sqlite::erd_tables(&path) {
+        let _ = crate::erd::erd_page(&tables, &mut crate::model::Document::blank(), "fuzz");
+    }
 }
 
 /// A pasted table (CSV).

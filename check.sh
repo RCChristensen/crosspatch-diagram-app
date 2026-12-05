@@ -8,6 +8,12 @@ cd "$(dirname "$0")"
 echo "== build";  cargo build --locked
 echo "== tests (2 at a time; stopped if they use more than 8 GB)"; RUST_TEST_THREADS=2 ./memguard.sh 8000 cargo test --locked
 echo "== clippy (warnings are errors)"; cargo clippy --locked --all-targets -- -D warnings
+# The fuzzing project (fuzz/, its own workspace) is held to the same rule when the nightly toolchain has clippy (rustup component add clippy --toolchain nightly).
+if cargo +nightly clippy --version > /dev/null 2>&1; then
+    echo "== clippy on the fuzz targets (warnings are errors)"; (cd fuzz && cargo +nightly clippy --offline --all-targets -- -D warnings)
+else
+    echo "== clippy on the fuzz targets: nightly clippy is not installed, SKIPPED" >&2
+fi
 if command -v cargo-deny > /dev/null 2>&1; then
     echo "== dependencies (cargo deny)"; cargo deny --locked check advisories bans licenses sources
 else

@@ -37,7 +37,7 @@ pub struct Privacy {
     pub seen_tour: bool,
     /// Follow the Mac's own light or dark setting (View > Match system). The window library reports that setting with the window; nothing is read
     /// from disk and nothing leaves the Mac.
-    #[serde(default)]
+    #[serde(default = "yes")]
     pub follow_system: bool,
     /// The window's dark appearance (View > Dark appearance).
     #[serde(default)]
@@ -48,7 +48,7 @@ pub struct Privacy {
 
 impl Default for Privacy {
     fn default() -> Self {
-        Privacy { autosave: true, keep_history: false, metric_rulers: false, seen_tour: false, follow_system: false, dark: false, path: None }
+        Privacy { autosave: true, keep_history: false, metric_rulers: false, seen_tour: false, follow_system: true, dark: false, path: None }
     }
 }
 
@@ -95,9 +95,20 @@ impl Privacy {
 
     pub fn load() -> Self {
         let path = Self::default_path();
-        let mut p: Privacy = path.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        let mut p: Privacy = path.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| Self::from_json(&t)).unwrap_or_default();
         p.path = path;
         p
+    }
+
+    /// Settings read from their saved text. The light or dark look follows the Mac's own setting unless a choice was made by hand: settings saved before
+    /// that choice existed that already say "dark" keep it (it was chosen by hand), the rest follow the Mac.
+    pub fn from_json(text: &str) -> Option<Privacy> {
+        let mut p: Privacy = serde_json::from_str(text).ok()?;
+        let has_choice = serde_json::from_str::<serde_json::Value>(text).ok().is_some_and(|v| v.get("follow_system").is_some());
+        if !has_choice && p.dark {
+            p.follow_system = false;
+        }
+        Some(p)
     }
 
     /// Settings kept in a particular file (tests, so they never touch the real settings).
