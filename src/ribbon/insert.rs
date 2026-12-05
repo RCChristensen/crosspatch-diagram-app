@@ -1,0 +1,67 @@
+//! The ribbon's the Insert tab: pages, pictures, shapes, links and text.
+
+use super::*;
+
+pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
+    group(ui, "Pages", |ui| {
+        if big_button(ui, Icon::NewPage, "Blank Page", false, "Insert a new page").clicked() {
+            app.new_page();
+        }
+        if big_button(ui, Icon::DeletePage, "Delete Page", false, "Delete the current page").clicked() {
+            app.delete_page(app.page);
+        }
+    });
+    let center = {
+        let s = app.cur().size();
+        pos2(s.x / 2.0, s.y / 2.0)
+    };
+    group(ui, "Floor Plan", |ui| {
+        if big_button(ui, Icon::Line, "Wall", app.tool == Tool::Wall, "Drag along a wall: walls straighten and meet the ends of other walls. Doors and windows from Floor Plan Parts snap into them.").clicked() {
+            app.tool = Tool::Wall;
+        }
+        if big_button(ui, Icon::Size, "Room Areas", false, "Write each selected room's area under its name (all rooms if none are selected), in the page's drawing scale").clicked() {
+            app.label_room_areas();
+        }
+        if big_button(ui, Icon::Size, "Dimension Walls", false, "Add a self-measuring dimension line beside each selected wall (all walls if none are selected)").clicked() {
+            app.dimension_walls();
+        }
+    });
+    group(ui, "Diagram Parts", |ui| {
+        if big_button(ui, Icon::Container, "Container", false, "Insert a container to group shapes visually").clicked() {
+            app.add_shape(ShapeKind::Container, center);
+        }
+        if big_button(ui, Icon::Layout, "Swimlane", false, "Add a lane for a cross-functional flowchart (new lanes stack under the last one)").clicked() {
+            app.add_shape(ShapeKind::Swimlane, center);
+        }
+        if big_button(ui, Icon::Callout, "Callout", false, "Insert a callout").clicked() {
+            app.add_shape(ShapeKind::Callout, center);
+        }
+        if big_button(ui, Icon::Size, "Header & Footer", !app.cur().header_footer.is_empty(), "Text at the top and bottom of every page, with page numbers, date and file name").clicked() {
+            app.open_header_footer();
+        }
+        let tb = app.cur().title_block.is_some();
+        if big_button(ui, Icon::Size, "Title Block", tb, "Corner box with title, site, author, revision and date (date updates when you save)").clicked() {
+            app.toggle_title_block();
+        }
+        if big_button(ui, Icon::Callout, "Note", false, "Insert a sticky note").clicked() {
+            app.add_shape(ShapeKind::Note, center);
+        }
+    });
+    group(ui, "Text", |ui| {
+        if big_button(ui, Icon::Text, "Text Box", false, "Insert a text box").clicked() {
+            let id = app.add_shape(ShapeKind::Text, center);
+            app.start_edit(Sel::Shape(id), None);
+        }
+    });
+    group(ui, "Illustrations", |ui| {
+        if big_button(ui, Icon::Rect, "Rectangle", false, "Insert a rectangle").clicked() {
+            app.add_shape(ShapeKind::Rectangle, center);
+        }
+        if big_button(ui, Icon::Ellipse, "Ellipse", false, "Insert an ellipse").clicked() {
+            app.add_shape(ShapeKind::Ellipse, center);
+        }
+        if big_button(ui, Icon::Connector, "Connector", app.tool == Tool::Connector, "Draw connectors").clicked() {
+            app.tool = Tool::Connector;
+        }
+    });
+}

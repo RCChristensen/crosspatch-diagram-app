@@ -15,7 +15,7 @@ folder; read it as a review diff, or apply it with `patch -p0` after adjusting t
 | `src/export.rs` | The SVG reader never loads files |
 | `src/topology.rs`, `src/runconfig.rs` | The Include switches (IP addresses, ports, descriptions, VLANs) govern the stored data on shapes and links; the "what will be kept" list; paste and undo-state wiping |
 | `src/printing.rs` | Unique owner-only print PDF, opened through the system (no program started) |
-| `src/app.rs`, `src/ribbon.rs`, `src/main.rs`, `src/vlanview.rs` | Wiring: new state, File > Saved Copies, quit clean-up, module list |
+| `src/app.rs`, `src/ribbon/`, `src/main.rs`, `src/vlanview.rs` | Wiring: new state, File > Saved Copies, quit clean-up, module list |
 | `src/security_tests.rs` (new), `src/ui_tests.rs`, `src/topology_tests.rs` | Regression tests on synthetic data |
 | `installer/build_installer.sh`, `installer/README-install.txt`, `deny.toml`, `Cargo.toml`, `Cargo.lock` | `--locked` release build with a lock-file check, release manifest, clean-rebuild comparison, dependency checks, hardened-runtime flag, optional Developer ID signing and notarization; `libc` (already in the lock file) for local time |
 | `.gitignore`, `installer/bundled-stencils.sha256` | Repository settings; the pinned hashes of the vendor stencil inputs |
@@ -38,7 +38,7 @@ and `build.rs`; the manifest hashes the same set). 99 source files changed. Grou
 | `src/routetable.rs`, `src/vlantable.rs` (new) | Readers for a pasted `show ip route` and `show vlan brief` (capped, only the routes and VLANs kept), and the window they share |
 | `src/topology.rs`, `src/runconfig.rs` | From Config / From Neighbors redesign, Add to drawn devices, several files at once, port filter, resizable windows |
 | `src/vlanview.rs`, `src/areaview.rs` | VLAN view with VLAN names, IP view lanes and colours, per-area views |
-| `src/canvas/menu.rs`, `src/ribbon.rs`, `src/panels.rs`, `src/app.rs` | Device tools menu, Network tab, generated-page tabs, new state |
+| `src/canvas/menu.rs`, `src/ribbon/`, `src/panels.rs`, `src/app.rs` | Device tools menu, Network tab, generated-page tabs, new state |
 | `src/examples.rs` (new), `src/templates.rs`, `examples/` | The example network and template search (made-up data only) |
 | `src/fuzzing.rs`, `fuzz/`, `fuzz.sh`, `fuzz_deep.sh` | Five more fuzz targets and the unattended deep run |
 | `src/limit_tests.rs`, `src/security_tests.rs`, `src/ui_tests.rs`, `memguard.sh`, `check.sh` | Limit tests, regression tests for the five fuzz finds and five limit finds, the memory guard |

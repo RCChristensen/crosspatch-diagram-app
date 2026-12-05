@@ -624,7 +624,7 @@ mod tests {
 
     #[test]
     fn the_planner_tabs_come_in_the_same_order_as_the_ribbon_buttons_that_open_them() {
-        let ribbon = include_str!("ribbon.rs");
+        let ribbon = include_str!("ribbon/network.rs");
         let mut at = 0;
         for (_, name) in TABS {
             // "IP planner" is the button "IP Planner", "Drift check" is "Drift Check"...
