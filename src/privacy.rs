@@ -117,6 +117,7 @@ impl Privacy {
         Privacy { path: Some(path), ..Default::default() }
     }
 
+    /// Write the settings to their file. Settings with no file (the tests' own) are not written anywhere.
     pub fn save(&self) {
         let Some(path) = &self.path else { return };
         if let Some(dir) = path.parent() {

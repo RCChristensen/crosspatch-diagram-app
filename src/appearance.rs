@@ -88,9 +88,7 @@ impl App {
         if !follow_system {
             self.privacy.dark = dark;
         }
-        if !cfg!(test) {
-            self.privacy.save();
-        }
+        self.privacy.save();
         self.status = if follow_system { "Appearance: matches the Mac's light or dark setting".into() } else if dark { "Dark appearance".into() } else { "Light appearance".into() };
     }
 
@@ -107,9 +105,7 @@ impl App {
     pub fn toggle_dark(&mut self) {
         self.privacy.follow_system = false;
         self.privacy.dark = !self.privacy.dark;
-        if !cfg!(test) {
-            self.privacy.save();
-        }
+        self.privacy.save();
         self.status = if self.privacy.dark { "Dark appearance".into() } else { "Light appearance".into() };
     }
 }

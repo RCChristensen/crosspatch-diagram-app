@@ -123,7 +123,7 @@ pub const COMMANDS: &[Command] = cmds![
     ("Zoom to Selection", "View", "focus selected fit", |a, _| a.zoom_to_selection()),
     ("Show or hide the grid", "View", "grid lines", |a, _| a.show_grid = !a.show_grid),
     ("Show or hide the rulers", "View", "ruler", |a, _| a.show_rulers = !a.show_rulers),
-    ("Rulers in centimetres or inches", "View", "metric imperial units ruler cm", |a, _| { a.privacy.metric_rulers = !a.privacy.metric_rulers; if !cfg!(test) { a.privacy.save(); } }),
+    ("Rulers in centimetres or inches", "View", "metric imperial units ruler cm", |a, _| { a.privacy.metric_rulers = !a.privacy.metric_rulers; a.privacy.save(); }),
     ("Show or hide Shapes panel", "View", "stencils panel left", |a, _| a.show_shapes = !a.show_shapes),
     ("Show or hide Format panel", "View", "format shape panel right", |a, _| a.show_format = !a.show_format),
     ("Match system appearance", "View", "follow mac light dark automatic auto system", |a, _| a.set_appearance(true, a.privacy.dark)),

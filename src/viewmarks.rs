@@ -190,9 +190,7 @@ impl App {
             // Seen: it is not shown again by itself.
             if !self.privacy.seen_tour {
                 self.privacy.seen_tour = true;
-                if !cfg!(test) {
-                    self.privacy.save();
-                }
+                self.privacy.save();
             }
         }
     }
