@@ -1,8 +1,8 @@
 //! Rich text in labels: bold, italic, underline, strike-through, typewriter lettering, colour and size on
 //! any part of a label, plus bullets and line spacing for the whole label. Each shape keeps one `CharStyle`
 //! per character of its text. Editing keeps them lined up (characters typed take the look of the one before
-//! them), and the screen, the picture exports (PNG, SVG), draw.io and the .diagram file show them. PDF shows
-//! the label in its single plain style. Visio files get the runs as Character rows (bold, italic, underline,
+//! them), and the screen, the picture exports (PNG, SVG), PDF, draw.io and the .diagram file show them (the PDF draws each styled piece in the
+//! Helvetica family or Courier, with its colour, size, underline and strike-through). Visio files get the runs as Character rows (bold, italic, underline,
 //! strike-through, colour, size, script, typewriter lettering), line spacing, bullets and indent; numbered lists
 //! stay plain there. The exact formatting is also kept hidden so DiagramCraft restores it when the file is reopened here.
 
@@ -100,10 +100,19 @@ pub enum Pass {
     BoldOnly,
 }
 
+/// The bullets a label can have: a dot, a dash, a chevron, a star. (All four are in the PDF fonts' own character set.)
+pub const BULLETS: [char; 4] = ['\u{2022}', '\u{2013}', '\u{203A}', '*'];
+
+pub fn bullet_char(style: u8) -> char {
+    BULLETS.get(style as usize).copied().unwrap_or(BULLETS[0])
+}
+
 /// Lists and margins of a whole label.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Marks {
     pub bullets: bool,
+    /// Which bullet (an index into `BULLETS`).
+    pub style: u8,
     pub numbered: bool,
     pub indent: u8,
 }
@@ -115,7 +124,7 @@ pub const MAX_INDENT: u8 = 8;
 
 impl Marks {
     pub fn of(s: &Shape) -> Marks {
-        Marks { bullets: s.bullets && !s.numbered, numbered: s.numbered, indent: s.indent.min(MAX_INDENT) }
+        Marks { bullets: s.bullets && !s.numbered, style: s.bullet_style, numbered: s.numbered, indent: s.indent.min(MAX_INDENT) }
     }
 
     /// What goes in front of the `n`th (counting from 1) non-empty line: "\u{2022} " or "3. ".
@@ -123,7 +132,7 @@ impl Marks {
         if self.numbered {
             Some(format!("{n}. "))
         } else if self.bullets {
-            Some("\u{2022} ".into())
+            Some(format!("{} ", bullet_char(self.style)))
         } else {
             None
         }
@@ -636,5 +645,33 @@ mod tests {
         let s = h.app.cur().shape(id).unwrap();
         assert_eq!(s.rich.iter().map(|c| c.script).collect::<Vec<_>>(), [0, 0, 0, 0, 1]);
         assert!(crate::export::page_to_svg(h.app.cur(), &Default::default()).contains("baseline-shift"));
+    }
+}
+
+#[cfg(test)]
+mod bullet_style_tests {
+    use super::*;
+
+    #[test]
+    fn each_bullet_look_is_a_different_character_in_front_of_every_line_and_survives_a_visio_file() {
+        for (style, ch) in [(0u8, '\u{2022}'), (1, '\u{2013}'), (2, '\u{203A}'), (3, '*'), (200, '\u{2022}')] {
+            let m = Marks { bullets: true, style, ..Marks::default() };
+            assert_eq!(m.lead(1), Some(format!("{ch} ")), "{style}");
+        }
+        assert_eq!(Marks { numbered: true, style: 2, ..Marks::default() }.lead(4), Some("4. ".into()), "numbers ignore the bullet look");
+        let mut doc = Document::blank();
+        let mut s = Shape::new(1, ShapeKind::Rectangle, eframe::egui::pos2(300.0, 200.0));
+        s.text = "one\ntwo".into();
+        s.bullets = true;
+        s.bullet_style = 3;
+        doc.pages[0].shapes.push(s);
+        let path = std::env::temp_dir().join("ds_bullet_style.vsdx");
+        crate::vsdx_write::write(&doc, &path).unwrap();
+        assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
+        let back = crate::vsdx_read::read(&path).unwrap().doc;
+        let b = &back.pages[0].shapes[0];
+        assert!(b.bullets && b.bullet_style == 3);
+        let json: Document = serde_json::from_str(&serde_json::to_string(&doc).unwrap()).unwrap();
+        assert_eq!(json.pages[0].shapes[0].bullet_style, 3);
     }
 }

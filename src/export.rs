@@ -354,10 +354,12 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         let marker_start = if c.start_arrow != ArrowHead::None { format!(" marker-start=\"url(#s{})\"", c.id) } else { String::new() };
         let _ = writeln!(
             out,
-            "<defs><marker id=\"a{id}\" markerWidth=\"10\" markerHeight=\"8\" refX=\"9\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker><marker id=\"s{id}\" markerWidth=\"10\" markerHeight=\"8\" refX=\"1\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker></defs>",
+            "<defs><marker id=\"a{id}\" viewBox=\"0 0 10 8\" markerWidth=\"{mw}\" markerHeight=\"{mh}\" refX=\"9\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker><marker id=\"s{id}\" viewBox=\"0 0 10 8\" markerWidth=\"{mw}\" markerHeight=\"{mh}\" refX=\"1\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker></defs>",
             marker_shape(c.end_arrow, false, &color(st.line)),
             marker_shape(c.start_arrow, true, &color(st.line)),
             id = c.id,
+            mw = 10.0 * c.arrow_scale(),
+            mh = 8.0 * c.arrow_scale(),
         );
         let _ = writeln!(
             out,

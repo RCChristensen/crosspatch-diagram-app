@@ -8,7 +8,7 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Container, "From Neighbors", app.net.topo.open, "Draw the network from pasted show cdp / lldp neighbors output or a CSV of device and port pairs (live data: best for switch-to-switch links)").clicked() {
             app.net.topo.open = !app.net.topo.open;
         }
-        if big_button(ui, Icon::Open, "From Config", app.net.cfg.open, "Draw devices from pasted show running-config (IOS, IOS-XE, NX-OS, ASA): addresses, VLANs, trunk or access ports (best for edge devices)").clicked() {
+        if big_button(ui, Icon::Open, "From Config", app.net.cfg.open, "Draw devices from pasted show running-config (IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate, FortiSwitch): addresses, VLANs, trunk or access ports (best for edge devices)").clicked() {
             app.net.cfg.open = !app.net.cfg.open;
         }
         if big_button(ui, Icon::Size, "Link Speeds", app.ifstatus.open, "Set the speed of the drawn lines from pasted show interfaces status (one or several switches): the speed each connected port is really running at, optics included").clicked() {

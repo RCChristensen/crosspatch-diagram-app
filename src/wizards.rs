@@ -724,7 +724,7 @@ impl App {
         let (mut pick, mut go, mut retable) = (false, false, false);
         let title = match kind { Kind::Org => "Org Chart from a Table", Kind::Gantt => "Gantt Chart from a Table", Kind::Timeline => "Timeline from a Table", Kind::Directory => "Active Directory Diagram from a Table" };
         crate::app::window(title).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new(match kind { Kind::Directory => "An Active Directory export (for example Get-ADObject or Get-ADUser | Export-Csv) with a distinguished name per row, like CN=Ann,OU=Sales,DC=corp,DC=local. The domain and its OUs become boxes with what sits in each below them; the type column colours them.", Kind::Org => "A table with a row per person: their name and their boss's name (or id), and optionally title and department.", Kind::Gantt => "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done.", Kind::Timeline => "A table with a row per event: its name and its date; optionally some details and a group (one colour per group)." }).size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(match kind { Kind::Directory => "An Active Directory export (for example Get-ADObject or Get-ADUser | Export-Csv) with a distinguished name per row, like CN=Ann,OU=Sales,DC=corp,DC=local. The domain and its OUs become boxes with what sits in each below them; the type column colours them.", Kind::Org => "A table with a row per person: their name and their boss's name (or id), and optionally title and department.", Kind::Gantt => "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done. A Microsoft Project file saved as XML (Save As > XML Format) works too.", Kind::Timeline => "A table with a row per event: its name and its date; optionally some details and a group (one colour per group)." }).size(11.0).color(Color32::from_gray(110)));
             ui.horizontal(|ui| {
                 if ui.button("Choose a file...").on_hover_text("CSV, Excel or a SQLite database file").clicked() {
                     pick = true;
@@ -779,7 +779,7 @@ impl App {
             }
         });
         if pick
-            && let Some(p) = rfd::FileDialog::new().set_title("Choose the table").add_filter("Table", &["csv", "xlsx", "xls", "ods", "sqlite", "sqlite3", "db", "db3"]).pick_file() {
+            && let Some(p) = rfd::FileDialog::new().set_title("Choose the table").add_filter("Table or Project XML", &["csv", "xlsx", "xml", "sqlite", "sqlite3", "db", "db3"]).pick_file() {
                 self.wizard_load(p, "");
             }
         if retable {

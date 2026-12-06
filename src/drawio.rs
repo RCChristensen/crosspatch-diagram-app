@@ -419,6 +419,10 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
             Some("open" | "openThin" | "async") => ArrowHead::Open,
             Some(_) => ArrowHead::Filled,
         };
+        if let Some(px) = st.get("endSize").or_else(|| st.get("startSize")).and_then(|v| crate::limits::bounded_f32(v)) {
+            // draw.io's arrow size is in pixels (6 is its usual); the nearest of our four sizes.
+            conn.arrow_size = (0..4u8).min_by(|a, b| ((ARROW_SCALES[*a as usize] * 6.0 - px).abs()).total_cmp(&(ARROW_SCALES[*b as usize] * 6.0 - px).abs())).unwrap_or(1);
+        }
         conn.end_arrow = arrow("endArrow", ArrowHead::Filled);
         conn.start_arrow = arrow("startArrow", ArrowHead::None);
         conn.style.line = color(&st, "strokeColor").flatten().unwrap_or(Color32::BLACK);
@@ -481,7 +485,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
 pub fn read_text(text: &str) -> Result<Document, String> {
     let xml = roxmltree::Document::parse(text).map_err(|e| format!("not a draw.io file: {e}"))?;
     let root = xml.root_element();
-    let mut doc = Document { pages: Vec::new(), next_id: 1, images: Default::default(), data_link: None, named_styles: Vec::new() };
+    let mut doc = Document { pages: Vec::new(), next_id: 1, images: Default::default(), data_link: None, named_styles: Vec::new(), bates: Default::default(), info: Default::default() };
     match root.tag_name().name() {
         "mxGraphModel" => {
             let page = read_model(root, "Page-1".into(), &mut doc);

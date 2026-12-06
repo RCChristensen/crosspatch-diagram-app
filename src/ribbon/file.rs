@@ -123,6 +123,11 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
             app.privacy_open = !app.privacy_open;
         }
     });
+    group(ui, "Info", |ui| {
+        if big_button(ui, Icon::SelectAll, "Properties", app.feat.info_open, "Title, author, company, keywords and description: saved in the file (Windows and the Finder show them)").clicked() {
+            app.open_info();
+        }
+    });
     group(ui, "Help", |ui| {
         if big_button(ui, Icon::SelectAll, "Help & Privacy", app.help_tab.is_some(), "Getting started, the keyboard shortcuts, and what the app does with your files (it never uses the network)").clicked() {
             app.help_tab = Some(crate::help::HelpTab::Start);

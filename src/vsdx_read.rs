@@ -785,6 +785,9 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
         }
         conn.rounded = ctx.num(v, "Rounding").is_some_and(|r| r > 0.0);
         conn.dimension = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsDimension")).is_some();
+        if let Some(sz) = ctx.num(v, "EndArrowSize").or_else(|| ctx.num(v, "BeginArrowSize")) {
+            conn.arrow_size = Connector::arrow_size_from_visio(sz);
+        }
         conn.start_arrow = head("BeginArrow", "dsArrowStart");
         conn.end_arrow = head("EndArrow", "dsArrowEnd");
         return Some(Built::Line { conn, begin: b, end: e });
@@ -865,6 +868,18 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
         .flat_map(|x| x.rows.iter())
         .filter(|r| !r.del)
         .find_map(|r| r.cells.get("Address").map(|c| c.v.trim().trim_matches('"').to_string()).filter(|a| crate::pagelinks::allowed_url(a)));
+    // Further addresses (Visio lists several hyperlinks on a shape): the ones after the first.
+    s.more_links = v
+        .r
+        .sections
+        .iter()
+        .filter(|x| x.n == "Hyperlink" && !x.del)
+        .flat_map(|x| x.rows.iter())
+        .filter(|r| !r.del)
+        .filter_map(|r| r.cells.get("Address").map(|c| c.v.trim().trim_matches('"').to_string()).filter(|a| crate::pagelinks::allowed_url(a)))
+        .filter(|a| s.link_url.as_ref() != Some(a))
+        .take(crate::pagelinks::MAX_MORE_LINKS)
+        .collect();
     // Our own files remember the original shape type.
     let kind = v.r.sections.iter().chain(v.m.map(|m| m.sections.iter()).into_iter().flatten()).find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsKind")).and_then(|r| r.cells.get("Value")).map(|c| c.v.trim_matches('"').to_string());
     if let Some(k) = kind.and_then(|k| serde_json::from_str::<ShapeKind>(&format!("\"{k}\"")).ok()) {
@@ -932,6 +947,10 @@ fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Built> {
             s.line_spacing = if spacing.is_finite() { spacing.clamp(0.0, 4.0) } else { 0.0 };
         }
     }
+    // The bullet's look, kept in its own hidden cell.
+    if let Some(n) = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsBullet")).and_then(|r| r.cells.get("Value")).and_then(|c| c.v.trim_matches('"').parse::<u8>().ok()) {
+        s.bullet_style = n.min(crate::richtext::BULLETS.len() as u8 - 1);
+    }
     // Connection points of your own (their real rows are in the file; the exact spots are kept here).
     let kept = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsPoints")).and_then(|r| r.cells.get("Value")).map(|c| c.v.trim_matches('"').to_string());
     if let Some(text) = kept {
@@ -988,6 +1007,24 @@ pub fn read(path: &std::path::Path) -> Result<VisioFile, String> {
     read_bytes(&bytes)
 }
 
+/// The document properties (title, author, company, keywords, description) a file carries; "DiagramCraft" as the creator means none was set.
+fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
+    let get = |part: &str, tag: &str| -> String {
+        let Some(text) = xml_text(parts, part) else { return String::new() };
+        let Ok(x) = roxmltree::Document::parse(&text) else { return String::new() };
+        x.descendants().find(|n| n.tag_name().name() == tag).and_then(|n| n.text()).unwrap_or("").to_string()
+    };
+    let author = get("docProps/core.xml", "creator");
+    DocInfo {
+        title: get("docProps/core.xml", "title"),
+        author: if author == "DiagramCraft" { String::new() } else { author },
+        company: get("docProps/app.xml", "Company"),
+        keywords: get("docProps/core.xml", "keywords"),
+        description: get("docProps/core.xml", "description"),
+    }
+    .cleaned()
+}
+
 pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
     let parts = load_parts(bytes)?;
     let root = rels(&parts, "");
@@ -1031,7 +1068,8 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
             }
     }
 
-    let mut doc = Document { pages: Vec::new(), next_id: 1, images: BTreeMap::new(), data_link: None, named_styles: Vec::new() };
+    let mut doc = Document { pages: Vec::new(), next_id: 1, images: BTreeMap::new(), data_link: None, named_styles: Vec::new(), bates: Default::default(), info: Default::default() };
+    doc.info = read_info(&ctx.parts);
     // Visio page ids and the background page each page names (resolved to names once every page is read).
     let mut page_ids: HashMap<String, String> = HashMap::new();
     let mut back_of: Vec<(usize, String)> = Vec::new();

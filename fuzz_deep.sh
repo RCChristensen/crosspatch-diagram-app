@@ -62,6 +62,7 @@ if_status 1200
 directory 1800
 reachability 1800
 svg_shapes 1800
+msproject 1200
 csv 1200}"
 say "fuzzing $(echo "$PLAN" | wc -l | tr -d ' ') targets, $WORKERS at a time"
 echo "$PLAN" | xargs -P "$WORKERS" -L 1 bash -c 'run_one "$0" "$1"'

@@ -131,6 +131,14 @@ impl App {
                                     }
                                 });
                             }
+                            if ui.add_enabled(i > 0, egui::Button::new("Move left")).clicked() {
+                                action = Some(("moveleft", i));
+                                ui.close();
+                            }
+                            if ui.add_enabled(i + 1 < self.doc.pages.len(), egui::Button::new("Move right")).clicked() {
+                                action = Some(("moveright", i));
+                                ui.close();
+                            }
                             if ui.button("Duplicate").clicked() {
                                 action = Some(("duplicate", i));
                                 ui.close();
@@ -171,6 +179,8 @@ impl App {
                             }
                             self.renaming_page = None;
                         }
+                        Some(("moveleft", i)) => self.move_page(i, i.saturating_sub(1)),
+                        Some(("moveright", i)) => self.move_page(i, i + 1),
                         Some(("duplicate", i)) => self.duplicate_page(i),
                         Some(("delete", i)) => self.delete_page(i),
                         _ => {}

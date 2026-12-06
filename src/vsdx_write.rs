@@ -181,7 +181,7 @@ fn text_sections_for(out: &mut String, st: &Style, shape: Option<&Shape>, runs: 
         let left = s.indent.min(crate::richtext::MAX_INDENT) as f32 * crate::richtext::INDENT_PX / PX_PER_INCH;
         if s.bullets && !s.numbered {
             let hang = 14.0 / PX_PER_INCH;
-            let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/><Cell N=\"IndFirst\" V=\"{}\"/><Cell N=\"Bullet\" V=\"1\"/><Cell N=\"BulletStr\" V=\"\u{2022}\"/>", n(left + hang), n(-hang));
+            let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/><Cell N=\"IndFirst\" V=\"{}\"/><Cell N=\"Bullet\" V=\"1\"/><Cell N=\"BulletStr\" V=\"{}\"/>", n(left + hang), n(-hang), crate::richtext::bullet_char(s.bullet_style));
         } else if left > 0.0 {
             let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/>", n(left));
         }
@@ -521,6 +521,8 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         } else {
             String::new()
         };
+        let ds_bullet = if s.bullet_style == 0 || !crate::richtext::is_rich(s) { String::new() } else { format!("<Row N=\"dsBullet\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.bullet_style) };
+        let ds_rich = ds_rich + &ds_bullet;
         let ds_formulas = if s.formulas.is_empty() {
             String::new()
         } else {
@@ -551,7 +553,8 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             out.push_str("</Section>");
         }
         let link_url = s.link_url.as_ref().filter(|u| crate::pagelinks::allowed_url(u));
-        if s.page_link.is_some() || link_url.is_some() {
+        let more_links: Vec<&String> = s.more_links.iter().filter(|u| crate::pagelinks::allowed_url(u)).take(crate::pagelinks::MAX_MORE_LINKS).collect();
+        if s.page_link.is_some() || link_url.is_some() || !more_links.is_empty() {
             // Visio hyperlinks: Ctrl+click on the shape in Visio opens a page or a web/SSH address.
             out.push_str("<Section N=\"Hyperlink\">");
             let mut n = 0;
@@ -562,6 +565,11 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             if let Some(url) = link_url {
                 n += 1;
                 let _ = write!(out, "<Row N=\"Row_{n}\"><Cell N=\"Description\" V=\"{0}\"/><Cell N=\"Address\" V=\"{0}\"/><Cell N=\"SubAddress\" V=\"\"/><Cell N=\"ExtraInfo\" V=\"\"/><Cell N=\"Frame\" V=\"\"/><Cell N=\"SortKey\" V=\"\"/><Cell N=\"NewWindow\" V=\"0\"/><Cell N=\"Default\" V=\"{1}\"/><Cell N=\"Invisible\" V=\"0\"/></Row>", esc(url), u8::from(n == 1));
+            }
+            // The further links, one more Hyperlink row each (Visio lists them all on right-click).
+            for url in more_links {
+                n += 1;
+                let _ = write!(out, "<Row N=\"Row_{n}\"><Cell N=\"Description\" V=\"{0}\"/><Cell N=\"Address\" V=\"{0}\"/><Cell N=\"SubAddress\" V=\"\"/><Cell N=\"ExtraInfo\" V=\"\"/><Cell N=\"Frame\" V=\"\"/><Cell N=\"SortKey\" V=\"\"/><Cell N=\"NewWindow\" V=\"0\"/><Cell N=\"Default\" V=\"0\"/><Cell N=\"Invisible\" V=\"0\"/></Row>", esc(url));
             }
             out.push_str("</Section>");
         }
@@ -718,8 +726,8 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             + &if c.waypoints.is_empty() { String::new() } else { format!("<Row N=\"dsWaypoints\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", c.waypoints.iter().map(|p| format!("{:.2},{:.2}", p.x, p.y)).collect::<Vec<_>>().join(";")) };
         cell(&mut out, "BeginArrow", arrow(c.start_arrow));
         cell(&mut out, "EndArrow", arrow(c.end_arrow));
-        cell(&mut out, "BeginArrowSize", "2");
-        cell(&mut out, "EndArrowSize", "2");
+        cell(&mut out, "BeginArrowSize", VISIO_ARROW_SIZES[(c.arrow_size as usize).min(3)].to_string());
+        cell(&mut out, "EndArrowSize", VISIO_ARROW_SIZES[(c.arrow_size as usize).min(3)].to_string());
         style_cells(&mut out, &c.style, true);
         if let Some(ix) = c.layer.and_then(|id| page.layers.iter().position(|l| l.id == id)) {
             cell(&mut out, "LayerMember", ix.to_string());
@@ -826,7 +834,7 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
         .iter()
         .enumerate()
         .map(|(i, p)| {
-            let fctx = crate::fields::FieldCtx { page_no: i + 1, pages: doc.pages.len(), date: crate::findlayers::today(), file: file.clone(), page_name: p.name.clone(), scale: p.scale.as_ref().map(|s| s.label()).unwrap_or_else(|| "no scale".into()) };
+            let fctx = crate::fields::FieldCtx { page_no: i + 1, pages: doc.pages.len(), date: crate::findlayers::today(), file: file.clone(), page_name: p.name.clone(), scale: p.scale.as_ref().map(|s| s.label()).unwrap_or_else(|| "no scale".into()), bates: doc.bates.clone() };
             write_page(doc, p, &mut media, &fctx)
         })
         .collect();
@@ -845,10 +853,16 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
     let doc_rels = format!(
         "{HEAD}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"http://schemas.microsoft.com/visio/2010/relationships/pages\" Target=\"pages/pages.xml\"/><Relationship Id=\"rId2\" Type=\"http://schemas.microsoft.com/visio/2010/relationships/windows\" Target=\"windows.xml\"/></Relationships>"
     );
+    let info = doc.info.cleaned();
+    let opt = |tag: &str, v: &str| if v.is_empty() { String::new() } else { format!("<{tag}>{}</{tag}>", esc(v)) };
     let core = format!(
-        "{HEAD}<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:creator>DiagramCraft</dc:creator></cp:coreProperties>"
+        "{HEAD}<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">{}<dc:creator>{}</dc:creator>{}{}</cp:coreProperties>",
+        opt("dc:title", &info.title),
+        esc(if info.author.is_empty() { "DiagramCraft" } else { &info.author }),
+        opt("cp:keywords", &info.keywords),
+        opt("dc:description", &info.description)
     );
-    let app = format!("{HEAD}<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>DiagramCraft</Application></Properties>");
+    let app = format!("{HEAD}<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>DiagramCraft</Application>{}</Properties>", opt("Company", &info.company));
 
     let mut pages_xml = format!("{HEAD}<Pages {NS}>");
     let mut pages_rels = format!("{HEAD}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");

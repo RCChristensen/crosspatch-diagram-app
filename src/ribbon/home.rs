@@ -292,6 +292,21 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                         ui.close();
                     }
                 }
+                if ui.add_enabled(enough, egui::Button::new("Trim")).on_hover_text("Where the selected shapes overlap, cut the overlap away from all of them and keep the pieces").clicked() {
+                    app.shape_trim();
+                    ui.close();
+                }
+                let any_shape = !app.selected_shapes().is_empty();
+                ui.add_enabled_ui(any_shape, |ui| {
+                    ui.menu_button("Offset Outline", |ui| {
+                        for (label, by) in [("Grow by 6 pt", 6.0f32), ("Grow by 12 pt", 12.0), ("Grow by 24 pt", 24.0), ("Shrink by 6 pt", -6.0), ("Shrink by 12 pt", -12.0), ("Shrink by 24 pt", -24.0)] {
+                            if ui.button(label).clicked() {
+                                app.shape_offset(by);
+                                ui.close();
+                            }
+                        }
+                    });
+                });
                 ui.separator();
                 let has_container = app.selected_shapes().iter().any(|id| app.cur().shape(*id).is_some_and(|s| s.kind == ShapeKind::Container));
                 for (label, dir, tip) in [

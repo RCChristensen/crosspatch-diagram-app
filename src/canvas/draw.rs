@@ -18,8 +18,7 @@ pub fn grid_colors(background: Color32) -> (Color32, Color32) {
     }
 }
 
-pub(super) fn draw_grid(painter: &Painter, view: &View, page_rect: Rect, page_size: Vec2, background: Color32) {
-    let minor = PX_PER_INCH / 4.0;
+pub(super) fn draw_grid(painter: &Painter, view: &View, page_rect: Rect, page_size: Vec2, background: Color32, minor: f32) {
     let step_px = minor * view.zoom;
     let (minor_col, major_col) = grid_colors(background);
     let skip = if step_px < 5.0 { 4 } else { 1 };

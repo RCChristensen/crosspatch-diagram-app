@@ -8,6 +8,14 @@ use eframe::egui::{self, Color32, RichText};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
+fn default_grid() -> f32 {
+    crate::gridsettings::DEFAULT_GRID
+}
+
+fn default_divisions() -> u8 {
+    2
+}
+
 fn yes() -> bool {
     true
 }
@@ -29,6 +37,11 @@ pub struct Privacy {
     /// version by hand with File > Save a Version.
     #[serde(default)]
     pub keep_history: bool,
+    /// Distance between grid lines in page pixels, and snap points per grid step (View > Visual Aids > Grid and Snap).
+    #[serde(default = "default_grid")]
+    pub grid_step: f32,
+    #[serde(default = "default_divisions")]
+    pub snap_divisions: u8,
     /// Rulers in centimetres instead of inches (View > Visual Aids).
     #[serde(default)]
     pub metric_rulers: bool,
@@ -48,7 +61,7 @@ pub struct Privacy {
 
 impl Default for Privacy {
     fn default() -> Self {
-        Privacy { autosave: true, keep_history: false, metric_rulers: false, seen_tour: false, follow_system: true, dark: false, path: None }
+        Privacy { autosave: true, keep_history: false, grid_step: default_grid(), snap_divisions: default_divisions(), metric_rulers: false, seen_tour: false, follow_system: true, dark: false, path: None }
     }
 }
 

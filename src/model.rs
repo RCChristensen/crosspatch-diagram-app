@@ -358,6 +358,9 @@ pub struct Shape {
     /// A web page, SSH session or mail address the shape opens (a Visio hyperlink).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link_url: Option<String>,
+    /// Further web, SSH or mail addresses of the shape (a shape may have several hyperlinks, as in Visio); each passes the same check as `link_url`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub more_links: Vec<String>,
     /// The named style this shape was given (see `Document::named_styles`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub style_name: Option<String>,
@@ -379,6 +382,9 @@ pub struct Shape {
     /// A bullet in front of every line of the label.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub bullets: bool,
+    /// Which bullet: 0 a dot, 1 a dash, 2 a chevron, 3 a star (see `richtext::BULLETS`).
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub bullet_style: u8,
     /// A number (1. 2. 3.) in front of every line of the label (instead of bullets).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub numbered: bool,
@@ -563,11 +569,13 @@ impl Shape {
             layer: None,
             page_link: None,
             link_url: None,
+            more_links: Vec::new(),
             style_name: None,
             custom_points: Vec::new(),
             custom_point_names: Vec::new(),
             rich: Vec::new(),
             bullets: false,
+            bullet_style: 0,
             numbered: false,
             indent: 0,
             line_spacing: 0.0,
@@ -1192,6 +1200,9 @@ pub struct Connector {
     /// Bends are drawn with rounded corners (a line with bends only; the route itself is unchanged).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rounded: bool,
+    /// How big the arrowheads are: 0 small, 1 medium (the usual), 2 large, 3 extra large (see `ARROW_SCALES`).
+    #[serde(default = "medium_arrow", skip_serializing_if = "is_medium_arrow")]
+    pub arrow_size: u8,
     /// A dimension line: its label is its own length in the page's drawing scale.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dimension: bool,
@@ -1258,7 +1269,31 @@ pub struct TitleBlock {
     pub date: String,
 }
 
+/// How much bigger or smaller each arrowhead size draws than the usual one.
+pub const ARROW_SCALES: [f32; 4] = [0.65, 1.0, 1.5, 2.1];
+pub const ARROW_SIZE_NAMES: [&str; 4] = ["Small", "Medium", "Large", "Extra large"];
+/// Visio's own arrow size numbers for the same four (its BeginArrowSize and EndArrowSize cells run 0 to 6; 2 is its medium).
+pub const VISIO_ARROW_SIZES: [u8; 4] = [1, 2, 4, 6];
+
+fn medium_arrow() -> u8 {
+    1
+}
+
+fn is_medium_arrow(n: &u8) -> bool {
+    *n == 1
+}
+
 impl Connector {
+    /// The size factor of this line's arrowheads (a damaged size counts as medium).
+    pub fn arrow_scale(&self) -> f32 {
+        ARROW_SCALES.get(self.arrow_size as usize).copied().unwrap_or(1.0)
+    }
+
+    /// The nearest of the four sizes to a Visio arrow size number.
+    pub fn arrow_size_from_visio(n: f32) -> u8 {
+        if n <= 1.5 { 0 } else if n <= 2.5 { 1 } else if n <= 4.5 { 2 } else { 3 }
+    }
+
     pub fn new(id: u64, from: End, to: End, routing: Routing) -> Self {
         let style = Style {
             line: Color32::from_rgb(0x44, 0x72, 0xC4),
@@ -1286,6 +1321,7 @@ impl Connector {
             snap_undo: None,
             dimension: false,
             rounded: false,
+            arrow_size: 1,
         }
     }
 }
@@ -1818,6 +1854,42 @@ pub struct Document {
     /// Looks saved under a name (Home > Shape Styles > Named Styles).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub named_styles: Vec<NamedStyle>,
+    /// How the {bates} field numbers the pages (Insert > Header & Footer).
+    #[serde(default, skip_serializing_if = "crate::fields::Bates::is_default")]
+    pub bates: crate::fields::Bates,
+    /// Title, author, company, keywords and description (File > Properties); kept in the .vsdx where Windows and the Finder show them.
+    #[serde(default, skip_serializing_if = "DocInfo::is_empty")]
+    pub info: DocInfo,
+}
+
+/// The document properties a file carries.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct DocInfo {
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub company: String,
+    #[serde(default)]
+    pub keywords: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+impl DocInfo {
+    pub fn is_empty(&self) -> bool {
+        *self == DocInfo::default()
+    }
+
+    /// Longest any one property is kept.
+    pub const MAX_CHARS: usize = 500;
+
+    /// The properties with control characters taken out and each cut to a sensible length.
+    pub fn cleaned(&self) -> DocInfo {
+        let c = |s: &str| s.chars().filter(|ch| !ch.is_control() || *ch == '\n').take(Self::MAX_CHARS).collect::<String>().trim().to_string();
+        DocInfo { title: c(&self.title), author: c(&self.author), company: c(&self.company), keywords: c(&self.keywords), description: c(&self.description) }
+    }
 }
 
 /// A look (fill, line, text) kept under a name, so one click applies it and one change restyles everything that uses it.
@@ -1835,6 +1907,8 @@ impl Document {
             images: Default::default(),
             data_link: None,
             named_styles: Vec::new(),
+            bates: Default::default(),
+            info: Default::default(),
         }
     }
 
@@ -1959,3 +2033,58 @@ mod jump_tests {
         assert_eq!(with_jumps(&h, &[vec![pos2(300.0, 0.0), pos2(300.0, 100.0)]], 5.0), h);
     }
 }
+
+#[cfg(test)]
+mod arrow_size_tests {
+    use super::*;
+
+    #[test]
+    fn arrowhead_sizes_scale_and_come_back_from_visio_and_drawio_files() {
+        let mut c = Connector::new(1, End::Free(eframe::egui::pos2(0.0, 0.0)), End::Free(eframe::egui::pos2(100.0, 0.0)), Routing::Straight);
+        assert_eq!((c.arrow_size, c.arrow_scale()), (1, 1.0));
+        assert!(!serde_json::to_string(&c).unwrap().contains("arrow_size"), "the usual size is not written");
+        c.arrow_size = 3;
+        assert!(c.arrow_scale() > 2.0);
+        c.arrow_size = 99;
+        assert_eq!(c.arrow_scale(), 1.0, "a damaged size counts as medium");
+        for (n, size) in [(0.0, 0), (1.0, 0), (2.0, 1), (3.0, 2), (4.0, 2), (5.0, 3), (6.0, 3)] {
+            assert_eq!(Connector::arrow_size_from_visio(n), size, "{n}");
+        }
+        // Each size round-trips through the Visio numbers.
+        for (i, v) in VISIO_ARROW_SIZES.iter().enumerate() {
+            assert_eq!(Connector::arrow_size_from_visio(*v as f32), i as u8);
+        }
+    }
+
+    #[test]
+    fn a_big_arrowhead_reaches_every_output_and_comes_back() {
+        let mut doc = Document::blank();
+        let (a, b) = (doc.alloc_id(), doc.alloc_id());
+        for (id, x) in [(a, 200.0), (b, 500.0)] {
+            doc.pages[0].shapes.push(Shape::new(id, ShapeKind::Rectangle, eframe::egui::pos2(x, 300.0)));
+        }
+        let cid = doc.alloc_id();
+        let mut c = Connector::new(cid, End::Shape { shape: a }, End::Shape { shape: b }, Routing::Straight);
+        c.arrow_size = 3;
+        doc.pages[0].connectors.push(c);
+        // The picture export draws the head bigger (markers 2.1 times the usual 10 by 8).
+        let svg = crate::export::page_to_svg(&doc.pages[0], &doc.images);
+        assert!(svg.contains("markerWidth=\"21\""), "{svg}");
+        // A Visio file carries Visio's own size (6 is its biggest) and reads back as extra large.
+        let path = std::env::temp_dir().join("ds_arrow_size.vsdx");
+        crate::vsdx_write::write(&doc, &path).unwrap();
+        let back = crate::vsdx_read::read(&path).unwrap().doc;
+        assert_eq!(back.pages[0].connectors[0].arrow_size, 3);
+        // draw.io carries it as a size in pixels.
+        let xml = crate::drawio_write::to_xml(&doc);
+        assert!(xml.contains("endSize=13"), "{xml}");
+        let again = crate::drawio::read_text(&xml).unwrap();
+        assert_eq!(again.pages[0].connectors[0].arrow_size, 3);
+        // The PDF draws without trouble at this size.
+        crate::pdf::write(&doc, &std::env::temp_dir().join("ds_arrow_size.pdf")).unwrap();
+        // A medium arrow writes nothing extra to draw.io.
+        doc.pages[0].connectors[0].arrow_size = 1;
+        assert!(!crate::drawio_write::to_xml(&doc).contains("endSize"));
+    }
+}
+

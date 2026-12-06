@@ -37,7 +37,23 @@ pub struct FeatureState {
     pub view_name: String,
     pub tour_open: bool,
     pub tour_step: usize,
+    /// The Number Shapes window and its choices (prefix, first number, style, number in the label).
+    pub num_open: bool,
+    pub num_prefix: String,
+    pub num_start: i64,
+    pub num_style: u8,
+    pub num_in_label: bool,
+    /// The File > Properties window and the text being edited.
+    pub grid_open: bool,
+    /// The Adjust Picture window and its choices.
+    pub adj_open: bool,
+    pub adj: crate::picadjust::Adjust,
+    pub info_open: bool,
+    pub info_draft: DocInfoDraft,
 }
+
+/// The document properties while the window is open (applied with the button).
+pub type DocInfoDraft = crate::model::DocInfo;
 
 impl FeatureState {
     pub fn new() -> Self {
@@ -501,6 +517,18 @@ impl App {
         }
         if self.feat.tour_open {
             self.tour_window(ctx);
+        }
+        if self.feat.num_open {
+            self.number_window(ctx);
+        }
+        if self.feat.info_open {
+            self.info_window(ctx);
+        }
+        if self.feat.grid_open {
+            self.grid_window(ctx);
+        }
+        if self.feat.adj_open {
+            self.adjust_window(ctx);
         }
     }
 }

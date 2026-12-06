@@ -219,9 +219,12 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     painter.rect_filled(page_rect.translate(vec2(3.0, 3.0)), 0.0, Color32::from_black_alpha(40));
     painter.rect_filled(page_rect, 0.0, app.cur().background);
     if app.show_grid && !app.hide_chrome_for_export && !app.presenting {
-        draw_grid(&painter, &view, page_rect, page_size, app.cur().background);
+        draw_grid(&painter, &view, page_rect, page_size, app.cur().background, app.grid_step());
     }
     painter.rect_stroke(page_rect, 0.0, Stroke::new(1.0, Color32::from_gray(190)), egui::StrokeKind::Outside);
+    if app.show_page_breaks && !app.hide_chrome_for_export && !app.presenting {
+        crate::printing::draw_page_breaks(&painter, &view, page_rect, page_size, &app.print_setup);
+    }
 
     // --- Shapes and connectors ---------------------------------------------------------
     let page_painter = painter.with_clip_rect(rect);
@@ -690,6 +693,7 @@ fn begin_reshape(app: &mut App, lead: u64, handle: crate::reshape::Handle, start
 
 fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt: bool) {
     let snap = app.snap;
+    let snap_step = app.snap_step();
     let guides_on = app.show_guides;
     let zoom = view.zoom;
     match &mut app.drag {
@@ -745,7 +749,7 @@ fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt: bool) {
                     }
                 }
                 if snap {
-                    let g = 12.0;
+                    let g = snap_step;
                     let b = Rect::from_center_size(o + delta, ps.bounds().size());
                     if !snapped.0 {
                         delta.x += (b.min.x / g).round() * g - b.min.x;
@@ -1104,9 +1108,9 @@ fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
     let mut toolbar_pick: Option<RichAction> = None;
     if is_shape {
         let top = if rect.min.y > 70.0 { rect.min.y - 34.0 } else { rect.max.y + 6.0 };
-        let (bullets, spacing, numbered) = match sel {
-            Sel::Shape(id) => app.cur().shape(id).map(|s| (s.bullets, s.line_spacing, s.numbered)).unwrap_or((false, 0.0, false)),
-            _ => (false, 0.0, false),
+        let (bullets, spacing, numbered, bullet_style) = match sel {
+            Sel::Shape(id) => app.cur().shape(id).map(|s| (s.bullets, s.line_spacing, s.numbered, s.bullet_style)).unwrap_or((false, 0.0, false, 0)),
+            _ => (false, 0.0, false, 0),
         };
         let n = app.edit_text.chars().count();
         let (from, to) = selected.unwrap_or((0, 0));
@@ -1140,6 +1144,7 @@ fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
                     picked = picked.or(btn(ui, egui::RichText::new("\u{2715}"), "Back to the shape's own colour", false, RichAction::Color(None)));
                     ui.separator();
                     picked = picked.or(btn(ui, egui::RichText::new("\u{2022}\u{2261}"), "Bullets on every line", bullets && !numbered, RichAction::Bullets));
+                    picked = picked.or(btn(ui, egui::RichText::new(crate::richtext::bullet_char(bullet_style).to_string()), "Bullet look: tap to step through a dot, a dash, a chevron and a star", false, RichAction::BulletStyle));
                     picked = picked.or(btn(ui, egui::RichText::new("1."), "Numbered lines (1. 2. 3.)", numbered, RichAction::Numbered));
                     picked = picked.or(btn(ui, egui::RichText::new("\u{21e4}"), "Move the label out", false, RichAction::Indent(-1)));
                     picked = picked.or(btn(ui, egui::RichText::new("\u{21e5}"), "Move the label in (indent)", false, RichAction::Indent(1)));
@@ -1241,6 +1246,8 @@ enum RichAction {
     /// Raised (1) or lowered (-1).
     Script(i8),
     Bullets,
+    /// Step through the bullet looks (turning bullets on first if they are off).
+    BulletStyle,
     Numbered,
     /// Move the label in (1) or out (-1) by one step.
     Indent(i8),
@@ -1270,13 +1277,21 @@ fn apply_rich_action(app: &mut App, act: RichAction, range: Option<(usize, usize
     let Some(Sel::Shape(id)) = app.editing else { return };
     let n = app.edit_text.chars().count();
     match act {
-        RichAction::Bullets | RichAction::Numbered | RichAction::Indent(_) | RichAction::Spacing => {
+        RichAction::Bullets | RichAction::BulletStyle | RichAction::Numbered | RichAction::Indent(_) | RichAction::Spacing => {
             app.checkpoint();
             if let Some(s) = app.cur_mut().shape_mut(id) {
                 match act {
                     // Bullets and numbers are alternatives.
                     RichAction::Bullets => {
                         s.bullets = !(s.bullets && !s.numbered);
+                        s.numbered = false;
+                    }
+                    RichAction::BulletStyle => {
+                        // Bullets come on if they were off; otherwise the look moves on to the next.
+                        if s.bullets && !s.numbered {
+                            s.bullet_style = (s.bullet_style + 1) % crate::richtext::BULLETS.len() as u8;
+                        }
+                        s.bullets = true;
                         s.numbered = false;
                     }
                     RichAction::Numbered => {
@@ -1296,6 +1311,7 @@ fn apply_rich_action(app: &mut App, act: RichAction, range: Option<(usize, usize
             app.edit_rich.clear();
             if let Some(s) = app.cur_mut().shape_mut(id) {
                 s.bullets = false;
+                s.bullet_style = 0;
                 s.numbered = false;
                 s.indent = 0;
                 s.line_spacing = 0.0;

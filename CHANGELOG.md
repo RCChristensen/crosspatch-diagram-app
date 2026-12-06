@@ -1,5 +1,11 @@
 # DiagramCraft change log
 
+## Unreleased (after 0.4.0, 2026-12-05)
+
+Also: Trim and Offset Outline (Home > Operations); Number Shapes; File > Properties (document properties in .vsdx); several links per shape; Grid and Snap settings; arrowhead sizes; Adjust Picture; four bullet looks; move pages, page breaks view and fit-to-sheets printing; Microsoft Project XML files for the Gantt wizard. No new libraries, no network code.
+
+From Config reads Arista, Aruba (AOS-CX and ArubaOS-Switch), Juniper (set and braces forms), MikroTik, FortiGate and FortiSwitch configs; PDF exports and prints draw rich text (bold, colour, size, underline, bullets, numbers, indent); Insert > Line Roles for sequence diagrams and BPMN (with Add Message between lifelines and a pool check). No new libraries, no network code. The `{bates}` field takes a prefix and a first number (Header & Footer); two- and four-set Venn templates; a UML basics rule preset; an Expected neighbours sheet in the Excel workbook and a CSV export. Test count 580.
+
 ## 0.4.0 (installer `dist/DiagramCraft-0.4.0.dmg`, tag `v0.4.0`, 2026-12-05)
 
 0.3.5 plus the work below. **No new libraries, no network code, no new entitlement.** A patch of what changed since 0.3.5 is `patches/0008-0.3.5-to-0.4.0.patch`. Added: Undo List and Back to Saved; Cmd-K command search; Zoom to Selection; Overview map and named views; Edit Points; list containers; ERD from a database file; Take theirs / Bring in / Take all when comparing drawings; Insert > Picture, SVG as Shapes and Crop Picture; dark appearance with Match system; centimetre rulers; a welcome tour (once); names and focus outlines on hand-drawn buttons for VoiceOver and the keyboard; a permanent picture test; `installer/signing_check.sh`. Also (earlier the same day, committed): `.xls`, `.xlsb` and `.ods` are refused (RUSTSEC-2026-0628), spreadsheet and CSV files are size-limited and an `.xlsx` is unpacked under counted limits, `pin-project-lite` moved off a withdrawn release, and the four `features*` files were renamed (`findlayers`, `datalink`, `netdocs`, `pictureio`). The running app now gives the Dock the same picture that is inside its Applications-folder icon (`installer/AppIcon-512.png`, taken from `AppIcon.icns`), so the two agree. Test count 541.

@@ -632,7 +632,7 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
     };
     let pts: Vec<Pos2> = path.iter().map(|p| view.to_screen(*p)).collect();
     let w = (c.style.line_width * view.zoom).max(0.8);
-    let head = (7.0 + c.style.line_width * 2.0) * view.zoom;
+    let head = (7.0 + c.style.line_width * 2.0) * view.zoom * c.arrow_scale();
     let color = c.style.line;
     if highlight {
         painter.add(PathShape::line(pts.clone(), Stroke::new(w + 5.0, Color32::from_rgba_unmultiplied(0x2B, 0x7C, 0xE0, 60))));

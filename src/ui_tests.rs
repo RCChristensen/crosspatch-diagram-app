@@ -595,7 +595,7 @@ fn excel_workbook_has_cable_list_inventory_and_shape_data() {
     crate::xlsx::write(&path, &crate::pictureio::workbook_sheets(&doc)).unwrap();
     use calamine::Reader;
     let mut wb = calamine::open_workbook_auto(&path).unwrap();
-    assert_eq!(wb.sheet_names(), vec!["Cable list", "Inventory", "Shape data"]);
+    assert_eq!(wb.sheet_names(), vec!["Cable list", "Expected neighbours", "Inventory", "Shape data"]);
     let cable = wb.worksheet_range("Cable list").unwrap();
     let rows: Vec<Vec<String>> = cable.rows().map(|r| r.iter().map(|c| c.to_string()).collect()).collect();
     assert_eq!(rows.len(), 4, "header and three links");

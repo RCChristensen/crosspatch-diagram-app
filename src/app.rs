@@ -242,6 +242,8 @@ pub struct App {
     pub edit_focus: bool,
     pub tab: Tab,
     pub show_grid: bool,
+    /// Draw where the printed sheets end on the page (View > Page Breaks), using the Print window's paper and size settings.
+    pub show_page_breaks: bool,
     pub show_rulers: bool,
     pub show_shapes: bool,
     pub show_format: bool,
@@ -451,6 +453,7 @@ impl App {
             edit_focus: false,
             tab: Tab::Home,
             show_grid: true,
+            show_page_breaks: false,
             show_rulers: true,
             show_shapes: true,
             show_format: true,

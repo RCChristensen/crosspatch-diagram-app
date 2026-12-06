@@ -118,7 +118,12 @@ pub struct UrlEdit {
     pub text: String,
     pub focused: bool,
     pub error: String,
+    /// Adding another link to the shape (instead of editing its first one).
+    pub adding: bool,
 }
+
+/// Most links one shape keeps besides its first.
+pub const MAX_MORE_LINKS: usize = 8;
 
 #[cfg(test)]
 mod tests {
@@ -160,6 +165,10 @@ pub fn sanitize_links(doc: &mut Document) -> usize {
             s.link_url = None;
             removed += 1;
         }
+        let before = s.more_links.len();
+        s.more_links.retain(|u| allowed_url(u));
+        s.more_links.truncate(MAX_MORE_LINKS);
+        removed += before - s.more_links.len().min(before);
     }
     removed
 }
@@ -175,6 +184,16 @@ impl App {
     /// in this session (it came from a file) is shown first and opens only after the person agrees.
     pub fn open_link_of(&mut self, shape: u64) -> bool {
         let Some(url) = self.cur().shape(shape).and_then(|s| s.link_url.clone()) else { return false };
+        self.open_address_checked(url)
+    }
+
+    /// Open one of a shape's further links (the `idx`th of `more_links`), with the same checks.
+    pub fn open_more_link(&mut self, shape: u64, idx: usize) -> bool {
+        let Some(url) = self.cur().shape(shape).and_then(|s| s.more_links.get(idx).cloned()) else { return false };
+        self.open_address_checked(url)
+    }
+
+    fn open_address_checked(&mut self, url: String) -> bool {
         if !allowed_url(&url) {
             self.status = "That link isn't a valid web, SSH, SFTP or mail address, so it was not opened".into();
             return false;
@@ -261,7 +280,39 @@ impl App {
 
     pub fn start_url_edit(&mut self, shape: u64) {
         let text = self.cur().shape(shape).and_then(|s| s.link_url.clone()).unwrap_or_default();
-        self.url_edit = Some(UrlEdit { shape, text, focused: false, error: String::new() });
+        self.url_edit = Some(UrlEdit { shape, text, focused: false, error: String::new(), adding: false });
+    }
+
+    /// Start typing another link for a shape that already has one.
+    pub fn start_more_link_edit(&mut self, shape: u64) {
+        self.url_edit = Some(UrlEdit { shape, text: String::new(), focused: false, error: String::new(), adding: true });
+    }
+
+    /// Add a further link to a shape (checked, not a repeat, at most `MAX_MORE_LINKS`).
+    pub fn add_more_link(&mut self, shape: u64, url: String) -> Result<(), String> {
+        let url = normalize_url(&url)?;
+        let Some(s) = self.cur().shape(shape) else { return Err("that shape is gone".into()) };
+        if s.link_url.as_deref() == Some(url.as_str()) || s.more_links.contains(&url) {
+            return Err("the shape already has that link".into());
+        }
+        if s.more_links.len() >= MAX_MORE_LINKS {
+            return Err(format!("a shape keeps at most {} links", MAX_MORE_LINKS + 1));
+        }
+        self.trusted_links.insert(url.clone());
+        self.checkpoint();
+        if let Some(s) = self.cur_mut().shape_mut(shape) {
+            s.more_links.push(url);
+        }
+        Ok(())
+    }
+
+    pub fn remove_more_link(&mut self, shape: u64, idx: usize) {
+        self.checkpoint();
+        if let Some(s) = self.cur_mut().shape_mut(shape)
+            && idx < s.more_links.len()
+        {
+            s.more_links.remove(idx);
+        }
     }
 
     pub fn set_link_url(&mut self, shape: u64, url: Option<String>) {
@@ -327,6 +378,19 @@ impl App {
             });
         });
         if save {
+            if e.adding {
+                match self.add_more_link(e.shape, e.text.clone()) {
+                    Ok(()) => {
+                        self.status = "Added another link".into();
+                        self.url_edit = None;
+                    }
+                    Err(msg) => {
+                        e.error = msg;
+                        self.url_edit = Some(e);
+                    }
+                }
+                return;
+            }
             match normalize_url(&e.text) {
                 Ok(url) => {
                     self.set_link_url(e.shape, Some(url.clone()));
@@ -518,5 +582,54 @@ impl App {
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod more_links_tests {
+    use super::*;
+
+    fn app_with_linked_shape() -> (crate::app::App, u64) {
+        let mut a = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::blank();
+        let id = a.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Rectangle, eframe::egui::pos2(200.0, 200.0));
+        s.link_url = Some("https://10.0.0.1".into());
+        a.cur_mut().shapes.push(s);
+        (a, id)
+    }
+
+    #[test]
+    fn a_shape_can_have_several_links_each_checked_and_they_survive_a_visio_file() {
+        let (mut a, id) = app_with_linked_shape();
+        assert!(a.add_more_link(id, "ssh://core-sw1".into()).is_ok());
+        assert!(a.add_more_link(id, "https://wiki.example.com/core".into()).is_ok());
+        // Repeats, bad addresses and too many are refused with a reason.
+        assert!(a.add_more_link(id, "https://10.0.0.1".into()).unwrap_err().contains("already"));
+        assert!(a.add_more_link(id, "ssh://core-sw1".into()).unwrap_err().contains("already"));
+        assert!(a.add_more_link(id, "javascript:alert(1)".into()).is_err());
+        for i in 0..MAX_MORE_LINKS {
+            let _ = a.add_more_link(id, format!("https://host{i}.example.com"));
+        }
+        assert_eq!(a.cur().shape(id).unwrap().more_links.len(), MAX_MORE_LINKS);
+        assert!(a.add_more_link(id, "https://one-too-many.example.com".into()).unwrap_err().contains("at most"));
+        // Opening one uses the same path (here only noted); a link typed in this session opens without asking.
+        assert!(a.open_more_link(id, 0));
+        assert_eq!(a.launched_links.last().map(String::as_str), Some("ssh://core-sw1"));
+        a.remove_more_link(id, 0);
+        assert!(!a.cur().shape(id).unwrap().more_links.contains(&"ssh://core-sw1".to_string()));
+        // Saved in a Visio file as extra Hyperlink rows, and read back in order.
+        let path = std::env::temp_dir().join("ds_more_links.vsdx");
+        crate::vsdx_write::write(&a.doc, &path).unwrap();
+        assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
+        let back = crate::vsdx_read::read(&path).unwrap().doc;
+        let s = &back.pages[0].shapes[0];
+        assert_eq!(s.link_url.as_deref(), Some("https://10.0.0.1"));
+        assert_eq!(s.more_links, a.cur().shape(id).unwrap().more_links);
+        // A file that carries a bad further link loses just that link when it is loaded.
+        let mut doc = a.doc.clone();
+        doc.pages[0].shapes[0].more_links.push("javascript:alert(1)".into());
+        assert_eq!(sanitize_links(&mut doc), 1);
+        assert!(doc.pages[0].shapes[0].more_links.iter().all(|u| allowed_url(u)));
     }
 }

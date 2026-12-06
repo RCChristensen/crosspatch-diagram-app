@@ -245,6 +245,11 @@ fn edge_style(c: &Connector, page: &Page) -> String {
     v.push(format!("strokeWidth={}", (c.style.line_width * 100.0).round() / 100.0));
     v.push(format!("startArrow={}", arrow(c.start_arrow)));
     v.push(format!("endArrow={}", arrow(c.end_arrow)));
+    if c.arrow_size != 1 {
+        let px = (6.0 * c.arrow_scale()).round();
+        v.push(format!("startSize={px}"));
+        v.push(format!("endSize={px}"));
+    }
     v.push(format!("startFill={}", u8::from(!c.start_arrow.is_hollow())));
     v.push(format!("endFill={}", u8::from(!c.end_arrow.is_hollow())));
     if c.style.pattern != LinePattern::Solid {

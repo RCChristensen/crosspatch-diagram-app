@@ -112,7 +112,7 @@ impl App {
         self.theme_new_shape(&mut s);
         if self.snap {
             let r = Rect::from_center_size(center, s.size);
-            s.center = snap_pos(r.min, 12.0) + s.size / 2.0;
+            s.center = snap_pos(r.min, self.snap_step()) + s.size / 2.0;
         }
         if kind == ShapeKind::Swimlane {
             // New lanes line up under the existing ones, same width; the first one fills the page width.
@@ -449,6 +449,24 @@ impl App {
         self.page = self.doc.pages.len() - 1;
         self.selection.clear();
         self.need_fit = true;
+    }
+
+    /// Move a page to a new place in the order (the page on screen stays the page on screen). Pages are found by name, so links, backgrounds and
+    /// generated views are not affected.
+    pub fn move_page(&mut self, from: usize, to: usize) {
+        let n = self.doc.pages.len();
+        if from >= n || to >= n || from == to {
+            return;
+        }
+        self.checkpoint();
+        let on_screen = self.doc.pages[self.page.min(n - 1)].name.clone();
+        let p = self.doc.pages.remove(from);
+        self.doc.pages.insert(to, p);
+        if let Some(i) = self.doc.pages.iter().position(|p| p.name == on_screen) {
+            self.page = i;
+        }
+        self.selection.clear();
+        self.status = format!("Moved the page to place {} of {n}", to + 1);
     }
 
     pub fn delete_page(&mut self, idx: usize) {
@@ -862,7 +880,7 @@ impl App {
         s.size = crate::stencils::dropped_size(s.size);
         if self.snap {
             let r = Rect::from_center_size(center, s.size);
-            s.center = snap_pos(r.min, 12.0) + s.size / 2.0;
+            s.center = snap_pos(r.min, self.snap_step()) + s.size / 2.0;
         }
         self.cur_mut().shapes.push(s);
         self.selection = vec![Sel::Shape(id)];
@@ -1183,3 +1201,31 @@ impl App {
         self.write_to(p, idx, false);
     }
 }
+
+#[cfg(test)]
+mod move_page_tests {
+    use super::*;
+
+    #[test]
+    fn pages_move_and_the_one_on_screen_stays_on_screen_and_undo_puts_them_back() {
+        let mut a = App::with_ctx(&egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::blank();
+        a.new_page();
+        a.new_page();
+        let names: Vec<String> = a.doc.pages.iter().map(|p| p.name.clone()).collect();
+        assert_eq!(names.len(), 3);
+        a.page = 2;
+        a.move_page(2, 0);
+        assert_eq!(a.doc.pages.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), [names[2].clone(), names[0].clone(), names[1].clone()]);
+        assert_eq!(a.page, 0, "still looking at the same page");
+        a.do_undo();
+        assert_eq!(a.doc.pages.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), names);
+        // Out-of-range or no-op moves change nothing and make no undo step.
+        let undo = a.undo.len();
+        a.move_page(1, 1);
+        a.move_page(9, 0);
+        a.move_page(0, 9);
+        assert_eq!(a.undo.len(), undo);
+    }
+}
+

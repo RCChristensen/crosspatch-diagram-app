@@ -205,6 +205,7 @@ impl App {
             let mut sa = c.start_arrow;
             let mut ea = c.end_arrow;
             let mut rounded = c.rounded;
+            let mut arrow_size = c.arrow_size.min(3);
             egui::Grid::new("conn").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label("Routing");
                 egui::ComboBox::from_id_salt("route").selected_text(routing_label(routing)).show_ui(ui, |ui| {
@@ -225,8 +226,15 @@ impl App {
                     });
                     ui.end_row();
                 }
+                ui.label("Arrow size");
+                egui::ComboBox::from_id_salt("arrow_size").selected_text(ARROW_SIZE_NAMES[arrow_size as usize]).show_ui(ui, |ui| {
+                    for (i, name) in ARROW_SIZE_NAMES.iter().enumerate() {
+                        ui.selectable_value(&mut arrow_size, i as u8, *name);
+                    }
+                });
+                ui.end_row();
             });
-            if routing != c.routing || sa != c.start_arrow || ea != c.end_arrow || rounded != c.rounded {
+            if routing != c.routing || sa != c.start_arrow || ea != c.end_arrow || rounded != c.rounded || arrow_size != c.arrow_size.min(3) {
                 self.checkpoint();
                 let conns = self.selected_conns();
                 for c in self.cur_mut().connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
@@ -237,6 +245,7 @@ impl App {
                     c.start_arrow = sa;
                     c.end_arrow = ea;
                     c.rounded = rounded;
+                    c.arrow_size = arrow_size;
                 }
             }
         }

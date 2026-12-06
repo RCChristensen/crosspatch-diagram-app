@@ -379,6 +379,9 @@ impl DeviceConfig {
 
 /// Read every device configuration in the text. Never fails: lines it doesn't understand are skipped.
 pub fn parse(text: &str, hint: &str) -> Vec<DeviceConfig> {
+    // Another vendor's language (Aruba, Juniper, MikroTik, FortiGate, FortiSwitch, Arista speed lines) is turned into this one first.
+    let translated = crate::vendorconfig::translate(text);
+    let text = translated.as_deref().unwrap_or(text);
     let mut r = Reader { pending: hint.trim().to_string(), ..Default::default() };
     let mut block = Block::None;
     for raw in text.lines() {
@@ -416,6 +419,12 @@ pub fn parse(text: &str, hint: &str) -> Vec<DeviceConfig> {
             r.finish();
             block = Block::None;
             r.pending.clear();
+            continue;
+        }
+        // A device that another vendor's config said is a firewall (FortiGate).
+        if lower == "!diagramcraft firewall" {
+            r.asa_next = true;
+            block = Block::None;
             continue;
         }
         if t.starts_with('!') || t.starts_with(':') {

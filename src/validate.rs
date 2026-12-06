@@ -148,6 +148,33 @@ pub fn presets() -> Vec<(&'static str, Vec<Rule>)> {
             },
         ),
         (
+            "UML basics",
+            {
+                let of = |name: &str| Applies::Data { field: crate::icons::UML_ELEMENT.into(), value: name.into() };
+                let mut rules = Vec::new();
+                // Things that have a name must have one, and the main ones must not repeat.
+                for named in ["Class", "Abstract class", "Interface", "Actor", "Use case", "State", "Object", "Package", "Component", "Node", "Lifeline"] {
+                    rules.push(Rule::new(of(named), Test::NeedsLabel));
+                }
+                for unique in ["Class", "Abstract class", "Interface"] {
+                    rules.push(Rule::new(of(unique), Test::UniqueLabel));
+                }
+                // Nothing that takes part in a relationship floats free.
+                for linked in ["Class", "Abstract class", "Interface", "Actor", "Use case", "State", "Object", "Lifeline"] {
+                    rules.push(Rule { n: 1, ..Rule::new(of(linked), Test::MinLines) });
+                }
+                // State machines: a start has nothing before it, an end nothing after it, a decision chooses and a fork or join connects three or more.
+                rules.push(Rule { n: 0, ..Rule::new(of("Initial"), Test::MaxIn) });
+                rules.push(Rule { n: 1, ..Rule::new(of("Initial"), Test::MinOut) });
+                rules.push(Rule { n: 1, ..Rule::new(of("Final"), Test::MinIn) });
+                rules.push(Rule { n: 0, ..Rule::new(of("Final"), Test::MaxOut) });
+                rules.push(Rule { n: 1, ..Rule::new(of("Decision"), Test::MinIn) });
+                rules.push(Rule { n: 2, ..Rule::new(of("Decision"), Test::MinOut) });
+                rules.push(Rule { n: 3, ..Rule::new(of("Fork / join"), Test::MinLines) });
+                rules
+            },
+        ),
+        (
             "Network devices",
             vec![
                 Rule { field: "IP address".into(), ..Rule::new(Applies::Kind(ShapeKind::Switch), Test::NeedsField) },
@@ -536,3 +563,55 @@ mod bpmn_tests {
         assert!(check(&loopy, &rules()).0.iter().any(|i| i.text.contains("Request received") && i.text.contains("coming in")));
     }
 }
+
+#[cfg(test)]
+mod uml_tests {
+    use super::*;
+    use eframe::egui::pos2;
+
+    fn rules() -> Vec<Rule> {
+        presets().into_iter().find(|p| p.0 == "UML basics").unwrap().1
+    }
+
+    /// A shape tagged as a UML element, as the Shapes panel makes them.
+    fn uml(page: &mut Page, id: u64, element: &str, text: &str, at: (f32, f32)) {
+        let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(at.0, at.1));
+        s.text = text.into();
+        s.data.push(DataField { label: crate::icons::UML_ELEMENT.into(), value: element.into() });
+        page.shapes.push(s);
+    }
+
+    #[test]
+    fn the_uml_rules_find_unnamed_repeated_and_floating_elements_and_bad_state_machines() {
+        let mut p = Page::new("P".into());
+        uml(&mut p, 1, "Class", "Order", (100.0, 100.0));
+        uml(&mut p, 2, "Class", "Customer", (400.0, 100.0));
+        uml(&mut p, 3, "Initial", "", (100.0, 300.0));
+        uml(&mut p, 4, "State", "Open", (300.0, 300.0));
+        uml(&mut p, 5, "Final", "", (500.0, 300.0));
+        let line = |p: &mut Page, id: u64, a: u64, b: u64| p.connectors.push(Connector::new(id, End::Shape { shape: a }, End::Shape { shape: b }, Routing::Straight));
+        line(&mut p, 10, 1, 2);
+        line(&mut p, 11, 3, 4);
+        line(&mut p, 12, 4, 5);
+        let (issues, more) = check(&p, &rules());
+        assert!(issues.is_empty() && more == 0, "a tidy model passes: {issues:?}");
+        // An unnamed class, a second class with the same name, a floating class, and an end state that leads on.
+        uml(&mut p, 6, "Class", "", (100.0, 500.0));
+        uml(&mut p, 7, "Class", "Order", (400.0, 500.0));
+        line(&mut p, 13, 5, 4);
+        let (issues, _) = check(&p, &rules());
+        let texts: Vec<String> = issues.iter().map(|i| i.text.clone()).collect();
+        assert!(texts.iter().any(|t| t.contains("label")), "{texts:?}");
+        assert!(texts.iter().any(|t| t.contains("More than one shape is labelled")), "a repeated name: {texts:?}");
+        assert!(texts.iter().any(|t| t.contains("needs at least 1")), "a floating class: {texts:?}");
+        assert!(texts.iter().any(|t| t.contains("going out") || t.contains("at most 0")), "an end state that leads on: {texts:?}");
+    }
+
+    #[test]
+    fn the_uml_starter_template_passes_the_uml_rules() {
+        let doc = crate::templates::build(crate::templates::Template::Uml);
+        let (issues, _) = check(&doc.pages[0], &rules());
+        assert!(issues.is_empty(), "{issues:?}");
+    }
+}
+

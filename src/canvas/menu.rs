@@ -162,6 +162,27 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     app.open_link_of(id);
                     ui.close();
                 }
+                if has_url {
+                    let more: Vec<String> = app.cur().shape(id).map(|s| s.more_links.clone()).unwrap_or_default();
+                    ui.menu_button(if more.is_empty() { "More links".to_string() } else { format!("More links ({})", more.len()) }, |ui| {
+                        for (i, url) in more.iter().enumerate() {
+                            ui.horizontal(|ui| {
+                                if ui.button(url).on_hover_text("Open this link").clicked() {
+                                    app.open_more_link(id, i);
+                                    ui.close();
+                                }
+                                if ui.small_button(SYM_CLOSE).on_hover_text("Remove this link").clicked() {
+                                    app.remove_more_link(id, i);
+                                    ui.close();
+                                }
+                            });
+                        }
+                        if more.len() < crate::pagelinks::MAX_MORE_LINKS && ui.button("Add another link...").clicked() {
+                            app.start_more_link_edit(id);
+                            ui.close();
+                        }
+                    });
+                }
                 ui.menu_button("Page link", |ui| {
                     if let Some(name) = &linked {
                         if ui.button(format!("Go to the page {name}")).clicked() {

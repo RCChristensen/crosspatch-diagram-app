@@ -59,6 +59,7 @@ fn pdf_str(s: &str) -> String {
                 let _ = write!(out, "\\{:03o}", c as u32);
             }
             '\u{2022}' => out.push_str("\\225"),
+            '\u{203A}' => out.push_str("\\233"),
             '\u{2013}' => out.push_str("\\226"),
             '\u{2014}' => out.push_str("\\227"),
             '\u{2018}' => out.push_str("\\221"),
@@ -211,8 +212,89 @@ impl Canvas {
     }
 }
 
+/// A label with rich text (bold, italic, underline, strike-through, colour, size, super and subscript, typewriter lettering, bullets, numbers, indent and
+/// line spacing): laid out the way the picture exports lay it out, each styled piece drawn in its own font, size and colour.
+fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
+    use crate::richtext as rt;
+    let st = &s.style;
+    let tr = rt::indent_rect(s, crate::render::text_rect_local(s));
+    let lines = rt::wrap_lines(&s.text, &s.rich, st, rt::Marks::of(s), tr.width().max(8.0));
+    let spacing = rt::spacing(s);
+    let heights: Vec<f32> = lines.iter().map(|l| l.iter().map(|(_, c)| rt::run_size(st, c)).fold(st.font_size, f32::max) * 1.25 * spacing).collect();
+    let total: f32 = heights.iter().sum();
+    let ax = match st.align {
+        HAlign::Left => tr.min.x,
+        HAlign::Center => tr.center().x,
+        HAlign::Right => tr.max.x,
+    };
+    let top = if s.label_below() || (s.kind.label_top() && total > tr.height()) { tr.min.y } else { tr.center().y - total / 2.0 };
+    // The text turns with the shape but never mirrors; a label under its shape stays upright.
+    let angle = if s.label_below() { 0.0 } else { s.angle };
+    let (sn, cs) = s.angle.to_radians().sin_cos();
+    let (ts, tc) = angle.to_radians().sin_cos();
+    let (ps, pc) = (-angle.to_radians()).sin_cos();
+    let along = eframe::egui::vec2(tc, ts);
+    let up = eframe::egui::vec2(ts, -tc);
+    let mut y = top;
+    for (line, h) in lines.iter().zip(&heights) {
+        // (a tab arrives as wide spaces; the PDF font has no such space, so two ordinary ones stand in)
+        let texts: Vec<String> = line.iter().map(|(t, _)| t.replace('\u{2003}', "  ")).collect();
+        let widths: Vec<f32> = line.iter().zip(&texts).map(|((_, c), t)| text_w(t, rt::run_size(st, c), rt::run_bold(st, c)) * if c.mono { 1.1 } else { 1.0 }).collect();
+        let lw: f32 = widths.iter().sum();
+        let x0 = match st.align {
+            HAlign::Left => ax,
+            HAlign::Center => ax - lw / 2.0,
+            HAlign::Right => ax - lw,
+        };
+        let local = pos2(x0, y + h * 0.8);
+        let start = s.center + eframe::egui::vec2(local.x * cs - local.y * sn, local.x * sn + local.y * cs);
+        let mut dx = 0.0;
+        for (((_, c), t), w) in line.iter().zip(&texts).zip(&widths) {
+            let size = rt::run_size(st, c);
+            let lift = match c.script.signum() {
+                1 => size * 0.6,
+                -1 => -size * 0.25,
+                _ => 0.0,
+            };
+            let at = start + along * dx + up * lift;
+            let (x, yy) = cv.p(at);
+            let bold = rt::run_bold(st, c);
+            let italic = st.italic || c.italic;
+            let font = if c.mono {
+                "F5"
+            } else {
+                match (bold, italic) {
+                    (false, false) => "F1",
+                    (true, false) => "F2",
+                    (false, true) => "F3",
+                    (true, true) => "F4",
+                }
+            };
+            let colour = c.color.unwrap_or(st.text_color);
+            let _ = write!(cv.out, "q BT /{font} {:.2} Tf {} rg {pc:.4} {ps:.4} {:.4} {pc:.4} {x:.2} {yy:.2} Tm {} Tj ET ", (size * cv.k).max(1.0), rgb(colour), -ps, pdf_str(t));
+            // Underline and strike-through are lines along the piece.
+            let end = at + along * *w;
+            for (on, offset) in [(c.underline, -size * 0.12), (c.strike, size * 0.3)] {
+                if on {
+                    let shift = up * offset;
+                    let (x1, y1) = cv.p(at + shift);
+                    let (x2, y2) = cv.p(end + shift);
+                    let _ = write!(cv.out, "{} RG {:.2} w {x1:.2} {y1:.2} m {x2:.2} {y2:.2} l S ", rgb(colour), (size * 0.06 * cv.k).max(0.3));
+                }
+            }
+            cv.out.push_str("Q\n");
+            dx += *w;
+        }
+        y += h;
+    }
+}
+
 fn shape_text(cv: &mut Canvas, s: &Shape) {
     if s.text.trim().is_empty() {
+        return;
+    }
+    if crate::richtext::is_rich(s) && s.kind != ShapeKind::Swimlane {
+        rich_shape_text(cv, s);
         return;
     }
     if s.kind == ShapeKind::Swimlane {
@@ -270,7 +352,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
     let mut w = Writer { objects: Vec::new() };
     let catalog = w.reserve();
     let pages_id = w.reserve();
-    let fonts: Vec<usize> = ["Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique"]
+    let fonts: Vec<usize> = ["Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique", "Courier"]
         .iter()
         .map(|f| w.add(format!("<< /Type /Font /Subtype /Type1 /BaseFont /{f} /Encoding /WinAnsiEncoding >>").into_bytes()))
         .collect();
@@ -381,7 +463,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             let path = if c.rounded { crate::routing::rounded(&path, crate::routing::CORNER_RADIUS) } else { path };
             let st = &c.style;
             cv.draw(&path, false, None, Some((st.line, st.line_width, st.pattern)));
-            let head = 7.0 + st.line_width * 2.0;
+            let head = (7.0 + st.line_width * 2.0) * c.arrow_scale();
             for (tip, prev, kind) in [(path[path.len() - 1], path[path.len() - 2], c.end_arrow), (path[0], path[1], c.start_arrow)] {
                 if kind == ArrowHead::None {
                     continue;
@@ -528,7 +610,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             }
         }
         let content = w.stream("", cv.out.as_bytes());
-        let mut res = format!("<< /Font << /F1 {} 0 R /F2 {} 0 R /F3 {} 0 R /F4 {} 0 R >>", fonts[0], fonts[1], fonts[2], fonts[3]);
+        let mut res = format!("<< /Font << /F1 {} 0 R /F2 {} 0 R /F3 {} 0 R /F4 {} 0 R /F5 {} 0 R >>", fonts[0], fonts[1], fonts[2], fonts[3], fonts[4]);
         if !used_images.is_empty() {
             res.push_str(" /XObject <<");
             for (n, key) in used_images.iter().enumerate() {
@@ -594,6 +676,21 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
 
 #[cfg(test)]
 mod tests {
+    /// The page drawing instructions of a PDF made here: every compressed stream, unpacked, as text.
+    fn drawing(bytes: &[u8]) -> String {
+        let mut out = String::new();
+        let mut at = 0;
+        while let Some(i) = bytes[at..].windows(7).position(|w| w == b"stream\n") {
+            let start = at + i + 7;
+            let Some(len) = bytes[start..].windows(10).position(|w| w == b"\nendstream") else { break };
+            if let Ok(raw) = miniz_oxide::inflate::decompress_to_vec_zlib(&bytes[start..start + len]) {
+                out.push_str(&String::from_utf8_lossy(&raw));
+            }
+            at = start + len;
+        }
+        out
+    }
+
     #[test]
     fn sample_makes_a_valid_looking_pdf() {
         let path = std::env::temp_dir().join("ds_test.pdf");
@@ -606,6 +703,67 @@ mod tests {
         let xref = s.rfind("startxref").unwrap();
         let off: usize = s[xref + 10..].lines().next().unwrap().trim().parse().unwrap();
         assert_eq!(&b[off..off + 4], b"xref");
+    }
+
+    /// A label with rich text is drawn in pieces: bold in the bold font, a coloured word in its colour, an underline as a line, typewriter lettering in Courier.
+    #[test]
+    fn rich_text_is_drawn_in_styled_pieces() {
+        use crate::model::*;
+        use eframe::egui::{Color32, pos2, vec2};
+        let mut doc = Document::blank();
+        let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(300.0, 200.0));
+        s.size = vec2(240.0, 80.0);
+        s.text = "Hello red code".into();
+        let n = s.text.chars().count();
+        crate::richtext::apply(&mut s.rich, n, 0, 5, |c| c.bold = true);
+        crate::richtext::apply(&mut s.rich, n, 6, 9, |c| {
+            c.color = Some(Color32::from_rgb(255, 0, 0));
+            c.underline = true;
+        });
+        crate::richtext::apply(&mut s.rich, n, 10, 14, |c| c.mono = true);
+        doc.pages[0].shapes.push(s);
+        let path = std::env::temp_dir().join("ds_rich.pdf");
+        super::write(&doc, &path).unwrap();
+        let out = drawing(&std::fs::read(&path).unwrap());
+        assert!(out.contains("/F2 ") && out.contains("(Hello"), "bold piece");
+        assert!(out.contains("1.000 0.000 0.000 rg") && out.contains("(red"), "coloured piece");
+        assert!(out.contains(" l S "), "underline");
+        assert!(out.contains("/F5 ") && out.contains("(code"), "typewriter piece");
+        assert!(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("/BaseFont /Courier"));
+        // A plain label is still drawn the old way: one piece.
+        let mut plain = Document::blank();
+        let mut p = Shape::new(1, ShapeKind::Rectangle, pos2(300.0, 200.0));
+        p.text = "Plain".into();
+        plain.pages[0].shapes.push(p);
+        super::write(&plain, &path).unwrap();
+        assert!(drawing(&std::fs::read(&path).unwrap()).contains("(Plain)"));
+    }
+
+    /// Bullets, numbers and indent reach the PDF too (a bullet is the WinAnsi bullet character).
+    #[test]
+    fn bullets_and_numbers_reach_the_pdf() {
+        use crate::model::*;
+        use eframe::egui::{pos2, vec2};
+        let mut doc = Document::blank();
+        let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(300.0, 200.0));
+        s.size = vec2(240.0, 120.0);
+        s.text = "one\ntwo".into();
+        s.bullets = true;
+        doc.pages[0].shapes.push(s);
+        let mut t = Shape::new(2, ShapeKind::Rectangle, pos2(300.0, 400.0));
+        t.size = vec2(240.0, 120.0);
+        t.text = "first\nsecond".into();
+        t.numbered = true;
+        doc.pages[0].shapes.push(t);
+        let path = std::env::temp_dir().join("ds_rich_lists.pdf");
+        super::write(&doc, &path).unwrap();
+        let out = drawing(&std::fs::read(&path).unwrap());
+        assert!(out.contains("\\225"), "a bullet");
+        // The chevron look is the WinAnsi chevron.
+        doc.pages[0].shapes[0].bullet_style = 2;
+        super::write(&doc, &path).unwrap();
+        assert!(drawing(&std::fs::read(&path).unwrap()).contains("\\233"), "a chevron bullet");
+        assert!(out.contains("(2. "), "a number");
     }
 }
 

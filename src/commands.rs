@@ -39,6 +39,7 @@ pub const COMMANDS: &[Command] = cmds![
     ("Export as PDF", "File", "save pdf", |a, _| a.export_pdf()),
     ("Export as SVG", "File", "save svg vector", |a, _| a.export_svg()),
     ("Export as PNG picture", "File", "save png image", |a, _| a.export_png()),
+    ("Document properties", "File", "title author company keywords description info metadata", |a, _| a.open_info()),
     ("Help and Privacy", "File", "shortcuts keyboard guide about", |a, _| a.help_tab = Some(crate::help::HelpTab::Start)),
     ("Saved Copies", "File", "privacy recovery delete history", |a, _| a.privacy_open = true),
     ("Paste", "Home", "clipboard", |a, _| a.paste_from_clipboard()),
@@ -52,6 +53,9 @@ pub const COMMANDS: &[Command] = cmds![
     ("Rotate 90 degrees", "Home", "turn", |a, _| a.rotate_selection(90.0)),
     ("Bring to Front", "Home", "arrange order top", |a, _| a.bring_to_front(true)),
     ("Send to Back", "Home", "arrange order bottom", |a, _| a.bring_to_front(false)),
+    ("Trim shapes", "Home", "operations cut overlap pieces visio", |a, _| a.shape_trim()),
+    ("Offset outline: grow 12 pt", "Home", "operations offset grow expand outline visio", |a, _| a.shape_offset(12.0)),
+    ("Offset outline: shrink 12 pt", "Home", "operations offset shrink contract inset outline visio", |a, _| a.shape_offset(-12.0)),
     ("Make a Vertical List", "Home", "container list stack column order space", |a, _| a.set_container_list(Some(true))),
     ("Make a Horizontal List", "Home", "container list row order space", |a, _| a.set_container_list(Some(false))),
     ("Stop Being a List", "Home", "container list ordinary", |a, _| a.set_container_list(None)),
@@ -66,6 +70,11 @@ pub const COMMANDS: &[Command] = cmds![
     ("Connector Tool", "Home", "line join link", |a, _| a.tool = Tool::Connector),
     ("Text Tool", "Home", "label type", |a, _| a.tool = Tool::Text),
     ("Line Tool", "Home", "draw", |a, _| a.tool = Tool::Line),
+    ("Add a sequence message between two lifelines", "Insert", "uml sequence diagram message call arrow lifeline", |a, _| a.add_sequence_message(false)),
+    ("Add a sequence return between two lifelines", "Insert", "uml sequence diagram return reply dashed lifeline", |a, _| a.add_sequence_message(true)),
+    ("BPMN message flow", "Insert", "bpmn line role message flow pool dashed", |a, _| a.set_line_role(crate::lineroles::Role::BpmnMessageFlow)),
+    ("BPMN sequence flow", "Insert", "bpmn line role sequence flow", |a, _| a.set_line_role(crate::lineroles::Role::BpmnSequenceFlow)),
+    ("Check BPMN flows", "Insert", "bpmn pools message flow check validate", |a, _| a.check_bpmn_flows()),
     ("Blank Page", "Insert", "new page add", |a, _| a.new_page()),
     ("Delete Page", "Insert", "remove page", |a, _| a.delete_page(a.page)),
     ("Rectangle", "Insert", "shape box add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Rectangle, c); }),
@@ -74,8 +83,10 @@ pub const COMMANDS: &[Command] = cmds![
     ("Swimlane", "Insert", "shape lane add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Swimlane, c); }),
     ("Callout", "Insert", "shape note add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Callout, c); }),
     ("Note", "Insert", "shape sticky add", |a, _| { let c = a.view_center_page(); a.add_shape(ShapeKind::Note, c); }),
+    ("Number Shapes", "Insert", "number label order sequence 1 2 3 letters prefix", |a, _| { a.feat.num_open = true; if a.feat.num_start == 0 && a.feat.num_prefix.is_empty() { a.feat.num_start = 1; } }),
     ("Insert a picture", "Insert", "image photo png jpg file add", |a, _| a.insert_picture_dialog()),
     ("SVG as Shapes", "Insert", "svg vector drawing editable import logo", |a, _| a.insert_svg_shapes_dialog()),
+    ("Adjust Picture", "Insert", "brightness contrast black white sepia invert transparency recolour picture", |a, _| a.open_adjust()),
     ("Crop Picture", "Insert", "cut picture edges trim", |a, _| a.open_crop()),
     ("Header and Footer", "Insert", "page number date", |a, _| a.open_header_footer()),
     ("Title Block", "Insert", "frame drawing info", |a, _| a.toggle_title_block()),
@@ -100,6 +111,7 @@ pub const COMMANDS: &[Command] = cmds![
     ("Colour by Data", "Network", "rules colour devices", |a, _| a.net.rules_open = true),
     ("Check IPs", "Network", "addresses duplicate overlap", |a, _| a.run_ip_check()),
     ("Cable List", "Network", "report export csv", |a, _| a.export_cable_report()),
+    ("Expected neighbours export", "Network", "lldp cdp audit monitoring script should see cabling table csv", |a, _| a.export_expected_neighbours()),
     ("Inventory", "Network", "report export devices csv", |a, _| a.export_inventory_report()),
     ("Rack Report", "Network", "report export rack", |a, _| a.export_rack_report()),
     ("Accessibility Check", "Review", "alt text screen reader", |a, _| a.run_access_check()),
@@ -121,7 +133,9 @@ pub const COMMANDS: &[Command] = cmds![
     ("Save this view", "View", "bookmark remember spot zoom", |a, _| { a.add_view_mark(""); }),
     ("Welcome Tour", "File", "intro help getting started tutorial", |a, _| { a.feat.tour_step = 0; a.feat.tour_open = true; }),
     ("Zoom to Selection", "View", "focus selected fit", |a, _| a.zoom_to_selection()),
+    ("Grid and snap settings", "View", "grid spacing snap step ruler guides settings visio", |a, _| a.feat.grid_open = true),
     ("Show or hide the grid", "View", "grid lines", |a, _| a.show_grid = !a.show_grid),
+    ("Show or hide page breaks", "View", "print sheets edges tiles paper page break view", |a, _| a.show_page_breaks = !a.show_page_breaks),
     ("Show or hide the rulers", "View", "ruler", |a, _| a.show_rulers = !a.show_rulers),
     ("Rulers in centimetres or inches", "View", "metric imperial units ruler cm", |a, _| { a.privacy.metric_rulers = !a.privacy.metric_rulers; a.privacy.save(); }),
     ("Show or hide Shapes panel", "View", "stencils panel left", |a, _| a.show_shapes = !a.show_shapes),
@@ -235,7 +249,8 @@ mod tests {
     #[test]
     fn typed_words_find_the_command() {
         assert_eq!(search("export pdf").first().map(|c| c.name), Some("Export as PDF"));
-        assert_eq!(search("grid").first().map(|c| c.name), Some("Show or hide the grid"));
+        let grid: Vec<&str> = search("grid").iter().map(|c| c.name).take(3).collect();
+        assert!(grid.contains(&"Show or hide the grid") && grid.contains(&"Grid and snap settings"), "{grid:?}");
         assert_eq!(search("align left").first().map(|c| c.name), Some("Align Left"));
         assert!(search("zzzz").is_empty());
         assert!(search("   ").is_empty());

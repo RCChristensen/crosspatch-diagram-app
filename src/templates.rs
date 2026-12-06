@@ -22,11 +22,13 @@ pub enum Template {
     Example,
     Calendar,
     Venn,
+    Venn2,
+    Venn4,
     Swot,
     Brainstorm,
 }
 
-pub const ALL: [(Template, &str, &str); 15] = [
+pub const ALL: [(Template, &str, &str); 17] = [
     (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbour text are in the examples folder of the source."),
     (Template::Network, "Network diagram", "Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors."),
     (Template::Rack, "Rack layout", "Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Network > Rack Report lists what is in every U."),
@@ -39,6 +41,8 @@ pub const ALL: [(Template, &str, &str); 15] = [
     (Template::Hvac, "HVAC air path", "Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel."),
     (Template::Calendar, "Calendar (this month)", "A month planner for the current month: a title, the days of the week, and one box per day with its date in the corner. Type plans, deadlines or notes into the day boxes; colour a box to mark a day. Weekend boxes are shaded."),
     (Template::Venn, "Venn diagram", "Three overlapping, see-through circles with a title for each and a label where they all meet. Rename the sets, resize or move a circle to change the overlaps, and type items into the text boxes."),
+    (Template::Venn2, "Venn diagram (two sets)", "Two overlapping, see-through circles with a title for each and a label for the overlap. Rename the sets, resize or move a circle to change the overlap, and type items into the text boxes."),
+    (Template::Venn4, "Venn diagram (four sets)", "Four overlapping, see-through circles in a square, with a title for each, labels for the overlaps of neighbours and a label where all four meet. Rename the sets and move or resize the circles to change the overlaps."),
     (Template::Swot, "SWOT analysis", "Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organisation, opportunities and threats about the outside."),
     (Template::Brainstorm, "Brainstorm (mind map)", "A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic."),
     (Template::Bpmn, "BPMN process", "A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel."),
@@ -59,6 +63,8 @@ pub fn keywords(t: Template) -> &'static str {
         Template::Example => "example sample demo test testing practice network 27 devices switches cisco topology pages weak points resilience",
         Template::Calendar => "calendar month planner schedule dates planning year",
         Template::Venn => "venn diagram circles sets overlap comparison",
+        Template::Venn2 => "venn diagram two circles sets overlap comparison",
+        Template::Venn4 => "venn diagram four circles sets overlap comparison",
         Template::Swot => "swot analysis strengths weaknesses opportunities threats strategy planning business",
         Template::Brainstorm => "brainstorm mind map ideas topic branches planning creative",
         Template::Bpmn => "bpmn business process model workflow tasks gateway events notation",
@@ -407,6 +413,57 @@ fn venn_doc(doc: &mut Document) {
     }
 }
 
+/// A Venn diagram of two or four overlapping, see-through circles (the three-circle one is `venn_doc`).
+fn venn_many_doc(doc: &mut Document, n: usize) {
+    let name = if n == 2 { "Venn diagram (two sets)" } else { "Venn diagram (four sets)" };
+    doc.pages[0].name = name.into();
+    doc.pages[0].landscape = true;
+    let title = put(doc, 0, ShapeKind::Text, pos2(520.0, 50.0), name);
+    if let Some(s) = doc.pages[0].shape_mut(title) {
+        s.size = vec2(560.0, 44.0);
+        s.style.font_size = 26.0;
+        s.style.bold = true;
+    }
+    let colours = [(0x2B, 0x57, 0xA7), (0xD9, 0x53, 0x2B), (0x2E, 0x9E, 0x5B), (0x8E, 0x44, 0xAD)];
+    // (centre, size) of each circle, the middle of the picture, and where the labels for the overlaps go.
+    let (centres, d, middle, pairs): (Vec<eframe::egui::Pos2>, f32, eframe::egui::Pos2, Vec<(eframe::egui::Pos2, &str)>) = if n == 2 {
+        (vec![pos2(400.0, 390.0), pos2(640.0, 390.0)], 340.0, pos2(520.0, 390.0), vec![(pos2(520.0, 360.0), "A and B")])
+    } else {
+        (
+            vec![pos2(430.0, 300.0), pos2(590.0, 300.0), pos2(430.0, 460.0), pos2(590.0, 460.0)],
+            260.0,
+            pos2(510.0, 380.0),
+            vec![(pos2(510.0, 255.0), "A and B"), (pos2(375.0, 380.0), "A and C"), (pos2(645.0, 380.0), "B and D"), (pos2(510.0, 505.0), "C and D")],
+        )
+    };
+    for (i, centre) in centres.iter().enumerate() {
+        let colour = colours[i];
+        let letter = (b'A' + i as u8) as char;
+        let id = put(doc, 0, ShapeKind::Circle, *centre, "");
+        restyle(doc, id, vec2(d, d), Color32::from_rgba_unmultiplied(colour.0, colour.1, colour.2, 90), Color32::from_gray(30));
+        if let Some(s) = doc.pages[0].shape_mut(id) {
+            s.style.line = Color32::from_rgb(colour.0, colour.1, colour.2);
+            s.style.line_width = 2.0;
+        }
+        // The set's name and its own items sit on the outer part of its circle.
+        let out = (*centre - middle).normalized();
+        let t = put(doc, 0, ShapeKind::Text, *centre + out * (if n == 2 { 95.0 } else { 70.0 }), &format!("Set {letter}\nOnly in {letter}"));
+        restyle(doc, t, vec2(110.0, 50.0), Color32::TRANSPARENT, Color32::from_gray(30));
+    }
+    let all = put(doc, 0, ShapeKind::Text, middle + if n == 2 { vec2(0.0, 22.0) } else { vec2(0.0, 0.0) }, if n == 2 { "Both" } else { "All four" });
+    restyle(doc, all, vec2(80.0, 30.0), Color32::TRANSPARENT, Color32::from_gray(30));
+    if let Some(s) = doc.pages[0].shape_mut(all) {
+        s.style.bold = true;
+    }
+    for (at, label) in pairs {
+        let t = put(doc, 0, ShapeKind::Text, at, label);
+        restyle(doc, t, vec2(70.0, 26.0), Color32::TRANSPARENT, Color32::from_gray(60));
+        if let Some(s) = doc.pages[0].shape_mut(t) {
+            s.style.font_size = 10.0;
+        }
+    }
+}
+
 fn swot_doc(doc: &mut Document) {
     doc.pages[0].name = "SWOT analysis".into();
     doc.pages[0].landscape = true;
@@ -573,6 +630,8 @@ pub fn build(t: Template) -> Document {
         Template::Hvac => hvac_doc(&mut doc),
         Template::Example => doc = crate::examples::example_network(),
         Template::Venn => venn_doc(&mut doc),
+        Template::Venn2 => venn_many_doc(&mut doc, 2),
+        Template::Venn4 => venn_many_doc(&mut doc, 4),
         Template::Swot => swot_doc(&mut doc),
         Template::Brainstorm => brainstorm_doc(&mut doc),
         Template::Calendar => {
@@ -720,7 +779,7 @@ mod tests {
 
     #[test]
     fn the_venn_swot_and_brainstorm_templates_fit_their_pages_and_have_what_they_promise() {
-        for t in [Template::Venn, Template::Swot, Template::Brainstorm] {
+        for t in [Template::Venn, Template::Venn2, Template::Venn4, Template::Swot, Template::Brainstorm] {
             let doc = build(t);
             let p = &doc.pages[0];
             let right = p.shapes.iter().map(|s| s.bounds().max.x).fold(0.0, f32::max);
@@ -733,6 +792,15 @@ mod tests {
         assert_eq!(circles.len(), 3);
         assert!(circles.iter().all(|c| c.style.fill.a() < 255), "see-through, so the overlaps show");
         assert!(circles.iter().enumerate().all(|(i, a)| circles.iter().skip(i + 1).all(|b| a.center.distance(b.center) < a.size.x)), "every pair overlaps");
+        let v2 = build(Template::Venn2);
+        let c2: Vec<&Shape> = v2.pages[0].shapes.iter().filter(|s| s.kind == ShapeKind::Circle).collect();
+        assert_eq!(c2.len(), 2);
+        assert!(c2[0].center.distance(c2[1].center) < c2[0].size.x, "the two circles overlap");
+        let v4 = build(Template::Venn4);
+        let c4: Vec<&Shape> = v4.pages[0].shapes.iter().filter(|s| s.kind == ShapeKind::Circle).collect();
+        assert_eq!(c4.len(), 4);
+        assert!(c4.iter().enumerate().all(|(i, a)| c4.iter().skip(i + 1).all(|b| a.center.distance(b.center) < a.size.x)), "every pair of the four overlaps");
+        assert!(v4.pages[0].shapes.iter().any(|s| s.text == "All four"));
         let swot = build(Template::Swot);
         for word in ["Strengths", "Weaknesses", "Opportunities", "Threats"] {
             assert!(swot.pages[0].shapes.iter().any(|s| s.text == word), "{word}");

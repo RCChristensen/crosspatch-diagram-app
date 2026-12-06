@@ -63,6 +63,38 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Connector, "Connector", app.tool == Tool::Connector, "Draw connectors").clicked() {
             app.tool = Tool::Connector;
         }
+        column(ui, |ui| {
+            if small_button(ui, Icon::SelectAll, "Number Shapes", app.feat.num_open).on_hover_text("Number the selected shapes in reading order (1, 2, 3 or A, B, C, with a prefix)").clicked() {
+                app.feat.num_open = !app.feat.num_open;
+                if app.feat.num_start == 0 && app.feat.num_prefix.is_empty() {
+                    app.feat.num_start = 1;
+                }
+            }
+            menu_small(ui, Icon::Connector, "Line Roles", |ui| {
+                let any_line = !app.selected_conns().is_empty();
+                for role in crate::lineroles::Role::ALL {
+                    if ui.add_enabled(any_line, egui::Button::new(role.label())).on_hover_text(role.help()).clicked() {
+                        app.set_line_role(role);
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                let two = app.selected_shapes().len() == 2;
+                if ui.add_enabled(two, egui::Button::new("Add Message Between Lifelines")).on_hover_text("Select two lifelines: a level message is drawn between them at the next free height").clicked() {
+                    app.add_sequence_message(false);
+                    ui.close();
+                }
+                if ui.add_enabled(two, egui::Button::new("Add Return Between Lifelines")).on_hover_text("Select two lifelines: a dashed return is drawn back at the next free height").clicked() {
+                    app.add_sequence_message(true);
+                    ui.close();
+                }
+                ui.separator();
+                if ui.button("Check BPMN Flows").on_hover_text("Report a message flow inside one pool and a sequence flow that crosses pools").clicked() {
+                    app.check_bpmn_flows();
+                    ui.close();
+                }
+            });
+        });
     });
     group(ui, "Pictures", |ui| {
         if big_button(ui, Icon::Open, "Picture", false, "Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture").clicked() {
@@ -73,6 +105,9 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
         }
         if big_button(ui, Icon::Fit, "Crop Picture", app.feat.crop_open, "Cut the edges off the selected picture").clicked() {
             app.open_crop();
+        }
+        if big_button(ui, Icon::Size, "Adjust Picture", app.feat.adj_open, "Brightness, contrast, black and white, sepia, inverted colours and transparency for the selected picture").clicked() {
+            app.open_adjust();
         }
     });
 }

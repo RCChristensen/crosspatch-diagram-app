@@ -454,6 +454,10 @@ pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>
         return Err(format!("old spreadsheet files (.{ext}) are not opened for now, because the reader for them has a known security problem. Open the sheet in Excel and save it as .xlsx or .csv, then choose that file"));
     }
     check_table_file(path)?;
+    // A Microsoft Project file saved as XML: its tasks as a table (for the Gantt chart wizard).
+    if ext == "xml" {
+        return crate::msproject::read(path);
+    }
     let mut rows: Vec<Vec<String>> = if ext == "csv" || ext == "txt" {
         let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
         parse_csv(&String::from_utf8_lossy(&bytes))

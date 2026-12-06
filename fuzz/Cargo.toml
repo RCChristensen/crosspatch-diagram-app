@@ -176,6 +176,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "msproject"
+path = "fuzz_targets/msproject.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "svg_shapes"
 path = "fuzz_targets/svg_shapes.rs"
 test = false

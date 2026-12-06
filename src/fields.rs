@@ -7,7 +7,38 @@ use crate::render::View;
 use eframe::egui::{self, Align2, Color32, FontId, Painter, Pos2, RichText, pos2, vec2};
 use serde::{Deserialize, Serialize};
 
-pub const TOKENS: [(&str, &str); 7] = [("{bates}", "running page number, 000001"), ("{page}", "page number"), ("{pages}", "number of pages"), ("{date}", "today's date"), ("{file}", "file name"), ("{pagename}", "page name"), ("{scale}", "drawing scale")];
+pub const TOKENS: [(&str, &str); 7] = [("{bates}", "running page number with the prefix and start you set, ABC000001"), ("{page}", "page number"), ("{pages}", "number of pages"), ("{date}", "today's date"), ("{file}", "file name"), ("{pagename}", "page name"), ("{scale}", "drawing scale")];
+
+/// How `{bates}` numbers the pages: a prefix in front ("ACME-") and the number the first page gets (so the second file of a set can carry on from the first).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Bates {
+    #[serde(default)]
+    pub prefix: String,
+    #[serde(default = "first_page")]
+    pub start: u32,
+}
+
+fn first_page() -> u32 {
+    1
+}
+
+impl Default for Bates {
+    fn default() -> Self {
+        Bates { prefix: String::new(), start: 1 }
+    }
+}
+
+impl Bates {
+    pub fn is_default(&self) -> bool {
+        *self == Bates::default()
+    }
+
+    /// The Bates number of the `page_no`th page (counting from 1), six digits after the prefix.
+    pub fn number(&self, page_no: usize) -> String {
+        let n = (self.start as u64).saturating_add(page_no.saturating_sub(1) as u64).min(999_999_999);
+        format!("{}{:06}", self.prefix.chars().take(24).filter(|c| !c.is_control()).collect::<String>(), n)
+    }
+}
 
 /// Text printed at the top and bottom of every page: left, centre and right.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -30,6 +61,7 @@ pub struct FieldCtx {
     pub file: String,
     pub page_name: String,
     pub scale: String,
+    pub bates: Bates,
 }
 
 pub fn has_fields(text: &str) -> bool {
@@ -40,7 +72,7 @@ pub fn resolve(text: &str, ctx: &FieldCtx) -> String {
     if !has_fields(text) {
         return text.to_string();
     }
-    text.replace("{bates}", &format!("{:06}", ctx.page_no)).replace("{pages}", &ctx.pages.to_string()).replace("{pagename}", &ctx.page_name).replace("{page}", &ctx.page_no.to_string()).replace("{date}", &ctx.date).replace("{file}", &ctx.file).replace("{scale}", &ctx.scale)
+    text.replace("{bates}", &ctx.bates.number(ctx.page_no)).replace("{pages}", &ctx.pages.to_string()).replace("{pagename}", &ctx.page_name).replace("{page}", &ctx.page_no.to_string()).replace("{date}", &ctx.date).replace("{file}", &ctx.file).replace("{scale}", &ctx.scale)
 }
 
 /// The header and footer texts with where each goes on a page of this size.
@@ -115,6 +147,7 @@ impl App {
             file: self.doc_title().trim_end_matches(SYM_DOT).trim().to_string(),
             page_name: self.doc.pages.get(page_idx).map(|p| p.name.clone()).unwrap_or_default(),
             scale: self.doc.pages.get(page_idx).and_then(|p| p.scale.as_ref().map(|s| s.label())).unwrap_or_else(|| "no scale".into()),
+            bates: self.doc.bates.clone(),
         }
     }
 
@@ -151,6 +184,7 @@ impl App {
         let Some(mut draft) = self.hf_draft.clone() else { return };
         let mut open = true;
         let (mut apply, mut clear) = (false, false);
+        let mut bates = self.doc.bates.clone();
         crate::app::window("Header and footer").open(&mut open).collapsible(false).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Printed at the top and bottom of every page, on screen, in PDF and in every export.").size(11.0).color(Color32::from_gray(100)));
             egui::Grid::new("hf").num_columns(4).spacing([6.0, 6.0]).show(ui, |ui| {
@@ -173,6 +207,16 @@ impl App {
             ui.label(RichText::new(format!("Fields: {}", TOKENS.iter().map(|(t, d)| format!("{t} = {d}")).collect::<Vec<_>>().join(",  "))).size(11.0).color(Color32::from_gray(100)));
             ui.label(RichText::new("The same fields work inside any shape's text.").size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
+                ui.label("Bates numbers: prefix");
+                ui.add(egui::TextEdit::singleline(&mut bates.prefix).desired_width(90.0).hint_text("ACME-"));
+                ui.label("first page is");
+                let mut start = bates.start;
+                if ui.add(egui::DragValue::new(&mut start).range(0..=999_999_999)).on_hover_text("The number the first page gets, so a second file can carry on from the first").changed() {
+                    bates.start = start;
+                }
+                ui.label(RichText::new(format!("e.g. {}", bates.number(1))).size(11.0).color(Color32::from_gray(100)));
+            });
+            ui.horizontal(|ui| {
                 if ui.add(crate::app::primary_button("Apply to every page")).clicked() {
                     apply = true;
                 }
@@ -187,6 +231,7 @@ impl App {
         }
         if apply {
             self.checkpoint();
+            self.doc.bates = bates;
             for p in &mut self.doc.pages {
                 p.header_footer = draft.clone();
             }
@@ -205,7 +250,7 @@ mod tests {
     use super::*;
 
     fn ctx() -> FieldCtx {
-        FieldCtx { page_no: 2, pages: 5, date: "2026-11-04".into(), file: "HQ network".into(), page_name: "Core".into(), scale: "1 in = 4 ft".into() }
+        FieldCtx { page_no: 2, pages: 5, date: "2026-11-04".into(), file: "HQ network".into(), page_name: "Core".into(), scale: "1 in = 4 ft".into(), bates: Bates::default() }
     }
 
     #[test]
@@ -267,4 +312,26 @@ mod tests {
         assert!(out.shapes.iter().any(|s| s.text == "Page 2 of 5"));
         assert_eq!(page.shapes.len(), 1, "the drawing itself is untouched");
     }
+
+    #[test]
+    fn bates_numbers_carry_a_prefix_and_start_where_you_say() {
+        let b = Bates { prefix: "ACME-".into(), start: 101 };
+        assert_eq!(b.number(1), "ACME-000101");
+        assert_eq!(b.number(3), "ACME-000103");
+        let mut c = ctx();
+        c.bates = b;
+        assert_eq!(resolve("{bates} of the set", &c), "ACME-000102 of the set");
+        // Nothing set: six digits from 1, as before; the setting is not saved when it is the default.
+        assert_eq!(Bates::default().number(2), "000002");
+        assert!(Bates::default().is_default() && !Bates { prefix: "x".into(), start: 1 }.is_default());
+        // Absurd values stay sane (no overflow, no control characters in the prefix).
+        assert_eq!(Bates { prefix: "a\nb".into(), start: u32::MAX }.number(usize::MAX).len(), 2 + 9);
+        // Saved with the drawing and read back; an old drawing has the default.
+        let mut doc = Document::blank();
+        doc.bates = Bates { prefix: "P-".into(), start: 7 };
+        let back: Document = serde_json::from_str(&serde_json::to_string(&doc).unwrap()).unwrap();
+        assert_eq!(back.bates, doc.bates);
+        assert!(serde_json::from_str::<Document>(&serde_json::to_string(&Document::blank()).unwrap()).unwrap().bates.is_default());
+    }
 }
+

@@ -336,6 +336,63 @@ pub fn operate(op: Op, regions: &[Region]) -> Result<Vec<Region>, String> {
     }
 }
 
+/// Trim: each region with everything the other regions cover cut away, as separate pieces: (index of the region it came from, the piece).
+/// Where two shapes overlap, the overlap is gone from both.
+pub fn trim(regions: &[Region]) -> Result<Vec<(usize, Region)>, String> {
+    let mut out = Vec::new();
+    for (i, r) in regions.iter().enumerate() {
+        let mut others: Region = Vec::new();
+        for (j, o) in regions.iter().enumerate() {
+            if j != i {
+                others = union(&others, o)?;
+            }
+        }
+        let rest = subtract(r, &others)?;
+        for island in islands(&rest) {
+            if area(&island) >= MIN_AREA {
+                out.push((i, island));
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Most corners an outline may have for Offset (every corner and edge is a piece that is merged in).
+pub const MAX_OFFSET_CORNERS: usize = 80;
+
+/// Offset: the outline grown by `d` page pixels (or shrunk, for a negative `d`), corners rounded when growing. Done with the engine already here:
+/// a band `d` wide is laid along every edge and a round dot at every corner, and the band is merged into the region (grow) or cut out of it (shrink).
+pub fn offset(region: &Region, d: f64) -> Result<Region, String> {
+    let r = d.abs();
+    if r < EPS {
+        return Ok(region.clone());
+    }
+    if region.iter().map(Vec::len).sum::<usize>() > MAX_OFFSET_CORNERS {
+        return Err(format!("this outline has too many corners for Offset (more than {MAX_OFFSET_CORNERS})"));
+    }
+    let mut band: Region = Vec::new();
+    for l in region {
+        let n = l.len();
+        for i in 0..n {
+            let (a, b) = (l[i], l[(i + 1) % n]);
+            let (dx, dy) = (b.0 - a.0, b.1 - a.1);
+            let len = (dx * dx + dy * dy).sqrt();
+            if len < EPS {
+                continue;
+            }
+            let (nx, ny) = (-dy / len * r, dx / len * r);
+            band = union(&band, &region_of_polygon(vec![(a.0 + nx, a.1 + ny), (b.0 + nx, b.1 + ny), (b.0 - nx, b.1 - ny), (a.0 - nx, a.1 - ny)]))?;
+            // A round dot at the corner (16 sides).
+            let dot: Vec<P> = (0..16).map(|k| {
+                let t = k as f64 / 16.0 * std::f64::consts::TAU;
+                (a.0 + r * t.cos(), a.1 + r * t.sin())
+            }).collect();
+            band = union(&band, &region_of_polygon(dot))?;
+        }
+    }
+    if d > 0.0 { union(region, &band) } else { subtract(region, &band) }
+}
+
 /// Split a region into its separate islands (each outer loop with the holes inside it).
 pub fn islands(region: &Region) -> Vec<Region> {
     let outers: Vec<&Vec<P>> = region.iter().filter(|l| signed_area(l) > 0.0).collect();
@@ -445,7 +502,135 @@ pub fn region_of_shape(s: &Shape) -> Result<Region, String> {
     Ok(if region.is_empty() { rect() } else { region })
 }
 
+impl Page {
+    /// Take shapes out of the page; lines that were glued to them keep their place as free ends.
+    fn remove_shapes_keeping_lines(&mut self, gone: &[u64]) {
+        let ends: Vec<(u64, Pos2, Pos2)> = self.connectors.iter().map(|c| {
+            let ((a, _), (b, _)) = self.connector_ends(c);
+            (c.id, a, b)
+        }).collect();
+        for c in &mut self.connectors {
+            let (_, a, b) = *ends.iter().find(|u| u.0 == c.id).unwrap();
+            if c.from.glued_shape().is_some_and(|s| gone.contains(&s)) {
+                c.from = End::Free(a);
+            }
+            if c.to.glued_shape().is_some_and(|s| gone.contains(&s)) {
+                c.to = End::Free(b);
+            }
+        }
+        self.shapes.retain(|s| !gone.contains(&s.id));
+    }
+}
+
+/// Turn a shape into the drawn outline `paths` (an ordinary editable shape), keeping its look, label, data and links.
+fn make_outline(s: &mut Shape, paths: Vec<GeomPath>, mid: Pos2, size: eframe::egui::Vec2) {
+    s.kind = ShapeKind::Custom;
+    s.paths = paths;
+    s.images.clear();
+    s.center = mid;
+    s.size = size;
+    s.angle = 0.0;
+    s.flip_x = false;
+    s.flip_y = false;
+}
+
 impl App {
+    /// The selected shapes as regions, or why that cannot be done.
+    fn regions_for(&mut self, what: &str, need: usize) -> Option<(Vec<u64>, Vec<Shape>, Vec<Region>)> {
+        let ids = self.selected_shapes();
+        if ids.len() < need {
+            self.status = format!("{what}: select {} first", if need == 1 { "a shape".to_string() } else { format!("{need} or more shapes") });
+            return None;
+        }
+        let shapes: Vec<Shape> = ids.iter().filter_map(|id| self.cur().shape(*id)).cloned().collect();
+        if shapes.iter().any(|s| s.kind.is_container() || s.lock.pos || s.lock.size) {
+            self.status = format!("{what}: containers and locked shapes can't be used (unlock them first)");
+            return None;
+        }
+        match shapes.iter().map(region_of_shape).collect::<Result<Vec<Region>, String>>() {
+            Ok(r) => Some((ids, shapes, r)),
+            Err(e) => {
+                self.status = format!("{what}: {e}");
+                None
+            }
+        }
+    }
+
+    /// Put `pieces` (region, with the index of the shape it belongs to) in place of the selected shapes: the biggest piece of each shape keeps that shape
+    /// (so its lines stay on it), the other pieces become shapes of the same look, and a shape with no piece left is taken away.
+    fn replace_with_pieces(&mut self, ids: &[u64], shapes: &[Shape], pieces: Vec<(usize, Region)>) -> Vec<u64> {
+        let mut result: Vec<u64> = Vec::new();
+        let mut gone: Vec<u64> = Vec::new();
+        for (i, original) in shapes.iter().enumerate() {
+            let mut mine: Vec<&Region> = pieces.iter().filter(|(k, _)| *k == i).map(|(_, r)| r).collect();
+            mine.sort_by(|a, b| area(b).total_cmp(&area(a)));
+            let mut first = true;
+            for piece in mine {
+                let Some((paths, mid, size)) = paths_for(piece) else { continue };
+                if first {
+                    if let Some(s) = self.cur_mut().shape_mut(ids[i]) {
+                        make_outline(s, paths, mid, size);
+                    }
+                    result.push(ids[i]);
+                    first = false;
+                } else {
+                    let id = self.doc.alloc_id();
+                    let mut s = original.clone();
+                    s.id = id;
+                    s.text.clear();
+                    s.rich.clear();
+                    make_outline(&mut s, paths, mid, size);
+                    self.cur_mut().shapes.push(s);
+                    result.push(id);
+                }
+            }
+            if first {
+                gone.push(ids[i]);
+            }
+        }
+        self.cur_mut().remove_shapes_keeping_lines(&gone);
+        result
+    }
+
+    /// Home > Operations > Trim: where selected shapes overlap, the overlap is cut away from all of them, leaving the pieces.
+    pub fn shape_trim(&mut self) {
+        let Some((ids, shapes, regions)) = self.regions_for("Trim", 2) else { return };
+        let pieces = match trim(&regions) {
+            Ok(p) => p,
+            Err(e) => {
+                self.status = format!("Trim: {e}");
+                return;
+            }
+        };
+        if pieces.iter().map(|(_, r)| area(r)).sum::<f64>() >= regions.iter().map(area).sum::<f64>() - MIN_AREA {
+            self.status = "Trim: these shapes don't overlap, so nothing was cut".into();
+            return;
+        }
+        self.checkpoint();
+        let new_ids = self.replace_with_pieces(&ids, &shapes, pieces);
+        self.selection = new_ids.iter().map(|id| Sel::Shape(*id)).collect();
+        self.status = format!("Trim: {} piece(s) left", new_ids.len());
+    }
+
+    /// Home > Operations > Offset Outline: each selected shape grown (positive) or shrunk (negative) by `by` page pixels.
+    pub fn shape_offset(&mut self, by: f32) {
+        let Some((ids, shapes, regions)) = self.regions_for("Offset", 1) else { return };
+        let mut pieces: Vec<(usize, Region)> = Vec::new();
+        for (i, r) in regions.iter().enumerate() {
+            match offset(r, by as f64) {
+                Ok(o) => pieces.extend(islands(&o).into_iter().filter(|x| area(x) >= MIN_AREA).map(|x| (i, x))),
+                Err(e) => {
+                    self.status = format!("Offset: {e}");
+                    return;
+                }
+            }
+        }
+        self.checkpoint();
+        let new_ids = self.replace_with_pieces(&ids, &shapes, pieces);
+        self.selection = new_ids.iter().map(|id| Sel::Shape(*id)).collect();
+        self.status = if new_ids.len() < ids.len() { format!("Offset: {} shape(s) shrank to nothing and were taken away", ids.len() - new_ids.len()) } else { format!("Offset by {by} pt") };
+    }
+
     /// Run a shape operation on the selected shapes.
     pub fn shape_operation(&mut self, op: Op) {
         let ids = self.selected_shapes();
@@ -581,6 +766,67 @@ mod tests {
         // Sharing only part of an edge.
         let c = square(100.0, 40.0, 100.0);
         assert!(near(area(&union(&a, &c).unwrap()), 20000.0));
+    }
+
+    #[test]
+    fn trim_cuts_the_overlap_out_of_both_and_offset_grows_and_shrinks() {
+        let (a, b) = (square(0.0, 0.0, 100.0), square(50.0, 50.0, 100.0));
+        let pieces = trim(&[a.clone(), b.clone()]).unwrap();
+        // Each square lost the 50 by 50 overlap: 7500 each, in an L shape.
+        let total: f64 = pieces.iter().map(|(_, r)| area(r)).sum();
+        assert!(near(total, 15000.0), "{total}");
+        assert_eq!(pieces.iter().filter(|(i, _)| *i == 0).count(), 1);
+        // Squares that do not touch lose nothing.
+        let far = square(500.0, 0.0, 50.0);
+        assert!(near(trim(&[a.clone(), far]).unwrap().iter().map(|(_, r)| area(r)).sum::<f64>(), 12500.0));
+        // Growing a 100 square by 10 gives a 120 square with round corners (a bit less than 120 x 120); shrinking gives an 80 square.
+        let grown = area(&offset(&a, 10.0).unwrap());
+        let rounded = 100.0 * 100.0 + 4.0 * 100.0 * 10.0 + std::f64::consts::PI * 100.0;
+        assert!((grown - rounded).abs() < 40.0, "{grown} vs {rounded}");
+        assert!(near(area(&offset(&a, -10.0).unwrap()), 80.0 * 80.0));
+        // Shrinking past nothing leaves nothing; zero changes nothing; a too-detailed outline is refused.
+        assert!(offset(&a, -60.0).unwrap().is_empty());
+        assert!(near(area(&offset(&a, 0.0).unwrap()), 10000.0));
+        let circle: Vec<P> = (0..200).map(|k| ((k as f64 / 200.0 * std::f64::consts::TAU).cos() * 50.0, (k as f64 / 200.0 * std::f64::consts::TAU).sin() * 50.0)).collect();
+        assert!(offset(&region_of_polygon(circle), 5.0).is_err());
+    }
+
+    #[test]
+    fn trim_and_offset_work_on_selected_shapes_and_undo() {
+        let mut app = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        app.doc = Document::blank();
+        let add = |app: &mut crate::app::App, x: f32| {
+            let id = app.doc.alloc_id();
+            let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(x, 300.0));
+            s.size = vec2(100.0, 100.0);
+            s.text = format!("S{x}");
+            app.cur_mut().shapes.push(s);
+            id
+        };
+        let (a, b) = (add(&mut app, 300.0), add(&mut app, 350.0));
+        app.selection = vec![Sel::Shape(a), Sel::Shape(b)];
+        app.shape_trim();
+        assert!(app.status.starts_with("Trim:"), "{}", app.status);
+        assert_eq!(app.cur().shapes.len(), 2, "each square keeps one piece");
+        assert!(app.cur().shapes.iter().all(|s| s.kind == ShapeKind::Custom && s.text.starts_with('S')), "look and label kept");
+        app.do_undo();
+        assert!(app.cur().shapes.iter().all(|s| s.kind == ShapeKind::Rectangle));
+        // Offset one shape.
+        app.selection = vec![Sel::Shape(a)];
+        app.shape_offset(10.0);
+        let s = app.cur().shape(a).unwrap();
+        assert!(s.size.x > 115.0 && s.size.x < 125.0, "{:?}", s.size);
+        // Shrinking to nothing takes the shape away, and its lines stay as free ends.
+        let c = app.doc.alloc_id();
+        app.cur_mut().connectors.push(Connector::new(c, End::Shape { shape: b }, End::Free(pos2(900.0, 900.0)), Routing::Straight));
+        app.selection = vec![Sel::Shape(b)];
+        app.shape_offset(-80.0);
+        assert!(app.cur().shape(b).is_none());
+        assert!(matches!(app.cur().connector(c).unwrap().from, End::Free(_)));
+        // Nothing selected, or shapes that don't overlap, say so.
+        app.selection.clear();
+        app.shape_offset(5.0);
+        assert!(app.status.contains("select a shape"));
     }
 
     #[test]

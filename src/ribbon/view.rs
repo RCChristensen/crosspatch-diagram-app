@@ -19,6 +19,7 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
         column(ui, |ui| {
             ui.checkbox(&mut app.show_rulers, "Ruler");
             ui.checkbox(&mut app.show_grid, "Grid");
+            ui.checkbox(&mut app.show_page_breaks, "Page breaks").on_hover_text("Show where the printed sheets end, using the paper and size chosen in the Print window");
             ui.checkbox(&mut app.show_guides, "Alignment guides");
         });
     });
@@ -37,6 +38,9 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "Visual Aids", |ui| {
         column(ui, |ui| {
             ui.checkbox(&mut app.snap, "Snap to grid");
+            if ui.button("Grid and Snap...").on_hover_text("Grid spacing, how finely things snap, and the switches for the grid, rulers and guides").clicked() {
+                app.feat.grid_open = true;
+            }
             if ui.checkbox(&mut app.privacy.metric_rulers, "Centimetre ruler").on_hover_text("Number the rulers in centimetres instead of inches").changed() {
                 app.privacy.save();
             }

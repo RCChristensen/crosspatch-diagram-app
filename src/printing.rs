@@ -18,11 +18,13 @@ pub struct PrintSetup {
     pub labels: bool,
     /// Print only the selected shapes (and the lines between them) from the page on screen, on a page cut to fit them.
     pub selection_only: bool,
+    /// Fit each page onto this many sheets across and down (the biggest size that does it); used instead of `fit` and `percent`.
+    pub sheets: Option<(usize, usize)>,
 }
 
 impl Default for PrintSetup {
     fn default() -> Self {
-        PrintSetup { paper: PaperSize::Letter, margin_in: 0.5, fit: true, percent: 100.0, tile: false, labels: true, selection_only: false }
+        PrintSetup { paper: PaperSize::Letter, margin_in: 0.5, fit: true, percent: 100.0, tile: false, labels: true, selection_only: false, sheets: None }
     }
 }
 
@@ -47,7 +49,10 @@ pub fn layout(page_px: egui::Vec2, setup: &PrintSetup) -> Layout {
     let (sw, sh) = if page.0 >= page.1 { (inches.y * 72.0, inches.x * 72.0) } else { (inches.x * 72.0, inches.y * 72.0) };
     let margin = (setup.margin_in * 72.0).clamp(0.0, sw.min(sh) / 3.0);
     let area = ((sw - 2.0 * margin).max(36.0), (sh - 2.0 * margin).max(36.0));
-    let (scale, cols, rows) = if setup.fit {
+    let (scale, cols, rows) = if let Some((c, r)) = setup.sheets {
+        let (c, r) = (c.clamp(1, 20), r.clamp(1, 20));
+        ((((c as f32) * area.0 / page.0).min((r as f32) * area.1 / page.1)).clamp(0.05, 8.0), c, r)
+    } else if setup.fit {
         ((area.0 / page.0).min(area.1 / page.1).clamp(0.05, 4.0), 1, 1)
     } else {
         let s = (setup.percent / 100.0).clamp(0.05, 8.0);
@@ -76,6 +81,34 @@ impl Layout {
         let x0 = col as f32 * self.area.0 / s;
         let y0 = self.page.1 - row as f32 * self.area.1 / s - self.area.1 / s;
         (s, self.margin - x0 * s, self.margin - y0 * s)
+    }
+}
+
+/// The lines where printed sheets end on the page (dashed, blue): the edge of each sheet's printable area, as the Print window's settings would lay the page out.
+/// A page that fits on one sheet shows the printable area it will sit in.
+pub fn draw_page_breaks(painter: &egui::Painter, view: &crate::render::View, page_rect: egui::Rect, page_px: egui::Vec2, setup: &PrintSetup) {
+    use egui::{Stroke, pos2};
+    let l = layout(page_px, setup);
+    let colour = egui::Color32::from_rgb(0x2B, 0x7C, 0xE0);
+    let stroke = Stroke::new(1.0, colour);
+    // Points on the sheet to page pixels (a point is 4/3 of a pixel), at the printing scale.
+    let px = |pts: f32| pts / l.scale / 0.75;
+    let (aw, ah) = (px(l.area.0), px(l.area.1));
+    if l.sheets() == 1 {
+        // One sheet: the page sits in the middle of the printable area (or, bigger than it, is cut at its edges).
+        let (w, h) = (page_px.x, page_px.y);
+        let (ox, oy) = ((w - aw) / 2.0, (h - ah) / 2.0);
+        let r = egui::Rect::from_min_max(view.to_screen(pos2(ox, oy)), view.to_screen(pos2(ox + aw, oy + ah)));
+        painter.extend(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], stroke, 6.0, 4.0));
+        return;
+    }
+    for c in 1..l.cols {
+        let x = view.to_screen(pos2(c as f32 * aw, 0.0)).x;
+        painter.extend(egui::Shape::dashed_line(&[pos2(x, page_rect.min.y), pos2(x, page_rect.max.y)], stroke, 6.0, 4.0));
+    }
+    for r in 1..l.rows {
+        let y = view.to_screen(pos2(0.0, r as f32 * ah)).y;
+        painter.extend(egui::Shape::dashed_line(&[pos2(page_rect.min.x, y), pos2(page_rect.max.x, y)], stroke, 6.0, 4.0));
     }
 }
 
@@ -157,9 +190,23 @@ impl App {
                     ui.add(egui::Slider::new(&mut setup.margin_in, 0.0..=1.5).suffix(" in").fixed_decimals(2));
                     ui.add_space(4.0);
                     ui.label(RichText::new("Scale").strong());
-                    ui.radio_value(&mut setup.fit, true, "Fit each page on one sheet");
-                    ui.radio_value(&mut setup.fit, false, "Set the size");
-                    ui.add_enabled_ui(!setup.fit, |ui| {
+                    let mut by_sheets = setup.sheets.is_some();
+                    if ui.checkbox(&mut by_sheets, "Fit each page to a number of sheets").on_hover_text("The biggest size at which the page fills this many sheets across and down").changed() {
+                        setup.sheets = by_sheets.then_some((2, 1));
+                    }
+                    if let Some((c, r)) = &mut setup.sheets {
+                        ui.horizontal(|ui| {
+                            ui.add(egui::DragValue::new(c).range(1..=20));
+                            ui.label("across by");
+                            ui.add(egui::DragValue::new(r).range(1..=20));
+                            ui.label("down");
+                        });
+                    }
+                    ui.add_enabled_ui(setup.sheets.is_none(), |ui| {
+                        ui.radio_value(&mut setup.fit, true, "Fit each page on one sheet");
+                        ui.radio_value(&mut setup.fit, false, "Set the size");
+                    });
+                    ui.add_enabled_ui(!setup.fit && setup.sheets.is_none(), |ui| {
                         ui.add(egui::Slider::new(&mut setup.percent, 10.0..=400.0).suffix(" %").logarithmic(true));
                         ui.checkbox(&mut setup.tile, "Tile a big page across several sheets");
                     });
@@ -330,3 +377,28 @@ mod selection_tests {
         assert!(selection_page(page, &[conn]).is_none() || selection_page(page, &[conn]).unwrap().connectors.is_empty());
     }
 }
+
+#[cfg(test)]
+mod sheet_tests {
+    use super::*;
+
+    #[test]
+    fn a_page_can_be_fitted_to_a_number_of_sheets_and_breaks_fall_between_them() {
+        let page = egui::vec2(2112.0, 816.0);
+        let mut setup = PrintSetup::default();
+        let one = layout(page, &setup);
+        assert_eq!(one.sheets(), 1);
+        setup.sheets = Some((2, 1));
+        let two = layout(page, &setup);
+        assert_eq!((two.cols, two.rows), (2, 1));
+        assert!(two.scale > one.scale, "two sheets across allow a bigger size than one: {} vs {}", two.scale, one.scale);
+        // The page just fills the two sheets (width or height is the limit).
+        let used = (page.x * 0.75 * two.scale / (2.0 * two.area.0), page.y * 0.75 * two.scale / two.area.1);
+        assert!(used.0.max(used.1) > 0.999 && used.0.max(used.1) < 1.001, "{used:?}");
+        // Nonsense counts are held to 1..=20.
+        setup.sheets = Some((0, 500));
+        let l = layout(page, &setup);
+        assert_eq!((l.cols, l.rows), (1, 20));
+    }
+}
+

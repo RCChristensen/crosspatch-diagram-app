@@ -233,6 +233,15 @@ pub fn directory(data: &[u8]) {
     let _ = crate::wizards::directory_chart(&mut Document::blank(), &rows, [Some(0), Some(1), Some(2), None, None, None], "fuzz");
 }
 
+/// A Microsoft Project XML file read as a table of tasks, and the Gantt chart made from it.
+pub fn msproject(data: &[u8]) {
+    let text = String::from_utf8_lossy(data);
+    if let Ok((h, rows)) = crate::msproject::read_text(&text) {
+        let col = |name: &str| h.iter().position(|x| x == name);
+        let _ = crate::wizards::gantt_with(&mut crate::model::Document::blank(), &rows, [col("Task"), col("Start"), col("End"), None, col("Owner"), col("Percent complete")], col("Depends on"), "fuzz");
+    }
+}
+
 /// An SVG drawing turned into one shape of outlines (Insert > SVG as Shapes).
 pub fn svg_shapes(data: &[u8]) {
     let _ = crate::svgshapes::svg_to_shape(data);
@@ -368,6 +377,11 @@ mod seeds {
         svg.extend(b"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='#c00'/><circle cx='10' cy='10' r='5' fill='#fff'/></svg>");
         put("icon", "box.svg", &svg);
         put("config_text", "cdp", b"Device ID: sw2\nInterface: Gi1/0/1, Port ID (outgoing port): Gi1/0/2\nPlatform: cisco WS-C3850, Capabilities: Switch\nIP address: 10.0.0.2\n---\nhostname sw1\ninterface Gi1/0/1\n description to sw2\n ip address 10.0.0.1 255.255.255.0\n");
+        put("config_text", "junos", b"set system host-name edge-sw1\nset interfaces ge-0/0/0 description \"to core1 xe-0/0/1\"\nset interfaces ge-0/0/0 unit 0 family inet address 10.1.1.1/30\nset interfaces ge-0/0/1 unit 0 family ethernet-switching interface-mode access\nset interfaces ge-0/0/1 unit 0 family ethernet-switching vlan members users\nset vlans users vlan-id 10\nset routing-options static route 0.0.0.0/0 next-hop 10.1.1.2\n");
+        put("config_text", "fortigate", b"#config-version=FGT60F-7.2.5\nconfig system global\n    set hostname \"fw-hq\"\nend\nconfig system interface\n    edit \"lan\"\n        set ip 10.0.0.1 255.255.255.0\n        set description \"to sw1\"\n    next\nend\nconfig router static\n    edit 1\n        set gateway 10.0.0.254\n    next\nend\nconfig firewall policy\nend\n");
+        put("config_text", "fortiswitch", b"config system global\n    set hostname \"fsw-1\"\nend\nconfig switch vlan\n    edit 10\n    next\nend\nconfig switch interface\n    edit \"port1\"\n        set native-vlan 10\n        set allowed-vlans 10,20\n    next\nend\nconfig switch trunk\n    edit \"trunk1\"\n        set members \"port1\" \"port2\"\n    next\nend\n");
+        put("config_text", "mikrotik", b"# by RouterOS 7.13\n/interface ethernet\nset [ find default-name=ether1 ] comment=\"to isp\" name=ether1-wan\n/interface bridge port\nadd bridge=bridge1 interface=ether3 pvid=10\n/ip address\nadd address=203.0.113.2/30 interface=ether1-wan\n/ip route\nadd dst-address=0.0.0.0/0 gateway=203.0.113.1\n/system identity\nset name=mt-edge\n");
+        put("config_text", "aruba", b"!Version ArubaOS-CX FL.10.09\nhostname cx1\nvlan 10\n    name Users\ninterface lag 1\n    vlan trunk allowed 10,20\ninterface 1/1/1\n    lag 1\ninterface 1/1/2\n    vlan access 10\ninterface vlan 10\n    ip address 10.10.0.1/24\n");
         put("config_text", "csv", b"local,port,remote,remote port\nsw1,Gi1/0/1,sw2,Gi1/0/2\nhostname core\nvlan 10\n name users\n");
         for (i, t) in ["10.1.0.0/24", "10.1.0.0 255.255.255.0", "/24", "255.255.255.0", "10.1.0.1/33", "0.0.0.0/0"].iter().enumerate() {
             put("subnet_input", &format!("s{i}"), t.as_bytes());
@@ -377,6 +391,7 @@ mod seeds {
         put("vlan_table", "brief", b"sw1#show vlan brief\n\nVLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n1    default                          active    Gi1/0/1, Gi1/0/2\n                                                Gi1/0/4\n10   Users                            active    Gi1/0/5\n20   Voice                            active\n1002 fddi-default                     act/unsup\n");
         put("if_status", "ios", b"core1#show interfaces status\nPort      Name               Status       Vlan       Duplex  Speed Type\nTe1/1/1   to dist1           connected    trunk      full    a-10G SFP-10GBase-SR\nGi1/0/1   to acc a1          connected    trunk      a-full  a-1000 10/100/1000BaseTX\nGi1/0/2                      notconnect   1          auto    auto  10/100/1000BaseTX\nGi1/0/3   spare              err-disabled 1          auto    auto  10/100/1000BaseTX\nsw2#sh int status\nEth1/1        --                 connected 1         full    25G     SFP-H25GB-CU3M\n");
         put("directory", "ad", b"DistinguishedName,ObjectClass,Name\n\"OU=Sales,DC=corp,DC=local\",organizationalUnit,Sales\n\"CN=Smith\\, Ann,OU=Sales,DC=corp,DC=local\",user,Ann Smith\n\"CN=PC-0042,OU=Workstations,OU=Sales,DC=corp,DC=local\",computer,\n\"CN=Admin,CN=Users,DC=corp,DC=local\",user,\n");
+        put("msproject", "project", b"<Project xmlns=\"http://schemas.microsoft.com/project\"><Resources><Resource><UID>1</UID><Name>Ann</Name></Resource></Resources><Tasks><Task><UID>1</UID><Name>Survey</Name><Start>2026-01-05T08:00:00</Start><Finish>2026-01-16T17:00:00</Finish></Task><Task><UID>2</UID><Name>Install</Name><Start>2026-01-19T08:00:00</Start><Finish>2026-02-13T17:00:00</Finish><PredecessorLink><PredecessorUID>1</PredecessorUID></PredecessorLink></Task></Tasks><Assignments><Assignment><TaskUID>1</TaskUID><ResourceUID>1</ResourceUID></Assignment></Assignments></Project>");
         put("svg_shapes", "logo", br##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><rect width="50" height="50" fill="#f00"/><circle cx="75" cy="25" r="20" fill="none" stroke="#00f" stroke-width="4"/><path d="M 10 10 C 20 0 30 0 40 10 Q 25 40 10 10 Z" fill="#0f0" transform="rotate(10)"/><g opacity="0.5"><ellipse cx="20" cy="20" rx="9" ry="4"/></g><linearGradient id="g"><stop offset="0" stop-color="#123"/></linearGradient><rect x="60" width="30" height="30" fill="url(#g)"/></svg>"##);
         put("reachability", "cfg", b"hostname r1\ninterface Gi0/0\n ip address 10.1.0.1 255.255.255.0\n speed 1000\n duplex full\ninterface Gi0/1\n ip address 10.0.0.1 255.255.255.252\nip route 10.2.2.0 255.255.255.0 10.0.0.2\nip route 0.0.0.0 0.0.0.0 10.0.0.2\nrouter ospf 1\nend\n10.1.0.10\n10.2.2.20\n");
         // Text languages.

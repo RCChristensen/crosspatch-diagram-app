@@ -499,6 +499,16 @@ impl App {
         }
     }
 
+    /// Network reports: the cabling as "device, port, should see device, port" for checking against live neighbours.
+    pub fn export_expected_neighbours(&mut self) {
+        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Expected neighbours.csv").save_file() else { return };
+        let (out, n) = expected_neighbours_csv(&self.doc);
+        match std::fs::write(&path, out) {
+            Ok(()) => self.status = format!("Exported {n} expected neighbour row(s)"),
+            Err(e) => self.status = format!("Couldn't export: {e}"),
+        }
+    }
+
     pub fn export_inventory_report(&mut self) {
         let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Inventory.csv").save_file() else { return };
         let out = inventory_csv(&self.doc);
@@ -595,6 +605,32 @@ pub fn cable_csv(doc: &Document) -> (String, usize) {
     (out, n)
 }
 
+/// The drawing's cabling as what each device should see: one row per device and port, naming the neighbour it should be connected to and that neighbour's
+/// port (every link gives two rows, one from each end). A monitoring or audit script can check these against live neighbour data (LLDP or CDP), so the drawing
+/// becomes the test. Links with no device at one end are left out. Returns the table and the number of rows.
+pub fn expected_neighbours_csv(doc: &Document) -> (String, usize) {
+    let mut rows: Vec<[String; 5]> = Vec::new();
+    for p in &doc.pages {
+        for c in &p.connectors {
+            let (a, b) = (end_device(p, &c.from), end_device(p, &c.to));
+            if c.from.glued_shape().is_none() || c.to.glued_shape().is_none() || a.is_empty() || b.is_empty() {
+                continue;
+            }
+            let kind = c.link_type.map(|t| t.label().to_string()).unwrap_or_default();
+            rows.push([a.clone(), crate::topology::canonical_port(&c.start_label), b.clone(), crate::topology::canonical_port(&c.end_label), kind.clone()]);
+            rows.push([b, crate::topology::canonical_port(&c.end_label), a, crate::topology::canonical_port(&c.start_label), kind]);
+        }
+    }
+    rows.sort();
+    rows.dedup();
+    let mut out = String::from("Device,Port,Should see device,Should see port,Link type\n");
+    for r in &rows {
+        out.push_str(&r.iter().map(|v| q(v)).collect::<Vec<_>>().join(","));
+        out.push('\n');
+    }
+    (out, rows.len())
+}
+
 /// Device counts by model (Model data field, else shape name) per page plus a total.
 pub fn inventory_csv(doc: &Document) -> String {
     let model_of = |s: &Shape| {
@@ -646,5 +682,33 @@ mod tests {
         let csv = inventory_csv(&doc);
         assert!(csv.contains("\"C9300-48P\",1"), "{csv}");
         assert!(csv.contains("\"All pages\""));
+    }
+}
+
+#[cfg(test)]
+mod expected_tests {
+    use super::*;
+
+    #[test]
+    fn every_link_gives_each_end_a_row_naming_what_it_should_see() {
+        let doc = crate::examples::example_network();
+        let (csv, n) = expected_neighbours_csv(&doc);
+        let rows = crate::datalink::parse_csv(&csv);
+        assert_eq!(rows.len(), n + 1, "a header and one row per device port");
+        assert!(rows.iter().all(|r| r.len() == 5), "five columns on every row");
+        // Both ends of a link are there: if A's port sees B's port, B's port sees A's.
+        let body = &rows[1..];
+        let mut checked = 0;
+        for r in body.iter().filter(|r| !r[1].is_empty() && !r[3].is_empty()).take(20) {
+            assert!(body.iter().any(|o| o[0] == r[2] && o[1] == r[3] && o[2] == r[0] && o[3] == r[1]), "no return row for {r:?}");
+            checked += 1;
+        }
+        assert!(checked > 5, "the example network has named ports to check: {checked}");
+        // A drawing with no links gives just the header; a line with a loose end is left out.
+        let mut blank = Document::blank();
+        assert_eq!(expected_neighbours_csv(&blank).1, 0);
+        let id = blank.alloc_id();
+        blank.pages[0].connectors.push(Connector::new(id, End::Free(eframe::egui::pos2(1.0, 1.0)), End::Free(eframe::egui::pos2(9.0, 9.0)), Routing::Straight));
+        assert_eq!(expected_neighbours_csv(&blank).1, 0);
     }
 }
