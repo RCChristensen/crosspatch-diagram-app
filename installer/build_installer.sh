@@ -135,6 +135,8 @@ codesign --verify --deep --strict "$APP"
 ENTS=$(codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\0')
 echo "$ENTS" | grep -q "com.apple.security.app-sandbox" || { echo "ERROR: the signed app does not carry the App Sandbox entitlement." >&2; exit 1; }
 if echo "$ENTS" | grep -q "com.apple.security.network"; then echo "ERROR: a network entitlement is present." >&2; exit 1; fi
+echo "Running the standing security checks on the signed app (audit.sh)..."
+./audit.sh "$APP" || { echo "ERROR: the security checks failed; no installer is made." >&2; exit 1; }
 echo "Checking what the sandbox allows (the app tests itself)..."
 SANDBOX_REPORT=$("$APP/Contents/MacOS/$NAME" --sandbox-selftest) || { echo "$SANDBOX_REPORT"; echo "ERROR: the sandbox self-test found a problem." >&2; exit 1; }
 echo "$SANDBOX_REPORT"

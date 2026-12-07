@@ -156,3 +156,62 @@ fn text_that_is_not_another_vendors_passes_through_and_nonsense_does_not_panic()
         let _ = parse(junk, "");
     }
 }
+
+/// A huge paste of one vendor's config (many thousands of interfaces, VLANs or entries) must be read in a few seconds, not minutes.
+#[test]
+fn a_very_large_paste_of_each_vendor_is_read_quickly() {
+    let n = 20_000;
+    let mut junos = String::from("set system host-name big\n");
+    let mut ros = String::from("/interface ethernet\n");
+    let mut forti = String::from("config system global\n set hostname \"big\"\nend\nconfig system interface\n");
+    let mut aruba = String::from("hostname big\n");
+    let mut hp = String::from("hostname \"big\"\n");
+    for i in 0..n {
+        junos += &format!("set interfaces ge-0/{}/{} description \"to host{i}\"\nset interfaces ge-0/{}/{} unit 0 family inet address 10.{}.{}.1/24\n", i / 4000, i % 4000, i / 4000, i % 4000, i / 250 % 250, i % 250);
+        ros += &format!("add name=ether{i} comment=host{i}\n");
+        forti += &format!("edit \"port{i}\"\n set ip 10.{}.{}.1 255.255.255.0\n next\n", i / 250 % 250, i % 250);
+        aruba += &format!("interface 1/1/{i}\n    description host{i}\n");
+        hp += &format!("vlan {}\n   name \"v{i}\"\n   untagged {}\n", i % 4000 + 1, i % 900 + 1);
+    }
+    forti += "end\n";
+    for (name, text) in [("junos", junos), ("mikrotik", ros), ("fortigate", forti), ("aruba cx", aruba), ("arubaos-switch", hp)] {
+        let t = std::time::Instant::now();
+        let _ = parse(&text, "");
+        let secs = t.elapsed().as_secs_f32();
+        assert!(secs < 10.0, "{name} took {secs} s for {n} entries");
+    }
+}
+
+#[test]
+fn a_huge_cisco_style_paste_is_read_in_bounded_time() {
+    let mut text = String::from("hostname big\n");
+    for i in 0..100_000 {
+        text += &format!("interface GigabitEthernet{}/{}/{}\n description host{i}\n", i / 40_000, i / 400 % 100, i % 400);
+    }
+    let t = std::time::Instant::now();
+    let d = parse(&text, "");
+    let secs = t.elapsed().as_secs_f32();
+    assert!(secs < 15.0, "took {secs} s");
+    assert!(d[0].ifaces.len() <= crate::runconfig::MAX_INTERFACES + 1, "{} interfaces kept", d[0].ifaces.len());
+}
+
+#[test]
+fn the_biggest_realistic_device_is_read_in_full() {
+    // A 576-port chassis, every VLAN with its own routed interface (4,094), 300 port-channels, loopbacks and some sub-interfaces: nothing is lost.
+    let mut text = String::from("hostname chassis\n");
+    for i in 0..576 {
+        text += &format!("interface Ethernet{}/{}\n description port{i}\n", i / 48 + 1, i % 48 + 1);
+    }
+    for v in 1..=4094 {
+        text += &format!("interface Vlan{v}\n ip address 10.{}.{}.1 255.255.255.0\n", v / 250, v % 250);
+    }
+    for p in 1..=300 {
+        text += &format!("interface Port-channel{p}\n");
+    }
+    for l in 0..20 {
+        text += &format!("interface Loopback{l}\n");
+    }
+    let d = parse(&text, "");
+    assert_eq!(d[0].ifaces.len(), 576 + 4094 + 300 + 20);
+    assert!(d[0].ifaces.len() < crate::runconfig::MAX_INTERFACES, "room to spare");
+}

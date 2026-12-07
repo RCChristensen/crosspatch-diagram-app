@@ -392,7 +392,7 @@ pub fn to_xml(doc: &Document) -> String {
 }
 
 pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
-    std::fs::write(path, to_xml(doc)).map_err(|e| e.to_string())
+    crate::privacy::write_replacing(path, to_xml(doc).as_bytes()).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

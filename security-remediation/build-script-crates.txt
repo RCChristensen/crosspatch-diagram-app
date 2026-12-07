@@ -1,0 +1,63 @@
+# Crates that run code while the program is built: a build script (build.rs) or a procedural macro (a program the compiler runs on our code).
+# `./audit.sh` fails when a crate that does either appears that is not listed here, so a new one cannot arrive unnoticed. Add a line only after looking
+# at what the new crate's build script or macro does (what files it reads, writes and runs; none may use the network) and writing that in the audit notes.
+# Reviewed 2026-12-05 by name and purpose, not line by line: `diagramcraft` is our own build.rs (it unpacks the bundled stencil files in this folder and
+# reads nothing else); the `serde*`, `thiserror*`, `zerocopy*`, `zerofrom`, `yoke`, `displaydoc`, `bytemuck_derive`, `enumn`, `document-features`,
+# `foreign-types-macros`, `tracing-attributes`, `zeroize_derive`, `rustversion`, `proc-macro2` and `quote` entries are the well-known code-generation
+# crates; the `icu_*_data`, `encoding_rs`, `unicode-general-category`, `ahash`, `crc32fast`, `libm`, `libc`, `num-traits`, `parking_lot_core`, `slotmap`,
+# `typeid`, `zmij`, `getrandom`, `nix`, `constant_time_eq`, `serde_json` build scripts only probe the compiler or write tables; the graphics and window
+# crates (`wgpu*`, `naga`, `glutin*`, `winit`, `khronos-egl`, `ash`, `wayland-sys`, `rfd`, `objc*`) probe for system libraries to link. None downloads anything.
+# A closer reading of each build script is still open (see AUDIT-RUNBOOK.md).
+ahash build-script
+ash build-script
+bytemuck_derive proc-macro
+constant_time_eq build-script
+crc32fast build-script
+diagramcraft build-script
+displaydoc proc-macro
+document-features proc-macro
+encoding_rs build-script
+enumn proc-macro
+foreign-types-macros proc-macro
+getrandom build-script
+glutin build-script
+glutin-winit build-script
+icu_normalizer_data build-script
+icu_properties_data build-script
+khronos-egl build-script
+libc build-script
+libm build-script
+multiversion_no_op proc-macro
+naga build-script
+nix build-script
+num-traits build-script
+objc-sys build-script
+objc2 build-script
+parking_lot_core build-script
+proc-macro2 build-script
+quote build-script
+rfd build-script
+rustversion build-script
+rustversion proc-macro
+serde build-script
+serde_core build-script
+serde_derive proc-macro
+serde_json build-script
+slotmap build-script
+thiserror build-script
+thiserror-impl proc-macro
+tracing-attributes proc-macro
+typeid build-script
+unicode-general-category build-script
+wayland-sys build-script
+wgpu build-script
+wgpu-core build-script
+wgpu-hal build-script
+winit build-script
+yoke-derive proc-macro
+zerocopy build-script
+zerocopy-derive proc-macro
+zerofrom-derive proc-macro
+zeroize_derive proc-macro
+zerovec-derive proc-macro
+zmij build-script

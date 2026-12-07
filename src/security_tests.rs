@@ -888,3 +888,195 @@ fn a_table_file_that_is_too_big_or_unpacks_to_far_too_much_is_refused_before_it_
     std::fs::remove_dir_all(&dir).ok();
 }
 
+/// A picture file whose header claims a gigantic size (a "decompression bomb": a few bytes that would unpack to many gigabytes) is refused by the picture
+/// decoder before it allocates anything, wherever the app decodes pictures (inserting, stencils, exports, Crop and Adjust).
+#[test]
+fn a_picture_that_claims_to_be_enormous_is_refused_without_allocating_it() {
+    fn chunk(kind: &[u8; 4], data: &[u8]) -> Vec<u8> {
+        let mut out = (data.len() as u32).to_be_bytes().to_vec();
+        let mut body = kind.to_vec();
+        body.extend_from_slice(data);
+        out.extend_from_slice(&body);
+        // The CRC the PNG format wants (the decoder checks it before anything else).
+        let mut crc = 0xFFFF_FFFFu32;
+        for b in &body {
+            crc ^= *b as u32;
+            for _ in 0..8 {
+                crc = if crc & 1 != 0 { (crc >> 1) ^ 0xEDB8_8320 } else { crc >> 1 };
+            }
+        }
+        out.extend_from_slice(&(!crc).to_be_bytes());
+        out
+    }
+    let mut png = vec![0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A];
+    let mut ihdr = Vec::new();
+    ihdr.extend_from_slice(&60_000u32.to_be_bytes()); // width
+    ihdr.extend_from_slice(&60_000u32.to_be_bytes()); // height: 14 GB of pixels at 4 bytes each
+    ihdr.extend_from_slice(&[8, 6, 0, 0, 0]);
+    png.extend(chunk(b"IHDR", &ihdr));
+    // A tiny, valid compressed run of zeros stands in for the pixel data.
+    png.extend(chunk(b"IDAT", &miniz_oxide::deflate::compress_to_vec_zlib(&[0u8; 64], 6)));
+    png.extend(chunk(b"IEND", &[]));
+    let started = std::time::Instant::now();
+    assert!(image::load_from_memory(&png).is_err(), "the decoder must refuse a 60000 x 60000 picture");
+    assert!(started.elapsed().as_secs() < 5, "and do so at once");
+    // Through the app: inserting it says it could not be read, and nothing is added.
+    let mut app = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+    let before = app.cur().shapes.len();
+    assert!(app.insert_picture("bomb.png", png, None).is_none());
+    assert_eq!(app.cur().shapes.len(), before);
+}
+
+/// A picture deleted from the page does not travel in the saved drawing (.diagram or .vsdx): Undo can still bring it back in the program, but the file the
+/// person shares does not carry it.
+#[test]
+fn a_deleted_picture_is_not_kept_in_the_saved_drawing() {
+    let mut app = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+    let img = image::RgbaImage::from_pixel(6, 6, image::Rgba([1, 2, 3, 255]));
+    let mut png = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    let id = app.insert_picture("secret.png", png.into_inner(), None).unwrap();
+    let key = app.cur().shape(id).unwrap().images[0].key.clone();
+    app.selection = vec![crate::app::Sel::Shape(id)];
+    app.delete_selection();
+    assert!(app.doc.images.contains_key(&key), "kept in the program so Undo can bring it back");
+    let mut saved = app.doc.clone();
+    assert_eq!(saved.prune_unused_images(), 1);
+    assert!(!serde_json::to_string(&saved).unwrap().contains(&key) && saved.images.is_empty(), "the saved .diagram has no trace of it");
+    // The Visio file only ever writes the pictures in use.
+    let path = std::env::temp_dir().join("ds_deleted_picture.vsdx");
+    crate::vsdx_write::write(&app.doc, &path).unwrap();
+    let mut z = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+    assert!(!(0..z.len()).any(|i| z.by_index(i).unwrap().name().is_ok_and(|n| n.starts_with("visio/media/"))), "no picture in the .vsdx");
+    // A picture still on the page is kept.
+    app.do_undo();
+    let mut keep = app.doc.clone();
+    assert_eq!(keep.prune_unused_images(), 0);
+    assert!(keep.images.contains_key(&key));
+}
+
+/// Saving writes the new file in one step, keeps the old file's permissions, and leaves no temporary file behind.
+#[test]
+fn saving_replaces_the_file_in_one_step_and_leaves_nothing_behind() {
+    use std::os::unix::fs::PermissionsExt;
+    let dir = std::env::temp_dir().join(format!("ds_replace_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("drawing.vsdx");
+    std::fs::write(&file, b"old contents").unwrap();
+    std::fs::set_permissions(&file, std::fs::Permissions::from_mode(0o640)).unwrap();
+    crate::privacy::write_replacing(&file, b"new contents").unwrap();
+    assert_eq!(std::fs::read(&file).unwrap(), b"new contents");
+    assert_eq!(std::fs::metadata(&file).unwrap().permissions().mode() & 0o777, 0o640, "permissions kept");
+    let leftovers: Vec<String> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).filter(|n| n != "drawing.vsdx").collect();
+    assert!(leftovers.is_empty(), "no temporary file left: {leftovers:?}");
+    // A file that does not exist yet is simply created; a failed vsdx build leaves the old file alone.
+    let fresh = dir.join("fresh.vsdx");
+    crate::privacy::write_replacing(&fresh, b"x").unwrap();
+    assert_eq!(std::fs::read(&fresh).unwrap(), b"x");
+    std::fs::remove_dir_all(&dir).ok();
+}
+
+/// A DOCTYPE in a draw.io file or in a part of a .vsdx (an entity that would be read from a file on this Mac, or one that expands to a huge text) is never
+/// acted on: the XML reader refuses a DOCTYPE outright, so no entity is resolved and nothing is read from disk.
+#[test]
+fn a_doctype_with_an_external_or_expanding_entity_is_never_resolved_in_drawio_or_vsdx() {
+    // draw.io: an external entity naming a file on this Mac.
+    let xxe = "<?xml version=\"1.0\"?><!DOCTYPE mxfile [<!ENTITY secret SYSTEM \"file:///etc/passwd\">]><mxfile><diagram name=\"&secret;\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"2\" value=\"&secret;\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"0\" y=\"0\" width=\"80\" height=\"40\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>";
+    match crate::drawio::read_text(xxe) {
+        Err(_) => {}
+        Ok(d) => assert!(!d.pages.iter().flat_map(|p| &p.shapes).any(|s| s.text.contains("root:")), "the file's contents must never appear"),
+    }
+    // draw.io: an entity that expands to a lot of text.
+    let bomb = format!("<?xml version=\"1.0\"?><!DOCTYPE mxfile [<!ENTITY a \"{}\"><!ENTITY b \"{}\">]><mxfile><diagram name=\"&b;\"/></mxfile>", "a".repeat(1000), "&a;".repeat(1000));
+    let started = std::time::Instant::now();
+    let _ = crate::drawio::read_text(&bomb);
+    assert!(started.elapsed().as_secs() < 5, "no expansion");
+    // .vsdx: take a real one and put the same DOCTYPE in front of its first page part.
+    let mut doc = crate::model::Document::blank();
+    let mut s = crate::model::Shape::new(1, crate::model::ShapeKind::Rectangle, eframe::egui::pos2(300.0, 200.0));
+    s.text = "plain".into();
+    doc.pages[0].shapes.push(s);
+    let path = std::env::temp_dir().join("ds_doctype.vsdx");
+    crate::vsdx_write::write(&doc, &path).unwrap();
+    let mut src = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+    let mut out = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    for i in 0..src.len() {
+        use std::io::{Read, Write};
+        let mut f = src.by_index(i).unwrap();
+        let name = f.name().map(|n| n.to_string()).unwrap_or_default();
+        let mut data = Vec::new();
+        f.read_to_end(&mut data).unwrap();
+        if name == "visio/pages/page1.xml" {
+            let text = String::from_utf8_lossy(&data).replace("plain", "&secret;");
+            let text = text.replacen("?>", "?><!DOCTYPE PageContents [<!ENTITY secret SYSTEM \"file:///etc/passwd\">]>", 1);
+            data = text.into_bytes();
+        }
+        out.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+        out.write_all(&data).unwrap();
+    }
+    let bytes = out.finish().unwrap().into_inner();
+    match crate::vsdx_read::read_bytes(&bytes) {
+        Err(_) => {}
+        Ok(v) => assert!(!v.doc.pages.iter().flat_map(|p| &p.shapes).any(|s| s.text.contains("root:")), "the file's contents must never appear in the drawing"),
+    }
+}
+
+/// Secrets in pasted configs (enable and user passwords, SNMP communities, TACACS and VPN keys, routing keys) must never reach the drawing, the saved files,
+/// the exports or the reports: the readers keep only the fields they understand. A config from every vendor the program reads is pasted with made-up
+/// secrets in all those places, and every output is searched for each of them. (A description is free text the person wrote and is copied as written; the
+/// run book says so.)
+#[test]
+fn secrets_in_pasted_configs_never_reach_the_drawing_or_any_file() {
+    const SECRETS: [&str; 9] = ["ENABLESECRET7777", "SNMPCOMM8888", "TACKEY9999", "FAKEHASHabcd1234", "VPNPSK5555", "LINEPASS1234", "OSPFKEY4444", "BGPPASS3333", "SSHKEYAAAAB3Nza"];
+    let configs = [
+        ("cisco", "hostname r-cisco\nenable secret 5 $1$abcd$FAKEHASHabcd1234\nusername admin privilege 15 secret 9 ENABLESECRET7777\nsnmp-server community SNMPCOMM8888 RW\ntacacs-server host 10.9.9.9 key TACKEY9999\ncrypto isakmp key VPNPSK5555 address 0.0.0.0\nrouter bgp 65000\n neighbor 10.0.0.2 password BGPPASS3333\nline vty 0 4\n password LINEPASS1234\nusername bob sshkey SSHKEYAAAAB3Nza\ninterface GigabitEthernet0/0\n description uplink\n ip address 10.0.0.1 255.255.255.0\n ip ospf message-digest-key 1 md5 OSPFKEY4444\n"),
+        ("arista", "hostname r-arista\nusername admin privilege 15 secret sha512 $6$FAKEHASHabcd1234\nenable secret ENABLESECRET7777\nsnmp-server community SNMPCOMM8888 ro\ntacacs-server host 10.9.9.9 key 7 TACKEY9999\ninterface Ethernet1\n description uplink\n no switchport\n ip address 10.1.0.1/31\n ip ospf authentication-key LINEPASS1234\n"),
+        ("juniper", "set system host-name r-junos\nset system root-authentication encrypted-password \"$6$FAKEHASHabcd1234\"\nset system login user admin authentication ssh-rsa \"SSHKEYAAAAB3Nza\"\nset snmp community SNMPCOMM8888 authorization read-write\nset system tacplus-server 10.9.9.9 secret TACKEY9999\nset protocols bgp group x authentication-key BGPPASS3333\nset security ike policy p pre-shared-key ascii-text VPNPSK5555\nset interfaces ge-0/0/0 description uplink\nset interfaces ge-0/0/0 unit 0 family inet address 10.2.0.1/24\n"),
+        ("mikrotik", "# by RouterOS 7.13\n/user\nadd name=admin password=ENABLESECRET7777 group=full\n/snmp community\nadd name=SNMPCOMM8888 write-access=yes\n/ip ipsec identity\nadd peer=p secret=VPNPSK5555\n/routing bgp connection\nadd name=b tcp-md5-key=BGPPASS3333\n/interface ethernet\nset [ find default-name=ether1 ] comment=uplink name=ether1\n/ip address\nadd address=10.3.0.1/24 interface=ether1\n/system identity\nset name=r-mikrotik\n"),
+        ("fortigate", "#config-version=FGT60F-7.2.5\nconfig system global\n    set hostname \"r-forti\"\nend\nconfig system admin\n    edit \"admin\"\n        set password ENC SH2FAKEHASHabcd1234ENABLESECRET7777\n    next\nend\nconfig system snmp community\n    edit 1\n        set name \"SNMPCOMM8888\"\n    next\nend\nconfig vpn ipsec phase1-interface\n    edit \"v\"\n        set psksecret ENC VPNPSK5555\n    next\nend\nconfig user tacacs+\n    edit \"t\"\n        set key ENC TACKEY9999\n    next\nend\nconfig system interface\n    edit \"wan1\"\n        set ip 10.4.0.1 255.255.255.0\n        set alias \"uplink\"\n    next\nend\nconfig firewall policy\nend\n"),
+        ("fortiswitch", "config system global\n    set hostname \"r-fsw\"\nend\nconfig system admin\n    edit \"admin\"\n        set password ENC FAKEHASHabcd1234ENABLESECRET7777\n    next\nend\nconfig switch snmp community\n    edit 1\n        set name \"SNMPCOMM8888\"\n    next\nend\nconfig switch interface\n    edit \"port1\"\n        set native-vlan 10\n    next\nend\nconfig switch vlan\n    edit 10\n    next\nend\n"),
+        ("aruba-cx", "!Version ArubaOS-CX FL.10.09\nhostname r-cx\nuser admin group administrators password ciphertext ENABLESECRET7777\nsnmp-server community SNMPCOMM8888\nradius-server host 10.9.9.9 key plaintext TACKEY9999\ninterface 1/1/1\n    description uplink\n    ip address 10.5.0.1/24\n"),
+        ("aruba-os-switch", "; J9729A Configuration Editor\nhostname \"r-hp\"\npassword manager sha1 FAKEHASHabcd1234 ENABLESECRET7777\nsnmp-server community \"SNMPCOMM8888\" Unrestricted\ntacacs-server key TACKEY9999\nvlan 10\n   name \"Users\"\n   untagged 1-2\n   ip address 10.6.0.2 255.255.255.0\n"),
+    ];
+    let mut everything = String::new();
+    for (vendor, text) in configs {
+        let topo = crate::topology::parse_config(text, "");
+        assert!(!topo.devices.is_empty(), "{vendor}: the config was read");
+        let mut doc = crate::model::Document::blank();
+        crate::topology::build_page(&mut doc, 0, &topo, crate::model::Routing::Straight);
+        // Every place the drawing can end up.
+        everything += &format!("{topo:?}");
+        everything += &serde_json::to_string(&doc).unwrap(); // the .diagram file and the recovery copies
+        everything += &crate::drawio_write::to_xml(&doc);
+        for p in &doc.pages {
+            everything += &crate::export::page_to_svg(p, &doc.images);
+        }
+        everything += &crate::pictureio::web_page(&doc);
+        everything += &crate::pictureio::shape_data_csv(&doc);
+        everything += &crate::netdocs::cable_csv(&doc).0;
+        everything += &crate::netdocs::inventory_csv(&doc);
+        everything += &crate::netdocs::expected_neighbours_csv(&doc).0;
+        let path = std::env::temp_dir().join(format!("ds_secrets_{vendor}.vsdx"));
+        crate::vsdx_write::write(&doc, &path).unwrap();
+        let mut z = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
+        for i in 0..z.len() {
+            use std::io::Read;
+            let mut part = z.by_index(i).unwrap();
+            let mut bytes = Vec::new();
+            part.read_to_end(&mut bytes).unwrap();
+            everything += &String::from_utf8_lossy(&bytes);
+        }
+        // The reports the Excel workbook carries.
+        for sheet in crate::pictureio::workbook_sheets(&doc) {
+            everything += &sheet.rows.iter().flatten().cloned().collect::<Vec<_>>().join(" ");
+        }
+    }
+    for secret in SECRETS {
+        assert!(!everything.contains(secret), "{secret} reached the drawing or one of its files");
+    }
+    // The readers did keep what they should: the names and addresses came through.
+    for name in ["r-cisco", "r-junos", "r-mikrotik", "r-forti", "r-cx", "10.0.0.1"] {
+        assert!(everything.contains(name), "{name} should be in the output");
+    }
+}
+

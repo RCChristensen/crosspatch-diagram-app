@@ -1,6 +1,7 @@
 #!/bin/bash
 # Every check the project runs before a change is accepted, in one command:  ./check.sh
-# (build, tests, lints with warnings as errors, and the dependency checks: security advisories, licences, sources).
+# (build, tests, lints with warnings as errors, the dependency checks: security advisories, licences, sources and banned network libraries,
+# and the standing security checks in audit.sh).
 # Nothing here starts a server or uses the network (cargo deny reads the advisory database already on this Mac).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -19,4 +20,5 @@ if command -v cargo-deny > /dev/null 2>&1; then
 else
     echo "== dependencies: cargo-deny is not installed, SKIPPED (install it once with: cargo install cargo-deny --locked)" >&2
 fi
+echo "== security audit checks (audit.sh)"; ./audit.sh
 echo "All checks passed."

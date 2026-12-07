@@ -233,6 +233,21 @@ pub fn directory(data: &[u8]) {
     let _ = crate::wizards::directory_chart(&mut Document::blank(), &rows, [Some(0), Some(1), Some(2), None, None, None], "fuzz");
 }
 
+/// A native .diagram file (JSON) opened as the program opens it, then taken through what happens to a drawing next: its links checked, its size judged,
+/// every page drawn as a picture description, every line routed, and written out as draw.io.
+pub fn diagram_json(data: &[u8]) {
+    let Ok(mut doc) = serde_json::from_slice::<crate::model::Document>(data) else { return };
+    let _ = crate::pagelinks::sanitize_links(&mut doc);
+    if matches!(crate::limits::size_verdict(&doc), crate::limits::SizeVerdict::TooBig(_)) {
+        return;
+    }
+    for page in doc.pages.iter().take(8) {
+        let _ = crate::export::page_to_svg(page, &doc.images);
+        let _ = page.connector_paths();
+    }
+    let _ = crate::drawio_write::to_xml(&doc);
+}
+
 /// A Microsoft Project XML file read as a table of tasks, and the Gantt chart made from it.
 pub fn msproject(data: &[u8]) {
     let text = String::from_utf8_lossy(data);
@@ -391,6 +406,8 @@ mod seeds {
         put("vlan_table", "brief", b"sw1#show vlan brief\n\nVLAN Name                             Status    Ports\n---- -------------------------------- --------- -------------------------------\n1    default                          active    Gi1/0/1, Gi1/0/2\n                                                Gi1/0/4\n10   Users                            active    Gi1/0/5\n20   Voice                            active\n1002 fddi-default                     act/unsup\n");
         put("if_status", "ios", b"core1#show interfaces status\nPort      Name               Status       Vlan       Duplex  Speed Type\nTe1/1/1   to dist1           connected    trunk      full    a-10G SFP-10GBase-SR\nGi1/0/1   to acc a1          connected    trunk      a-full  a-1000 10/100/1000BaseTX\nGi1/0/2                      notconnect   1          auto    auto  10/100/1000BaseTX\nGi1/0/3   spare              err-disabled 1          auto    auto  10/100/1000BaseTX\nsw2#sh int status\nEth1/1        --                 connected 1         full    25G     SFP-H25GB-CU3M\n");
         put("directory", "ad", b"DistinguishedName,ObjectClass,Name\n\"OU=Sales,DC=corp,DC=local\",organizationalUnit,Sales\n\"CN=Smith\\, Ann,OU=Sales,DC=corp,DC=local\",user,Ann Smith\n\"CN=PC-0042,OU=Workstations,OU=Sales,DC=corp,DC=local\",computer,\n\"CN=Admin,CN=Users,DC=corp,DC=local\",user,\n");
+        put("diagram_json", "example", serde_json::to_string(&crate::examples::example_network()).unwrap_or_default().as_bytes());
+        put("diagram_json", "sample", serde_json::to_string(&crate::model::Document::sample()).unwrap_or_default().as_bytes());
         put("msproject", "project", b"<Project xmlns=\"http://schemas.microsoft.com/project\"><Resources><Resource><UID>1</UID><Name>Ann</Name></Resource></Resources><Tasks><Task><UID>1</UID><Name>Survey</Name><Start>2026-01-05T08:00:00</Start><Finish>2026-01-16T17:00:00</Finish></Task><Task><UID>2</UID><Name>Install</Name><Start>2026-01-19T08:00:00</Start><Finish>2026-02-13T17:00:00</Finish><PredecessorLink><PredecessorUID>1</PredecessorUID></PredecessorLink></Task></Tasks><Assignments><Assignment><TaskUID>1</TaskUID><ResourceUID>1</ResourceUID></Assignment></Assignments></Project>");
         put("svg_shapes", "logo", br##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><rect width="50" height="50" fill="#f00"/><circle cx="75" cy="25" r="20" fill="none" stroke="#00f" stroke-width="4"/><path d="M 10 10 C 20 0 30 0 40 10 Q 25 40 10 10 Z" fill="#0f0" transform="rotate(10)"/><g opacity="0.5"><ellipse cx="20" cy="20" rx="9" ry="4"/></g><linearGradient id="g"><stop offset="0" stop-color="#123"/></linearGradient><rect x="60" width="30" height="30" fill="url(#g)"/></svg>"##);
         put("reachability", "cfg", b"hostname r1\ninterface Gi0/0\n ip address 10.1.0.1 255.255.255.0\n speed 1000\n duplex full\ninterface Gi0/1\n ip address 10.0.0.1 255.255.255.252\nip route 10.2.2.0 255.255.255.0 10.0.0.2\nip route 0.0.0.0 0.0.0.0 10.0.0.2\nrouter ospf 1\nend\n10.1.0.10\n10.2.2.20\n");

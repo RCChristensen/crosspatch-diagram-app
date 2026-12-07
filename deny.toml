@@ -46,6 +46,21 @@ ignore = true
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
+# DiagramCraft makes no network connection of any kind, and the macOS sandbox grants it no network permission. None of the libraries that make
+# connections may be in the program, so one cannot arrive by way of an update or a new dependency without this check failing.
+deny = [
+    { crate = "reqwest", reason = "HTTP client: the program has no network code" },
+    { crate = "hyper", reason = "HTTP: the program has no network code" },
+    { crate = "tokio", reason = "network runtime: the program has no network code" },
+    { crate = "mio", reason = "socket event loop: the program has no network code" },
+    { crate = "socket2", reason = "sockets: the program has no network code" },
+    { crate = "openssl", reason = "TLS: the program has no network code" },
+    { crate = "rustls", reason = "TLS: the program has no network code" },
+    { crate = "native-tls", reason = "TLS: the program has no network code" },
+    { crate = "ureq", reason = "HTTP client: the program has no network code" },
+    { crate = "h2", reason = "HTTP/2: the program has no network code" },
+    { crate = "curl", reason = "network transfers: the program has no network code" },
+]
 
 [sources]
 unknown-registry = "deny"

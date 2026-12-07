@@ -912,10 +912,9 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
     pages_xml.push_str("</Pages>");
     pages_rels.push_str("</Relationships>");
 
-    let file = std::fs::File::create(path).map_err(|e| e.to_string())?;
-    let mut z = zip::ZipWriter::new(file);
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::<u8>::new()));
     let opts = zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
-    let put = |z: &mut zip::ZipWriter<std::fs::File>, name: &str, data: &[u8]| -> Result<(), String> {
+    let put = |z: &mut zip::ZipWriter<std::io::Cursor<Vec<u8>>>, name: &str, data: &[u8]| -> Result<(), String> {
         z.start_file(name, opts).map_err(|e| e.to_string())?;
         z.write_all(data).map_err(|e| e.to_string())
     };
@@ -942,8 +941,10 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
     for (name, bytes) in &media.files {
         put(&mut z, &format!("visio/media/{name}"), bytes)?;
     }
-    z.finish().map_err(|e| e.to_string())?;
-    Ok(())
+    let bytes = z.finish().map_err(|e| e.to_string())?.into_inner();
+    // Everything is made before the file is touched, and what was made is checked to be a readable archive.
+    zip::ZipArchive::new(std::io::Cursor::new(&bytes)).map_err(|e| format!("the drawing could not be put together: {e}"))?;
+    crate::privacy::write_replacing(path, &bytes).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

@@ -728,9 +728,12 @@ impl App {
         }
         let res = match idx {
             0 => crate::vsdx_write::write(&self.doc, &p),
-            1 => serde_json::to_string_pretty(&self.doc)
-                .map_err(|e| e.to_string())
-                .and_then(|s| std::fs::write(&p, s).map_err(|e| e.to_string())),
+            1 => {
+                // The copy that is saved leaves out pictures that were deleted from the page.
+                let mut d = self.doc.clone();
+                d.prune_unused_images();
+                serde_json::to_string_pretty(&d).map_err(|e| e.to_string()).and_then(|s| crate::privacy::write_replacing(&p, s.as_bytes()).map_err(|e| e.to_string()))
+            }
             2 => {
                 self.export_png_to(p);
                 return;

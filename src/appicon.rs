@@ -39,6 +39,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.4.0 for the release with Edit Points, command search, the dark appearance and the security fixes).
-    assert_eq!(crate::app::VERSION, "0.4.0");
+    // The number in the app is the Cargo.toml one (0.5.0 for the release with the vendor configs, the Visio-parity round and the standing security checks).
+    assert_eq!(crate::app::VERSION, "0.5.0");
 }

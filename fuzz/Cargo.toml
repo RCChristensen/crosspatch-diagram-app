@@ -176,6 +176,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "diagram_json"
+path = "fuzz_targets/diagram_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "msproject"
 path = "fuzz_targets/msproject.rs"
 test = false

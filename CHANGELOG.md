@@ -1,6 +1,10 @@
 # DiagramCraft change log
 
-## Unreleased (after 0.4.0, 2026-12-05)
+## 0.5.0 (installer `dist/DiagramCraft-0.5.0.dmg`, tag `v0.5.0`, 2026-12-06)
+
+0.4.0 plus the work below. **No new libraries, no network code, no new entitlement.** A patch of what changed since 0.4.0 is `patches/0009-0.4.0-to-0.5.0.patch`. Test count 589.
+
+Security: `audit.sh` standing checks (network libraries banned, no entry points, locked builds, build-script list, signed-app entitlements) run by `check.sh` and the installer; a deleted picture is no longer saved in a `.diagram`; `.vsdx`, `.diagram` and draw.io saves replace the file in one step; the link window no longer offers `telnet://`; interface lists are limited to 8,192 per device; settings files are private; tests for secrets in pasted configs, DOCTYPE entities and picture bombs; audit run book.
 
 Also: Trim and Offset Outline (Home > Operations); Number Shapes; File > Properties (document properties in .vsdx); several links per shape; Grid and Snap settings; arrowhead sizes; Adjust Picture; four bullet looks; move pages, page breaks view and fit-to-sheets printing; Microsoft Project XML files for the Gantt wizard. No new libraries, no network code.
 

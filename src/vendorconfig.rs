@@ -39,16 +39,21 @@ struct Dev {
     firewall: bool,
     vlans: BTreeMap<u16, String>,
     ifaces: Vec<If>,
+    /// Where each interface is in `ifaces`, by name (so a very large config is read in one pass, not by scanning).
+    index: std::collections::HashMap<String, usize>,
     /// ("10.1.0.0/16", "10.0.0.2")
     routes: Vec<(String, String)>,
 }
 
 impl Dev {
     fn iface(&mut self, name: &str) -> &mut If {
-        let at = match self.ifaces.iter().position(|f| f.name == name) {
-            Some(i) => i,
+        let at = match self.index.get(name) {
+            Some(i) => *i,
+            // Past the limit, further interfaces are gathered on the last one instead of added (the Cisco-style reader has the same limit).
+            None if self.ifaces.len() >= crate::runconfig::MAX_INTERFACES => self.ifaces.len() - 1,
             None => {
                 self.ifaces.push(If { name: name.to_string(), ..Default::default() });
+                self.index.insert(name.to_string(), self.ifaces.len() - 1);
                 self.ifaces.len() - 1
             }
         };

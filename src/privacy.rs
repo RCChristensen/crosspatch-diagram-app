@@ -81,6 +81,38 @@ pub fn create_private_dir(dir: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
+/// Save a file the person chose so that a failure part-way cannot ruin the copy already there: the new contents are written to a temporary file beside it
+/// and moved into place in one step (the old file's permissions are kept). Where the temporary file cannot be made (the macOS sandbox lets the app write the
+/// chosen file but not create others next to it), the contents are written straight to the file, as before; the caller has already made all of the
+/// contents in memory, so only a full disk or a power cut can leave it short.
+pub fn write_replacing(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    use std::io::Write;
+    let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    let tmp = path.with_file_name(format!(".{name}.saving-{}", std::process::id()));
+    let staged = std::fs::OpenOptions::new().write(true).create_new(true).open(&tmp).and_then(|mut f| {
+        f.write_all(bytes)?;
+        // Flushed to the disk before it replaces the old file, so a power cut cannot leave the new one empty. (Not in the tests: on a Mac that flush is slow
+        // and hundreds of tests save files.)
+        #[cfg(not(test))]
+        f.sync_all()?;
+        Ok(())
+    });
+    match staged {
+        Ok(()) => {
+            if let Ok(meta) = std::fs::metadata(path) {
+                let _ = std::fs::set_permissions(&tmp, meta.permissions());
+            }
+            std::fs::rename(&tmp, path).inspect_err(|_| {
+                let _ = std::fs::remove_file(&tmp);
+            })
+        }
+        Err(_) => {
+            let _ = std::fs::remove_file(&tmp);
+            std::fs::write(path, bytes)
+        }
+    }
+}
+
 /// Write a file only this account can read.
 pub fn write_private(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
@@ -137,7 +169,7 @@ impl Privacy {
             let _ = std::fs::create_dir_all(dir);
         }
         if let Ok(json) = serde_json::to_string_pretty(self) {
-            let _ = std::fs::write(path, json);
+            let _ = write_private(path, json.as_bytes());
         }
     }
 }

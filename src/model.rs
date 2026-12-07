@@ -1900,6 +1900,17 @@ pub struct NamedStyle {
 }
 
 impl Document {
+    /// Take out the pictures no shape uses any more (a picture that was deleted from the page stays in the table so that Undo can bring it back). Done on
+    /// the copy that is written to a file, so a saved drawing never carries a picture the person removed. Returns how many were taken out.
+    pub fn prune_unused_images(&mut self) -> usize {
+        let used: std::collections::HashSet<&String> = self.pages.iter().flat_map(|p| p.shapes.iter()).flat_map(|s| s.images.iter().map(|i| &i.key)).collect();
+        let gone: Vec<String> = self.images.keys().filter(|k| !used.contains(k)).cloned().collect();
+        for k in &gone {
+            self.images.remove(k);
+        }
+        gone.len()
+    }
+
     pub fn blank() -> Self {
         Document {
             pages: vec![Page::new("Page-1".into())],

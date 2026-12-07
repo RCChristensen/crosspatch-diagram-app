@@ -79,6 +79,11 @@ impl VlanSet {
     }
 }
 
+/// Most interfaces one device's config is read for. Real devices stay well under it: a stack of six 48-port switches is about 300 ports, every VLAN with
+/// its own routed interface (SVI) is 4,094, and even a 576-port chassis switch with all of those and its port-channels, loopbacks and sub-interfaces fits
+/// in 8,192.
+pub const MAX_INTERFACES: usize = 8_192;
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Iface {
     /// Short form: Gi1/0/1, Eth1/1, Po1, Vlan10, Loopback0.
@@ -317,7 +322,12 @@ impl DeviceConfig {
         match self.ifaces.iter().position(|i| i.name.eq_ignore_ascii_case(name)) {
             Some(i) => i,
             None => {
-                self.ifaces.push(Iface::new(name.to_string()));
+                // A device holds at most this many interfaces: the lookup above is a scan, so a paste of a hundred thousand made-up ones could not be
+                // allowed to run for minutes. Any beyond the limit are gathered on one extra entry instead of being added.
+                if self.ifaces.len() > MAX_INTERFACES {
+                    return self.ifaces.len() - 1;
+                }
+                self.ifaces.push(Iface::new(if self.ifaces.len() == MAX_INTERFACES { "(more interfaces than this program lists)".to_string() } else { name.to_string() }));
                 self.ifaces.len() - 1
             }
         }

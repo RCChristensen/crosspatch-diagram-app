@@ -49,8 +49,8 @@ pub fn badge_at(app: &App, view: &View, screen: Pos2) -> Option<(u64, bool)> {
     })
 }
 
-/// Only addresses that are safe to hand to the system: web pages, SSH, SFTP and mail (not telnet: it sends everything in
-/// the clear), with a real host name or
+/// Only addresses that are safe to hand to the system: web pages (http and https), SSH, SFTP and mail (mailto:); not telnet (it sends everything in
+/// the clear), file, ftp, smb, afp, vnc, javascript, data or any other kind. `allowed_schemes_are_exactly_these` keeps this list honest. With a real host name or
 /// address (letters, digits, dots, dashes; never starting with a dash, which a program could mistake for an option), an
 /// optional user name (never a password) and an optional port.
 pub fn allowed_url(u: &str) -> bool {
@@ -339,7 +339,7 @@ impl App {
         let mut open = true;
         let (mut save, mut remove) = (false, false);
         crate::app::window("Web or SSH link").open(&mut open).collapsible(false).resizable(false).default_width(380.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(egui::RichText::new("Clicking the green badge on this shape (or Ctrl+click in Visio) opens it. Use https://, ssh://, telnet:// or mailto:.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(egui::RichText::new("Clicking the green badge on this shape (or Ctrl+click in Visio) opens it. Use https://, http://, ssh://, sftp:// or mailto: (telnet:// and anything else is refused).").size(11.0).color(Color32::from_gray(100)));
             let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text("https://10.0.0.1  or  ssh://core-sw1"));
             if !e.focused {
                 r.request_focus();
@@ -633,3 +633,32 @@ mod more_links_tests {
         assert!(doc.pages[0].shapes[0].more_links.iter().all(|u| allowed_url(u)));
     }
 }
+
+#[cfg(test)]
+mod scheme_tests {
+    use super::*;
+
+    /// The complete list of what a link may be, written out so a change to it has to change this test too.
+    #[test]
+    fn allowed_schemes_are_exactly_these() {
+        for ok in ["http://host.example", "https://host.example/a?b=1", "ssh://user@10.0.0.1:2222", "sftp://host.example/dir", "mailto:ops@example.com", "HTTPS://HOST.EXAMPLE"] {
+            assert!(allowed_url(ok), "{ok} should be allowed");
+        }
+        for refused in [
+            "telnet://10.0.0.1", "file:///etc/passwd", "ftp://host.example", "ftps://host.example", "smb://host/share", "afp://host/share", "vnc://host", "x-man-page://ls", "tel:+15555550100",
+            "sms:+15555550100", "javascript:alert(1)", "data:text/html,<script>alert(1)</script>", "vbscript:x", "about:blank", "ws://host", "wss://host", "ldap://host", "rdp://host",
+            "//host.example", "host.example", "https:/host.example", "https://", "ssh://", "mailto:", "mailto:-oProxyCommand=x", "https://user:pw@host.example", "ssh://-oProxyCommand=id",
+            "https://host .example", "https://host\n.example",
+        ] {
+            assert!(!allowed_url(refused), "{refused} should be refused");
+        }
+        // What is typed as a bare name becomes https; the window's hint text names only schemes the checker allows.
+        assert_eq!(normalize_url("switch1.lan").unwrap(), "https://switch1.lan");
+        assert!(normalize_url("telnet://switch1.lan").is_err());
+        let source = include_str!("pagelinks.rs");
+        assert!(source.contains("Use https://, http://, ssh://, sftp:// or mailto:"), "the hint names the allowed schemes");
+        let old_hint = ["Use https://, ssh://, ", "telnet:// or"].concat();
+        assert!(!source.contains(&old_hint), "and no longer offers telnet");
+    }
+}
+
