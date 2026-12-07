@@ -2,7 +2,7 @@
 
 ## Unreleased (after 0.5.0, 2026-12-06)
 
-Code: `model.rs`, `ops.rs`, `canvas.rs`, `runconfig.rs` and `vsdx_read.rs` are folders of smaller files (no change in behaviour). Libraries: `cargo update` in the app and the fuzz project (28 packages in the app, none new to the target; no advisory, no new build script). Five licences no dependency carries were taken off the allowed list in `deny.toml`. No new direct dependency.
+Code: `model.rs`, `ops.rs`, `canvas.rs`, `runconfig.rs`, `vsdx_read.rs` and `wizards.rs` are folders of smaller files (no change in behaviour). Libraries: `cargo update` in the app and the fuzz project (28 packages in the app, none new to the target; no advisory, no new build script). Five licences no dependency carries were taken off the allowed list in `deny.toml`. No new direct dependency.
 
 ## 0.5.0 (installer `dist/DiagramCraft-0.5.0.dmg`, tag `v0.5.0`, 2026-12-06)
 
