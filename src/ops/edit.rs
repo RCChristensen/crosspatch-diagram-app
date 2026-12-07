@@ -1,0 +1,334 @@
+//! Changing shapes: adding, deleting, copying, pasting, ordering, grouping, aligning, turning and styling them.
+
+use super::*;
+
+impl App {
+    pub fn add_shape(&mut self, kind: ShapeKind, center: Pos2) -> u64 {
+        self.checkpoint();
+        let id = self.doc.alloc_id();
+        let mut s = Shape::new(id, kind, center);
+        self.theme_new_shape(&mut s);
+        if self.snap {
+            let r = Rect::from_center_size(center, s.size);
+            s.center = snap_pos(r.min, self.snap_step()) + s.size / 2.0;
+        }
+        if kind == ShapeKind::Swimlane {
+            // New lanes line up under the existing ones, same width; the first one fills the page width.
+            let lanes: Vec<Rect> = self.cur().shapes.iter().filter(|o| o.kind == ShapeKind::Swimlane).map(|o| o.bounds()).collect();
+            match lanes.iter().max_by(|a, b| a.max.y.total_cmp(&b.max.y)) {
+                Some(last) => {
+                    s.size.x = last.width();
+                    s.center = pos2(last.center().x, last.max.y + s.size.y / 2.0);
+                }
+                None => {
+                    let page = self.cur().size();
+                    s.size.x = page.x - 96.0;
+                    s.center = pos2(page.x / 2.0, 48.0 + s.size.y / 2.0);
+                }
+            }
+            s.text = format!("Lane {}", lanes.len() + 1);
+        }
+        self.cur_mut().shapes.push(s);
+        // Keep containers behind other shapes.
+        if kind.is_container() {
+            let page = self.cur_mut();
+            let s = page.shapes.pop().unwrap();
+            page.shapes.insert(0, s);
+        }
+        self.selection = vec![Sel::Shape(id)];
+        self.status = format!("Added {}", kind.label().to_lowercase());
+        self.cur_mut().fit_containers();
+        id
+    }
+
+    pub fn delete_selection(&mut self) {
+        if self.selection.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        let shapes = self.selected_shapes();
+        let conns = self.selected_conns();
+        let page_idx = self.page;
+        // Connectors glued to deleted shapes keep their position as free ends.
+        let ends: Vec<(u64, Pos2, Pos2)> = {
+            let page = &self.doc.pages[page_idx];
+            page.connectors
+                .iter()
+                .map(|c| {
+                    let ((a, _), (b, _)) = page.connector_ends(c);
+                    (c.id, a, b)
+                })
+                .collect()
+        };
+        let page = &mut self.doc.pages[page_idx];
+        for c in &mut page.connectors {
+            let (_, a, b) = *ends.iter().find(|u| u.0 == c.id).unwrap();
+            let glued = |e: &End| e.glued_shape().is_some_and(|s| shapes.contains(&s));
+            if glued(&c.from) {
+                c.from = End::Free(a);
+            }
+            if glued(&c.to) {
+                c.to = End::Free(b);
+            }
+        }
+        page.shapes.retain(|s| !shapes.contains(&s.id));
+        page.connectors.retain(|c| !conns.contains(&c.id));
+        self.selection.clear();
+        self.status = "Deleted".into();
+    }
+
+    pub fn copy_selection(&mut self) {
+        let shapes = self.selected_shapes();
+        let page = self.cur();
+        let ss: Vec<Shape> = page.shapes.iter().filter(|s| shapes.contains(&s.id)).cloned().collect();
+        let mut cs: Vec<Connector> = Vec::new();
+        for c in &page.connectors {
+            let glued_inside = |e: &End| e.glued_shape().is_some_and(|s| shapes.contains(&s));
+            let selected = self.selection.contains(&Sel::Conn(c.id));
+            if (glued_inside(&c.from) && glued_inside(&c.to)) || selected {
+                let mut c = c.clone();
+                let ((a, _), (b, _)) = page.connector_ends(&c);
+                if !glued_inside(&c.from) {
+                    c.from = End::Free(a);
+                }
+                if !glued_inside(&c.to) {
+                    c.to = End::Free(b);
+                }
+                cs.push(c);
+            }
+        }
+        if ss.is_empty() && cs.is_empty() {
+            return;
+        }
+        self.status = format!("Copied {} item(s)", ss.len() + cs.len());
+        self.clipboard = (ss, cs);
+        self.paste_count = 0;
+    }
+
+    pub fn paste(&mut self) {
+        if self.clipboard.0.is_empty() && self.clipboard.1.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        self.paste_count += 1;
+        let off = vec2(24.0, 24.0) * self.paste_count as f32;
+        let (ss, cs) = self.clipboard.clone();
+        let mut map = std::collections::HashMap::new();
+        let mut group_map = std::collections::HashMap::new();
+        let mut new_sel = Vec::new();
+        for mut s in ss {
+            let id = self.doc.alloc_id();
+            map.insert(s.id, id);
+            s.id = id;
+            s.center += off;
+            if let Some(g) = s.group {
+                let ng = *group_map.entry(g).or_insert_with(|| self.doc.alloc_id());
+                s.group = Some(ng);
+            }
+            new_sel.push(Sel::Shape(id));
+            self.cur_mut().shapes.push(s);
+        }
+        let mut conn_map = std::collections::HashMap::new();
+        for c in &cs {
+            conn_map.insert(c.id, self.doc.alloc_id());
+        }
+        for mut c in cs {
+            let id = conn_map[&c.id];
+            c.parallel = c.parallel.and_then(|(lead, gap)| conn_map.get(&lead).map(|l| (*l, gap)));
+            c.id = id;
+            let remap = |e: End| match e {
+                End::Point { shape, idx } => End::Point { shape: map[&shape], idx },
+                End::Shape { shape } => End::Shape { shape: map[&shape] },
+                End::Edge { shape, fx, fy } => End::Edge { shape: map[&shape], fx, fy },
+                End::Free(p) => End::Free(p + off),
+            };
+            c.from = remap(c.from);
+            c.to = remap(c.to);
+            for w in &mut c.waypoints {
+                *w += off;
+            }
+            new_sel.push(Sel::Conn(id));
+            self.cur_mut().connectors.push(c);
+        }
+        self.selection = new_sel;
+        self.status = "Pasted".into();
+        self.cur_mut().fit_containers();
+    }
+
+    pub fn duplicate(&mut self) {
+        let saved = (self.clipboard.clone(), self.paste_count);
+        self.copy_selection();
+        self.paste();
+        self.clipboard = saved.0;
+        self.paste_count = saved.1;
+    }
+
+    pub fn select_all(&mut self) {
+        let page = self.cur();
+        self.selection = page
+            .shapes
+            .iter()
+            .map(|s| Sel::Shape(s.id))
+            .chain(page.connectors.iter().map(|c| Sel::Conn(c.id)))
+            .collect();
+    }
+
+    pub fn bring_to_front(&mut self, front: bool) {
+        let ids = self.selected_shapes();
+        if ids.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        let page = self.cur_mut();
+        let (mut sel, rest): (Vec<Shape>, Vec<Shape>) = page.shapes.drain(..).partition(|s| ids.contains(&s.id));
+        if front {
+            page.shapes = rest;
+            page.shapes.append(&mut sel);
+        } else {
+            page.shapes = sel;
+            page.shapes.extend(rest);
+        }
+    }
+
+    pub fn group(&mut self) {
+        let ids = self.selected_shapes();
+        if ids.len() < 2 {
+            return;
+        }
+        self.checkpoint();
+        let g = self.doc.alloc_id();
+        for id in ids {
+            if let Some(s) = self.cur_mut().shape_mut(id) {
+                s.group = Some(g);
+            }
+        }
+        self.status = "Grouped".into();
+    }
+
+    pub fn ungroup(&mut self) {
+        let ids = self.selected_shapes();
+        self.checkpoint();
+        for id in ids {
+            if let Some(s) = self.cur_mut().shape_mut(id) {
+                s.group = None;
+            }
+        }
+        self.status = "Ungrouped".into();
+    }
+
+    pub fn align(&mut self, how: &str) {
+        let ids = self.selected_shapes();
+        if ids.len() < 2 {
+            self.status = "Select two or more shapes to align".into();
+            return;
+        }
+        self.checkpoint();
+        let page = self.cur_mut();
+        let first = page.shape(ids[0]).unwrap().bounds();
+        for id in &ids[1..] {
+            let s = page.shape_mut(*id).unwrap();
+            let b = s.bounds();
+            let d = match how {
+                "left" => vec2(first.min.x - b.min.x, 0.0),
+                "center" => vec2(first.center().x - b.center().x, 0.0),
+                "right" => vec2(first.max.x - b.max.x, 0.0),
+                "top" => vec2(0.0, first.min.y - b.min.y),
+                "middle" => vec2(0.0, first.center().y - b.center().y),
+                _ => vec2(0.0, first.max.y - b.max.y),
+            };
+            s.center += d;
+        }
+    }
+
+    pub fn distribute(&mut self, horizontal: bool) {
+        let ids = self.selected_shapes();
+        if ids.len() < 3 {
+            self.status = "Select three or more shapes to distribute".into();
+            return;
+        }
+        self.checkpoint();
+        let page = self.cur_mut();
+        let mut items: Vec<(u64, f32)> = ids
+            .iter()
+            .map(|id| {
+                let c = page.shape(*id).unwrap().center;
+                (*id, if horizontal { c.x } else { c.y })
+            })
+            .collect();
+        items.sort_by(|a, b| a.1.total_cmp(&b.1));
+        let lo = items[0].1;
+        let hi = items[items.len() - 1].1;
+        let n = items.len() - 1;
+        for (i, (id, _)) in items.iter().enumerate() {
+            let v = lo + (hi - lo) * i as f32 / n as f32;
+            let s = page.shape_mut(*id).unwrap();
+            if horizontal {
+                s.center.x = v;
+            } else {
+                s.center.y = v;
+            }
+        }
+    }
+
+    pub fn rotate_selection(&mut self, deg: f32) {
+        let ids = self.selected_shapes();
+        if ids.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        for id in ids {
+            if let Some(s) = self.cur_mut().shape_mut(id) {
+                s.angle = (s.angle + deg).rem_euclid(360.0);
+            }
+        }
+    }
+
+    pub fn flip_selection(&mut self, horizontal: bool) {
+        let ids = self.selected_shapes();
+        if ids.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        for id in ids {
+            if let Some(s) = self.cur_mut().shape_mut(id) {
+                if horizontal {
+                    s.flip_x = !s.flip_x;
+                } else {
+                    s.flip_y = !s.flip_y;
+                }
+            }
+        }
+    }
+
+    /// Apply a change to the style of every selected shape and connector.
+    pub fn style_selection(&mut self, f: impl Fn(&mut Style)) {
+        if self.selection.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        let shapes = self.selected_shapes();
+        let conns = self.selected_conns();
+        let page = self.cur_mut();
+        for s in page.shapes.iter_mut().filter(|s| shapes.contains(&s.id)) {
+            f(&mut s.style);
+        }
+        for c in page.connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
+            f(&mut c.style);
+        }
+    }
+
+    pub fn set_routing(&mut self, r: Routing) {
+        self.default_routing = r;
+        let conns = self.selected_conns();
+        self.checkpoint();
+        let all = conns.is_empty();
+        for c in &mut self.cur_mut().connectors {
+            if all || conns.contains(&c.id) {
+                if c.routing != r {
+                    c.waypoints.clear();
+                }
+                c.routing = r;
+            }
+        }
+    }
+}
