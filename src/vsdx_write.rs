@@ -231,7 +231,7 @@ fn xform_cells(out: &mut String, cx: f32, cy: f32, w: f32, h: f32, angle: f32, f
 }
 
 /// Page features Visio has no place for. They are stored in one hidden "User" cell on the page
-/// (so reopening the file in DiagramCraft restores them) and the visible ones are also drawn
+/// (so reopening the file in Diagram++ restores them) and the visible ones are also drawn
 /// as ordinary shapes so they show up in Visio too.
 #[derive(Serialize, Deserialize, Default)]
 pub struct PageExtras {
@@ -313,7 +313,7 @@ impl PageExtras {
     }
 }
 
-/// A plain rectangle with optional text, tagged so DiagramCraft skips it when it reads the file back.
+/// A plain rectangle with optional text, tagged so Diagram++ skips it when it reads the file back.
 #[allow(clippy::too_many_arguments)]
 fn generated_shape(out: &mut String, next: &mut u32, page_h_in: f32, name: &str, r: Rect, fill: Option<Color32>, line: Option<Color32>, text: &str, size_pt: f32, left: bool) {
     let vid = *next;
@@ -426,6 +426,21 @@ struct PageOut {
     rels: Vec<(String, String)>,
 }
 
+/// A page whose drawing instructions are bigger than this program will open again is refused when saving, rather than written as a file it cannot read back.
+fn check_part_sizes(pages: &[PageOut], limit: u64) -> Result<(), String> {
+    for (i, p) in pages.iter().enumerate() {
+        if p.xml.len() as u64 > limit {
+            return Err(format!(
+                "page {} is too big to save as a Visio file ({} MB of drawing instructions; this program opens at most {} MB for one page). Split it over several pages, or save it as a .diagram file",
+                i + 1,
+                p.xml.len() / (1024 * 1024),
+                limit / (1024 * 1024)
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Two outline spots (as fractions of the shape's size) that are the same point for Visio's purposes.
 fn same_spot(a: (f32, f32), b: (f32, f32)) -> bool {
     (a.0 - b.0).abs() < 1e-3 && (a.1 - b.1).abs() < 1e-3
@@ -515,7 +530,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let ds_pattern = if s.style.fill_pattern > 0 { format!("<Row N=\"dsPattern\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.fill_pattern) } else { String::new() };
         let ds_points = if s.custom_points.is_empty() { String::new() } else { format!("<Row N=\"dsPoints\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.custom_points.iter().take(crate::limits::MAX_CUSTOM_POINTS).map(|p| format!("{:.4},{:.4}", p.x, p.y)).collect::<Vec<_>>().join(";")) };
         let ds_point_names = if s.custom_point_names.iter().all(|n| n.trim().is_empty()) { String::new() } else { format!("<Row N=\"dsPointNames\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.custom_point_names.iter().take(crate::limits::MAX_CUSTOM_POINTS).map(|n| n.replace(';', ",")).collect::<Vec<_>>().join(";"))) };
-        // Rich text: Visio shows the label plain; the formatting is kept here for when it's reopened in DiagramCraft.
+        // Rich text: Visio shows the label plain; the formatting is kept here for when it's reopened in Diagram++.
         let ds_rich = if crate::richtext::is_rich(s) {
             serde_json::to_string(&(&s.rich, s.bullets, s.line_spacing, s.numbered, s.indent)).map(|j| format!("<Row N=\"dsRich\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default()
         } else {
@@ -533,7 +548,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         } else {
             String::new()
         };
-        // Visio shows its own default font; the font chosen here is kept (by name only, no font data) for reopening in DiagramCraft.
+        // Visio shows its own default font; the font chosen here is kept (by name only, no font data) for reopening in Diagram++.
         let ds_font = if s.style.font != 0 { format!("<Row N=\"dsFont\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(crate::fonts::entry(s.style.font).name)) } else { String::new() };
         let ds_fx = if crate::effects::any(&s.style) { format!("<Row N=\"dsEffects\"><Cell N=\"Value\" V=\"{},{},{},{},{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.glow, s.style.soft_edge, s.style.bevel, s.style.depth, u8::from(s.style.reflection)) } else { String::new() };
         let ds_text = if crate::fields::has_fields(&s.text) { format!("<Row N=\"dsText\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.text)) } else { String::new() };
@@ -689,7 +704,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let glue = |e: &End, at: Pos2| -> Option<(u32, usize)> {
             let sid = match e {
                 End::Point { shape, .. } | End::Shape { shape } | End::Edge { shape, .. } => *shape,
-                End::Free(_) => return None,
+                End::Free(_) | End::Line { .. } => return None,
             };
             let s = page.shape(sid)?;
             if let End::Edge { fx, fy, .. } = e {
@@ -838,6 +853,7 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
             write_page(doc, p, &mut media, &fctx)
         })
         .collect();
+    check_part_sizes(&pages, crate::limits::MAX_PART_BYTES)?;
 
     let mut ct = format!("{HEAD}<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\">");
     ct.push_str("<Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/><Default Extension=\"png\" ContentType=\"image/png\"/><Default Extension=\"jpeg\" ContentType=\"image/jpeg\"/><Default Extension=\"emf\" ContentType=\"image/x-emf\"/>");
@@ -858,11 +874,11 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
     let core = format!(
         "{HEAD}<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">{}<dc:creator>{}</dc:creator>{}{}</cp:coreProperties>",
         opt("dc:title", &info.title),
-        esc(if info.author.is_empty() { "DiagramCraft" } else { &info.author }),
+        esc(if info.author.is_empty() { "Diagram++" } else { &info.author }),
         opt("cp:keywords", &info.keywords),
         opt("dc:description", &info.description)
     );
-    let app = format!("{HEAD}<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>DiagramCraft</Application>{}</Properties>", opt("Company", &info.company));
+    let app = format!("{HEAD}<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Diagram++</Application>{}</Properties>", opt("Company", &info.company));
 
     let mut pages_xml = format!("{HEAD}<Pages {NS}>");
     let mut pages_rels = format!("{HEAD}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");
@@ -1086,5 +1102,13 @@ mod data_tests {
         assert_eq!(p.shapes[0].layer, Some(1));
         assert_eq!(p.shapes[1].layer, Some(2));
         assert_eq!(p.connectors[0].layer, Some(2));
+    }
+
+    #[test]
+    fn a_page_too_big_to_open_again_is_refused_when_saving() {
+        let big = PageOut { xml: "x".repeat(2_000_000), rels: Vec::new() };
+        let small = PageOut { xml: "x".repeat(10), rels: Vec::new() };
+        assert!(check_part_sizes(&[small, big], 1024 * 1024).unwrap_err().contains("page 2 is too big to save as a Visio file"));
+        assert!(check_part_sizes(&[PageOut { xml: "x".repeat(10), rels: Vec::new() }], 1024 * 1024).is_ok());
     }
 }

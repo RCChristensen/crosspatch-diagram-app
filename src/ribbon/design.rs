@@ -125,7 +125,7 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
         });
     });
     group(ui, "Layout", |ui| {
-        menu_big(ui, Icon::Layout, "Re-Layout Page", "Arrange connected shapes automatically", |ui| {
+        menu_big(ui, Icon::Layout, "Re-Layout Page", "Arrange connected shapes automatically, with the shapes in each row ordered so that fewer lines cross and old line bends reset", |ui| {
             if ui.button("Flowchart: Top to Bottom").clicked() {
                 app.relayout(true);
                 ui.close();

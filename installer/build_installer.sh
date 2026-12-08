@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds the DiagramCraft installer: a locked release build, wrapped as DiagramCraft.app, packed into
-# dist/DiagramCraft-<version>.dmg (the version comes from Cargo.toml), plus a release manifest next to it.
+# Builds the Diagram++ installer: a locked release build, wrapped as Diagram++.app, packed into
+# dist/Diagram++-<version>.dmg (the version comes from Cargo.toml), plus a release manifest next to it.
 #
 #     installer/build_installer.sh
 #
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-NAME="DiagramCraft"
+NAME="Diagram++"
 VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
 OUT="dist"
 APP="$OUT/$NAME.app"
@@ -184,7 +184,7 @@ else
 fi
 SOURCE_HASH=$( (find src installer build.rs Cargo.toml Cargo.lock deny.toml -type f ! -name '.DS_Store' ! -name 'build_installer.sh' 2>/dev/null | LC_ALL=C sort | xargs shasum -a 256) | shasum -a 256 | cut -d' ' -f1)
 {
-    echo "DiagramCraft $VERSION release manifest"
+    echo "Diagram++ $VERSION release manifest"
     echo "made (UTC):            $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "source commit:         $COMMIT_NOTE"
     echo "source tree sha256:    $SOURCE_HASH   (src, installer, build.rs, Cargo.toml, Cargo.lock, deny.toml)"

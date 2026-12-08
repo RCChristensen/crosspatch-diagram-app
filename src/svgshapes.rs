@@ -155,7 +155,7 @@ pub fn svg_to_shape(raw: &[u8]) -> Result<(Shape, Report), String> {
 impl App {
     /// Insert > SVG as Shapes: choose a file.
     pub fn insert_svg_shapes_dialog(&mut self) {
-        let Some(p) = rfd::FileDialog::new().set_title("Choose an SVG drawing").add_filter("SVG", &["svg"]).pick_file() else { return };
+        let Some(p) = crate::dialog::FileDialog::new().set_title("Choose an SVG drawing").add_filter("SVG", &["svg"]).pick_file() else { return };
         self.insert_svg_shapes(&p);
     }
 

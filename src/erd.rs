@@ -107,7 +107,7 @@ pub fn erd_page(tables: &[Table], doc: &mut Document, name: &str) -> Page {
 impl App {
     /// Data > Generate View > ERD from a database file.
     pub fn erd_from_database_dialog(&mut self) {
-        let Some(p) = rfd::FileDialog::new().set_title("Choose a database file").add_filter("SQLite database", &["sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
+        let Some(p) = crate::dialog::FileDialog::new().set_title("Choose a database file").add_filter("SQLite database", &["sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
         self.erd_from_database(&p);
     }
 

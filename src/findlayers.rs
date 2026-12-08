@@ -22,6 +22,8 @@ pub struct FeatureState {
     /// The Undo List window, and the words for its steps (kept until `undo_serial` moves on).
     pub undo_open: bool,
     pub undo_serial: u64,
+    /// How long the undo history was when the words for its steps were last made (they are made again if it is not that long now, whatever else happened).
+    pub undo_cache_len: usize,
     pub undo_cache_serial: u64,
     pub undo_cache: Vec<String>,
     /// The command search window (Cmd-K): its box, the chosen line, and whether the box should take the keyboard on the next frame.
@@ -50,6 +52,10 @@ pub struct FeatureState {
     pub adj: crate::picadjust::Adjust,
     pub info_open: bool,
     pub info_draft: DocInfoDraft,
+    /// The Servers tab's windows.
+    pub servers: crate::servers::ServersState,
+    /// The Array window and its choices.
+    pub array: crate::arrayshapes::ArrayState,
 }
 
 /// The document properties while the window is open (applied with the button).
@@ -296,7 +302,7 @@ impl App {
 
     /// Shape data of every shape on every page as CSV (a simple "shape report").
     pub fn export_shape_report(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name(format!("{} shape data.csv", self.doc_title().trim_end_matches(SYM_DOT).trim())).save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name(format!("{} shape data.csv", self.doc_title().trim_end_matches(SYM_DOT).trim())).save_file() else { return };
         match std::fs::write(&path, crate::pictureio::shape_data_csv(&self.doc)) {
             Ok(()) => self.status = "Exported the shape data report".into(),
             Err(e) => self.status = format!("Couldn't export: {e}"),
@@ -494,6 +500,21 @@ impl App {
 
     /// Floating windows for these features; call once per frame.
     pub fn feature_windows(&mut self, ctx: &egui::Context) {
+        if self.feat.array.open {
+            self.array_window(ctx);
+        }
+        if self.feat.servers.inv_open {
+            self.inventory_window(ctx);
+        }
+        if self.feat.servers.drift_open {
+            self.drift_window(ctx);
+        }
+        if self.feat.servers.deps_open {
+            self.dependencies_window(ctx);
+        }
+        if self.feat.servers.cap_open {
+            self.capacity_window(ctx);
+        }
         if self.feat.find_open {
             self.find_window(ctx);
         }

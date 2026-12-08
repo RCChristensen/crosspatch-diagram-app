@@ -36,6 +36,33 @@ fn dash(p: LinePattern, w: f32) -> String {
 
 type Line = Option<(Color32, f32, LinePattern)>;
 
+thread_local! {
+    /// The line end and corner styles of the shape or line being written (set before each one is drawn).
+    static LINE_STYLE: std::cell::Cell<(LineCap, LineJoin)> = const { std::cell::Cell::new((LineCap::Flat, LineJoin::Sharp)) };
+}
+
+fn set_line_style(st: &Style) {
+    LINE_STYLE.with(|c| c.set((st.cap, st.join)));
+}
+
+/// The stroke-linecap and stroke-linejoin attributes for the style set last.
+fn line_style_attrs() -> String {
+    let (cap, join) = LINE_STYLE.with(|c| c.get());
+    format!(
+        " stroke-linecap=\"{}\" stroke-linejoin=\"{}\"",
+        match cap {
+            LineCap::Flat => "butt",
+            LineCap::Round => "round",
+            LineCap::Square => "square",
+        },
+        match join {
+            LineJoin::Sharp => "miter",
+            LineJoin::Round => "round",
+            LineJoin::Bevel => "bevel",
+        }
+    )
+}
+
 /// A polygon or polyline with optional fill and line.
 fn poly(out: &mut String, points: &[Pos2], closed: bool, fill: Option<Color32>, line: Line) {
     let fill = fill.filter(|f| f.a() > 0 && closed).map(color).unwrap_or_else(|| "none".into());
@@ -51,7 +78,7 @@ fn poly_s(out: &mut String, points: &[Pos2], closed: bool, fill: String, line: L
         None => ("none".into(), 0.0, LinePattern::Solid),
     };
     let tag = if closed { "polygon" } else { "polyline" };
-    let _ = writeln!(out, "<{tag} points=\"{}\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"{w}\" stroke-linejoin=\"round\"{}/>", pts(points), dash(pat, w.max(1.0)));
+    let _ = writeln!(out, "<{tag} points=\"{}\" fill=\"{fill}\" stroke=\"{stroke}\" stroke-width=\"{w}\"{}{}/>", pts(points), line_style_attrs(), dash(pat, w.max(1.0)));
 }
 
 /// Lines of text; `x` is the anchor column, `first_y` the middle of the first line.
@@ -92,6 +119,8 @@ fn centered_block(out: &mut String, text: &str, c: Pos2, wrap_w: f32, st: &Style
 
 /// A label with rich text: each wrapped line is a row of styled pieces.
 fn rich_shape_text(out: &mut String, s: &Shape) {
+    let framed = crate::render::text_frame(s);
+    let s = &*framed;
     let st = &s.style;
     let tr = crate::richtext::indent_rect(s, crate::render::text_rect_local(s));
     let lines = crate::richtext::wrap_lines(&s.text, &s.rich, st, crate::richtext::Marks::of(s), tr.width().max(8.0));
@@ -104,7 +133,7 @@ fn rich_shape_text(out: &mut String, s: &Shape) {
         HAlign::Center => tr.center().x,
         HAlign::Right => tr.max.x,
     };
-    let top = if s.label_below() || (s.kind.label_top() && total > tr.height()) { tr.min.y } else { tr.center().y - total / 2.0 };
+    let top = crate::render::block_top(s, tr, total);
     let angle = if s.label_below() { 0.0 } else { s.angle };
     let (sn, cs) = s.angle.to_radians().sin_cos();
     let rot_about = if angle == 0.0 && s.angle != 0.0 { None } else { Some(s.center) };
@@ -191,6 +220,9 @@ fn shape_text(out: &mut String, s: &Shape) {
         text_lines(out, &lines, c.x, c.y - lh * (lines.len() as f32 - 1.0) / 2.0, &st2, s.angle - 90.0, c);
         return;
     }
+    let framed = crate::render::text_frame(s);
+    let s = &*framed;
+    let st = &s.style;
     let tr = crate::render::text_rect_local(s);
     let lines = wrap(&s.text, st.font_size, st.bold, tr.width().max(8.0));
     let lh = st.font_size * 1.25;
@@ -200,7 +232,7 @@ fn shape_text(out: &mut String, s: &Shape) {
             HAlign::Center => tr.center().x,
             HAlign::Right => tr.max.x,
         };
-        let y = if s.label_below() || (s.kind.label_top() && lines.len() as f32 * lh > tr.height()) { tr.min.y + lh / 2.0 } else { tr.center().y - lh * (lines.len() as f32 - 1.0) / 2.0 };
+        let y = crate::render::block_top(s, tr, lines.len() as f32 * lh) + lh / 2.0;
         (x, y)
     };
     let angle = if s.label_below() { 0.0 } else { s.angle };
@@ -270,6 +302,7 @@ fn marker_shape(kind: ArrowHead, start: bool, c: &str) -> String {
 }
 
 pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
+    set_line_style(&Style::default());
     let size = page.size();
     let mut out = String::new();
     let _ = writeln!(out, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">", w = size.x, h = size.y);
@@ -284,6 +317,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         }
         let s = ruled.as_ref().map(|r| &r.0).unwrap_or(s0);
         let st = &s.style;
+        set_line_style(st);
         if s.kind == ShapeKind::Custom {
             let polys: Vec<Vec<Pos2>> = if crate::effects::any(st) { s.paths.iter().filter(|p| p.closed && p.fill && p.pts.len() >= 3).map(|p| p.pts.iter().map(|q| s.to_page(Pos2::new(q.x * s.size.x, q.y * s.size.y))).collect()).collect() } else { Vec::new() };
             for poly_pts in &polys {
@@ -316,7 +350,8 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             }
             Some(c2) if !st.no_fill => {
                 let (x2, y2) = if st.grad_vertical { (0, 1) } else { (1, 0) };
-                let _ = writeln!(out, "<defs><linearGradient id=\"g{id}\" x1=\"0\" y1=\"0\" x2=\"{x2}\" y2=\"{y2}\"><stop offset=\"0\" stop-color=\"{}\"/><stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>", color(st.fill), color(c2), id = s.id);
+                let middle = st.fill_mid.map(|m| format!("<stop offset=\"0.5\" stop-color=\"{}\"/>", color(m))).unwrap_or_default();
+                let _ = writeln!(out, "<defs><linearGradient id=\"g{id}\" x1=\"0\" y1=\"0\" x2=\"{x2}\" y2=\"{y2}\"><stop offset=\"0\" stop-color=\"{}\"/>{middle}<stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>", color(st.fill), color(c2), id = s.id);
                 poly_s(&mut out, &p, true, format!("url(#g{})", s.id), line);
             }
             _ => poly(&mut out, &p, true, fill, line),
@@ -339,6 +374,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         shape_text(&mut out, s);
     }
 
+    set_line_style(&Style::default());
     out.push_str(&crate::rack::svg(page));
     let port_spots = net::port_label_layout(page);
     // Port names are drawn after every line, as a top layer.
@@ -350,6 +386,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         }
         let path = if c.rounded { crate::routing::rounded(&path, crate::routing::CORNER_RADIUS) } else { path };
         let st = &c.style;
+        set_line_style(st);
         let marker_end = if c.end_arrow != ArrowHead::None { format!(" marker-end=\"url(#a{})\"", c.id) } else { String::new() };
         let marker_start = if c.start_arrow != ArrowHead::None { format!(" marker-start=\"url(#s{})\"", c.id) } else { String::new() };
         let _ = writeln!(
@@ -363,14 +400,21 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         );
         let _ = writeln!(
             out,
-            "<polyline points=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\" stroke-linejoin=\"round\"{}{}{}/>",
+            "<polyline points=\"{}\" fill=\"none\" stroke=\"{}\" stroke-width=\"{}\"{}{}{}{}/>",
             pts(&path),
             color(st.line),
             st.line_width,
+            line_style_attrs(),
             dash(st.pattern, st.line_width.max(1.0)),
             marker_end,
             marker_start
         );
+        // A dot where this line joins another line.
+        for (end, at) in [(c.from, path[0]), (c.to, path[path.len() - 1])] {
+            if end.glued_line().is_some() {
+                let _ = writeln!(out, "<circle cx=\"{:.2}\" cy=\"{:.2}\" r=\"{:.2}\" fill=\"{}\"/>", at.x, at.y, st.line_width * 0.9 + 1.5, color(st.line));
+            }
+        }
         let (sa, sb) = port_spots.get(&c.id).copied().unwrap_or_else(|| net::port_label_spots(&path));
         for (spot, label) in [(sa, &c.start_label), (sb, &c.end_label)] {
             if label.trim().is_empty() {
@@ -379,7 +423,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             top.push((spot, label.clone(), c.style.line));
         }
         if !c.text.trim().is_empty() {
-            let m = polyline_mid(&path);
+            let m = c.label_spot(&path);
             let lines: Vec<&str> = c.text.lines().collect();
             let tw = lines.iter().map(|l| text_w(l, st.font_size, st.bold)).fold(0.0, f32::max);
             let r = Rect::from_center_size(m, vec2(tw + 6.0, lines.len() as f32 * st.font_size * 1.25 + 2.0));

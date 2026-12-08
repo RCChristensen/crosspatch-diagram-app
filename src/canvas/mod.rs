@@ -27,6 +27,9 @@ use editor::*;
 use hits::*;
 use mouse::*;
 
+#[cfg(test)]
+mod mouse_tests;
+
 pub fn canvas(app: &mut App, ui: &mut Ui) {
     let full = ui.max_rect();
     let ruler = if app.show_rulers { 20.0 } else { 0.0 };
@@ -173,6 +176,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
 
     // --- Overlays ------------------------------------------------------------------------
     if !app.hide_chrome_for_export && !app.presenting {
+        crate::rulerguides::draw(app, &page_painter, &view, rect);
         draw_selection(app, &page_painter, &view);
         crate::editpoints::overlay(app, ui, &resp, &view, &page_painter);
         crate::datalink::draw_data_graphics(app, &page_painter, &view);
@@ -193,6 +197,9 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     }
     if app.show_rulers {
         draw_rulers(app, &painter, full, rect, &view, pointer);
+        if !app.presenting {
+            crate::rulerguides::ruler_strips(app, ui, full, rect, &view);
+        }
     }
 
     text_editor(app, ui, &view);
@@ -210,6 +217,8 @@ fn set_cursor(app: &App, ui: &Ui, resp: &Response, view: &View, hover: Option<u6
     }
     let icon = match &app.drag {
         Drag::Move { .. } => Some(CursorIcon::Grabbing),
+        Drag::ZoomBox { .. } => Some(CursorIcon::Crosshair),
+        Drag::None if app.zoom_area_armed => Some(CursorIcon::ZoomIn),
         Drag::Rotate { .. } => Some(CursorIcon::Alias),
         Drag::NewConnector { .. } | Drag::ConnEnd { .. } | Drag::Draw { .. } | Drag::Freehand { .. } | Drag::Arc { .. } | Drag::Wall { .. } => Some(CursorIcon::Crosshair),
         Drag::MovePoint { .. } | Drag::Vertex { .. } => Some(CursorIcon::Grabbing),
@@ -223,13 +232,13 @@ fn set_cursor(app: &App, ui: &Ui, resp: &Response, view: &View, hover: Option<u6
             Tool::Text => CursorIcon::Text,
             Tool::Pan => CursorIcon::Grab,
             Tool::Pointer => match hit_test(app, view, pp, hover) {
-                Hit::Resize(_, h) => match h {
+                Hit::Resize(_, h) | Hit::BlockResize(h) => match h {
                     0 | 4 => CursorIcon::ResizeNwSe,
                     2 | 6 => CursorIcon::ResizeNeSw,
                     1 | 5 => CursorIcon::ResizeVertical,
                     _ => CursorIcon::ResizeHorizontal,
                 },
-                Hit::Rotate(_) => CursorIcon::Alias,
+                Hit::Rotate(_) | Hit::BlockRotate => CursorIcon::Alias,
                 Hit::Auto(..) => CursorIcon::PointingHand,
                 Hit::ConnPoint(..) | Hit::ConnEnd(..) => CursorIcon::Crosshair,
                 Hit::Reshape(..) => CursorIcon::Grab,

@@ -88,6 +88,16 @@ pub(super) fn draw_selection(app: &App, painter: &Painter, view: &View) {
         }
         let sb = view.rect_to_screen(b).expand(4.0);
         dashed_closed(painter, &[sb.left_top(), sb.right_top(), sb.right_bottom(), sb.left_bottom()], Stroke::new(1.0, Color32::from_rgb(0x88, 0x99, 0xAA)));
+        // Handles on the box around the whole selection: drag one to scale everything together, the round one to turn it.
+        if app.tool == Tool::Pointer && !matches!(app.drag, Drag::Move { .. }) {
+            for h in crate::blockselect::handle_points(b) {
+                let c = view.to_screen(h);
+                painter.rect(Rect::from_center_size(c, vec2(HANDLE * 2.0, HANDLE * 2.0)), 1.0, Color32::WHITE, Stroke::new(1.0, SELECT), egui::StrokeKind::Middle);
+            }
+            let rh = view.to_screen(crate::blockselect::rotate_point(b, view.zoom));
+            painter.line_segment([view.to_screen(pos2(b.max.x, b.min.y)), rh], Stroke::new(1.0, SELECT));
+            painter.circle(rh, 5.0, Color32::WHITE, Stroke::new(1.5, SELECT));
+        }
     }
     if let ([cid], Tool::Pointer) = (&app.selected_conns()[..], app.tool)
         && let Some(lead) = page.reshape_lead(*cid) {
@@ -112,6 +122,16 @@ pub(super) fn draw_selection(app: &App, painter: &Painter, view: &View) {
                 let fill = if glued { Color32::from_rgb(0x4C, 0xAF, 0x50) } else { Color32::WHITE };
                 painter.rect(Rect::from_center_size(view.to_screen(pt), vec2(9.0, 9.0)), 1.0, fill, Stroke::new(1.0, Color32::from_gray(60)), egui::StrokeKind::Middle);
             }
+        }
+    }
+    // Equal gaps found while dragging: a short bar across each gap, with a small tick at both ends.
+    for (a, c) in &app.gap_marks {
+        let (a, c) = (view.to_screen(*a), view.to_screen(*c));
+        let stroke = Stroke::new(1.5, Color32::from_rgb(0xE0, 0x40, 0x80));
+        painter.line_segment([a, c], stroke);
+        let tick = if (c.x - a.x).abs() >= (c.y - a.y).abs() { vec2(0.0, 4.0) } else { vec2(4.0, 0.0) };
+        for e in [a, c] {
+            painter.line_segment([e - tick, e + tick], stroke);
         }
     }
     for (vertical, v) in &app.guides {
@@ -209,6 +229,11 @@ pub(super) fn draw_drag_preview(app: &App, painter: &Painter, view: &View, point
             let r = Rect::from_two_pos(view.to_screen(*start), view.to_screen(p));
             painter.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(0x2B, 0x7C, 0xE0, 25));
             dashed_closed(painter, &[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], Stroke::new(1.0, SELECT));
+        }
+        Drag::ZoomBox { start } => {
+            let r = Rect::from_two_pos(view.to_screen(*start), view.to_screen(p));
+            painter.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(0x4C, 0xAF, 0x50, 25));
+            dashed_closed(painter, &[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], Stroke::new(1.0, Color32::from_rgb(0x2E, 0x7D, 0x32)));
         }
         Drag::NewConnector { from, bends, .. } => {
             let page = app.cur();

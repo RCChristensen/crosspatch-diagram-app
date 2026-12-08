@@ -163,6 +163,12 @@ fn shape_style(s: &Shape, images: &std::collections::BTreeMap<String, String>) -
         if st.shadow {
             v.push("shadow=1".into());
         }
+        // Where the label sits up and down (draw.io has no vertical text direction that matches ours, so that stays out).
+        match st.valign {
+            VAlign::Top => v.push("verticalAlign=top".into()),
+            VAlign::Bottom => v.push("verticalAlign=bottom".into()),
+            VAlign::Middle => {}
+        }
     }
     v.push(format!("fontColor={}", hex(st.text_color)));
     v.push(format!("fontSize={}", st.font_size.round().max(1.0)));
@@ -383,7 +389,7 @@ fn write_page(out: &mut String, doc: &Document, pi: usize) {
 /// The whole file as text.
 pub fn to_xml(doc: &Document) -> String {
     let mut out = String::new();
-    out.push_str("<mxfile host=\"DiagramCraft\" agent=\"DiagramCraft\" version=\"24.0.0\" type=\"device\">\n");
+    out.push_str("<mxfile host=\"Diagram++\" agent=\"Diagram++\" version=\"24.0.0\" type=\"device\">\n");
     for pi in 0..doc.pages.len() {
         write_page(&mut out, doc, pi);
     }

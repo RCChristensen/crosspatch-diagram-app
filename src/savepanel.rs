@@ -29,7 +29,7 @@ pub fn save(title: &str, stem: &str, formats: &[Format], default: usize) -> Opti
 }
 
 fn fallback(title: &str, stem: &str, formats: &[Format], default: usize) -> Option<(PathBuf, usize)> {
-    let mut d = rfd::FileDialog::new().set_title(title).set_file_name(format!("{stem}.{}", formats[default].ext));
+    let mut d = crate::dialog::FileDialog::new().set_title(title).set_file_name(format!("{stem}.{}", formats[default].ext));
     // The default format goes first so it's preselected.
     let order: Vec<usize> = std::iter::once(default).chain((0..formats.len()).filter(|i| *i != default)).collect();
     for i in &order {

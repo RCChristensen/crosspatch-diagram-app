@@ -1,0 +1,33 @@
+admin@web01:~$ hostnamectl
+   Static hostname: web01
+  Operating System: Ubuntu 22.04.4 LTS
+            Kernel: Linux 5.15.0-101-generic
+admin@web01:~$ ip a
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536
+    inet 127.0.0.1/8 scope host lo
+2: ens192: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500
+    inet 10.0.5.21/24 brd 10.0.5.255 scope global ens192
+3: docker0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500
+    inet 172.17.0.1/16 brd 172.17.255.255 scope global docker0
+admin@web01:~$ lscpu
+Architecture:                    x86_64
+CPU(s):                          8
+Model name:                      Intel(R) Xeon(R) Gold 6338 CPU @ 2.00GHz
+admin@web01:~$ free -m
+               total        used        free      shared  buff/cache   available
+Mem:           16008        4310        6200         120        5498       11300
+Swap:           2047           0        2047
+admin@web01:~$ df -h
+Filesystem      Size  Used Avail Use% Mounted on
+tmpfs           1.6G  1.2M  1.6G   1% /run
+/dev/sda2        98G   41G   53G  44% /
+/dev/sdb1       200G   88G  102G  47% /var/www
+admin@web01:~$ systemctl list-units --type=service
+  nginx.service              loaded active running A high performance web server
+  ssh.service                loaded active running OpenBSD Secure Shell server
+  cron.service               loaded active running Regular background program processing daemon
+  docker.service             loaded active running Docker Application Container Engine
+admin@web01:~$ docker ps
+CONTAINER ID   IMAGE            COMMAND        CREATED       STATUS       PORTS     NAMES
+a1b2c3d4e5f6   nginx:1.25       "nginx -g"     3 weeks ago   Up 3 weeks   80/tcp    shop-web
+0f9e8d7c6b5a   redis:7          "redis-server" 3 weeks ago   Up 3 weeks   6379/tcp  shop-cache

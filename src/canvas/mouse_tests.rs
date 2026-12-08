@@ -1,0 +1,479 @@
+//! Tests of the mouse handling: dragging, resizing, snapping, lanes, guide lines, junctions, block handles, copy-drag and zoom to area.
+
+use super::*;
+
+fn app() -> App {
+    let mut a = App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+    a.doc = Document::blank();
+    a.snap = false;
+    a
+}
+
+fn view() -> View {
+    View { origin: pos2(0.0, 0.0), zoom: 1.0 }
+}
+
+fn lane(a: &mut App, y: f32) -> u64 {
+    let id = a.doc.alloc_id();
+    let mut s = Shape::new(id, ShapeKind::Swimlane, pos2(500.0, y + 50.0));
+    s.size = vec2(800.0, 100.0);
+    a.cur_mut().shapes.push(s);
+    id
+}
+
+fn start_resize(a: &mut App, id: u64, handle: usize) {
+    let orig = a.cur().shape(id).unwrap().clone();
+    let lanes = a.cur().shapes.iter().filter(|s| s.kind == ShapeKind::Swimlane && s.id != id).map(|s| (s.id, s.bounds())).collect();
+    a.drag = Drag::Resize { id, handle, orig, lanes };
+}
+
+#[test]
+fn dragging_the_bottom_edge_of_a_lane_moves_the_top_edge_of_the_lane_below() {
+    let mut a = app();
+    let (l1, l2, l3) = (lane(&mut a, 100.0), lane(&mut a, 200.0), lane(&mut a, 300.0));
+    // The bottom-middle handle (5) of the first lane, dragged 30 down.
+    start_resize(&mut a, l1, 5);
+    update_drag(&mut a, pos2(500.0, 230.0), &view(), false, false);
+    let b = |a: &App, id: u64| a.cur().shape(id).unwrap().bounds();
+    assert_eq!((b(&a, l1).min.y, b(&a, l1).max.y), (100.0, 230.0));
+    assert_eq!((b(&a, l2).min.y, b(&a, l2).max.y), (230.0, 300.0), "the lane below starts where the first now ends");
+    assert_eq!((b(&a, l3).min.y, b(&a, l3).max.y), (300.0, 400.0), "the third is untouched");
+    // Too far is held back so the lane below keeps its minimum height.
+    update_drag(&mut a, pos2(500.0, 290.0), &view(), false, false);
+    assert!(b(&a, l2).height() >= crate::lanes::MIN_LANE_HEIGHT - 0.01, "{:?}", b(&a, l2));
+    // Holding Option moves only the lane that is grabbed.
+    start_resize(&mut a, l1, 5);
+    update_drag(&mut a, pos2(500.0, 240.0), &view(), false, true);
+    assert_eq!(b(&a, l1).max.y, 240.0);
+    assert_eq!(b(&a, l2).min.y, 260.0, "unchanged from the last drag: {:?}", b(&a, l2));
+}
+
+#[test]
+fn dragging_the_right_edge_of_a_lane_widens_every_lane_in_its_column() {
+    let mut a = app();
+    let (l1, l2) = (lane(&mut a, 100.0), lane(&mut a, 200.0));
+    a.show_guides = false;
+    start_resize(&mut a, l1, 3);
+    update_drag(&mut a, pos2(1000.0, 150.0), &view(), false, false);
+    assert_eq!(a.cur().shape(l1).unwrap().bounds().max.x, 1000.0);
+    assert_eq!(a.cur().shape(l2).unwrap().bounds().max.x, 1000.0);
+    assert_eq!(a.cur().shape(l2).unwrap().bounds().min.x, 100.0);
+}
+
+#[test]
+fn a_resized_edge_snaps_to_another_shape_and_a_moved_selection_snaps_as_one_box() {
+    let mut a = app();
+    let target = a.add_shape(ShapeKind::Rectangle, pos2(600.0, 300.0));
+    a.cur_mut().shape_mut(target).unwrap().size = vec2(100.0, 60.0);
+    let id = a.add_shape(ShapeKind::Rectangle, pos2(200.0, 300.0));
+    a.cur_mut().shape_mut(id).unwrap().size = vec2(100.0, 60.0);
+    // Its right edge (handle 3) dragged to 546: within 6 of the other shape's left edge, at 550.
+    start_resize(&mut a, id, 3);
+    update_drag(&mut a, pos2(546.0, 300.0), &view(), false, false);
+    assert!((a.cur().shape(id).unwrap().bounds().max.x - 550.0).abs() < 0.01, "{:?}", a.cur().shape(id).unwrap().bounds());
+    assert_eq!(a.guides, vec![(true, 550.0)]);
+    // Two shapes moved together: the box around both snaps, so the pair's top lines up with the other shape's top (270).
+    let (p, q) = (a.add_shape(ShapeKind::Rectangle, pos2(100.0, 500.0)), a.add_shape(ShapeKind::Rectangle, pos2(260.0, 540.0)));
+    for (i, s) in [(p, 40.0), (q, 40.0)] {
+        a.cur_mut().shape_mut(i).unwrap().size = vec2(80.0, s);
+    }
+    a.selection = vec![Sel::Shape(p), Sel::Shape(q)];
+    let orig = vec![(p, pos2(100.0, 500.0)), (q, pos2(260.0, 540.0))];
+    a.drag = Drag::Move { start: pos2(100.0, 500.0), orig, conn_orig: Vec::new(), wp_orig: Vec::new(), moved: false, primary: p, copy: false };
+    // The box is 480..560 high (centres 500 and 540, heights 40): moving it up by 205 puts its top at 275, 5 below 270.
+    update_drag(&mut a, pos2(100.0, 295.0), &view(), false, false);
+    let top = a.cur().shape(p).unwrap().bounds().min.y;
+    assert!((top - 270.0).abs() < 0.01, "the box's top snapped to 270, got {top}");
+}
+
+#[test]
+fn dragging_a_guide_line_or_a_line_label_goes_through_the_normal_drag_path() {
+    let mut a = app();
+    a.canvas_rect = Rect::from_min_max(pos2(20.0, 20.0), pos2(900.0, 700.0));
+    a.cur_mut().ruler_guides = vec![crate::rulerguides::RulerGuide { vertical: true, pos: 200.0 }];
+    a.drag = Drag::Guide { idx: 0 };
+    update_drag(&mut a, pos2(260.0, 100.0), &view(), false, false);
+    assert_eq!(a.cur().ruler_guides[0].pos, 260.0);
+    // A shape moved near the guide snaps to it.
+    let id = a.add_shape(ShapeKind::Rectangle, pos2(600.0, 400.0));
+    a.cur_mut().shape_mut(id).unwrap().size = vec2(100.0, 60.0);
+    a.cur_mut().shape_mut(id).unwrap().center = pos2(600.0, 400.0);
+    a.selection = vec![Sel::Shape(id)];
+    a.drag = Drag::Move { start: pos2(600.0, 400.0), orig: vec![(id, pos2(600.0, 400.0))], conn_orig: Vec::new(), wp_orig: Vec::new(), moved: false, primary: id, copy: false };
+    // Its left edge would be at 264 after moving by -286: within 6 of the guide at 260.
+    update_drag(&mut a, pos2(314.0, 400.0), &view(), false, false);
+    assert!((a.cur().shape(id).unwrap().bounds().min.x - 260.0).abs() < 0.01, "{:?}", a.cur().shape(id).unwrap().bounds());
+    assert!(a.guides.contains(&(true, 260.0)));
+    // Letting go of the guide on a ruler (left of the drawing area) takes it away.
+    a.drag = Drag::Guide { idx: 0 };
+    finish_drag(&mut a, pos2(5.0, 100.0), &view(), false);
+    assert!(a.cur().ruler_guides.is_empty());
+}
+
+fn place(a: &mut App, x: f32, y: f32) -> u64 {
+    let id = a.add_shape(ShapeKind::Process, pos2(x, y));
+    let s = a.cur_mut().shape_mut(id).unwrap();
+    s.size = vec2(80.0, 40.0);
+    s.center = pos2(x, y);
+    id
+}
+
+/// Two shapes joined by a straight line, and a third shape below it.
+fn junction_world() -> (App, u64, u64, u64, u64) {
+    let mut a = app();
+    let (l, r, below) = (place(&mut a, 100.0, 200.0), place(&mut a, 500.0, 200.0), place(&mut a, 300.0, 400.0));
+    let host = a.doc.alloc_id();
+    a.cur_mut().connectors.push(Connector::new(host, End::Shape { shape: l }, End::Shape { shape: r }, Routing::Straight));
+    (a, l, r, below, host)
+}
+
+fn drop_new_line(a: &mut App, from: u64, at: Pos2) -> u64 {
+    a.drag = Drag::NewConnector { from: End::Shape { shape: from }, start: a.cur().shape(from).unwrap().center, bends: Vec::new() };
+    finish_drag(a, at, &view(), false);
+    a.cur().connectors.last().unwrap().id
+}
+
+#[test]
+fn a_line_dropped_on_another_line_joins_it_and_follows_it() {
+    let (mut a, l, _r, below, host) = junction_world();
+    let t_line = drop_new_line(&mut a, below, pos2(300.0, 201.0));
+    let c = a.cur().connector(t_line).unwrap().clone();
+    let End::Line { conn, t } = c.to else { panic!("{:?}", c.to) };
+    assert_eq!(conn, host);
+    assert!((t - 0.5).abs() < 0.1, "about the middle: {t}");
+    // The line ends on the other line's route, and leaves it square on (straight down to the shape below).
+    let ((_, _), (end, dir)) = a.cur().connector_ends(&c);
+    let hp = a.cur().connector_path_alone(a.cur().connector(host).unwrap());
+    assert!(crate::model::dist_to_polyline(end, &hp) < 0.5, "{end:?}");
+    assert_eq!(dir, vec2(0.0, 1.0));
+    // Move the left shape: the junction slides along the host line.
+    a.cur_mut().shape_mut(l).unwrap().center = pos2(100.0, 100.0);
+    let moved = a.cur().connector_ends(a.cur().connector(t_line).unwrap()).1.0;
+    let hp2 = a.cur().connector_path_alone(a.cur().connector(host).unwrap());
+    assert!(crate::model::dist_to_polyline(moved, &hp2) < 0.5 && (moved.y - end.y).abs() > 20.0, "{moved:?} vs {end:?}");
+    // Saved and read back, and drawn with a dot in the picture export.
+    let back: Document = serde_json::from_str(&serde_json::to_string(&a.doc).unwrap()).unwrap();
+    assert!(matches!(back.pages[0].connectors[1].to, End::Line { conn: h, .. } if h == host));
+    let svg = crate::export::page_to_svg(a.cur(), &Default::default());
+    assert!(svg.contains("<circle"), "the junction dot");
+}
+
+#[test]
+fn deleting_or_copying_the_line_a_junction_is_on() {
+    let (mut a, _l, _r, below, host) = junction_world();
+    let t_line = drop_new_line(&mut a, below, pos2(300.0, 200.0));
+    let spot = a.cur().connector_ends(a.cur().connector(t_line).unwrap()).1.0;
+    // Copy both lines: the pasted junction line is on the pasted host.
+    a.selection = vec![Sel::Conn(host), Sel::Conn(t_line)];
+    a.copy_selection();
+    a.paste();
+    let pasted: Vec<Connector> = a.cur().connectors.iter().skip(2).cloned().collect();
+    assert_eq!(pasted.len(), 2);
+    let on_copy = pasted.iter().find_map(|c| c.to.glued_line()).expect("a junction among the copies");
+    assert!(pasted.iter().any(|c| c.id == on_copy) && on_copy != host, "it joins the copy of the line, not the original");
+    // Copy only the junction line: its end stays where it was, loose.
+    a.selection = vec![Sel::Conn(t_line)];
+    a.copy_selection();
+    assert!(matches!(a.clipboard.1[0].to, End::Free(p) if p.distance(spot) < 0.5));
+    // Delete the host: the junction line keeps its end where it was.
+    a.selection = vec![Sel::Conn(host)];
+    a.delete_selection();
+    let c = a.cur().connector(t_line).unwrap();
+    assert!(matches!(c.to, End::Free(p) if p.distance(spot) < 0.5), "{:?}", c.to);
+}
+
+#[test]
+fn lines_cannot_be_joined_in_a_ring_and_a_line_with_a_junction_is_not_split() {
+    let (mut a, _l, _r, below, host) = junction_world();
+    let t_line = drop_new_line(&mut a, below, pos2(300.0, 200.0));
+    // Dragging the host's end onto the junction line would make a ring: refused (the end is left loose).
+    let on_t = a.cur().connector_path_alone(a.cur().connector(t_line).unwrap());
+    let mid = crate::model::polyline_at(&on_t, 0.5);
+    let end = glue_end_at(a.cur(), mid, 1.0, None, Some(host));
+    assert!(matches!(end, End::Free(_)), "{end:?}");
+    // A ring made by hand (two lines on each other) does not hang or crash anything.
+    a.cur_mut().connectors[0].to = End::Line { conn: t_line, t: 0.5 };
+    let _ = a.cur().connector_path(a.cur().connector(host).unwrap());
+    let _ = a.cur().connector_paths();
+    // The line with a junction on it is not cut in two by a shape dropped on it.
+    a.cur_mut().connectors[0].to = End::Shape { shape: _r };
+    let drop = place(&mut a, 150.0, 200.0);
+    assert!(!a.split_line_with_shape(drop));
+}
+
+#[test]
+fn the_box_around_two_selected_shapes_has_handles_that_scale_and_turn_the_block() {
+    let mut a = app();
+    let (p, q) = (place(&mut a, 200.0, 200.0), place(&mut a, 400.0, 200.0));
+    a.selection = vec![Sel::Shape(p), Sel::Shape(q)];
+    // The box is 160..440 by 180..220: its right middle handle is a block handle, and a point well outside the box is not.
+    assert!(matches!(hit_test(&a, &view(), pos2(440.0, 200.0), None), Hit::BlockResize(3)));
+    assert!(matches!(hit_test(&a, &view(), pos2(160.0, 180.0), None), Hit::BlockResize(0)));
+    assert!(matches!(hit_test(&a, &view(), pos2(456.0, 164.0), None), Hit::BlockRotate), "the turn handle sits outside the top right corner");
+    assert!(!matches!(hit_test(&a, &view(), pos2(300.0, 500.0), None), Hit::BlockResize(_) | Hit::BlockRotate));
+    // One shape selected: its own handles, not a block's.
+    a.selection = vec![Sel::Shape(p)];
+    assert!(!matches!(hit_test(&a, &view(), pos2(440.0, 200.0), None), Hit::BlockResize(_)));
+    // A drag from the handle goes through the normal drag path.
+    a.selection = vec![Sel::Shape(p), Sel::Shape(q)];
+    a.drag = a.begin_block(Some(3), pos2(440.0, 200.0));
+    update_drag(&mut a, pos2(720.0, 200.0), &view(), false, false);
+    assert_eq!(a.cur().shape(q).unwrap().center.x, 640.0, "the box doubled in width about its left side");
+    a.drag = Drag::None;
+}
+
+#[test]
+fn dragging_with_option_held_leaves_the_original_and_moves_a_copy_in_one_undo_step() {
+    let mut a = app();
+    let (p, q) = (place(&mut a, 200.0, 200.0), place(&mut a, 400.0, 200.0));
+    a.cur_mut().shape_mut(p).unwrap().text = "A".into();
+    let cid = a.doc.alloc_id();
+    a.cur_mut().connectors.push(Connector::new(cid, End::Shape { shape: p }, End::Shape { shape: q }, Routing::Straight));
+    a.selection = vec![Sel::Shape(p), Sel::Shape(q)];
+    let mut d = begin_move(&mut a, pos2(200.0, 200.0), Some(p));
+    if let Drag::Move { copy, .. } = &mut d {
+        *copy = true;
+    }
+    a.drag = d;
+    let undo_before = a.undo.len();
+    update_drag(&mut a, pos2(200.0, 400.0), &view(), false, true);
+    finish_drag(&mut a, pos2(200.0, 400.0), &view(), false);
+    a.drag = Drag::None;
+    assert_eq!(a.cur().shapes.len(), 4, "two originals and two copies");
+    assert_eq!(a.cur().connectors.len(), 2, "the line between them was copied too");
+    let originals: Vec<Pos2> = [p, q].iter().map(|i| a.cur().shape(*i).unwrap().center).collect();
+    assert_eq!(originals, vec![pos2(200.0, 200.0), pos2(400.0, 200.0)], "the originals did not move");
+    let sel = a.selected_shapes();
+    assert_eq!(sel.len(), 2);
+    assert!(sel.iter().all(|i| *i != p && *i != q), "the copies are selected");
+    let copy_a = a.cur().shapes.iter().find(|s| sel.contains(&s.id) && s.text == "A").unwrap();
+    assert_eq!(copy_a.center, pos2(200.0, 400.0));
+    let new_line = a.cur().connectors.last().unwrap();
+    assert!(sel.contains(&new_line.from.glued_shape().unwrap()) && sel.contains(&new_line.to.glued_shape().unwrap()), "the copied line joins the copies");
+    assert_eq!(a.undo.len(), undo_before, "one undo step (made when the drag began) covers copy and move");
+    a.do_undo();
+    assert_eq!(a.cur().shapes.len(), 2);
+    // Option held but no movement: nothing is copied and no undo step is left.
+    a.selection = vec![Sel::Shape(p)];
+    let before = a.undo.len();
+    let mut d = begin_move(&mut a, pos2(200.0, 200.0), Some(p));
+    if let Drag::Move { copy, .. } = &mut d {
+        *copy = true;
+    }
+    a.drag = d;
+    finish_drag(&mut a, pos2(200.0, 200.0), &view(), false);
+    assert_eq!((a.cur().shapes.len(), a.undo.len()), (2, before));
+}
+
+#[test]
+fn zoom_to_area_draws_a_box_and_zooms_to_it_and_a_tiny_box_does_nothing() {
+    let mut a = app();
+    a.canvas_rect = Rect::from_min_max(pos2(20.0, 20.0), pos2(920.0, 620.0));
+    a.zoom = 1.0;
+    a.start_zoom_area();
+    assert!(a.zoom_area_armed);
+    // The next drag is the box (the pointer tool under it is not touched).
+    let id = place(&mut a, 300.0, 300.0);
+    a.selection.clear();
+    a.drag = Drag::ZoomBox { start: pos2(250.0, 250.0) };
+    finish_drag(&mut a, pos2(350.0, 330.0), &view(), false);
+    assert!(a.zoom > 2.0, "zoomed in on a 100 by 80 box: {}", a.zoom);
+    assert!(a.selection.is_empty() && a.cur().shape(id).is_some(), "nothing was selected or moved");
+    // The middle of the box is the middle of the drawing area.
+    let on_screen = a.pan + pos2(300.0, 290.0).to_vec2() * a.zoom;
+    assert!((on_screen.x - 450.0).abs() < 1.0 && (on_screen.y - 300.0).abs() < 1.0, "{on_screen:?}");
+    let z = a.zoom;
+    a.drag = Drag::ZoomBox { start: pos2(250.0, 250.0) };
+    finish_drag(&mut a, pos2(252.0, 251.0), &view(), false);
+    assert_eq!(a.zoom, z, "a click is not a box");
+}
+
+#[test]
+fn the_depends_on_pen_makes_every_line_dragged_a_needs_line_until_escape() {
+    let mut a = app();
+    let (web, db) = (place(&mut a, 100.0, 200.0), place(&mut a, 400.0, 200.0));
+    let app_server = place(&mut a, 250.0, 400.0);
+    for (id, n) in [(web, "web01"), (db, "db01"), (app_server, "app01")] {
+        a.cur_mut().shape_mut(id).unwrap().text = n.into();
+    }
+    a.selection.clear();
+    a.depends_on_line_tool();
+    assert!(a.tool == Tool::Connector && a.draw_role.is_some(), "the pen is armed");
+    // Two lines dragged: web01 to db01, app01 to db01. Both are Depends On lines, dashed, with an arrow at what is needed.
+    for from in [web, app_server] {
+        a.drag = Drag::NewConnector { from: End::Shape { shape: from }, start: a.cur().shape(from).unwrap().center, bends: Vec::new() };
+        finish_drag(&mut a, pos2(400.0, 200.0), &view(), false);
+    }
+    assert_eq!(a.cur().connectors.len(), 2);
+    for c in &a.cur().connectors {
+        assert!(c.data.iter().any(|d| d.label == crate::lineroles::FLOW_FIELD && d.value == crate::servers::DEPENDS_FLOW), "{:?}", c.data);
+        assert_eq!((c.style.pattern, c.end_arrow), (LinePattern::Dash, ArrowHead::Filled));
+        assert_eq!(c.to.glued_shape(), Some(db));
+    }
+    // The dependency map reads them: db01 failing stops both.
+    let m = crate::servers::DepMap::build(&a.doc);
+    let db_i = m.nodes.iter().position(|n| n.name == "db01").unwrap();
+    assert_eq!(m.blast_radius(db_i).len(), 2);
+    // Escape puts the ordinary pen back: the next line is plain.
+    crate::servers::example_servers();
+    a.draw_role = None;
+    a.drag = Drag::NewConnector { from: End::Shape { shape: web }, start: a.cur().shape(web).unwrap().center, bends: Vec::new() };
+    finish_drag(&mut a, pos2(250.0, 400.0), &view(), false);
+    assert!(a.cur().connectors.last().unwrap().data.is_empty(), "an ordinary line");
+    // With a line selected the button gives it the role instead of arming the pen.
+    let plain = a.cur().connectors.last().unwrap().id;
+    a.selection = vec![Sel::Conn(plain)];
+    a.tool = Tool::Pointer;
+    a.depends_on_line_tool();
+    assert!(a.draw_role.is_none() && a.cur().connector(plain).unwrap().data.iter().any(|d| d.value == crate::servers::DEPENDS_FLOW));
+    // Clicking the button again while the pen is armed puts it down.
+    a.selection.clear();
+    a.depends_on_line_tool();
+    a.depends_on_line_tool();
+    assert!(a.draw_role.is_none() && a.tool == Tool::Pointer);
+}
+
+/// One random mouse action: a drag of some kind, started and finished the way the mouse code does it.
+fn mouse_step(a: &mut App, rng: &mut crate::monkey_tests::Rng) -> &'static str {
+    let page = a.cur();
+    let at = pos2(rng.range(-100.0, 1300.0), rng.range(-100.0, 900.0));
+    let shape = (!page.shapes.is_empty()).then(|| page.shapes[rng.below(page.shapes.len())].id);
+    let line = (!page.connectors.is_empty()).then(|| page.connectors[rng.below(page.connectors.len())].id);
+    let center_of = |a: &App, id: u64| a.cur().shape(id).map(|s| s.center).unwrap_or_default();
+    match rng.below(9) {
+        0 | 1 => {
+            // Drag a shape (or a few), sometimes with Option held so a copy is dragged.
+            let Some(id) = shape else { return "nothing to drag" };
+            a.selection = if rng.chance(30) { a.cur().shapes.iter().filter(|_| rng.chance(30)).map(|s| Sel::Shape(s.id)).collect() } else { vec![Sel::Shape(id)] };
+            if !a.selected_shapes().contains(&id) {
+                a.selection.push(Sel::Shape(id));
+            }
+            let mut d = begin_move(a, center_of(a, id), Some(id));
+            if let Drag::Move { copy, .. } = &mut d {
+                *copy = rng.chance(40);
+            }
+            a.drag = d;
+            for _ in 0..1 + rng.below(3) {
+                update_drag(a, at, &view(), rng.chance(20), rng.chance(20));
+            }
+            finish_drag(a, at, &view(), false);
+            a.drag = Drag::None;
+            "drag shapes"
+        }
+        2 => {
+            // Resize one shape by a handle (a lane's neighbours follow it).
+            let Some(id) = shape else { return "nothing to resize" };
+            let orig = a.cur().shape(id).unwrap().clone();
+            let lanes = if orig.kind == ShapeKind::Swimlane && orig.angle == 0.0 { a.cur().shapes.iter().filter(|s| s.kind == ShapeKind::Swimlane && s.id != id && s.angle == 0.0 && !s.lock.size && !s.lock.pos).map(|s| (s.id, s.bounds())).collect() } else { Vec::new() };
+            a.selection = vec![Sel::Shape(id)];
+            a.drag = Drag::Resize { id, handle: rng.below(8), orig, lanes };
+            for _ in 0..1 + rng.below(3) {
+                update_drag(a, at, &view(), rng.chance(30), rng.chance(20));
+            }
+            finish_drag(a, at, &view(), false);
+            a.drag = Drag::None;
+            "resize"
+        }
+        3 => {
+            // A new line from a shape, dropped on a shape, a line or the open page.
+            let Some(id) = shape else { return "no shape" };
+            let from = if rng.chance(30) { End::Free(at) } else { End::Shape { shape: id } };
+            a.draw_role = rng.chance(30).then_some(crate::lineroles::Role::DependsOn);
+            a.tool = Tool::Connector;
+            a.drag = Drag::NewConnector { from, start: center_of(a, id), bends: Vec::new() };
+            let drop = if let (Some(l), true) = (line, rng.chance(50)) { crate::model::polyline_at(&a.cur().connector_path(a.cur().connector(l).unwrap()), rng.range(0.0, 1.0)) } else { at };
+            finish_drag(a, drop, &view(), false);
+            a.drag = Drag::None;
+            a.draw_role = None;
+            a.tool = Tool::Pointer;
+            "new line"
+        }
+        4 => {
+            // Drag the end of an existing line somewhere, including onto another line.
+            let Some(id) = line else { return "no line" };
+            a.drag = Drag::ConnEnd { id, end_is_to: rng.chance(50) };
+            let drop = if let (Some(l), true) = (page_line_other(a, id, rng), rng.chance(50)) { crate::model::polyline_at(&a.cur().connector_path(a.cur().connector(l).unwrap()), rng.range(0.0, 1.0)) } else { at };
+            finish_drag(a, drop, &view(), false);
+            a.drag = Drag::None;
+            "move a line end"
+        }
+        5 => {
+            // Pull a guide line out of the ruler, move it, maybe put it back on the ruler.
+            a.canvas_rect = Rect::from_min_max(pos2(20.0, 20.0), pos2(1300.0, 900.0));
+            if a.cur().ruler_guides.len() < 10 {
+                a.cur_mut().ruler_guides.push(crate::rulerguides::RulerGuide { vertical: rng.chance(50), pos: 0.0 });
+            }
+            let idx = a.cur().ruler_guides.len() - 1;
+            a.drag = Drag::Guide { idx };
+            update_drag(a, at, &view(), false, false);
+            finish_drag(a, if rng.chance(30) { pos2(5.0, 5.0) } else { at }, &view(), false);
+            a.drag = Drag::None;
+            "guide line"
+        }
+        6 => {
+            // Slide a line's label.
+            let Some(id) = line else { return "no line" };
+            a.cur_mut().connectors.iter_mut().filter(|c| c.id == id).for_each(|c| c.text = "label".into());
+            a.drag = Drag::Label { id };
+            update_drag(a, at, &view(), false, false);
+            finish_drag(a, at, &view(), false);
+            a.drag = Drag::None;
+            "slide a label"
+        }
+        7 => {
+            // Scale or turn the selection as a block, through the real drag path.
+            a.selection = a.cur().shapes.iter().filter(|_| rng.chance(40)).map(|s| Sel::Shape(s.id)).collect();
+            let handle = if rng.chance(30) { None } else { Some(rng.below(8)) };
+            a.drag = a.begin_block(handle, at);
+            update_drag(a, at + vec2(rng.range(-300.0, 300.0), rng.range(-300.0, 300.0)), &view(), rng.chance(30), false);
+            finish_drag(a, at, &view(), false);
+            a.drag = Drag::None;
+            "block drag"
+        }
+        _ => {
+            // A zoom box, and a plain click-select.
+            a.canvas_rect = Rect::from_min_max(pos2(20.0, 20.0), pos2(1300.0, 900.0));
+            a.drag = Drag::ZoomBox { start: at };
+            finish_drag(a, at + vec2(rng.range(-200.0, 400.0), rng.range(-200.0, 400.0)), &view(), false);
+            a.drag = Drag::None;
+            if let Some(id) = shape {
+                a.click_select(id, rng.chance(30));
+            }
+            a.select_underneath(at);
+            "zoom box and click"
+        }
+    }
+}
+
+fn page_line_other(a: &App, not: u64, rng: &mut crate::monkey_tests::Rng) -> Option<u64> {
+    let others: Vec<u64> = a.cur().connectors.iter().map(|c| c.id).filter(|i| *i != not).collect();
+    (!others.is_empty()).then(|| others[rng.below(others.len())])
+}
+
+#[test]
+fn random_mouse_drags_mixed_with_other_edits_never_break_the_drawing() {
+    use crate::monkey_tests::{Rng, damage, export_everything, step};
+    let mut seen: std::collections::BTreeMap<&str, usize> = Default::default();
+    for seed in 1..=5u64 {
+        let mut rng = Rng(seed * 7_919 + 88172645463325252);
+        let mut a = crate::monkey_tests::app();
+        a.cur_mut().no_smart_routing = true;
+        a.snap = false;
+        for n in 0..300 {
+            let what = if rng.chance(55) { mouse_step(&mut a, &mut rng) } else { step(&mut a, &mut rng) };
+            *seen.entry(what).or_default() += 1;
+            if let Some(bad) = damage(&a) {
+                panic!("mouse seed {seed}, step {n} ({what}): {bad}");
+            }
+            if n % 70 == 69
+                && let Err(e) = export_everything(&a, &format!("mouse_{seed}_{n}"))
+            {
+                panic!("mouse seed {seed}, step {n} ({what}): {e}");
+            }
+        }
+    }
+    // The run really did drag things about: every kind of mouse action happened many times.
+    for kind in ["drag shapes", "resize", "new line", "move a line end", "guide line", "slide a label", "block drag", "zoom box and click"] {
+        assert!(seen.get(kind).copied().unwrap_or(0) >= 20, "{kind} happened only {:?} times: {seen:?}", seen.get(kind));
+    }
+}

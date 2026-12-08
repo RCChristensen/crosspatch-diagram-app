@@ -80,7 +80,7 @@ fn date_text((y, m, d): (i64, i64, i64)) -> String {
 /// The iCalendar file for these events. `stamp` is the creation time as YYYYMMDDTHHMMSSZ.
 pub fn to_ics(events: &[Event], stamp: &str) -> String {
     let mut out = String::new();
-    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//DiagramCraft//Calendar page//EN", "CALSCALE:GREGORIAN"] {
+    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Diagram++//Calendar page//EN", "CALSCALE:GREGORIAN"] {
         out.push_str(&fold(l));
     }
     for (i, e) in events.iter().enumerate() {

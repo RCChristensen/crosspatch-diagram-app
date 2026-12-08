@@ -70,6 +70,13 @@ impl App {
             if glued(&c.to) {
                 c.to = End::Free(b);
             }
+            // A line joined to a line that is being deleted stays where it ended.
+            if c.from.glued_line().is_some_and(|h| conns.contains(&h)) {
+                c.from = End::Free(a);
+            }
+            if c.to.glued_line().is_some_and(|h| conns.contains(&h)) {
+                c.to = End::Free(b);
+            }
         }
         page.shapes.retain(|s| !shapes.contains(&s.id));
         page.connectors.retain(|c| !conns.contains(&c.id));
@@ -88,13 +95,26 @@ impl App {
             if (glued_inside(&c.from) && glued_inside(&c.to)) || selected {
                 let mut c = c.clone();
                 let ((a, _), (b, _)) = page.connector_ends(&c);
-                if !glued_inside(&c.from) {
+                if !glued_inside(&c.from) && c.from.glued_line().is_none() {
                     c.from = End::Free(a);
                 }
-                if !glued_inside(&c.to) {
+                if !glued_inside(&c.to) && c.to.glued_line().is_none() {
                     c.to = End::Free(b);
                 }
                 cs.push(c);
+            }
+        }
+        // A junction on a line that is not being copied becomes a loose end where it was.
+        let copied: std::collections::HashSet<u64> = cs.iter().map(|c| c.id).collect();
+        for c in &mut cs {
+            if let Some(orig) = page.connector(c.id) {
+                let ((a, _), (b, _)) = page.connector_ends(orig);
+                if c.from.glued_line().is_some_and(|h| !copied.contains(&h)) {
+                    c.from = End::Free(a);
+                }
+                if c.to.glued_line().is_some_and(|h| !copied.contains(&h)) {
+                    c.to = End::Free(b);
+                }
             }
         }
         if ss.is_empty() && cs.is_empty() {
@@ -112,7 +132,21 @@ impl App {
         self.checkpoint();
         self.paste_count += 1;
         let off = vec2(24.0, 24.0) * self.paste_count as f32;
-        let (ss, cs) = self.clipboard.clone();
+        let clip = self.clipboard.clone();
+        self.selection = self.paste_clip(clip, off);
+        self.status = "Pasted".into();
+        self.cur_mut().fit_containers();
+    }
+
+    /// Put a copy of some shapes and lines on the page, moved by `off`, with new numbers (lines between the copied shapes join the copies). No undo step
+    /// is made here; the new items are returned for the caller to select.
+    pub fn paste_clip(&mut self, clip: (Vec<Shape>, Vec<Connector>), off: Vec2) -> Vec<Sel> {
+        self.paste_clip_mapped(clip, off).0
+    }
+
+    /// As `paste_clip`, and also which new shape and which new line stands for each old one: (new items, old shape to new, old line to new).
+    pub fn paste_clip_mapped(&mut self, clip: (Vec<Shape>, Vec<Connector>), off: Vec2) -> (Vec<Sel>, std::collections::HashMap<u64, u64>, std::collections::HashMap<u64, u64>) {
+        let (ss, cs) = clip;
         let mut map = std::collections::HashMap::new();
         let mut group_map = std::collections::HashMap::new();
         let mut new_sel = Vec::new();
@@ -140,6 +174,8 @@ impl App {
                 End::Point { shape, idx } => End::Point { shape: map[&shape], idx },
                 End::Shape { shape } => End::Shape { shape: map[&shape] },
                 End::Edge { shape, fx, fy } => End::Edge { shape: map[&shape], fx, fy },
+                // Joined to a copied line: the copy joins the copy of that line (a line not copied was already turned into a loose end).
+                End::Line { conn, t } => conn_map.get(&conn).map_or(End::Free(Pos2::ZERO + off), |n| End::Line { conn: *n, t }),
                 End::Free(p) => End::Free(p + off),
             };
             c.from = remap(c.from);
@@ -150,9 +186,7 @@ impl App {
             new_sel.push(Sel::Conn(id));
             self.cur_mut().connectors.push(c);
         }
-        self.selection = new_sel;
-        self.status = "Pasted".into();
-        self.cur_mut().fit_containers();
+        (new_sel, map, conn_map)
     }
 
     pub fn duplicate(&mut self) {

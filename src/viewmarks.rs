@@ -29,14 +29,26 @@ impl App {
             return;
         };
         let b = boxes.iter().fold(first, |a, r| a.union(*r));
+        self.zoom_to_rect(b);
+    }
+
+    /// Zoom and move the view so that a part of the page fills the drawing area.
+    pub fn zoom_to_rect(&mut self, b: egui::Rect) {
         let area = self.canvas_rect;
         if !area.is_positive() || !b.is_finite() {
             return;
         }
         let z = ((area.width() - 120.0) / b.width().max(1.0)).min((area.height() - 120.0) / b.height().max(1.0));
-        let z = if z.is_finite() { z.clamp(0.1, 4.0) } else { 1.0 };
+        let z = if z.is_finite() { z.clamp(0.1, 8.0) } else { 1.0 };
         self.zoom = z;
         self.pan = area.size() * 0.5 - b.center().to_vec2() * z;
+    }
+
+    /// Zoom to Area: the next drag on the page draws a box, and the view zooms to it.
+    pub fn start_zoom_area(&mut self) {
+        self.zoom_area_armed = true;
+        self.tool = Tool::Pointer;
+        self.status = "Zoom to Area: drag a box around what to zoom into (Esc to cancel)".into();
     }
 
     /// Remember the part of the page now on screen under a name.
@@ -152,7 +164,7 @@ impl App {
     /// The welcome tour: a few steps on what to try first. Shown once on a first run (and from File > Help > Welcome Tour).
     pub fn tour_window(&mut self, ctx: &egui::Context) {
         const STEPS: [(&str, &str); 6] = [
-            ("Welcome to DiagramCraft", "A diagramming app for networks and everything else. Nothing you draw or paste leaves this Mac: the app has no network access at all."),
+            ("Welcome to Diagram++", "A diagramming app for networks and everything else. Nothing you draw or paste leaves this Mac: the app has no network access at all."),
             ("Draw", "Drag shapes from the Shapes panel on the left onto the page, or press Cmd-K and type what you want (try \"rectangle\"). Draw lines with the Connector tool and glue them to shapes."),
             ("Build a network from text", "On the Network tab, From Neighbors and From Config read pasted show cdp or running-config text and draw the topology for you. File > From Template > Example network has a ready-made one to try."),
             ("Check it", "Find Weak Points, Trace Path, Failure Test, IP Planner and the other checks on the Network tab read the drawing as a network. Review > Check Diagram applies your own rules."),

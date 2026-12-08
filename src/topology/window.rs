@@ -271,7 +271,7 @@ impl App {
             ui.add_space(4.0);
             // Nothing to paste yet? Fill the box with the made-up example network (28 devices) to try the Network tab with.
             if self.net.topo.text.trim().is_empty() && self.net.topo.attach_to.is_none() {
-                if ui.button("Try the example network").on_hover_text("Fills the box with made-up text for the example network (File > From Template > Example network is the matching drawing)").clicked() {
+                if ui.button("Try the example network").on_hover_text("Fills the box with made-up text for the example network (File > From Template > Demo Templates > Example network is the matching drawing)").clicked() {
                     self.net.topo.text = if config { crate::examples::example_configs() } else { crate::examples::example_neighbors() };
                     // The other kind of output goes in the second box, so one click gives a complete picture.
                     self.net.topo.extra_text = if config { crate::examples::example_neighbors() } else { crate::examples::example_configs() };
@@ -515,7 +515,7 @@ impl App {
             self.net.topo.last_size = w.response.rect.size();
         }
         if load
-            && let Some(files) = rfd::FileDialog::new().add_filter("Text or CSV", &["txt", "log", "csv", "tsv", "out"]).pick_files() {
+            && let Some(files) = crate::dialog::FileDialog::new().add_filter("Text or CSV", &["txt", "log", "csv", "tsv", "out"]).pick_files() {
                 // Several files at once are added one after the other.
                 for p in files {
                     if std::fs::metadata(&p).is_ok_and(|m| m.len() > MAX_PASTE_FILE_BYTES) {

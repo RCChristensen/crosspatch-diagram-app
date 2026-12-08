@@ -1,0 +1,22 @@
+PS C:\> systeminfo
+Host Name:                 DC01
+OS Name:                   Microsoft Windows Server 2022 Standard
+Total Physical Memory:     32,767 MB
+PS C:\> ipconfig
+Ethernet adapter Ethernet0:
+   IPv4 Address. . . . . . . . . . . : 10.0.5.5(Preferred)
+PS C:\> Get-CimInstance Win32_ComputerSystem | Select NumberOfLogicalProcessors
+NumberOfLogicalProcessors : 4
+PS C:\> Get-PSDrive -PSProvider FileSystem
+Name           Used (GB)     Free (GB)
+----           ---------     ---------
+C                  61.20        178.80
+D                 212.50        287.50
+PS C:\> Get-Service
+Status   Name               DisplayName
+------   ----               -----------
+Running  DNS                DNS Server
+Running  NTDS               Active Directory Domain Services
+Running  Kdc                Kerberos Key Distribution Center
+Stopped  Fax                Fax
+Running  W32Time            Windows Time

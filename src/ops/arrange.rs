@@ -44,6 +44,8 @@ impl App {
         for id in &ids {
             rows[layer[id]].push(*id);
         }
+        // Order the shapes inside each row so that fewer lines cross.
+        crate::arrange::reduce_crossings(&mut rows, &layer, &edges);
         let gap = 48.0;
         let mut cursor = 72.0;
         let mut positions = Vec::new();
@@ -62,6 +64,13 @@ impl App {
         }
         for (id, c) in positions {
             page.shape_mut(id).unwrap().center = c;
+        }
+        // A line's own bends were made for the old places: the lines go back to their automatic route.
+        for c in &mut page.connectors {
+            if c.from.glued_shape().is_some_and(|s| ids.contains(&s)) && c.to.glued_shape().is_some_and(|s| ids.contains(&s)) {
+                c.waypoints.clear();
+                c.snap_undo = None;
+            }
         }
         // Let connectors pick the best side after the move.
         for c in &mut page.connectors {

@@ -177,6 +177,51 @@ pub fn config_text(data: &[u8]) {
     let _ = crate::topology::parse_both(&text[..mid], &text[mid..], "");
 }
 
+/// Server text in three parts: the first third is a pasted host printout (read and put on a shape), the second an inventory table (read and compared with
+/// the drawing), the third becomes the data fields of a few shapes (needs, hosts, VMs) for the dependency map and the capacity check.
+pub fn server_inventory(data: &[u8]) {
+    use crate::model::*;
+    let text = String::from_utf8_lossy(data);
+    let chars: Vec<(usize, char)> = text.char_indices().collect();
+    let cut = |n: usize| chars.get(chars.len() * n / 3).map_or(text.len(), |c| c.0);
+    let (a, b) = (cut(1), cut(2));
+    let (paste, table, fields) = (&text[..a], &text[a..b], &text[b..]);
+    let inv = crate::servers::parse(paste);
+    let mut doc = Document::blank();
+    let mut shape = Shape::new(1, ShapeKind::Server, eframe::egui::pos2(100.0, 100.0));
+    shape.text = "web01".into();
+    crate::servers::apply(&inv, &mut shape);
+    let _ = inv.summary();
+    // The drawing: the host above, and shapes whose data comes from the third part (each line "label=value", the shape number in front of a ':').
+    let mut shapes = vec![shape];
+    for (i, line) in fields.lines().take(200).enumerate() {
+        let mut s = Shape::new(2 + i as u64, ShapeKind::Server, eframe::egui::pos2((i % 20) as f32 * 30.0, (i / 20) as f32 * 30.0));
+        s.size = eframe::egui::vec2(25.0 + (i % 7) as f32 * 60.0, 25.0 + (i % 5) as f32 * 60.0);
+        let mut parts = line.splitn(4, ';');
+        s.text = parts.next().unwrap_or("").chars().take(40).collect();
+        for (label, value) in [crate::servers::DEPENDS_ON, crate::servers::HOST_OF, crate::servers::VCPU].iter().zip(parts.by_ref()) {
+            s.data.push(DataField { label: (*label).into(), value: value.chars().take(200).collect() });
+        }
+        for (label, value) in [crate::servers::RAM, crate::servers::CPU_CORES, crate::servers::CLUSTER].iter().zip(line.rsplit(';')) {
+            s.data.push(DataField { label: (*label).into(), value: value.chars().take(60).collect() });
+        }
+        shapes.push(s);
+    }
+    if let Some(p) = doc.pages.first_mut() {
+        p.shapes = shapes;
+    }
+    if let Ok(rows) = crate::servers::read_text(table) {
+        let _ = crate::servers::compare(&doc, &rows);
+    }
+    let map = crate::servers::DepMap::build(&doc);
+    for i in 0..map.nodes.len().min(50) {
+        let _ = (map.blast_radius(i), map.needs_chain(i));
+    }
+    let _ = (map.startup_order(), map.circles());
+    let _ = crate::servers::order_text(&map);
+    let _ = crate::servers::analyse(&doc);
+}
+
 /// What a person types into the Set subnet box.
 pub fn subnet_input(data: &[u8]) {
     let _ = crate::ipcheck::parse_subnet_input(&String::from_utf8_lossy(data));
@@ -397,6 +442,8 @@ mod seeds {
         put("config_text", "fortiswitch", b"config system global\n    set hostname \"fsw-1\"\nend\nconfig switch vlan\n    edit 10\n    next\nend\nconfig switch interface\n    edit \"port1\"\n        set native-vlan 10\n        set allowed-vlans 10,20\n    next\nend\nconfig switch trunk\n    edit \"trunk1\"\n        set members \"port1\" \"port2\"\n    next\nend\n");
         put("config_text", "mikrotik", b"# by RouterOS 7.13\n/interface ethernet\nset [ find default-name=ether1 ] comment=\"to isp\" name=ether1-wan\n/interface bridge port\nadd bridge=bridge1 interface=ether3 pvid=10\n/ip address\nadd address=203.0.113.2/30 interface=ether1-wan\n/ip route\nadd dst-address=0.0.0.0/0 gateway=203.0.113.1\n/system identity\nset name=mt-edge\n");
         put("config_text", "aruba", b"!Version ArubaOS-CX FL.10.09\nhostname cx1\nvlan 10\n    name Users\ninterface lag 1\n    vlan trunk allowed 10,20\ninterface 1/1/1\n    lag 1\ninterface 1/1/2\n    vlan access 10\ninterface vlan 10\n    ip address 10.10.0.1/24\n");
+        put("server_inventory", "linux", b"hostnamectl\n   Static hostname: web01\n  Operating System: Ubuntu 22.04 LTS\nip a\n    inet 10.0.5.20/24 brd 10.0.5.255 scope global eth0\nlscpu\nCPU(s):  8\nMem:  15987  3000  10000\n/dev/sda2  100G  40G  55G  43% /\n  nginx.service loaded active running web\nName,IP Address,Num CPU,Memory MB\nweb01.corp.local,10.0.5.20,8,16384\napp07,10.0.5.40,4,8192\nweb01;app;2;4\ndb01;;;storage;;\napp;db01;4;8;16;prod\n");
+        put("server_inventory", "windows", b"Host Name: FILESRV02\nOS Name: Microsoft Windows Server 2022\nTotal Physical Memory: 32,767 MB\nNumberOfLogicalProcessors : 12\nIPv4 Address. . . : 10.0.9.30\nStatus Name DisplayName\nRunning Spooler Print Spooler\nname\tip\tcpu\tram\nfilesrv02\t10.0.9.30\t12\t32\nfilesrv02;web01;12;32;\n");
         put("config_text", "csv", b"local,port,remote,remote port\nsw1,Gi1/0/1,sw2,Gi1/0/2\nhostname core\nvlan 10\n name users\n");
         for (i, t) in ["10.1.0.0/24", "10.1.0.0 255.255.255.0", "/24", "255.255.255.0", "10.1.0.1/33", "0.0.0.0/0"].iter().enumerate() {
             put("subnet_input", &format!("s{i}"), t.as_bytes());
@@ -407,6 +454,31 @@ mod seeds {
         put("if_status", "ios", b"core1#show interfaces status\nPort      Name               Status       Vlan       Duplex  Speed Type\nTe1/1/1   to dist1           connected    trunk      full    a-10G SFP-10GBase-SR\nGi1/0/1   to acc a1          connected    trunk      a-full  a-1000 10/100/1000BaseTX\nGi1/0/2                      notconnect   1          auto    auto  10/100/1000BaseTX\nGi1/0/3   spare              err-disabled 1          auto    auto  10/100/1000BaseTX\nsw2#sh int status\nEth1/1        --                 connected 1         full    25G     SFP-H25GB-CU3M\n");
         put("directory", "ad", b"DistinguishedName,ObjectClass,Name\n\"OU=Sales,DC=corp,DC=local\",organizationalUnit,Sales\n\"CN=Smith\\, Ann,OU=Sales,DC=corp,DC=local\",user,Ann Smith\n\"CN=PC-0042,OU=Workstations,OU=Sales,DC=corp,DC=local\",computer,\n\"CN=Admin,CN=Users,DC=corp,DC=local\",user,\n");
         put("diagram_json", "example", serde_json::to_string(&crate::examples::example_network()).unwrap_or_default().as_bytes());
+        {
+            // A drawing that uses guide lines and a label slid along its line, so changes to those fields start from a real file.
+            let mut doc = crate::model::Document::sample();
+            if let Some(p) = doc.pages.first_mut() {
+                p.ruler_guides = vec![crate::rulerguides::RulerGuide { vertical: true, pos: 240.0 }, crate::rulerguides::RulerGuide { vertical: false, pos: 120.5 }];
+                if let Some(c) = p.connectors.first_mut() {
+                    c.text = "uplink".into();
+                    c.label_at = Some(0.8);
+                    c.style.cap = crate::model::LineCap::Round;
+                    c.style.join = crate::model::LineJoin::Bevel;
+                }
+                // A line joined to another line, and a shape with its label at the bottom, turned and with a margin and a middle gradient colour.
+                if let (Some(first), Some(last)) = (p.connectors.first().map(|c| c.id), p.connectors.last_mut()) {
+                    last.to = crate::model::End::Line { conn: first, t: 0.4 };
+                }
+                if let Some(s) = p.shapes.first_mut() {
+                    s.style.valign = crate::model::VAlign::Bottom;
+                    s.style.text_dir = crate::model::TextDir::Down;
+                    s.style.margin = 6;
+                    s.style.fill2 = Some(eframe::egui::Color32::from_rgb(10, 20, 200));
+                    s.style.fill_mid = Some(eframe::egui::Color32::from_rgb(250, 250, 0));
+                }
+            }
+            put("diagram_json", "guides", serde_json::to_string(&doc).unwrap_or_default().as_bytes());
+        }
         put("diagram_json", "sample", serde_json::to_string(&crate::model::Document::sample()).unwrap_or_default().as_bytes());
         put("msproject", "project", b"<Project xmlns=\"http://schemas.microsoft.com/project\"><Resources><Resource><UID>1</UID><Name>Ann</Name></Resource></Resources><Tasks><Task><UID>1</UID><Name>Survey</Name><Start>2026-01-05T08:00:00</Start><Finish>2026-01-16T17:00:00</Finish></Task><Task><UID>2</UID><Name>Install</Name><Start>2026-01-19T08:00:00</Start><Finish>2026-02-13T17:00:00</Finish><PredecessorLink><PredecessorUID>1</PredecessorUID></PredecessorLink></Task></Tasks><Assignments><Assignment><TaskUID>1</TaskUID><ResourceUID>1</ResourceUID></Assignment></Assignments></Project>");
         put("svg_shapes", "logo", br##"<svg xmlns="http://www.w3.org/2000/svg" width="100" height="50" viewBox="0 0 100 50"><rect width="50" height="50" fill="#f00"/><circle cx="75" cy="25" r="20" fill="none" stroke="#00f" stroke-width="4"/><path d="M 10 10 C 20 0 30 0 40 10 Q 25 40 10 10 Z" fill="#0f0" transform="rotate(10)"/><g opacity="0.5"><ellipse cx="20" cy="20" rx="9" ry="4"/></g><linearGradient id="g"><stop offset="0" stop-color="#123"/></linearGradient><rect x="60" width="30" height="30" fill="url(#g)"/></svg>"##);

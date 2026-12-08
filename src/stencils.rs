@@ -41,6 +41,14 @@ pub fn dir() -> PathBuf {
 
 /// Where stencils were kept before the app was renamed; still read so nothing is lost.
 fn old_dir() -> PathBuf {
+    #[cfg(test)]
+    return std::env::temp_dir().join("diagramplusplus-test-support").join("old-stencils");
+    #[cfg(not(test))]
+    old_dir_real()
+}
+
+#[cfg(not(test))]
+fn old_dir_real() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
     home.join("Library/Application Support/Diagram Studio/Stencils")
 }
@@ -257,7 +265,7 @@ pub fn bundled() -> Vec<CustomStencil> {
     for s in &mut out {
         s.bundled = true;
     }
-    // The rack-vendor stencils (CommScope and friends) are no longer built in: DiagramCraft draws its own racks.
+    // The rack-vendor stencils (CommScope and friends) are no longer built in: Diagram++ draws its own racks.
     out.retain(|s| !crate::folders::is_removed_vendor(&s.name));
     // The generic icons are drawn in code, not read from a stencil file.
     out.push(crate::icons::generic_icons());

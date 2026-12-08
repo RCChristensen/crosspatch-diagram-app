@@ -55,7 +55,7 @@ mod tests {
     use super::*;
 
     fn info() -> DocInfo {
-        DocInfo { title: "HQ network".into(), author: "A. Example".into(), company: "Acme & Sons".into(), keywords: "network, hq".into(), description: "Core and access <v2>".into() }
+        DocInfo { title: "HQ network".into(), author: "A. Author".into(), company: "Acme & Sons".into(), keywords: "network, hq".into(), description: "Core and access <v2>".into() }
     }
 
     #[test]

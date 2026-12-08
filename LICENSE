@@ -1,4 +1,4 @@
-DiagramCraft
+Diagram++
 Copyright (c) 2026 Richard Christensen. All rights reserved.
 
 This software and its source code are the private property of the copyright holder. No licence is granted to copy, modify,
@@ -10,7 +10,7 @@ MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVE
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH
 THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-Third-party components. DiagramCraft contains open-source packages and fonts written by other people. They are not covered by the
+Third-party components. Diagram++ contains open-source packages and fonts written by other people. They are not covered by the
 terms above: each keeps its own licence, listed in "Third-party notices.txt" and "Software bill of materials.txt" in the disk image
 (and in installer/THIRD-PARTY-NOTICES.txt in the source). Microsoft, Visio, AutoCAD, Apple, Mac, macOS, Calendar, Preview and other
 product names belong to their owners and are used only to say what a file works with.

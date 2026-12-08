@@ -53,6 +53,72 @@ pub fn fit_size(s: &Shape) -> Vec2 {
     vec2(w.max(24.0).min(2000.0), h.max(18.0).min(2000.0))
 }
 
+/// How many pairs of lines cross between the same two rows (a line that skips a row is only compared with lines that skip the same rows).
+pub fn crossings(rows: &[Vec<u64>], layer: &HashMap<u64, usize>, edges: &[(u64, u64)]) -> usize {
+    let pos: HashMap<u64, usize> = rows.iter().flat_map(|r| r.iter().enumerate().map(|(i, id)| (*id, i))).collect();
+    let mut groups: HashMap<(usize, usize), Vec<(usize, usize)>> = HashMap::new();
+    for (a, b) in edges {
+        if let (Some(la), Some(lb), Some(pa), Some(pb)) = (layer.get(a), layer.get(b), pos.get(a), pos.get(b)) {
+            groups.entry((*la, *lb)).or_default().push((*pa, *pb));
+        }
+    }
+    let mut n = 0;
+    for g in groups.values() {
+        for (i, x) in g.iter().enumerate() {
+            for y in &g[i + 1..] {
+                if (x.0 < y.0 && x.1 > y.1) || (x.0 > y.0 && x.1 < y.1) {
+                    n += 1;
+                }
+            }
+        }
+    }
+    n
+}
+
+/// Reorder the shapes inside each row of a layered layout to cut down crossing lines: sweeps down and up, placing each shape at the average place of the
+/// shapes it is joined to in the neighbouring rows. The best order found is kept (never worse than the one given). Left alone above 2,000 lines.
+pub fn reduce_crossings(rows: &mut [Vec<u64>], layer: &HashMap<u64, usize>, edges: &[(u64, u64)]) {
+    if edges.len() > 2000 || rows.len() < 2 {
+        return;
+    }
+    let mut best: Vec<Vec<u64>> = rows.to_vec();
+    let mut best_n = crossings(rows, layer, edges);
+    for sweep in 0..8 {
+        if best_n == 0 {
+            break;
+        }
+        let down = sweep % 2 == 0;
+        let order: Vec<usize> = if down { (1..rows.len()).collect() } else { (0..rows.len() - 1).rev().collect() };
+        for r in order {
+            // Where every shape sits across its row, as a fraction of the row's length.
+            let at: HashMap<u64, f32> = rows.iter().flat_map(|row| { let n = row.len() as f32; row.iter().enumerate().map(move |(i, id)| (*id, (i as f32 + 0.5) / n)) }).collect();
+            let mut keyed: Vec<(f32, u64)> = rows[r]
+                .iter()
+                .map(|id| {
+                    let mine = layer.get(id).copied().unwrap_or(r);
+                    let ns: Vec<f32> = edges
+                        .iter()
+                        .filter_map(|(a, b)| if a == id { Some(*b) } else if b == id { Some(*a) } else { None })
+                        .filter(|o| layer.get(o).is_some_and(|l| if down { *l < mine } else { *l > mine }))
+                        .filter_map(|o| at.get(&o).copied())
+                        .collect();
+                    (if ns.is_empty() { at[id] } else { ns.iter().sum::<f32>() / ns.len() as f32 }, *id)
+                })
+                .collect();
+            keyed.sort_by(|a, b| a.0.total_cmp(&b.0));
+            rows[r] = keyed.into_iter().map(|k| k.1).collect();
+        }
+        let n = crossings(rows, layer, edges);
+        if n < best_n {
+            best_n = n;
+            best = rows.to_vec();
+        }
+    }
+    for (r, b) in rows.iter_mut().zip(best) {
+        *r = b;
+    }
+}
+
 /// Where the shapes of a layout go: the middle of each, with the layout's top-left corner at the origin.
 pub fn compute(ids: &[u64], edges: &[(u64, u64)], sizes: &HashMap<u64, Vec2>, layout: Layout) -> HashMap<u64, Pos2> {
     let n = ids.len();
@@ -490,5 +556,63 @@ mod tests {
         h.drag(from, from + vec2(100.0, 0.0) * h.app.zoom);
         let s = h.app.cur().shape(id).unwrap();
         assert!(s.size.x > 250.0 && (s.size.x / s.size.y - 2.0).abs() < 0.05, "{:?}", s.size);
+    }
+}
+
+#[cfg(test)]
+mod crossing_tests {
+    use super::*;
+
+    #[test]
+    fn rows_are_reordered_so_that_fewer_lines_cross_and_a_tidy_order_is_kept() {
+        // Top row A B; bottom row C D; A joins D and B joins C: as given the two lines cross.
+        let layer: HashMap<u64, usize> = [(1, 0), (2, 0), (3, 1), (4, 1)].into_iter().collect();
+        let edges = [(1, 4), (2, 3)];
+        let mut rows = vec![vec![1, 2], vec![3, 4]];
+        assert_eq!(crossings(&rows, &layer, &edges), 1);
+        reduce_crossings(&mut rows, &layer, &edges);
+        assert_eq!(crossings(&rows, &layer, &edges), 0, "{rows:?}");
+        // An order with no crossings is not disturbed.
+        let mut tidy = vec![vec![1, 2], vec![3, 4]];
+        reduce_crossings(&mut tidy, &layer, &[(1, 3), (2, 4)]);
+        assert_eq!(tidy, vec![vec![1, 2], vec![3, 4]]);
+        // A bigger tangle never ends worse than it began.
+        let layer: HashMap<u64, usize> = (1..=12).map(|i| (i, usize::from(i > 6))).collect();
+        let edges: Vec<(u64, u64)> = (1..=6).map(|i| (i, 7 + (i * 5) % 6)).collect();
+        let mut rows = vec![(1..=6).collect::<Vec<u64>>(), (7..=12).collect()];
+        let before = crossings(&rows, &layer, &edges);
+        reduce_crossings(&mut rows, &layer, &edges);
+        assert!(crossings(&rows, &layer, &edges) <= before);
+        assert_eq!(rows[0].len() + rows[1].len(), 12, "no shape is lost");
+        // Too many lines: left alone.
+        let many: Vec<(u64, u64)> = (0..2001).map(|_| (1, 3)).collect();
+        let mut same = vec![vec![1, 2], vec![3, 4]];
+        reduce_crossings(&mut same, &layer, &many);
+        assert_eq!(same, vec![vec![1, 2], vec![3, 4]]);
+    }
+
+    #[test]
+    fn re_layout_uncrosses_the_lines_and_resets_their_old_bends() {
+        let mut a = App::with_ctx(&eframe::egui::Context::default(), None, vec![], false);
+        a.doc = Document::blank();
+        let mut ids = Vec::new();
+        for i in 0..4 {
+            let id = a.doc.alloc_id();
+            let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(100.0 + i as f32 * 10.0, 100.0));
+            s.size = vec2(100.0, 50.0);
+            a.cur_mut().shapes.push(s);
+            ids.push(id);
+        }
+        for (f, t) in [(0usize, 3usize), (1, 2)] {
+            let cid = a.doc.alloc_id();
+            let mut c = Connector::new(cid, End::Shape { shape: ids[f] }, End::Shape { shape: ids[t] }, Routing::RightAngle);
+            c.waypoints = vec![pos2(5.0, 5.0)];
+            a.cur_mut().connectors.push(c);
+        }
+        a.relayout(true);
+        let x = |i: usize| a.cur().shape(ids[i]).unwrap().center.x;
+        // Whichever way round the second row is put, the line from shape 0 and the line from shape 1 do not cross.
+        assert!((x(0) < x(1)) == (x(3) < x(2)), "the lines run straight down: {} {} / {} {}", x(0), x(1), x(3), x(2));
+        assert!(a.cur().connectors.iter().all(|c| c.waypoints.is_empty()), "old bends are gone");
     }
 }

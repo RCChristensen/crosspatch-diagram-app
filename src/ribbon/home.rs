@@ -325,11 +325,21 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                     app.start_edit_points();
                     ui.close();
                 }
+                ui.separator();
+                crate::diagramtools::tools_menu(app, ui);
             });
             menu_small(ui, Icon::Align, "Align", |ui| {
                 for (how, name) in [("left", "Align Left"), ("center", "Align Center"), ("right", "Align Right"), ("top", "Align Top"), ("middle", "Align Middle"), ("bottom", "Align Bottom")] {
                     if ui.button(name).clicked() {
                         app.align(how);
+                        ui.close();
+                    }
+                }
+                ui.separator();
+                ui.label(egui::RichText::new("Relative to the page (the selection moves as one block)").size(11.0).weak());
+                for (how, name) in crate::diagramtools::PAGE_ALIGNS {
+                    if ui.add_enabled(!app.selected_shapes().is_empty(), egui::Button::new(name)).clicked() {
+                        app.align_to_page(how);
                         ui.close();
                     }
                 }

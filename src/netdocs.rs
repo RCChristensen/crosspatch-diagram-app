@@ -491,7 +491,7 @@ impl App {
     }
 
     pub fn export_cable_report(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Cable list.csv").save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Cable list.csv").save_file() else { return };
         let (out, n) = cable_csv(&self.doc);
         match std::fs::write(&path, out) {
             Ok(()) => self.status = format!("Exported {n} link(s) to the cable list"),
@@ -501,7 +501,7 @@ impl App {
 
     /// Network reports: the cabling as "device, port, should see device, port" for checking against live neighbours.
     pub fn export_expected_neighbours(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Expected neighbours.csv").save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Expected neighbours.csv").save_file() else { return };
         let (out, n) = expected_neighbours_csv(&self.doc);
         match std::fs::write(&path, out) {
             Ok(()) => self.status = format!("Exported {n} expected neighbour row(s)"),
@@ -510,7 +510,7 @@ impl App {
     }
 
     pub fn export_inventory_report(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Inventory.csv").save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Inventory.csv").save_file() else { return };
         let out = inventory_csv(&self.doc);
         match std::fs::write(&path, out) {
             Ok(()) => self.status = "Exported the inventory".into(),

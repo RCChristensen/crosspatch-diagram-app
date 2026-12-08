@@ -123,6 +123,17 @@ impl App {
                         ui.label("Second colour");
                         ui.color_edit_button_srgba(c2);
                         ui.end_row();
+                        ui.label("Middle colour");
+                        ui.horizontal(|ui| {
+                            let mut on = st.fill_mid.is_some();
+                            if ui.checkbox(&mut on, "Add").on_hover_text("A third colour halfway between the first and the second").changed() {
+                                st.fill_mid = on.then(|| crate::render::lerp_color(st.fill, *c2, 0.5));
+                            }
+                            if let Some(m) = &mut st.fill_mid {
+                                ui.color_edit_button_srgba(m);
+                            }
+                        });
+                        ui.end_row();
                         ui.label("Direction");
                         egui::ComboBox::from_id_salt("graddir").selected_text(if st.grad_vertical { "Top to bottom" } else { "Left to right" }).show_ui(ui, |ui| {
                             ui.selectable_value(&mut st.grad_vertical, true, "Top to bottom");
@@ -195,6 +206,20 @@ impl App {
                 for p in LinePattern::ALL {
                     ui.selectable_value(&mut st.pattern, p, p.label());
                 }
+            });
+            ui.end_row();
+            ui.label("Line ends");
+            egui::ComboBox::from_id_salt("linecap").selected_text(match st.cap { LineCap::Flat => "Flat", LineCap::Round => "Round", LineCap::Square => "Square" }).show_ui(ui, |ui| {
+                ui.selectable_value(&mut st.cap, LineCap::Flat, "Flat");
+                ui.selectable_value(&mut st.cap, LineCap::Round, "Round");
+                ui.selectable_value(&mut st.cap, LineCap::Square, "Square (sticks out half a line width)");
+            });
+            ui.end_row();
+            ui.label("Corners");
+            egui::ComboBox::from_id_salt("linejoin").selected_text(match st.join { LineJoin::Sharp => "Sharp", LineJoin::Round => "Round", LineJoin::Bevel => "Cut off" }).show_ui(ui, |ui| {
+                ui.selectable_value(&mut st.join, LineJoin::Sharp, "Sharp");
+                ui.selectable_value(&mut st.join, LineJoin::Round, "Round");
+                ui.selectable_value(&mut st.join, LineJoin::Bevel, "Cut off (shown sharp on screen, exact in PDF and pictures)");
             });
             ui.end_row();
         });
@@ -277,6 +302,25 @@ impl App {
                 ui.selectable_value(&mut st.align, HAlign::Right, "Right");
             });
             ui.end_row();
+            if !is_conn {
+                ui.label("Up and down");
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut st.valign, VAlign::Top, "Top");
+                    ui.selectable_value(&mut st.valign, VAlign::Middle, "Middle");
+                    ui.selectable_value(&mut st.valign, VAlign::Bottom, "Bottom");
+                });
+                ui.end_row();
+                ui.label("Direction");
+                egui::ComboBox::from_id_salt("textdir").selected_text(match st.text_dir { TextDir::Across => "Across", TextDir::Down => "Down", TextDir::Up => "Up" }).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut st.text_dir, TextDir::Across, "Across");
+                    ui.selectable_value(&mut st.text_dir, TextDir::Down, "Down (turned a quarter, clockwise)");
+                    ui.selectable_value(&mut st.text_dir, TextDir::Up, "Up (turned a quarter, anticlockwise)");
+                });
+                ui.end_row();
+                ui.label("Margin");
+                ui.add(egui::DragValue::new(&mut st.margin).range(0..=60).suffix(" pt").speed(0.3)).on_hover_text("Space kept clear between the text and the edge of the shape");
+                ui.end_row();
+            }
         });
         ui.add_space(6.0);
 
@@ -286,7 +330,7 @@ impl App {
                 macro_rules! upd {
                     ($($f:ident),*) => { $( if st.$f != before.$f { s.$f = st.$f; } )* };
                 }
-                upd!(fill, line, line_width, pattern, text_color, font_size, bold, italic, align, shadow, no_fill, no_line, fill2, grad_vertical, shadow_size, fill_pattern, glow, soft_edge, bevel, depth, reflection);
+                upd!(fill, line, line_width, pattern, text_color, font_size, bold, italic, align, shadow, no_fill, no_line, fill2, grad_vertical, shadow_size, fill_pattern, glow, soft_edge, bevel, depth, reflection, valign, text_dir, margin, cap, join, fill_mid);
             });
         }
 

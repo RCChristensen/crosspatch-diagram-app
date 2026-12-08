@@ -53,7 +53,7 @@ pub fn read(path: &std::path::Path) -> Result<VisioFile, String> {
     read_bytes(&bytes)
 }
 
-/// The document properties (title, author, company, keywords, description) a file carries; "DiagramCraft" as the creator means none was set.
+/// The document properties (title, author, company, keywords, description) a file carries; "Diagram++" (or "DiagramCraft", the name used before 2026-12-07) as the creator means none was set.
 fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
     let get = |part: &str, tag: &str| -> String {
         let Some(text) = xml_text(parts, part) else { return String::new() };
@@ -63,7 +63,7 @@ fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
     let author = get("docProps/core.xml", "creator");
     DocInfo {
         title: get("docProps/core.xml", "title"),
-        author: if author == "DiagramCraft" { String::new() } else { author },
+        author: if author == "Diagram++" || author == "DiagramCraft" { String::new() } else { author },
         company: get("docProps/app.xml", "Company"),
         keywords: get("docProps/core.xml", "keywords"),
         description: get("docProps/core.xml", "description"),
@@ -147,7 +147,7 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
                         page.layers.push(Layer { id: ix + 1, name: get("Name"), visible: get("Visible") != "0", locked: get("Lock") == "1" });
                     }
                 }
-                // Title block, legend, colour rules and comments saved by DiagramCraft.
+                // Title block, legend, colour rules and comments saved by Diagram++.
                 let extras = pg
                     .children()
                     .find(|c| c.tag_name().name() == "PageSheet")
@@ -163,7 +163,7 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
                 let mut ids: HashMap<u32, u64> = HashMap::new();
                 let mut lines: HashMap<u32, (u64, Pos2, Pos2)> = HashMap::new();
                 let user_row = |r: &Raw, name: &str| r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|row| row.n == name)).and_then(|row| row.cells.get("Value")).map(|c| c.v.clone());
-                // Shapes DiagramCraft drew only so Visio shows the legend, title block and comments are skipped.
+                // Shapes Diagram++ drew only so Visio shows the legend, title block and comments are skipped.
                 for r in raws.iter().filter(|r| !r.del && r.typ != "Guide" && user_row(r, "dsGenerated").is_none()) {
                     let m = r.master.and_then(|id| ctx.masters.get(&id)).and_then(|ms| ms.first()).cloned();
                     let v = View { r, m: m.as_ref(), master_id: r.master };

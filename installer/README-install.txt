@@ -1,21 +1,21 @@
-DiagramCraft __VERSION__
+Diagram++ __VERSION__
 ========================
 
 Install
-  1. Drag DiagramCraft onto the Applications folder in this window.
+  1. Drag Diagram++ onto the Applications folder in this window.
   2. Open it from Applications (or Launchpad).
 
 The first time you open it, macOS may say it can't check the app for malware, because this copy is not signed
 with an Apple Developer ID. That is expected for now. To open it anyway:
-  - Right-click (or Control-click) DiagramCraft in Applications and choose Open, then press Open again; or
+  - Right-click (or Control-click) Diagram++ in Applications and choose Open, then press Open again; or
   - if macOS only offers "Move to Bin": open System Settings > Privacy & Security, scroll down and press
-    "Open Anyway" next to DiagramCraft.
+    "Open Anyway" next to Diagram++.
 You only have to do this once for each new version.
 
 Needs a Mac with Apple silicon (M1 or newer) running macOS 11 or later.
 
 Privacy
-  DiagramCraft makes no network connections and gathers nothing. Links stored in a drawing open in your browser,
+  Diagram++ makes no network connections and gathers nothing. Links stored in a drawing open in your browser,
   Terminal or mail program only when you click them (and a link that came from a file asks first).
   While you work it can keep copies of unsaved drawings for crash recovery (on by default; removed when you save, choose
   Don't Save or quit normally, and after 14 days) and, if you turn it on, saved versions (Version History; off by default).
@@ -33,9 +33,9 @@ Third-party notices
   Details: FONT-LICENSING.md in the source.
 
 Licence
-  DiagramCraft is Copyright (c) 2026 Richard Christensen. All rights reserved; see "Licence.txt" in this disk image. The open-source
+  Diagram++ is Copyright (c) 2026 Richard Christensen. All rights reserved; see "Licence.txt" in this disk image. The open-source
   and font parts it contains keep their own licences ("Third-party notices.txt", "Software bill of materials.txt").
 
 Uninstall
-  Drag DiagramCraft from Applications to the Bin. To remove its saved settings and copies too, delete the folder
+  Drag Diagram++ from Applications to the Bin. To remove its saved settings and copies too, delete the folder
   ~/Library/Containers/app.diagramcraft.DiagramCraft (and, if you used an earlier version, ~/Library/Application Support/DiagramCraft).

@@ -12,6 +12,8 @@ pub enum End {
     /// Glued to any spot on the shape's outline. (fx, fy) is that spot as a fraction of the
     /// shape's width and height measured from its centre, so it follows moves, turns and resizes.
     Edge { shape: u64, fx: f32, fy: f32 },
+    /// Joined to another line (a junction): the spot `t` of the way along that line's route (0 to 1, by length), so it follows the line when the line moves.
+    Line { conn: u64, t: f32 },
 }
 
 impl End {
@@ -19,7 +21,15 @@ impl End {
     pub fn glued_shape(&self) -> Option<u64> {
         match *self {
             End::Point { shape, .. } | End::Shape { shape } | End::Edge { shape, .. } => Some(shape),
-            End::Free(_) => None,
+            End::Free(_) | End::Line { .. } => None,
+        }
+    }
+
+    /// The line this end is joined to, if it is joined to a line.
+    pub fn glued_line(&self) -> Option<u64> {
+        match *self {
+            End::Line { conn, .. } => Some(conn),
+            _ => None,
         }
     }
 }
@@ -117,6 +127,9 @@ pub struct Connector {
     /// How big the arrowheads are: 0 small, 1 medium (the usual), 2 large, 3 extra large (see `ARROW_SCALES`).
     #[serde(default = "medium_arrow", skip_serializing_if = "is_medium_arrow")]
     pub arrow_size: u8,
+    /// Where the label sits along the line, as a fraction of its length (None: in the middle). Dragged with the pointer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label_at: Option<f32>,
     /// A dimension line: its label is its own length in the page's drawing scale.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub dimension: bool,
@@ -208,6 +221,14 @@ impl Connector {
         if n <= 1.5 { 0 } else if n <= 2.5 { 1 } else if n <= 4.5 { 2 } else { 3 }
     }
 
+    /// Where the label goes on a route: the middle, or where it was dragged to.
+    pub fn label_spot(&self, path: &[Pos2]) -> Pos2 {
+        match self.label_at {
+            Some(f) if f.is_finite() => polyline_at(path, f),
+            _ => polyline_mid(path),
+        }
+    }
+
     pub fn new(id: u64, from: End, to: End, routing: Routing) -> Self {
         let style = Style {
             line: Color32::from_rgb(0x44, 0x72, 0xC4),
@@ -234,6 +255,7 @@ impl Connector {
             waypoints: Vec::new(),
             snap_undo: None,
             dimension: false,
+            label_at: None,
             rounded: false,
             arrow_size: 1,
         }

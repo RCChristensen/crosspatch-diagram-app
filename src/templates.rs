@@ -20,6 +20,7 @@ pub enum Template {
     Pid,
     Hvac,
     Example,
+    ExampleServers,
     Calendar,
     Venn,
     Venn2,
@@ -28,8 +29,7 @@ pub enum Template {
     Brainstorm,
 }
 
-pub const ALL: [(Template, &str, &str); 17] = [
-    (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbour text are in the examples folder of the source."),
+pub const ALL: [(Template, &str, &str); 18] = [
     (Template::Network, "Network diagram", "Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors."),
     (Template::Rack, "Rack layout", "Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Network > Rack Report lists what is in every U."),
     (Template::FloorPlan, "Floor plan", "A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place."),
@@ -46,7 +46,14 @@ pub const ALL: [(Template, &str, &str); 17] = [
     (Template::Swot, "SWOT analysis", "Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organisation, opportunities and threats about the outside."),
     (Template::Brainstorm, "Brainstorm (mind map)", "A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic."),
     (Template::Bpmn, "BPMN process", "A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel."),
+    (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbour text are in the examples folder of the source."),
+    (Template::ExampleServers, "Example servers (a small data centre)", "A made-up data centre on two pages to try the Servers tab with: three virtualisation hosts with their virtual machines inside, physical servers, and a disaster-recovery host, with planted problems (a host with more virtual machine memory than it has, a cluster that cannot lose two of its three hosts, a cluster of one, a machine on no host, a circle of needs, a need that names nothing) for Host Capacity and Dependencies to find. The matching inventory export for Server Drift and two host printouts for Read a Host are in the examples folder of the source, and the Read a Host and Server Drift windows have a Try the example button."),
 ];
+
+/// The made-up demo drawings for trying features (shown together in the "Demo Templates" folder at the end of the list).
+pub fn is_example(t: Template) -> bool {
+    matches!(t, Template::Example | Template::ExampleServers)
+}
 
 /// Words a template can be found by, besides its name and its description.
 pub fn keywords(t: Template) -> &'static str {
@@ -61,6 +68,7 @@ pub fn keywords(t: Template) -> &'static str {
         Template::Pid => "p&id pid process piping instrumentation valves pump tank pipes engineering plant industrial",
         Template::Hvac => "hvac air heating cooling ventilation duct fan coil engineering building",
         Template::Example => "example sample demo test testing practice network 27 devices switches cisco topology pages weak points resilience",
+        Template::ExampleServers => "example sample demo test testing practice servers data centre datacenter virtual machines vm esxi vcenter host cluster capacity dependencies drift inventory it infrastructure",
         Template::Calendar => "calendar month planner schedule dates planning year",
         Template::Venn => "venn diagram circles sets overlap comparison",
         Template::Venn2 => "venn diagram two circles sets overlap comparison",
@@ -629,6 +637,7 @@ pub fn build(t: Template) -> Document {
         Template::Pid => pid_doc(&mut doc),
         Template::Hvac => hvac_doc(&mut doc),
         Template::Example => doc = crate::examples::example_network(),
+        Template::ExampleServers => doc = crate::servers::example_servers(),
         Template::Venn => venn_doc(&mut doc),
         Template::Venn2 => venn_many_doc(&mut doc, 2),
         Template::Venn4 => venn_many_doc(&mut doc, 4),
@@ -640,6 +649,40 @@ pub fn build(t: Template) -> Document {
         }
     }
     doc
+}
+
+/// One template in the list: its name, what it is, and the button that uses it.
+fn template_card(ui: &mut egui::Ui, card_w: f32, t: Template, name: &str, about: &str, calendar_month: &mut Option<(i64, i64)>, pick: &mut Option<Template>) {
+    egui::Frame::new().stroke(egui::Stroke::new(1.0, Color32::from_gray(200))).corner_radius(4.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+        ui.set_width(card_w);
+        ui.horizontal(|ui| {
+            ui.vertical(|ui| {
+                ui.set_width((card_w - 110.0).max(200.0));
+                ui.label(RichText::new(name).strong().size(14.0));
+                ui.label(RichText::new(about).size(11.5).color(Color32::from_gray(80)));
+                if t == Template::Calendar {
+                    // Which month: this one unless changed here.
+                    let (mut y, mut m) = calendar_month.unwrap_or_else(|| {
+                        let (y, m, _) = crate::wizards::today_ymd();
+                        (y, m)
+                    });
+                    ui.horizontal(|ui| {
+                        ui.label("Month");
+                        ui.add(egui::DragValue::new(&mut m).range(1..=12).speed(0.1));
+                        ui.label("Year");
+                        ui.add(egui::DragValue::new(&mut y).range(1900..=2200).speed(0.2));
+                    });
+                    *calendar_month = Some((y, m));
+                }
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if ui.add(egui::Button::new(RichText::new("Use this").color(Color32::WHITE)).fill(ACCENT)).clicked() {
+                    *pick = Some(t);
+                }
+            });
+        });
+    });
+    ui.add_space(4.0);
 }
 
 impl App {
@@ -688,7 +731,7 @@ impl App {
         let list_h = (ctx.content_rect().height() * 0.6).clamp(160.0, 520.0);
         let query = self.template_search.clone();
         let shown = ALL.iter().filter(|(t, name, about)| matches_search(*t, name, about, &query)).count();
-        let shown_window = crate::app::window("New from template").open(&mut open).collapsible(false).resizable(true).default_width(560.0).default_height(list_h + 110.0).min_width(380.0).min_height(220.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        let shown_window = crate::app::window("New from template").id(egui::Id::unique("new-from-template-v2")).open(&mut open).collapsible(false).resizable(true).default_width(560.0).default_height(list_h + 110.0).min_width(380.0).min_height(220.0).max_width(ctx.content_rect().width() * 0.96).max_height(ctx.content_rect().height() * 0.96).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new("Pick a starting point. It opens as a new drawing you can change however you like.").size(11.0).color(Color32::from_gray(100)));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
@@ -709,37 +752,23 @@ impl App {
             // The list takes whatever height the window has: a bigger window shows more of it.
             egui::ScrollArea::vertical().max_height(ui.available_height().max(120.0)).auto_shrink([false, false]).show(ui, |ui| {
             let card_w = (ui.available_width() - 20.0).max(300.0);
-            for (t, name, about) in ALL.iter().filter(|(t, name, about)| matches_search(*t, name, about, &query)).copied() {
-                egui::Frame::new().stroke(egui::Stroke::new(1.0, Color32::from_gray(200))).corner_radius(4.0).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
-                    ui.set_width(card_w);
-                    ui.horizontal(|ui| {
-                        ui.vertical(|ui| {
-                            ui.set_width((card_w - 110.0).max(200.0));
-                            ui.label(RichText::new(name).strong().size(14.0));
-                            ui.label(RichText::new(about).size(11.5).color(Color32::from_gray(80)));
-                            if t == Template::Calendar {
-                                // Which month: this one unless changed here.
-                                let (mut y, mut m) = self.calendar_month.unwrap_or_else(|| {
-                                    let (y, m, _) = crate::wizards::today_ymd();
-                                    (y, m)
-                                });
-                                ui.horizontal(|ui| {
-                                    ui.label("Month");
-                                    ui.add(egui::DragValue::new(&mut m).range(1..=12).speed(0.1));
-                                    ui.label("Year");
-                                    ui.add(egui::DragValue::new(&mut y).range(1900..=2200).speed(0.2));
-                                });
-                                self.calendar_month = Some((y, m));
-                            }
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            if ui.add(egui::Button::new(RichText::new("Use this").color(Color32::WHITE)).fill(ACCENT)).clicked() {
-                                pick = Some(t);
-                            }
-                        });
-                    });
+            let cal = &mut self.calendar_month;
+            for (t, name, about) in ALL.iter().filter(|(t, name, about)| !is_example(*t) && matches_search(*t, name, about, &query)).copied() {
+                template_card(ui, card_w, t, name, about, cal, &mut pick);
+            }
+            // The made-up examples sit together in a folder at the end that starts closed (and opens by itself when a search finds one of them).
+            let examples: Vec<(Template, &str, &str)> = ALL.iter().filter(|(t, name, about)| is_example(*t) && matches_search(*t, name, about, &query)).copied().collect();
+            if !examples.is_empty() {
+                let header = egui::CollapsingHeader::new(RichText::new(format!("Demo Templates ({})", examples.len())).strong().size(13.0)).id_salt("template-examples").default_open(false);
+                let header = if query.trim().is_empty() { header } else { header.open(Some(true)) };
+                header.show(ui, |ui| {
+                    ui.label(RichText::new("Made-up drawings with planted problems, to try the Network and Servers tabs on without real equipment.").size(11.0).color(Color32::from_gray(100)));
+                    // (The folder indents what is inside it, so these cards are measured from the room left in here, not from the whole list.)
+                    let inner_w = (ui.available_width() - 20.0).max(300.0);
+                    for (t, name, about) in examples {
+                        template_card(ui, inner_w, t, name, about, cal, &mut pick);
+                    }
                 });
-                ui.add_space(4.0);
             }
             });
         });
@@ -822,6 +851,22 @@ mod tests {
     }
 
     #[test]
+    fn the_demo_drawings_sit_together_at_the_end_of_the_list_and_open_by_themselves_when_searched() {
+        let first_demo = ALL.iter().position(|a| is_example(a.0)).unwrap();
+        assert!(ALL[first_demo..].iter().all(|a| is_example(a.0)), "nothing but demos after the first demo");
+        assert_eq!(ALL.iter().filter(|a| is_example(a.0)).count(), 2);
+        assert!(ALL[..first_demo].iter().all(|a| !is_example(a.0)));
+        // They can be found by what they are for, and made.
+        let find = |q: &str| -> Vec<Template> { ALL.iter().filter(|(t, n, a)| matches_search(*t, n, a, q)).map(|x| x.0).collect() };
+        assert!(find("servers").contains(&Template::ExampleServers) && !find("servers").contains(&Template::Example));
+        assert!(find("vcenter capacity").contains(&Template::ExampleServers));
+        let mut a = app();
+        a.new_from_template(Template::ExampleServers);
+        assert_eq!(a.doc.pages.len(), 2);
+        assert_eq!(a.doc_name, "Example servers (a small data centre)");
+    }
+
+    #[test]
     fn searching_templates_by_keyword_finds_every_one_that_applies() {
         let find = |q: &str| -> Vec<Template> { ALL.iter().filter(|(t, n, a)| matches_search(*t, n, a, q)).map(|x| x.0).collect() };
         assert_eq!(find("").len(), ALL.len(), "nothing typed shows everything");
@@ -865,6 +910,32 @@ mod tests {
         run(&mut app);
         let after = app.template_rect;
         assert!((after.height() - rect.height()).abs() < 2.0 && after.max.y <= screen.y + 1.0, "{} vs {}", after.height(), rect.height());
+    }
+
+    #[test]
+    fn the_window_does_not_grow_when_the_demo_templates_folder_is_open_and_never_remembers_a_size_bigger_than_the_screen() {
+        let ctx = egui::Context::default();
+        let mut app = App::with_ctx(&ctx, None, vec![], false);
+        let screen = vec2(1200.0, 800.0);
+        let run = |app: &mut App| {
+            let mut out = ctx.run_ui(egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, screen)), ..Default::default() }, |ui| app.templates_window(ui.ctx()));
+            out.textures_delta.clear();
+        };
+        app.open_templates();
+        // A search that finds the demos opens their folder; the window must settle, not creep wider or taller with every frame.
+        app.template_search = "example".into();
+        for _ in 0..4 {
+            run(&mut app);
+        }
+        let settled = app.template_rect;
+        for _ in 0..30 {
+            run(&mut app);
+        }
+        let later = app.template_rect;
+        assert!((later.width() - settled.width()).abs() < 1.0 && (later.height() - settled.height()).abs() < 1.0, "the window kept growing: {settled:?} -> {later:?}");
+        assert!(later.width() <= screen.x && later.height() <= screen.y, "{later:?}");
+        // The cards in the folder fit inside the window (they used to be as wide as the whole list, so the indented folder pushed them out).
+        assert!(later.width() < 700.0, "{later:?}");
     }
 
     #[test]

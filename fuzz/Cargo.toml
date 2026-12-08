@@ -134,6 +134,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "server_inventory"
+path = "fuzz_targets/server_inventory.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "config_text"
 path = "fuzz_targets/config_text.rs"
 test = false

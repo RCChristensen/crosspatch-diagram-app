@@ -13,13 +13,15 @@ pub enum Role {
     BpmnSequenceFlow,
     BpmnMessageFlow,
     BpmnAssociation,
+    /// Servers: the line points from the thing that needs to the thing it needs.
+    DependsOn,
 }
 
 /// The shape data field that records a BPMN line's role (so the check, and a saved file, know it).
 pub const FLOW_FIELD: &str = "Flow type";
 
 impl Role {
-    pub const ALL: [Role; 5] = [Role::SequenceMessage, Role::SequenceReturn, Role::BpmnSequenceFlow, Role::BpmnMessageFlow, Role::BpmnAssociation];
+    pub const ALL: [Role; 6] = [Role::SequenceMessage, Role::SequenceReturn, Role::BpmnSequenceFlow, Role::BpmnMessageFlow, Role::BpmnAssociation, Role::DependsOn];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -28,6 +30,7 @@ impl Role {
             Role::BpmnSequenceFlow => "BPMN sequence flow",
             Role::BpmnMessageFlow => "BPMN message flow",
             Role::BpmnAssociation => "BPMN association",
+            Role::DependsOn => "Depends on",
         }
     }
 
@@ -38,6 +41,7 @@ impl Role {
             Role::BpmnSequenceFlow => "A solid line with a filled arrow: the order of work inside one pool",
             Role::BpmnMessageFlow => "A dashed line with a small circle at the start and an open arrow: a message between two pools",
             Role::BpmnAssociation => "A dotted line with no arrows: ties a note or data to an element",
+            Role::DependsOn => "A dashed line with a filled arrow from a service or host to the one it needs: the Servers tab reads these for what stops when something fails and for the start-up order",
         }
     }
 
@@ -46,16 +50,18 @@ impl Role {
             Role::BpmnSequenceFlow => Some("Sequence flow"),
             Role::BpmnMessageFlow => Some("Message flow"),
             Role::BpmnAssociation => Some("Association"),
+            Role::DependsOn => Some(crate::servers::DEPENDS_FLOW),
             _ => None,
         }
     }
 
-    fn apply(self, c: &mut Connector) {
+    pub(crate) fn apply(self, c: &mut Connector) {
         let (pattern, start, end) = match self {
             Role::SequenceMessage | Role::BpmnSequenceFlow => (LinePattern::Solid, ArrowHead::None, ArrowHead::Filled),
             Role::SequenceReturn => (LinePattern::Dash, ArrowHead::None, ArrowHead::Open),
             Role::BpmnMessageFlow => (LinePattern::Dash, ArrowHead::Dot, ArrowHead::Open),
             Role::BpmnAssociation => (LinePattern::Dot, ArrowHead::None, ArrowHead::None),
+            Role::DependsOn => (LinePattern::Dash, ArrowHead::None, ArrowHead::Filled),
         };
         c.style.pattern = pattern;
         c.start_arrow = start;
@@ -94,6 +100,24 @@ pub fn bpmn_problems(page: &Page) -> Vec<String> {
 }
 
 impl App {
+    /// The Depends On Line button: with lines selected it gives them the role; with none, it turns the connector tool into a Depends On pen, so every line
+    /// dragged from one shape to another is a "needs" line (Esc or another tool puts the ordinary pen back).
+    pub fn depends_on_line_tool(&mut self) {
+        if !self.selected_conns().is_empty() {
+            self.set_line_role(Role::DependsOn);
+            return;
+        }
+        if self.draw_role == Some(Role::DependsOn) && self.tool == Tool::Connector {
+            self.draw_role = None;
+            self.tool = Tool::Pointer;
+            self.status = "Depends On lines: finished".into();
+            return;
+        }
+        self.draw_role = Some(Role::DependsOn);
+        self.tool = Tool::Connector;
+        self.status = "Depends On: drag from the thing that needs, to the thing it needs (as many as you like; Esc or the button again when done)".into();
+    }
+
     /// Give the selected lines a role's look.
     pub fn set_line_role(&mut self, role: Role) {
         let ids = self.selected_conns();
@@ -108,6 +132,38 @@ impl App {
             }
         }
         self.status = format!("{} line{} set to {}", ids.len(), if ids.len() == 1 { "" } else { "s" }, role.label());
+        // A Depends On line goes by its direction: the start needs the end. Say who needs whom, so a line drawn the wrong way round is noticed.
+        if role == Role::DependsOn
+            && let [only] = ids[..]
+            && let Some(c) = self.cur().connector(only)
+            && let (Some(a), Some(b)) = (c.from.glued_shape(), c.to.glued_shape())
+            && let (Some(sa), Some(sb)) = (self.cur().shape(a), self.cur().shape(b))
+        {
+            self.status = format!("{} now depends on {} (the start of the line needs the end; right-click the line > Reverse direction if that is the wrong way round)", crate::model::name_of(sa), crate::model::name_of(sb));
+        }
+    }
+
+    /// Turn the selected lines round: the start shape becomes the end shape and the other way about (an arrow at the end now points at the other shape; port
+    /// names and bends stay with their shapes). For a Depends On line that swaps which shape needs which.
+    pub fn reverse_lines(&mut self) {
+        let ids = self.selected_conns();
+        if ids.is_empty() {
+            self.status = "Reverse direction: select one or more lines first".into();
+            return;
+        }
+        self.checkpoint();
+        for c in self.cur_mut().connectors.iter_mut().filter(|c| ids.contains(&c.id)) {
+            // The ends swap and the arrowheads stay where they are (at the start and at the end), so the arrow now points at the other shape; a port name
+            // stays with the shape it belongs to.
+            std::mem::swap(&mut c.from, &mut c.to);
+            std::mem::swap(&mut c.start_label, &mut c.end_label);
+            c.waypoints.reverse();
+            c.snap_undo = None;
+            if let Some(f) = c.label_at {
+                c.label_at = Some(1.0 - f);
+            }
+        }
+        self.status = format!("Turned {} line{} round", ids.len(), if ids.len() == 1 { "" } else { "s" });
     }
 
     /// Draw a level message (or its dashed return) between the two selected lifelines at the next free height.
@@ -246,6 +302,38 @@ mod tests {
         // With no line selected a role says so.
         a.selection.clear();
         a.set_line_role(Role::BpmnAssociation);
+        assert!(a.status.contains("select one or more lines"));
+    }
+
+    #[test]
+    fn a_depends_on_line_says_who_needs_whom_and_can_be_turned_round() {
+        let mut a = app();
+        let (web, db) = (lifeline(&mut a, 200.0), lifeline(&mut a, 500.0));
+        for (id, n) in [(web, "web01"), (db, "db01")] {
+            a.cur_mut().shape_mut(id).unwrap().text = n.into();
+        }
+        let cid = a.doc.alloc_id();
+        let mut c = Connector::new(cid, End::Shape { shape: web }, End::Shape { shape: db }, Routing::Straight);
+        c.start_label = "eth0".into();
+        c.waypoints = vec![pos2(300.0, 250.0), pos2(400.0, 260.0)];
+        a.cur_mut().connectors.push(c);
+        a.selection = vec![Sel::Conn(cid)];
+        a.set_line_role(Role::DependsOn);
+        assert!(a.status.contains("web01 now depends on db01"), "{}", a.status);
+        // Wrong way round: turn it. Now db01 needs web01; the ends, arrows, port names and bends all swap.
+        a.reverse_lines();
+        let c = a.cur().connector(cid).unwrap();
+        assert_eq!((c.from.glued_shape(), c.to.glued_shape()), (Some(db), Some(web)));
+        assert_eq!((c.end_label.as_str(), c.start_label.as_str()), ("eth0", ""));
+        assert_eq!(c.waypoints, vec![pos2(400.0, 260.0), pos2(300.0, 250.0)]);
+        assert_eq!((c.start_arrow, c.end_arrow), (ArrowHead::None, ArrowHead::Filled), "the arrow is still at the end of the line, which is now the other shape");
+        a.set_line_role(Role::DependsOn);
+        assert!(a.status.contains("db01 now depends on web01"), "{}", a.status);
+        // Twice is back where it started; nothing selected says so.
+        a.reverse_lines();
+        assert_eq!(a.cur().connector(cid).unwrap().from.glued_shape(), Some(web));
+        a.selection.clear();
+        a.reverse_lines();
         assert!(a.status.contains("select one or more lines"));
     }
 }

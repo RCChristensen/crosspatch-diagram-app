@@ -1,10 +1,10 @@
-DiagramCraft example network
+Diagram++ example network
 ============================
 
 A made-up network of 27 devices for trying the app without pulling configs from real switches.
 
 Files in this folder
-  example-network.vsdx / .diagram   the drawing (four pages): open it from the File tab, or use File > From Template > Example network.
+  example-network.vsdx / .diagram   the drawing (four pages): open it from the File tab, or use File > From Template > Demo Templates > Example network.
   example-configs.txt               the running configs of every device: paste into Network > From Config.
   example-neighbors.txt             show cdp neighbors detail from core1 and acc-a1: paste into Network > From Neighbors.
   (No files needed: the From Neighbors and From Config windows have a "Try the example network" button that fills both boxes.)

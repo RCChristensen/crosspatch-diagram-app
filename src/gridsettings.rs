@@ -64,11 +64,17 @@ impl App {
             ui.separator();
             ui.checkbox(&mut self.show_grid, "Show the grid");
             ui.checkbox(&mut self.snap, "Snap to the grid while dragging");
-            ui.checkbox(&mut self.show_guides, "Alignment guides (snap to other shapes' edges and middles)");
+            ui.checkbox(&mut self.show_guides, "Alignment guides (snap to other shapes' edges, middles and equal gaps)");
             ui.checkbox(&mut self.show_rulers, "Show the rulers");
             if ui.checkbox(&mut self.privacy.metric_rulers, "Centimetre ruler (inches when off)").changed() {
                 changed = true;
             }
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("{} guide line(s) on this page. Drag from a ruler to add one.", self.cur().ruler_guides.len())).size(11.0).weak());
+                if ui.add_enabled(!self.cur().ruler_guides.is_empty(), egui::Button::new("Clear")).clicked() {
+                    self.clear_ruler_guides();
+                }
+            });
             ui.label(RichText::new(format!("Snapping every {:.2} {unit}.", self.snap_step() / unit_px)).size(11.0).weak());
         });
         self.feat.grid_open = open;

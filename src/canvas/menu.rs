@@ -23,18 +23,35 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
             app.paste_from_clipboard();
             ui.close();
         }
+        if ui.button("Paste in Place").on_hover_text("Paste what was copied exactly where it was copied from").clicked() {
+            app.paste_in_place();
+            ui.close();
+        }
         if ui.add_enabled(has, egui::Button::new("Duplicate").shortcut_text(format!("{SYM_CMD}D"))).clicked() {
             app.duplicate();
             ui.close();
         }
         ui.separator();
         if has {
+            if !app.selected_shapes().is_empty() {
+                crate::diagramtools::tools_menu(app, ui);
+                ui.separator();
+            }
             if ui.button("Edit Text").clicked() {
                 let s = app.selection[0];
                 app.start_edit(s, None);
                 ui.close();
             }
             if !app.selected_conns().is_empty() {
+                if ui.button("Reverse direction").on_hover_text("Swap the two ends of the line, so its arrow points at the other shape (for a Depends On line: which one needs which). Port names stay with their shapes").clicked() {
+                    app.reverse_lines();
+                    ui.close();
+                }
+                let moved_label = app.selected_conns().iter().any(|id| app.cur().connector(*id).is_some_and(|c| c.label_at.is_some()));
+                if ui.add_enabled(moved_label, egui::Button::new("Reset label position")).on_hover_text("Put the text of the line back in the middle (select the line, then drag its text to slide it along the line)").clicked() {
+                    app.reset_label_positions();
+                    ui.close();
+                }
                 if ui.add_enabled(app.selection_has_custom_path(), egui::Button::new("Reset line path")).on_hover_text("Put the line back on its automatic route").clicked() {
                     app.reset_line_path();
                     ui.close();

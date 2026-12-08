@@ -13,7 +13,7 @@ impl App {
         let mut typed: Option<String> = None;
         let mut nudge = Vec2::ZERO;
         ctx.input_mut(|i| {
-            let table: [(KeyboardShortcut, &'static str); 25] = [
+            let table: [(KeyboardShortcut, &'static str); 32] = [
                 (cmd(Key::K), "commands"),
                 (KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::ALT, Key::C), "brushpick"),
                 (KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::ALT, Key::V), "brushapply"),
@@ -39,6 +39,14 @@ impl App {
                 (cmd(Key::Num1), "tool_pointer"),
                 (cmd(Key::Num2), "tool_text"),
                 (cmd(Key::Num3), "tool_connector"),
+                // (the ones with Shift come first: a shortcut without Shift would otherwise also catch them)
+                (cmd_shift(Key::CloseBracket), "tofront"),
+                (cmd_shift(Key::OpenBracket), "toback"),
+                (cmd(Key::CloseBracket), "forward"),
+                (cmd(Key::OpenBracket), "backward"),
+                (cmd_shift(Key::V), "pasteplace"),
+                (KeyboardShortcut::new(Modifiers::ALT | Modifiers::SHIFT, Key::Tab), "prevshape"),
+                (KeyboardShortcut::new(Modifiers::ALT, Key::Tab), "nextshape"),
             ];
             for (sc, name) in table {
                 if i.consume_shortcut(&sc) {
@@ -78,8 +86,10 @@ impl App {
         let mut seen_paste = false;
         let copy_picture = actions.contains(&"copypic") || actions.contains(&"brushpick");
         let brush_apply = actions.contains(&"brushapply");
+        let place = actions.contains(&"pasteplace");
         actions.retain(|a| match *a {
-            "paste" => !brush_apply && !std::mem::replace(&mut seen_paste, true),
+            // (Command-Shift-V also arrives as an ordinary paste: only the paste in place is done then.)
+            "paste" => !brush_apply && !place && !std::mem::replace(&mut seen_paste, true),
             "copy" => !copy_picture,
             _ => true,
         });
@@ -114,6 +124,13 @@ impl App {
                     self.delete_selection();
                 }
                 "paste" => self.paste_from_clipboard(),
+                "pasteplace" => self.paste_in_place(),
+                "forward" => self.step_order(true),
+                "backward" => self.step_order(false),
+                "tofront" => self.bring_to_front(true),
+                "toback" => self.bring_to_front(false),
+                "nextshape" => self.step_selection(true),
+                "prevshape" => self.step_selection(false),
                 "delete" => {
                     if !self.delete_selected_vertex() {
                         self.delete_selection();
@@ -127,6 +144,8 @@ impl App {
                     self.edit_pts = None;
                     self.curve_pts.clear();
                     self.brush = None;
+                    self.zoom_area_armed = false;
+                    self.draw_role = None;
                     self.selection.clear();
                     self.tool = Tool::Pointer;
                 }

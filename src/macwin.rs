@@ -108,8 +108,14 @@ pub fn open_address(url: &str) -> bool {
     }
 }
 
+/// Ask the system to open a file in its default program (the printing PDF, in Preview). Tests only note that it would have.
+#[cfg(test)]
+pub fn open_file(_path: &std::path::Path) -> bool {
+    true
+}
+
 /// Ask the system to open a file in its default program (the printing PDF, in Preview).
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", not(test)))]
 pub fn open_file(path: &std::path::Path) -> bool {
     use objc2_app_kit::NSWorkspace;
     use objc2_foundation::{NSString, NSURL};
@@ -122,7 +128,7 @@ pub fn open_address(url: &str) -> bool {
     std::process::Command::new("xdg-open").arg(url).spawn().is_ok()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(all(not(target_os = "macos"), not(test)))]
 pub fn open_file(path: &std::path::Path) -> bool {
     std::process::Command::new("xdg-open").arg(path).spawn().is_ok()
 }

@@ -1,4 +1,4 @@
-//! A check that every draw.io file DiagramCraft writes meets what draw.io needs: it is well-formed XML
+//! A check that every draw.io file Diagram++ writes meets what draw.io needs: it is well-formed XML
 //! with an `mxfile` > `diagram` > `mxGraphModel` > `root` structure, cells `0` and `1` in place, unique ids,
 //! every parent / source / target pointing at a real cell, proper geometry on every shape and line,
 //! valid styles and embedded pictures, and it opens again here with the same shapes and lines.

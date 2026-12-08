@@ -1,6 +1,6 @@
 # Test results
 
-Latest build: **0.5.0** (tag `v0.5.0`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **0.6.0** (tag `v0.6.0`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
 
 Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.99.1), synthetic data only.
 
@@ -13,6 +13,7 @@ cargo test
     test result: ok. 511 passed; 0 failed; 3 ignored   [0.3.4 and 0.3.5, the same command, no advisory; 0.3.5 has 49 updated libraries]
     test result: ok. 541 passed; 0 failed; 3 ignored   [0.4.0, the same command: build, tests, clippy with warnings as errors, cargo deny with no advisory]
     test result: ok. 589 passed; 0 failed; 3 ignored   [0.5.0, the same command, which now also runs audit.sh (standing security checks)]
+    test result: ok. 671 passed; 0 failed; 10 ignored   [0.6.0, the same command; the ignored ones are the longer random-edit, window and ribbon hunts and developer tools, each run by hand and clean]
 
 Fuzzing of 0.3.2: 24 targets (`./fuzz_deep.sh 5`, about 25 target-hours, over 75 million inputs). One find (EMF pen width, CHANGELOG 5.1), fixed; a recheck of that target and of both crash inputs was clean. Final coverage and run counts are in `fuzz/logs/deep.log` (not part of the release).
 
@@ -24,7 +25,7 @@ REBUILD_CHECK=1 installer/build_installer.sh
     executable; app signed (ad hoc, hardened-runtime flag) and verified; DMG made and verified
 ```
 
-## Sandbox verification (run on the signed release build, `dist/DiagramCraft.app`)
+## Sandbox verification (run on the signed release build, `dist/Diagram++.app`)
 
 The release script runs the app's own `--sandbox-selftest` on the signed app on every build and stops on any problem. Output of the
 latest run:

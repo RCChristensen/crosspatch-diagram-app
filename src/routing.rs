@@ -12,6 +12,12 @@ const MARGIN: f32 = 10.0;
 const STUB: f32 = 18.0;
 const BEND: f32 = 40.0;
 
+#[cfg(test)]
+thread_local! {
+    /// How many routes were really searched for (not found in the cache) on this thread: for tests.
+    static SEARCHES: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 thread_local! {
     static CACHE: std::cell::RefCell<HashMap<u64, Option<Vec<Pos2>>>> = Default::default();
 }
@@ -83,10 +89,17 @@ fn dir_index(d: Vec2) -> usize {
 
 /// Route from `a` (leaving along `da`) to `b` (arriving against `db`) around `obstacles`.
 pub fn route_around(a: Pos2, da: Vec2, b: Pos2, db: Vec2, obstacles: &[Rect]) -> Option<Vec<Pos2>> {
+    // The search only looks at the shapes near the line (see `search`), so only those count for remembering a route: moving or adding a shape somewhere
+    // else on the page leaves every route that was worked out as it was (before, any change anywhere searched every detouring line again).
+    let region = Rect::from_two_pos(a + da * STUB, b + db * STUB).expand(420.0);
+    let near: Vec<Rect> = obstacles.iter().filter(|r| r.intersects(region)).copied().collect();
+    let obstacles = &near[..];
     let k = key(a, da, b, db, obstacles);
     if let Some(hit) = CACHE.with(|c| c.borrow().get(&k).cloned()) {
         return hit;
     }
+    #[cfg(test)]
+    SEARCHES.with(|n| n.set(n.get() + 1));
     let result = search(a, da, b, db, obstacles);
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
@@ -274,5 +287,41 @@ mod rounded_tests {
         assert_eq!(rounded(&pts[..2], 12.0), pts[..2].to_vec());
         assert_eq!(rounded(&pts, 0.0), pts.to_vec());
         assert_eq!(rounded(&pts, f32::NAN), pts.to_vec());
+    }
+}
+
+#[cfg(test)]
+mod cache_tests {
+    use super::*;
+    use eframe::egui::vec2;
+
+    fn searches() -> usize {
+        SEARCHES.with(|n| n.get())
+    }
+
+    #[test]
+    fn a_route_is_not_searched_for_again_when_a_far_shape_changes_but_is_when_a_near_one_does() {
+        // A line from the left of a wall to its right must detour round the wall. (Odd coordinates, so no other test's routes are in this thread's cache.)
+        let (a, da, b, db) = (pos2(1013.5, 5200.5), vec2(1.0, 0.0), pos2(1413.5, 5200.5), vec2(-1.0, 0.0));
+        let wall = Rect::from_min_max(pos2(1163.5, 5100.5), pos2(1263.5, 5300.5));
+        let before = searches();
+        let first = route_around(a, da, b, db, &[wall]);
+        assert!(first.is_some_and(|p| p.len() > 3), "a detour was found");
+        assert_eq!(searches(), before + 1);
+        // Same again: remembered.
+        route_around(a, da, b, db, &[wall]);
+        assert_eq!(searches(), before + 1);
+        // A shape far away appears, another one moves: still remembered (they are nowhere near this line).
+        let far = Rect::from_min_max(pos2(9000.5, 9000.5), pos2(9100.5, 9100.5));
+        route_around(a, da, b, db, &[wall, far]);
+        route_around(a, da, b, db, &[wall, far.translate(vec2(50.0, 0.0))]);
+        assert_eq!(searches(), before + 1, "far shapes do not make it search again");
+        // A shape near the line appears: searched again, and the new answer goes round it too.
+        let near = Rect::from_min_max(pos2(1100.5, 5250.5), pos2(1140.5, 5400.5));
+        let again = route_around(a, da, b, db, &[wall, far, near]);
+        assert_eq!(searches(), before + 2);
+        assert!(again.is_some(), "{again:?}");
+        // The answer is the same whether or not the far shape is in the list.
+        assert_eq!(route_around(a, da, b, db, &[wall, near]), again);
     }
 }

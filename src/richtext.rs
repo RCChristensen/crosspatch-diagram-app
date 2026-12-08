@@ -4,7 +4,7 @@
 //! them), and the screen, the picture exports (PNG, SVG), PDF, draw.io and the .diagram file show them (the PDF draws each styled piece in the
 //! Helvetica family or Courier, with its colour, size, underline and strike-through). Visio files get the runs as Character rows (bold, italic, underline,
 //! strike-through, colour, size, script, typewriter lettering), line spacing, bullets and indent; numbered lists
-//! stay plain there. The exact formatting is also kept hidden so DiagramCraft restores it when the file is reopened here.
+//! stay plain there. The exact formatting is also kept hidden so Diagram++ restores it when the file is reopened here.
 
 use crate::model::*;
 use eframe::egui::{self, Color32, FontFamily, FontId, Stroke, text::{LayoutJob, TextFormat}};

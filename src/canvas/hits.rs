@@ -6,6 +6,9 @@ use super::*;
 pub(super) enum Hit {
     Rotate(u64),
     Resize(u64, usize),
+    /// A handle of the box around several selected shapes (0 to 7), and its turn handle.
+    BlockResize(usize),
+    BlockRotate,
     ConnEnd(u64, bool),
     Auto(u64, usize),
     ConnPoint(u64, usize),
@@ -65,6 +68,17 @@ pub(super) fn hit_test(app: &App, view: &View, p: Pos2, hover: Option<u64>) -> H
             for (i, h) in handle_positions(s).iter().enumerate() {
                 if h.distance(p) <= tol {
                     return Hit::Resize(s.id, i);
+                }
+            }
+        }
+    if sel_shapes.len() >= 2 && app.tool == Tool::Pointer
+        && let Some(area) = crate::blockselect::area_of(page, &sel_shapes) {
+            if crate::blockselect::rotate_point(area, view.zoom).distance(p) <= tol + 1.0 / view.zoom {
+                return Hit::BlockRotate;
+            }
+            for (i, h) in crate::blockselect::handle_points(area).iter().enumerate() {
+                if h.distance(p) <= tol {
+                    return Hit::BlockResize(i);
                 }
             }
         }
@@ -146,6 +160,32 @@ pub(super) fn glue_at(page: &Page, p: Pos2, zoom: f32, exclude: Option<u64>) -> 
     match page.shapes.iter().rev().find(|s| Some(s.id) != exclude && !s.kind.is_container() && s.contains(p)) {
         Some(s) => End::Shape { shape: s.id },
         None => End::Free(p),
+    }
+}
+
+/// Where a line end dropped at p goes: as `glue_at`, and where that finds nothing (open page) but another line is within reach, a junction on that line.
+/// `exclude_conn` is the line being dragged (it cannot join itself, nor a line that already joins it).
+pub(super) fn glue_end_at(page: &Page, p: Pos2, zoom: f32, exclude_shape: Option<u64>, exclude_conn: Option<u64>) -> End {
+    let end = glue_at(page, p, zoom, exclude_shape);
+    if !matches!(end, End::Free(_)) {
+        return end;
+    }
+    let reach = 7.0 / zoom;
+    let mut best: Option<(f32, u64, f32)> = None;
+    for c in page.connectors.iter().filter(|c| Some(c.id) != exclude_conn && !page.layer_blocked(c.layer) && !c.dimension) {
+        // A line that is itself joined to the dragged line would make a ring.
+        if exclude_conn.is_some_and(|x| c.from.glued_line() == Some(x) || c.to.glued_line() == Some(x)) {
+            continue;
+        }
+        let path = page.connector_path_alone(c);
+        let d = dist_to_polyline(p, &path);
+        if d <= reach && best.is_none_or(|(bd, _, _)| d < bd) {
+            best = Some((d, c.id, polyline_fraction(&path, p)));
+        }
+    }
+    match best {
+        Some((_, conn, t)) => End::Line { conn, t },
+        None => end,
     }
 }
 

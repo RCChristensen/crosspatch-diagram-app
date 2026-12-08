@@ -184,6 +184,43 @@ pub fn polyline_mid(pts: &[Pos2]) -> Pos2 {
     pts.first().copied().unwrap_or(Pos2::ZERO)
 }
 
+/// The point a fraction (0 to 1) of the way along a polyline by length.
+pub fn polyline_at(pts: &[Pos2], fraction: f32) -> Pos2 {
+    let f = if fraction.is_finite() { fraction.clamp(0.0, 1.0) } else { 0.5 };
+    let total: f32 = pts.windows(2).map(|w| w[0].distance(w[1])).sum();
+    let want = total * f;
+    let mut acc = 0.0;
+    for w in pts.windows(2) {
+        let d = w[0].distance(w[1]);
+        if acc + d >= want && d > 0.0 {
+            return w[0] + (w[1] - w[0]) * ((want - acc) / d);
+        }
+        acc += d;
+    }
+    pts.last().copied().or(pts.first().copied()).unwrap_or(Pos2::ZERO)
+}
+
+/// How far along a polyline (0 to 1, by length) the spot nearest a point is.
+pub fn polyline_fraction(pts: &[Pos2], p: Pos2) -> f32 {
+    let total: f32 = pts.windows(2).map(|w| w[0].distance(w[1])).sum();
+    if total <= f32::EPSILON {
+        return 0.5;
+    }
+    let (mut best, mut at, mut acc) = (f32::MAX, 0.0, 0.0);
+    for w in pts.windows(2) {
+        let ab = w[1] - w[0];
+        let len2 = ab.length_sq();
+        let t = if len2 <= f32::EPSILON { 0.0 } else { ((p - w[0]).dot(ab) / len2).clamp(0.0, 1.0) };
+        let d = p.distance(w[0] + ab * t);
+        if d < best {
+            best = d;
+            at = acc + t * len2.sqrt();
+        }
+        acc += len2.sqrt();
+    }
+    (at / total).clamp(0.0, 1.0)
+}
+
 /// Insert semicircular hops on the horizontal runs of `path` wherever they cross a vertical
 /// run of one of `others`.
 pub fn with_jumps(path: &[Pos2], others: &[Vec<Pos2>], r: f32) -> Vec<Pos2> {

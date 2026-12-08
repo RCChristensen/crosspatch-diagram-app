@@ -20,7 +20,7 @@ pub(super) fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
         },
         Sel::Conn(id) => match page.connector(id) {
             Some(c) => {
-                let mid = view.to_screen(polyline_mid(&page.connector_path(c)));
+                let mid = view.to_screen(c.label_spot(&page.connector_path(c)));
                 (Rect::from_center_size(mid, vec2(140.0, 30.0)), c.style)
             }
             None => {

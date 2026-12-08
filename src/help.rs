@@ -34,6 +34,11 @@ pub fn shortcuts(cmd: &str) -> Vec<(String, &'static str)> {
         (c("2"), "Text tool"),
         (c("3"), "Connector tool"),
         (c("0"), "Fit the page in the window"),
+        (format!("{c1}  /  {c2}", c1 = c("]"), c2 = c("[")), "Bring forward / send backward one step"),
+        (format!("{cmd}\u{21E7}]  /  {cmd}\u{21E7}["), "Bring to front / send to back"),
+        (format!("{cmd}\u{21E7}V"), "Paste in place"),
+        ("\u{2325}Tab  /  \u{21E7}\u{2325}Tab".to_string(), "Select the next / previous shape"),
+        ("\u{2325} drag  /  \u{2325} click".to_string(), "Copy while dragging / pick the shape underneath"),
         (format!("{c1}  /  {c2}", c1 = c("+"), c2 = c("\u{2212}")), "Zoom in / out"),
         ("\u{2303}Tab".to_string(), "Next drawing tab"),
         ("Arrow keys".to_string(), "Nudge the selection one pixel (\u{21E7} for twelve)"),
@@ -55,7 +60,7 @@ fn tidy(p: &std::path::Path) -> String {
 /// The privacy statement, one paragraph per entry (heading, text).
 pub fn privacy_points(support: &str) -> Vec<(&'static str, String)> {
     vec![
-        ("No network", "DiagramCraft has no network code at all, and the signed app has no network permission, so it cannot send or fetch anything. It does not check for updates, report crashes or count how it is used.".to_string()),
+        ("No network", "Diagram++ has no network code at all, and the signed app has no network permission, so it cannot send or fetch anything. It does not check for updates, report crashes or count how it is used.".to_string()),
         ("Your files", "It reads and writes only files you choose in an open or save panel (and the folders below). The App Sandbox, which macOS enforces, keeps it out of your other folders.".to_string()),
         ("What it keeps", format!("Its settings, imported stencils and folders, and (if you leave them on) crash-recovery copies live in {support}. Version History is off unless you turn it on. A drawing you print is a temporary PDF removed when the app starts and quits. File > Saved Copies shows what is kept and deletes it.")),
         ("Links", "A link in a drawing opens only after you confirm it, and only web, ssh and mail addresses are allowed. A link is never opened for you.".to_string()),

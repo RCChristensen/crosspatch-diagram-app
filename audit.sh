@@ -10,11 +10,12 @@
 #   3. locked builds: every cargo build, test and lint in ./check.sh and the installer uses --locked (the exact versions in Cargo.lock);
 #   4. build scripts and proc-macros: the crates that run code while building are exactly those listed in security-remediation/build-script-crates.txt
 #      (a new one makes this fail until someone has looked at it and added it);
+#   4c. test modules are all #[cfg(test)] (not built into the app), and the built app contains none of their names;
 #   5. the signed app, when one is given: sandbox on, hardened runtime on, and none of network.client, network.server, get-task-allow, a temporary
 #      exception or disabled library validation; and a list of the system frameworks it links (informational: a network framework showing up is a warning).
 set -u
 cd "$(dirname "$0")"
-APP="${1:-dist/DiagramCraft.app}"
+APP="${1:-dist/Diagram++.app}"
 fails=0
 ok() { echo "  ok:   $1"; }
 bad() { echo "  FAIL: $1" >&2; fails=$((fails + 1)); }
@@ -73,6 +74,15 @@ fi
 
 # 4b. Arithmetic: a number that overflows stops the program (caught around file readers) instead of wrapping into a wrong size.
 awk '/^\[profile\.release\]/{f=1; next} /^\[/{f=0} f' Cargo.toml | grep -q "^overflow-checks = true" && ok "overflow checks are on in the release build" || bad "overflow-checks = true is missing from [profile.release] in Cargo.toml"
+
+# 4c. Test code stays out of the program: every test module is switched on only for `cargo test` (so none of it, nor the test data and the random-edit
+# tests, is part of the built app), and the built app, when one is given, holds none of the test modules' names.
+untagged=$(awk '/^mod [a-z_]*(tests|appicon)[ ]*;/ { if (prev != "#[cfg(test)]") print FILENAME ": " $0 } { prev = $0 }' src/lib.rs)
+if [ -z "$untagged" ]; then ok "every test module in src/lib.rs is marked #[cfg(test)] (built only for cargo test, never into the app)"; else bad "test module(s) not marked #[cfg(test)], so they would be built into the app:"; echo "$untagged" | sed 's/^/        /' >&2; fi
+if [ -d "$APP" ] && command -v strings > /dev/null 2>&1; then
+    leaked=$(strings "$APP/Contents/MacOS/"* 2>/dev/null | grep -E "monkey_tests|ui_tests::|security_tests::|limit_tests::|picture_tests::|compat_tests::|diagramplusplus-test-support" | head -3 || true)
+    if [ -z "$leaked" ]; then ok "the built app contains none of the test modules"; else bad "the built app contains test code:"; echo "$leaked" | sed 's/^/        /' >&2; fi
+fi
 
 # 5. The signed app.
 if [ -d "$APP" ]; then

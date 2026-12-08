@@ -41,10 +41,10 @@ for name, ver, lic, repo, files in rows:
         h = hashlib.sha256(t.encode()).hexdigest()
         texts.setdefault(h, [t, []])[1].append(f"{name} {ver}")
 out = []
-out.append("THIRD-PARTY NOTICES for DiagramCraft\n")
-out.append("DiagramCraft is built from the open-source packages listed below. Each is used under the licence shown; the full licence\ntexts follow the list. Where a package carries a copyright notice in its licence text, that notice applies to it.\n")
+out.append("THIRD-PARTY NOTICES for Diagram++\n")
+out.append("Diagram++ is built from the open-source packages listed below. Each is used under the licence shown; the full licence\ntexts follow the list. Where a package carries a copyright notice in its licence text, that notice applies to it.\n")
 out.append("Fonts inside the egui toolkit: Ubuntu Light (Ubuntu Font Licence 1.0), Hack (MIT / Bitstream Vera), Noto Emoji (SIL Open Font\nLicence 1.1) and egui's icon fonts (MIT); their licence texts are in the epaint_default_fonts package below.\n")
-out.append("Packages that publish no licence file of their own (the egui, objc2, accesskit families and a few others) are licensed under\nthe licence named for them in the list below (MIT, Apache-2.0, Zlib...); the standard text of each of those licences is included\nbelow, and the authors' own copyright notices are in the source repositories linked in the list. Where a package offers a choice\n(for example \"MIT OR Apache-2.0\" or \"Apache-2.0 OR GPL-2.0-only\") DiagramCraft uses it under the permissive choice (MIT,\nApache-2.0, BSD or Zlib), never the GPL.\n")
+out.append("Packages that publish no licence file of their own (the egui, objc2, accesskit families and a few others) are licensed under\nthe licence named for them in the list below (MIT, Apache-2.0, Zlib...); the standard text of each of those licences is included\nbelow, and the authors' own copyright notices are in the source repositories linked in the list. Where a package offers a choice\n(for example \"MIT OR Apache-2.0\" or \"Apache-2.0 OR GPL-2.0-only\") Diagram++ uses it under the permissive choice (MIT,\nApache-2.0, BSD or Zlib), never the GPL.\n")
 out.append(f"PACKAGES ({len(rows)})\n")
 for name, ver, lic, repo, files in rows:
     out.append(f"  {name} {ver}  —  {lic}" + (f"  —  {repo}" if repo else ""))

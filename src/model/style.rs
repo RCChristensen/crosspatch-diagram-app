@@ -51,6 +51,46 @@ pub enum HAlign {
     Right,
 }
 
+/// Where the label sits up and down inside its shape.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum VAlign {
+    Top,
+    #[default]
+    Middle,
+    Bottom,
+}
+
+/// Which way the label runs: across, or turned a quarter so it reads downwards or upwards.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum TextDir {
+    #[default]
+    Across,
+    Down,
+    Up,
+}
+
+/// How a line is finished at its ends.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum LineCap {
+    #[default]
+    Flat,
+    Round,
+    Square,
+}
+
+/// How a line turns at a corner.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub enum LineJoin {
+    #[default]
+    Sharp,
+    Round,
+    Bevel,
+}
+
+fn is_default<T: Default + PartialEq>(v: &T) -> bool {
+    *v == T::default()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Style {
     pub fill: Color32,
@@ -92,6 +132,21 @@ pub struct Style {
     /// A faint upside-down copy under the shape.
     #[serde(default)]
     pub reflection: bool,
+    /// Where the label sits up and down, which way it runs, and the extra space (in points) kept clear around it inside the shape.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub valign: VAlign,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub text_dir: TextDir,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub margin: u8,
+    /// How lines end and turn.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub cap: LineCap,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub join: LineJoin,
+    /// A middle colour for the gradient (halfway between the fill colour and `fill2`); None is a two-colour gradient.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fill_mid: Option<Color32>,
 }
 
 pub const FILL_PATTERNS: [&str; 8] = ["Solid", "Horizontal lines", "Vertical lines", "Diagonal lines /", "Diagonal lines \\", "Cross-hatch", "Grid", "Dots"];
@@ -132,6 +187,12 @@ impl Default for Style {
             bevel: 0,
             depth: 0,
             reflection: false,
+            valign: VAlign::Middle,
+            text_dir: TextDir::Across,
+            margin: 0,
+            cap: LineCap::Flat,
+            join: LineJoin::Sharp,
+            fill_mid: None,
         }
     }
 }

@@ -187,6 +187,97 @@ pub fn fill_gradient(painter: &Painter, pts: &[Pos2], c1: Color32, c2: Color32, 
     painter.add(EShape::mesh(mesh));
 }
 
+/// A gradient with a middle colour: the polygon is cut into triangles, the triangles are cut where the middle stop falls, and every piece then runs
+/// between two colours (so each vertex colour is exact). With no middle colour it is the plain two-colour gradient.
+pub fn fill_gradient_stops(painter: &Painter, pts: &[Pos2], c1: Color32, mid: Option<Color32>, c2: Color32, vertical: bool) {
+    let Some(m) = mid else { return fill_gradient(painter, pts, c1, c2, vertical) };
+    if pts.len() < 3 {
+        return;
+    }
+    let (mut lo, mut hi) = (Pos2::new(f32::MAX, f32::MAX), Pos2::new(f32::MIN, f32::MIN));
+    for p in pts {
+        lo = Pos2::new(lo.x.min(p.x), lo.y.min(p.y));
+        hi = Pos2::new(hi.x.max(p.x), hi.y.max(p.y));
+    }
+    let span = if vertical { (hi.y - lo.y).max(0.001) } else { (hi.x - lo.x).max(0.001) };
+    let t_of = |p: Pos2| if vertical { (p.y - lo.y) / span } else { (p.x - lo.x) / span };
+    let colour = |t: f32| if t < 0.5 { lerp_color(c1, m, (t * 2.0).clamp(0.0, 1.0)) } else { lerp_color(m, c2, ((t - 0.5) * 2.0).clamp(0.0, 1.0)) };
+    let mut mesh = Mesh::default();
+    for tri in triangulate(pts) {
+        let v = [pts[tri[0]], pts[tri[1]], pts[tri[2]]].map(|p| (p, t_of(p)));
+        for piece in split_at_middle(v) {
+            let base = mesh.vertices.len() as u32;
+            for (p, t) in piece {
+                mesh.colored_vertex(p, colour(t));
+            }
+            mesh.add_triangle(base, base + 1, base + 2);
+        }
+    }
+    painter.add(EShape::mesh(mesh));
+}
+
+/// A triangle whose corners carry a position along the gradient (0 to 1), split at one half so that no piece crosses the middle stop.
+pub fn split_at_middle(tri: [(Pos2, f32); 3]) -> Vec<[(Pos2, f32); 3]> {
+    // Keep the part of the triangle on one side of t = 0.5 (one pass of polygon clipping), then fan the result into triangles.
+    fn side(tri: &[(Pos2, f32); 3], below: bool) -> Vec<(Pos2, f32)> {
+        let inside = |t: f32| if below { t <= 0.5 } else { t >= 0.5 };
+        let mut out = Vec::new();
+        for i in 0..3 {
+            let (a, b) = (tri[i], tri[(i + 1) % 3]);
+            if inside(a.1) {
+                out.push(a);
+            }
+            if inside(a.1) != inside(b.1) && (b.1 - a.1).abs() > f32::EPSILON {
+                let k = (0.5 - a.1) / (b.1 - a.1);
+                out.push((a.0 + (b.0 - a.0) * k, 0.5));
+            }
+        }
+        out
+    }
+    let mut pieces = Vec::new();
+    for below in [true, false] {
+        let poly = side(&tri, below);
+        for i in 1..poly.len().saturating_sub(1) {
+            pieces.push([poly[0], poly[i], poly[i + 1]]);
+        }
+    }
+    pieces
+}
+
+/// A path drawn with the line's end and corner styles: round or square ends on an open line, round corners where it turns. (A cut-off corner has no
+/// separate look on screen; the PDF and picture exports draw it.) Dashed lines get the ends of the whole line only.
+pub fn stroke_path_styled(painter: &Painter, pts: &[Pos2], closed: bool, stroke: Stroke, pattern: LinePattern, cap: LineCap, join: LineJoin) {
+    if pts.len() < 2 || !stroke.width.is_finite() || stroke.width <= 0.0 {
+        return;
+    }
+    let mut v = pts.to_vec();
+    let n = v.len();
+    if !closed && cap == LineCap::Square && pattern == LinePattern::Solid {
+        let half = stroke.width / 2.0;
+        let d0 = (v[0] - v[1]).normalized();
+        let d1 = (v[n - 1] - v[n - 2]).normalized();
+        if d0.x.is_finite() && d1.x.is_finite() {
+            v[0] += d0 * half;
+            v[n - 1] += d1 * half;
+        }
+    }
+    stroke_path(painter, &v, closed, stroke, pattern);
+    let r = stroke.width / 2.0;
+    if r < 0.7 {
+        return;
+    }
+    if join == LineJoin::Round {
+        let inner = if closed { pts } else { &pts[1..n - 1] };
+        for p in inner.iter().take(2000) {
+            painter.circle_filled(*p, r, stroke.color);
+        }
+    }
+    if cap == LineCap::Round && !closed {
+        painter.circle_filled(pts[0], r, stroke.color);
+        painter.circle_filled(pts[n - 1], r, stroke.color);
+    }
+}
+
 /// Most dashes one line may be cut into. A line far longer than that (a shape of millions of pixels, or a runaway number) is drawn solid:
 /// cutting it into dashes made memory use climb into the tens of gigabytes.
 pub const MAX_DASHES: f32 = 20_000.0;
@@ -275,8 +366,36 @@ pub fn text_rect_local(s: &Shape) -> Rect {
             ShapeKind::Triangle => vec2(r.width() * 0.2, r.height() * 0.25),
             _ => vec2(4.0, 3.0),
         };
-        r.shrink2(inset)
+        // The margin set for the label is kept clear on top of that (never so much that no room is left to write in).
+        let m = f32::from(s.style.margin);
+        let kept = r.shrink2(inset + vec2(m, m));
+        if m > 0.0 && kept.width() >= 8.0 && kept.height() >= 6.0 { kept } else { r.shrink2(inset) }
     }
+}
+
+/// The top of a block of text `h` tall inside the text area `tr` of a shape: where the label's Top, Middle or Bottom setting puts it. (Labels under a shape,
+/// and a heading that is too tall for its band, start at the top.)
+pub fn block_top(s: &Shape, tr: Rect, h: f32) -> f32 {
+    if s.label_below() || (s.kind.label_top() && h > tr.height()) {
+        return tr.min.y;
+    }
+    match s.style.valign {
+        VAlign::Top => tr.min.y,
+        VAlign::Middle => tr.center().y - h / 2.0,
+        VAlign::Bottom => tr.max.y - h,
+    }
+}
+
+/// The shape as its label sees it: for text that runs down or up the shape, the same shape turned a quarter (so width and height trade places and the
+/// text area, wrapping and placement all follow); otherwise the shape itself. Lane titles and labels under icons keep their own way of running.
+pub fn text_frame(s: &Shape) -> std::borrow::Cow<'_, Shape> {
+    if s.style.text_dir == TextDir::Across || s.label_below() || s.kind == ShapeKind::Swimlane {
+        return std::borrow::Cow::Borrowed(s);
+    }
+    let mut t = s.clone();
+    t.size = vec2(s.size.y, s.size.x);
+    t.angle = s.angle + if s.style.text_dir == TextDir::Down { 90.0 } else { -90.0 };
+    std::borrow::Cow::Owned(t)
 }
 
 thread_local! {
@@ -446,11 +565,11 @@ pub fn draw_shape(painter: &Painter, view: &View, s: &Shape, ghost: bool) {
         }
     } else {
     match st.fill2 {
-        Some(c2) if !st.no_fill => fill_gradient(painter, &pts, st.fill.gamma_multiply(alpha), c2.gamma_multiply(alpha), st.grad_vertical),
+        Some(c2) if !st.no_fill => fill_gradient_stops(painter, &pts, st.fill.gamma_multiply(alpha), st.fill_mid.map(|m| m.gamma_multiply(alpha)), c2.gamma_multiply(alpha), st.grad_vertical),
         _ => fill_polygon(painter, &pts, fill),
     }
     }
-    stroke_path(painter, &pts, true, line, st.pattern);
+    stroke_path_styled(painter, &pts, true, line, st.pattern, LineCap::Flat, st.join);
     if !ghost {
         crate::effects::bevel(painter, &pts, st, view.zoom);
     }
@@ -505,6 +624,8 @@ pub fn draw_shape_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
         draw_lane_title(painter, view, s, alpha);
         return;
     }
+    let framed = text_frame(s);
+    let s = &*framed;
     let tr = crate::richtext::indent_rect(s, text_rect_local(s));
     let wrap = (tr.width() * view.zoom).max(4.0);
     let color = s.style.text_color.gamma_multiply(alpha);
@@ -520,11 +641,7 @@ pub fn draw_shape_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
         HAlign::Center => tr.center().x,
         HAlign::Right => tr.max.x,
     };
-    let ay = if s.label_below() || s.kind.label_top() && h > tr.height() {
-        tr.min.y
-    } else {
-        tr.center().y - h / 2.0
-    };
+    let ay = block_top(s, tr, h);
     // Rotate with the shape but ignore flips so text never reads mirrored.
     let a = s.angle.to_radians();
     let (sn, cs) = (a.sin(), a.cos());
@@ -648,12 +765,18 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
         let d = (pts[0] - pts[1]).normalized();
         line_pts[0] = pts[0] - d * head * 0.8;
     }
-    stroke_path(painter, &line_pts, false, Stroke::new(w, color), c.style.pattern);
+    stroke_path_styled(painter, &line_pts, false, Stroke::new(w, color), c.style.pattern, c.style.cap, c.style.join);
+    // Where this line joins another line, a dot marks the junction.
+    for (end, at) in [(c.from, pts[0]), (c.to, pts[n - 1])] {
+        if end.glued_line().is_some() {
+            painter.circle_filled(at, (w * 0.9 + 1.5).max(2.0), color);
+        }
+    }
     arrow_head(painter, pts[n - 1], pts[n - 1] - pts[n - 2], head, color, c.end_arrow);
     arrow_head(painter, pts[0], pts[0] - pts[1], head, color, c.start_arrow);
 
     if !c.text.is_empty() {
-        let mid = view.to_screen(polyline_mid(path));
+        let mid = view.to_screen(c.label_spot(path));
         let mut job = text_job(&c.text, &c.style, view.zoom, f32::INFINITY, c.style.text_color);
         job.halign = egui::Align::LEFT;
         let galley = painter.layout_job(job);
@@ -697,5 +820,187 @@ pub fn draw_stencil_icon(painter: &Painter, rect: Rect, kind: ShapeKind, fill: C
         } else {
             painter.add(PathShape::line(dp, Stroke::new(1.0, line)));
         }
+    }
+}
+
+#[cfg(test)]
+mod text_position_tests {
+    use super::*;
+
+    fn boxed() -> Shape {
+        let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(300.0, 200.0));
+        s.size = vec2(200.0, 100.0);
+        s.text = "Hello".into();
+        s
+    }
+
+    /// The y of the first line of text in the picture (SVG) of a page holding the shape.
+    fn first_line_y(s: &Shape) -> f32 {
+        let mut page = Page::new("p".into());
+        page.shapes.push(s.clone());
+        let svg = crate::export::page_to_svg(&page, &Default::default());
+        let at = svg.find("<tspan").expect("a line of text");
+        let y = svg[at..].split("y=\"").nth(1).unwrap().split('"').next().unwrap();
+        y.parse().unwrap()
+    }
+
+    #[test]
+    fn the_label_sits_at_the_top_middle_or_bottom_of_its_shape_and_in_every_export() {
+        let mut s = boxed();
+        let tr = text_rect_local(&s);
+        let h = 15.0;
+        s.style.valign = VAlign::Top;
+        assert_eq!(block_top(&s, tr, h), tr.min.y);
+        s.style.valign = VAlign::Middle;
+        assert_eq!(block_top(&s, tr, h), tr.center().y - h / 2.0);
+        s.style.valign = VAlign::Bottom;
+        assert_eq!(block_top(&s, tr, h), tr.max.y - h);
+        // A label under an icon always starts at the top of its box.
+        let mut icon = boxed();
+        icon.kind = ShapeKind::Server;
+        icon.style.valign = VAlign::Bottom;
+        let itr = text_rect_local(&icon);
+        assert_eq!(block_top(&icon, itr, 10.0), itr.min.y);
+        // The picture export puts the text where the screen does: top above middle above bottom.
+        let ys: Vec<f32> = [VAlign::Top, VAlign::Middle, VAlign::Bottom].into_iter().map(|v| { let mut t = boxed(); t.style.valign = v; first_line_y(&t) }).collect();
+        assert!(ys[0] < ys[1] && ys[1] < ys[2], "{ys:?}");
+        assert!(ys[0] > 150.0 && ys[2] < 250.0, "all inside the shape (150 to 250): {ys:?}");
+    }
+
+    #[test]
+    fn a_margin_keeps_the_text_clear_of_the_edge_but_never_squeezes_it_out() {
+        let mut s = boxed();
+        let plain = text_rect_local(&s);
+        s.style.margin = 10;
+        let kept = text_rect_local(&s);
+        assert!((kept.width() - (plain.width() - 20.0)).abs() < 0.01 && (kept.height() - (plain.height() - 20.0)).abs() < 0.01);
+        s.style.margin = 60;
+        assert_eq!(text_rect_local(&s), plain, "a margin that leaves no room is ignored");
+        // Top-aligned text starts below the margin.
+        s.style.margin = 12;
+        s.style.valign = VAlign::Top;
+        assert_eq!(block_top(&s, text_rect_local(&s), 15.0), plain.min.y + 12.0);
+    }
+
+    #[test]
+    fn text_that_runs_down_or_up_sees_the_shape_turned_a_quarter() {
+        let s = boxed();
+        assert!(matches!(text_frame(&s), std::borrow::Cow::Borrowed(_)));
+        let mut d = boxed();
+        d.style.text_dir = TextDir::Down;
+        let f = text_frame(&d);
+        assert_eq!((f.size, f.angle, f.center), (vec2(100.0, 200.0), 90.0, d.center));
+        d.style.text_dir = TextDir::Up;
+        d.angle = 30.0;
+        assert_eq!(text_frame(&d).angle, -60.0);
+        // Its text area is tall and narrow in the turned frame, so the wrapping follows the shape's height.
+        let tr = text_rect_local(&text_frame(&d));
+        assert!(tr.width() < 100.0 && tr.height() > 150.0);
+        // Icons and lane titles keep their own way.
+        let mut lane = boxed();
+        lane.kind = ShapeKind::Swimlane;
+        lane.style.text_dir = TextDir::Down;
+        assert!(matches!(text_frame(&lane), std::borrow::Cow::Borrowed(_)));
+        // The picture export of a vertical label is turned: its first line carries a 90 degree rotation.
+        let mut v = boxed();
+        v.style.text_dir = TextDir::Down;
+        let mut page = Page::new("p".into());
+        page.shapes.push(v);
+        let svg = crate::export::page_to_svg(&page, &Default::default());
+        assert!(svg.contains("rotate(90.00"), "{svg}");
+        // Old files with none of these settings read as before, and the settings are saved only when used.
+        let plain = serde_json::to_string(&boxed()).unwrap();
+        assert!(!plain.contains("valign") && !plain.contains("text_dir") && !plain.contains("\"margin\""));
+        let mut t = boxed();
+        t.style.valign = VAlign::Bottom;
+        t.style.text_dir = TextDir::Up;
+        t.style.margin = 7;
+        let back: Shape = serde_json::from_str(&serde_json::to_string(&t).unwrap()).unwrap();
+        assert_eq!((back.style.valign, back.style.text_dir, back.style.margin), (VAlign::Bottom, TextDir::Up, 7));
+    }
+}
+
+#[cfg(test)]
+mod line_style_tests {
+    use super::*;
+
+    fn tri_area(t: &[(Pos2, f32); 3]) -> f32 {
+        ((t[1].0 - t[0].0).x * (t[2].0 - t[0].0).y - (t[1].0 - t[0].0).y * (t[2].0 - t[0].0).x).abs() / 2.0
+    }
+
+    #[test]
+    fn a_triangle_is_split_at_the_middle_stop_without_losing_any_area() {
+        let t = [(pos2(0.0, 0.0), 0.0), (pos2(100.0, 0.0), 1.0), (pos2(0.0, 100.0), 0.2)];
+        let pieces = split_at_middle(t);
+        assert!(pieces.len() >= 2);
+        let total: f32 = pieces.iter().map(tri_area).sum();
+        assert!((total - tri_area(&t)).abs() < 0.01, "{total} vs {}", tri_area(&t));
+        // No piece reaches across the middle: each lies wholly at or below it, or wholly at or above it.
+        for p in &pieces {
+            assert!(p.iter().all(|v| v.1 <= 0.5 + 1e-4) || p.iter().all(|v| v.1 >= 0.5 - 1e-4), "{p:?}");
+        }
+        // A triangle wholly on one side is not cut.
+        assert_eq!(split_at_middle([(pos2(0.0, 0.0), 0.1), (pos2(1.0, 0.0), 0.2), (pos2(0.0, 1.0), 0.3)]).len(), 1);
+    }
+
+    fn shapes_drawn(f: impl Fn(&Painter)) -> usize {
+        let ctx = egui::Context::default();
+        let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0))), ..Default::default() };
+        let mut out = ctx.run_ui(raw, |ui| {
+            f(&ui.ctx().layer_painter(egui::LayerId::background()));
+        });
+        out.textures_delta.clear();
+        out.shapes.len()
+    }
+
+    #[test]
+    fn round_ends_and_corners_add_to_the_drawing_and_flat_sharp_adds_nothing() {
+        let pts = [pos2(10.0, 10.0), pos2(100.0, 10.0), pos2(100.0, 80.0)];
+        let stroke = Stroke::new(6.0, Color32::BLACK);
+        let plain = shapes_drawn(|p| stroke_path_styled(p, &pts, false, stroke, LinePattern::Solid, LineCap::Flat, LineJoin::Sharp));
+        let same = shapes_drawn(|p| stroke_path(p, &pts, false, stroke, LinePattern::Solid));
+        assert_eq!(plain, same, "the default style draws exactly what it always did");
+        let capped = shapes_drawn(|p| stroke_path_styled(p, &pts, false, stroke, LinePattern::Solid, LineCap::Round, LineJoin::Sharp));
+        assert_eq!(capped, plain + 2, "a round end at each end");
+        let joined = shapes_drawn(|p| stroke_path_styled(p, &pts, false, stroke, LinePattern::Solid, LineCap::Flat, LineJoin::Round));
+        assert_eq!(joined, plain + 1, "a round corner at the one bend");
+        let closed = shapes_drawn(|p| stroke_path_styled(p, &pts, true, stroke, LinePattern::Solid, LineCap::Round, LineJoin::Round));
+        assert_eq!(closed, 1 + 3, "a closed outline has corners and no ends");
+        // A hairline gets no extras (they would only blur it), and odd widths are ignored.
+        assert_eq!(shapes_drawn(|p| stroke_path_styled(p, &pts, false, Stroke::new(1.0, Color32::BLACK), LinePattern::Solid, LineCap::Round, LineJoin::Round)), 1);
+        assert_eq!(shapes_drawn(|p| stroke_path_styled(p, &pts, false, Stroke::new(f32::NAN, Color32::BLACK), LinePattern::Solid, LineCap::Round, LineJoin::Round)), 0);
+    }
+
+    #[test]
+    fn exports_carry_the_line_ends_corners_and_middle_colour() {
+        let mut page = Page::new("p".into());
+        let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(200.0, 200.0));
+        s.style.join = LineJoin::Bevel;
+        s.style.fill2 = Some(Color32::from_rgb(0, 0, 255));
+        s.style.fill_mid = Some(Color32::from_rgb(255, 255, 0));
+        page.shapes.push(s);
+        let mut t = Shape::new(2, ShapeKind::Rectangle, pos2(500.0, 200.0));
+        t.style.fill2 = None;
+        page.shapes.push(t);
+        let mut c = Connector::new(3, End::Shape { shape: 1 }, End::Shape { shape: 2 }, Routing::Straight);
+        c.style.cap = LineCap::Square;
+        c.style.join = LineJoin::Round;
+        page.connectors.push(c);
+        let svg = crate::export::page_to_svg(&page, &Default::default());
+        assert!(svg.contains("stroke-linejoin=\"bevel\""), "a cut-off corner on the first shape");
+        assert!(svg.contains("stroke-linecap=\"square\" stroke-linejoin=\"round\""), "the line's ends and corners");
+        assert!(svg.contains("stroke-linejoin=\"miter\""), "a plain shape has sharp corners");
+        assert!(svg.contains("<stop offset=\"0.5\" stop-color=\"#ffff00\"/>"), "the middle colour");
+    }
+
+    #[test]
+    fn old_style_settings_read_as_flat_sharp_and_two_colours() {
+        let plain = serde_json::to_string(&Style::default()).unwrap();
+        assert!(!plain.contains("cap") && !plain.contains("join") && !plain.contains("fill_mid"));
+        let st = Style { cap: LineCap::Round, join: LineJoin::Bevel, fill_mid: Some(Color32::from_rgb(1, 2, 3)), ..Style::default() };
+        let back: Style = serde_json::from_str(&serde_json::to_string(&st).unwrap()).unwrap();
+        assert_eq!((back.cap, back.join, back.fill_mid), (LineCap::Round, LineJoin::Bevel, Some(Color32::from_rgb(1, 2, 3))));
+        let old: Style = serde_json::from_str(&plain).unwrap();
+        assert_eq!((old.cap, old.join, old.fill_mid), (LineCap::Flat, LineJoin::Sharp, None));
     }
 }

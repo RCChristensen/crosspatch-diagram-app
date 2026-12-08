@@ -1,6 +1,6 @@
-//! `DiagramCraft --sandbox-selftest`: checks, from inside the running program, what the macOS App Sandbox lets it do. It
+//! `Diagram++ --sandbox-selftest`: checks, from inside the running program, what the macOS App Sandbox lets it do. It
 //! prints one line per check and exits 0 if every line is as it should be inside the sandbox (or 1 if not). Run it on the
-//! installed app: `DiagramCraft.app/Contents/MacOS/DiagramCraft --sandbox-selftest`.
+//! installed app: `Diagram++.app/Contents/MacOS/Diagram++ --sandbox-selftest`.
 //!
 //! Inside the sandbox the app may use its own container, files you pick in an open or save panel, and nothing else: no
 //! network, no other folders in your home. Run outside the sandbox (a plain `cargo run`) the "denied" checks show as

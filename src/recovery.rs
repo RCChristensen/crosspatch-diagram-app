@@ -212,7 +212,7 @@ impl App {
         let mut choice: Option<u8> = None;
         let modal = egui::Modal::new(egui::Id::unique("recovery-prompt")).show(ctx, |ui| {
             ui.set_width(440.0);
-            ui.label(RichText::new("DiagramCraft closed before some drawings were saved").size(15.0).strong());
+            ui.label(RichText::new("Diagram++ closed before some drawings were saved").size(15.0).strong());
             ui.add_space(4.0);
             ui.label("These unsaved drawings were kept safe. Bring them back? Copies are kept for 14 days after they were last written, in the app's own private folder (File > Saved Copies shows where), readable by your account only.");
             ui.add_space(6.0);

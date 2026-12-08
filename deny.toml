@@ -1,4 +1,4 @@
-# cargo-deny settings for DiagramCraft: checked by installer/build_installer.sh before a release.
+# cargo-deny settings for Diagram++: checked by installer/build_installer.sh before a release.
 #     cargo install cargo-deny --locked
 #     cargo deny check advisories bans licenses sources
 # Triage real findings one by one; do not upgrade packages just to silence them. If the licence list below is missing
@@ -35,14 +35,14 @@ allow = [
 ]
 confidence-threshold = 0.9
 
-# DiagramCraft itself is not published and carries no open-source licence.
+# Diagram++ itself is not published and carries no open-source licence.
 [licenses.private]
 ignore = true
 
 [bans]
 multiple-versions = "warn"
 wildcards = "deny"
-# DiagramCraft makes no network connection of any kind, and the macOS sandbox grants it no network permission. None of the libraries that make
+# Diagram++ makes no network connection of any kind, and the macOS sandbox grants it no network permission. None of the libraries that make
 # connections may be in the program, so one cannot arrive by way of an update or a new dependency without this check failing.
 deny = [
     { crate = "reqwest", reason = "HTTP client: the program has no network code" },

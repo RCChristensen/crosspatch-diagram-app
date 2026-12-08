@@ -30,7 +30,7 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Container, "Container", false, "Insert a container to group shapes visually").clicked() {
             app.add_shape(ShapeKind::Container, center);
         }
-        if big_button(ui, Icon::Layout, "Swimlane", false, "Add a lane for a cross-functional flowchart (new lanes stack under the last one)").clicked() {
+        if big_button(ui, Icon::Layout, "Swimlane", false, "Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbour, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab").clicked() {
             app.add_shape(ShapeKind::Swimlane, center);
         }
         if big_button(ui, Icon::Callout, "Callout", false, "Insert a callout").clicked() {

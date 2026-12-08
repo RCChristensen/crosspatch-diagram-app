@@ -137,7 +137,7 @@ impl App {
     pub fn export_pdf_page(&mut self) {
         self.stamp_title_blocks();
         let stem = self.doc_title().trim_end_matches(SYM_DOT).trim().to_string();
-        let Some(path) = rfd::FileDialog::new().add_filter("PDF document", &["pdf"]).set_file_name(format!("{stem} - {}.pdf", self.cur().name)).save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("PDF document", &["pdf"]).set_file_name(format!("{stem} - {}.pdf", self.cur().name)).save_file() else { return };
         let mut one = self.output_doc();
         one.pages = vec![one.pages[self.page].clone()];
         match crate::pdf::write(&one, &path) {
@@ -446,7 +446,7 @@ impl App {
 
     /// Insert > Picture: choose a picture file.
     pub fn insert_picture_dialog(&mut self) {
-        let Some(p) = rfd::FileDialog::new().set_title("Choose a picture").add_filter("Pictures", &PICTURE_EXTS).pick_file() else { return };
+        let Some(p) = crate::dialog::FileDialog::new().set_title("Choose a picture").add_filter("Pictures", &PICTURE_EXTS).pick_file() else { return };
         let name = p.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         if std::fs::metadata(&p).is_ok_and(|m| m.len() > crate::limits::MAX_PART_BYTES) {
             self.status = format!("{name} is too large to insert");
@@ -518,7 +518,7 @@ impl App {
 
     pub fn export_excel(&mut self) {
         let stem = self.doc_title().trim_end_matches(SYM_DOT).trim().to_string();
-        let Some(path) = rfd::FileDialog::new().add_filter("Excel workbook", &["xlsx"]).set_file_name(format!("{stem} network reports.xlsx")).save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("Excel workbook", &["xlsx"]).set_file_name(format!("{stem} network reports.xlsx")).save_file() else { return };
         let sheets = workbook_sheets(&self.doc);
         let rows: usize = sheets.iter().map(|s| s.rows.len().saturating_sub(1)).sum();
         match xlsx::write(&path, &sheets) {

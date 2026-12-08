@@ -326,7 +326,7 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
         .show(ui, |ui| {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
-                for (tab, name) in [(Tab::File, "File"), (Tab::Home, "Home"), (Tab::Insert, "Insert"), (Tab::Design, "Design"), (Tab::View, "View"), (Tab::Review, "Review"), (Tab::Network, "Network"), (Tab::Data, "Data")] {
+                for (tab, name) in [(Tab::File, "File"), (Tab::Home, "Home"), (Tab::Insert, "Insert"), (Tab::Design, "Design"), (Tab::View, "View"), (Tab::Review, "Review"), (Tab::Network, "Network"), (Tab::Servers, "Servers"), (Tab::Data, "Data")] {
                     let galley = ui.painter().layout_no_wrap(name.to_string(), FontId::proportional(13.0), Color32::BLACK);
                     let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 26.0, 28.0), Sense::click());
                     let active = app.tab == tab;
@@ -386,6 +386,7 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
                             Tab::View => view_tab(app, ui),
                             Tab::Review => review_tab(app, ui),
                             Tab::Network => network_tab(app, ui),
+                            Tab::Servers => servers_tab(app, ui),
                             Tab::Data => data_tab(app, ui),
                         });
                         app.ribbon_content_h = f32::from_bits(TALLEST_GROUP.load(std::sync::atomic::Ordering::Relaxed));
@@ -425,6 +426,7 @@ mod home;
 mod insert;
 mod design;
 mod network;
+mod servers;
 mod data;
 mod review;
 mod view;
@@ -435,6 +437,7 @@ use home::home_tab;
 use insert::insert_tab;
 use design::design_tab;
 use network::network_tab;
+use servers::servers_tab;
 use data::data_tab;
 use review::review_tab;
 use view::view_tab;

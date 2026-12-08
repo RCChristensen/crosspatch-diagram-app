@@ -117,7 +117,8 @@ impl App {
     /// The text of each step in the undo list, newest first (at most `SHOWN`): the step that created the state `undo[i + 1]` (or the drawing now) from
     /// `undo[i]`. Kept until the history changes.
     fn undo_descriptions(&mut self) -> &[String] {
-        if self.feat.undo_cache_serial != self.feat.undo_serial || (self.feat.undo_cache.is_empty() && !self.undo.is_empty()) {
+        // (Checked against the history's real length too: a step taken off the end by some other part of the program must not leave a list that is too long.)
+        if self.feat.undo_cache_serial != self.feat.undo_serial || self.feat.undo_cache_len != self.undo.len() || (self.feat.undo_cache.is_empty() && !self.undo.is_empty()) {
             let n = self.undo.len();
             let first = n.saturating_sub(SHOWN);
             let mut out = Vec::new();
@@ -126,6 +127,7 @@ impl App {
                 out.push(describe_change(&self.undo[i].0, after));
             }
             self.feat.undo_cache = out;
+            self.feat.undo_cache_len = n;
             self.feat.undo_cache_serial = self.feat.undo_serial;
         }
         &self.feat.undo_cache
@@ -157,7 +159,7 @@ impl App {
                 }
                 for (k, d) in descs.iter().enumerate() {
                     // k = 0 is the newest step; it sits at index total - 1 - k in the undo stack.
-                    let idx = total - 1 - k;
+                    let idx = total.saturating_sub(1 + k);
                     let mark = if saved_at == Some(idx + 1) { "   \u{2190} saved here" } else { "" };
                     let r = ui.add(egui::Button::new(format!("{}.  {d}{mark}", idx + 1)).frame(false).min_size(egui::vec2(ui.available_width(), 22.0)));
                     if r.on_hover_text("Go back to just before this step").clicked() {
@@ -247,5 +249,32 @@ mod tests {
         assert_eq!(a.saved_depth, None, "the history diverged from the saved copy");
         a.back_to_saved();
         assert!(a.status.contains("can't be reached"));
+    }
+
+    #[test]
+    fn the_undo_list_survives_a_step_being_taken_off_the_history_behind_its_back() {
+        // Some commands that turn out to change nothing take the step they just made off the history again. The list's saved wording must not outlive that
+        // (it once did, and the window crashed on a subtraction).
+        let ctx = eframe::egui::Context::default();
+        let mut a = App::with_ctx(&ctx, None, Vec::new(), false);
+        a.doc = Document::blank();
+        for i in 0..3 {
+            a.add_shape(ShapeKind::Rectangle, eframe::egui::pos2(100.0 + i as f32 * 100.0, 100.0));
+        }
+        a.feat.undo_open = true;
+        let run = |a: &mut App| {
+            let raw = eframe::egui::RawInput { screen_rect: Some(eframe::egui::Rect::from_min_size(eframe::egui::Pos2::ZERO, eframe::egui::vec2(1000.0, 700.0))), ..Default::default() };
+            let mut out = ctx.run_ui(raw, |ui| a.undo_window(ui.ctx()));
+            out.textures_delta.clear();
+        };
+        run(&mut a);
+        assert_eq!(a.undo_descriptions().len(), 3);
+        a.undo.pop();
+        a.undo.pop();
+        run(&mut a);
+        assert_eq!(a.undo_descriptions().len(), 1, "the list follows the real history");
+        a.undo.clear();
+        run(&mut a);
+        assert!(a.undo_descriptions().is_empty());
     }
 }

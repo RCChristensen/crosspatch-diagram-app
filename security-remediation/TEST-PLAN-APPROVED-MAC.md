@@ -2,12 +2,12 @@
 
 Use made-up data only (documentation addresses such as 192.0.2.x, host names like core-sw1, marker words). Do not paste a real config.
 
-0. **Sandbox.** Run `/Applications/DiagramCraft.app/Contents/MacOS/DiagramCraft --sandbox-selftest`: every line must say `ok`. `codesign -d --entitlements - /Applications/DiagramCraft.app` should show only the sandbox and user-selected-files entitlements. Then, at the screen, use Open, Save As, drag a drawing onto the window, Import stencils, Print and a link, and confirm each works.
+0. **Sandbox.** Run `/Applications/Diagram++.app/Contents/MacOS/Diagram++ --sandbox-selftest`: every line must say `ok`. `codesign -d --entitlements - /Applications/Diagram++.app` should show only the sandbox and user-selected-files entitlements. Then, at the screen, use Open, Save As, drag a drawing onto the window, Import stencils, Print and a link, and confirm each works.
 1. **Install** the DMG on a test Mac running the endpoint agent the team uses. Record what the agent says at first launch and
    what Gatekeeper asks (this build is ad hoc signed, not notarized).
 2. **App network traffic.** Start a capture (Little Snitch or LuLu, or `pf` plus a packet capture, or the endpoint agent's network
    telemetry) before launch. Then: launch; open a `.vsdx`; paste a synthetic config and draw it; save; print; export `.vsdx`,
-   `.drawio`, PDF and PNG; open File > Saved Copies; quit. Expected: **no connections from DiagramCraft**. Record any traffic and
+   `.drawio`, PDF and PNG; open File > Saved Copies; quit. Expected: **no connections from Diagram++**. Record any traffic and
    attribute it by process (the app itself, a browser, an SSH handler, macOS services).
 3. **Links and the SSH handler.** In a synthetic drawing set the links `ssh://core-sw1`, `ssh://admin@192.0.2.10` and
    `https://192.0.2.10`. Click each: the app asks first for a link loaded from a file, then hands the address to the system opener (the app starts no program of its own) as one

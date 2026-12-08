@@ -97,6 +97,9 @@ pub struct Page {
     /// The kind of network this page shows (see `resilience::Design`), as its short name; empty means not chosen.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub design: String,
+    /// Guide lines pulled out of the rulers (shapes snap to them; shown on screen only).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ruler_guides: Vec<crate::rulerguides::RulerGuide>,
 }
 
 /// A spreadsheet linked to shape data: rows are matched to shapes by a key column.
@@ -143,6 +146,7 @@ impl Page {
             background_page: None,
             watermark: String::new(),
             design: String::new(),
+            ruler_guides: Vec::new(),
         }
     }
 
@@ -172,8 +176,40 @@ impl Page {
         self.shapes.iter().rev().find(|s| !self.layer_blocked(s.layer) && s.contains(p)).map(|s| s.id)
     }
 
+    /// The spot a fraction `t` of the way along line `conn`'s route, and which way the line runs there. A line joined to a line joined to a line... is followed
+    /// a few steps only, so a ring of lines joined to each other cannot loop forever (past that the spot is the page corner).
+    pub fn line_spot(&self, conn: u64, t: f32) -> (Pos2, Vec2) {
+        thread_local! {
+            static DEPTH: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+        }
+        let Some(host) = self.connector(conn) else { return (Pos2::ZERO, Vec2::X) };
+        if DEPTH.with(|d| d.get()) >= 4 {
+            return (Pos2::ZERO, Vec2::X);
+        }
+        DEPTH.with(|d| d.set(d.get() + 1));
+        let path = self.connector_path_alone(host);
+        DEPTH.with(|d| d.set(d.get() - 1));
+        let t = if t.is_finite() { t.clamp(0.0, 1.0) } else { 0.5 };
+        let p = polyline_at(&path, t);
+        let (a, b) = (polyline_at(&path, (t - 0.002).max(0.0)), polyline_at(&path, (t + 0.002).min(1.0)));
+        let d = b - a;
+        (p, if d.length() > 1e-4 { d.normalized() } else { Vec2::X })
+    }
+
+    /// Every shape under a point, the topmost first.
+    pub fn shapes_at(&self, p: Pos2) -> Vec<u64> {
+        self.shapes.iter().rev().filter(|s| !self.layer_blocked(s.layer) && s.contains(p)).map(|s| s.id).collect()
+    }
+
     /// Resolve the endpoint positions and outward directions of a connector.
     pub fn connector_ends(&self, c: &Connector) -> ((Pos2, Vec2), (Pos2, Vec2)) {
+        // A junction on another line costs that line's whole route to find, so each end that is one is worked out once here (not once per use below).
+        let spot_of = |e: &End| match *e {
+            End::Line { conn, t } => Some(self.line_spot(conn, t)),
+            _ => None,
+        };
+        let (spot_from, spot_to) = (spot_of(&c.from), spot_of(&c.to));
+        let spot = |e: &End| if std::ptr::eq(e, &c.from) { spot_from } else { spot_to }.unwrap_or((Pos2::ZERO, Vec2::X));
         let other_hint = |e: &End| -> Pos2 {
             match *e {
                 End::Free(p) => p,
@@ -183,6 +219,7 @@ impl Page {
                     .unwrap_or(Pos2::ZERO),
                 End::Shape { shape } => self.shape(shape).map(|s| s.center).unwrap_or(Pos2::ZERO),
                 End::Edge { shape, fx, fy } => self.shape(shape).map(|s| s.edge_point(fx, fy)).unwrap_or(Pos2::ZERO),
+                End::Line { .. } => spot(e).0,
             }
         };
         let resolve = |e: &End, toward: Pos2| -> (Pos2, Vec2) {
@@ -204,6 +241,13 @@ impl Page {
                     Some(s) => (s.edge_point(fx, fy), s.edge_dir(fx, fy)),
                     None => (Pos2::ZERO, Vec2::X),
                 },
+                // A junction on another line: the line leaves it square on, on the side facing the other end.
+                End::Line { .. } => {
+                    let (p, tangent) = spot(e);
+                    let n = vec2(-tangent.y, tangent.x);
+                    let n = if n.dot(toward - p) >= 0.0 { n } else { -n };
+                    (p, if n.x.abs() > n.y.abs() { vec2(n.x.signum(), 0.0) } else { vec2(0.0, n.y.signum()) })
+                }
                 End::Shape { shape } => match self.shape(shape) {
                     Some(s) => {
                         let pts = s.connection_points();
@@ -259,6 +303,7 @@ impl Page {
         let end_rect = |e: &End| match e {
             End::Free(p) => Some(Rect::from_min_max(*p, *p)),
             End::Point { shape, .. } | End::Shape { shape } | End::Edge { shape, .. } => bounds.get(shape).copied(),
+            End::Line { .. } => None,
         };
         let mut done: Vec<Vec<Pos2>> = Vec::new();
         let mut out = Vec::new();

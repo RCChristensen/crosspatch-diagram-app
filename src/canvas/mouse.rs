@@ -47,6 +47,12 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
     if resp.drag_started_by(PointerButton::Primary) {
         app.commit_edit();
         let start = view.to_page(press_origin.unwrap_or_default());
+        // Zoom to Area: this drag draws the box to zoom into, whatever is under it.
+        if app.zoom_area_armed {
+            app.zoom_area_armed = false;
+            app.drag = Drag::ZoomBox { start };
+            return;
+        }
         // While a shape's corners are being edited, a corner under the pointer is dragged before anything else.
         if let Some(d) = crate::editpoints::begin_drag(app, view, start) {
             app.drag = d;
@@ -70,6 +76,13 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                     };
                     Drag::NewConnector { from, start, bends: Vec::new() }
                 }
+                // Starting on an existing line begins a junction: the new line leaves that line at that spot.
+                Hit::Conn(cid) => {
+                    let from = glue_end_at(app.cur(), start, view.zoom, None, None);
+                    let from = if from.glued_line().is_some() { from } else { End::Free(start) };
+                    let _ = cid;
+                    Drag::NewConnector { from, start, bends: Vec::new() }
+                }
                 Hit::ConnEnd(id, to) => Drag::ConnEnd { id, end_is_to: to },
                 _ => Drag::NewConnector { from: End::Free(start), start, bends: Vec::new() },
             },
@@ -86,13 +99,18 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                     app.checkpoint();
                     Drag::Rotate { id }
                 }
+                Hit::BlockResize(h) => app.begin_block(Some(h), start),
+                Hit::BlockRotate => app.begin_block(None, start),
                 Hit::Resize(id, _) if app.cur().shape(id).is_some_and(|s| s.lock.size) => {
                     app.status = "This shape's size is locked (right-click > Lock to change that)".into();
                     Drag::None
                 }
                 Hit::Resize(id, h) => {
                     app.checkpoint();
-                    Drag::Resize { id, handle: h, orig: app.cur().shape(id).unwrap().clone() }
+                    let orig = app.cur().shape(id).unwrap().clone();
+                    // A lane's neighbours follow its edges; only upright lanes that are not locked take part.
+                    let lanes = if orig.kind == ShapeKind::Swimlane && orig.angle == 0.0 { app.cur().shapes.iter().filter(|s| s.kind == ShapeKind::Swimlane && s.id != id && s.angle == 0.0 && !s.lock.size && !s.lock.pos).map(|s| (s.id, s.bounds())).collect() } else { Vec::new() };
+                    Drag::Resize { id, handle: h, orig, lanes }
                 }
                 Hit::ConnEnd(id, to) => {
                     app.checkpoint();
@@ -104,6 +122,11 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                 }
                 Hit::ConnPoint(id, i) => Drag::NewConnector { from: End::Point { shape: id, idx: i }, start, bends: Vec::new() },
                 Hit::Reshape(lead, h) => begin_reshape(app, lead, h, start),
+                // The text of a selected line is grabbed and slid along the line.
+                Hit::Conn(id) if app.selection == vec![Sel::Conn(id)] && app.cur().connector(id).is_some_and(|c| crate::linelabels::label_hit(app.cur(), c, start, view.zoom)) => {
+                    app.checkpoint();
+                    Drag::Label { id }
+                }
                 Hit::Conn(id) => {
                     if !app.selection.contains(&Sel::Conn(id)) {
                         app.selection = vec![Sel::Conn(id)];
@@ -119,16 +142,28 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                 }
                 Hit::Shape(id) => {
                     if !app.selection.contains(&Sel::Shape(id)) {
-                        app.select_shape(id, additive);
+                        app.click_select(id, additive);
                     }
-                    begin_move(app, start, Some(id))
-                }
-                Hit::Empty => {
-                    if !additive {
-                        app.selection.clear();
+                    let mut d = begin_move(app, start, Some(id));
+                    // Holding Option while dragging a shape copies it.
+                    if let Drag::Move { copy, .. } = &mut d {
+                        *copy = mods.alt;
                     }
-                    Drag::Marquee { start }
+                    d
                 }
+                Hit::Empty => match crate::rulerguides::near(app.cur(), start, crate::rulerguides::GRAB_PX / view.zoom) {
+                    // A guide line on empty page is picked up (shapes and lines on top of it are grabbed first).
+                    Some(idx) => {
+                        app.checkpoint();
+                        Drag::Guide { idx }
+                    }
+                    None => {
+                        if !additive {
+                            app.selection.clear();
+                        }
+                        Drag::Marquee { start }
+                    }
+                },
             },
         };
     }
@@ -156,6 +191,7 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
         }
         app.drag = Drag::None;
         app.guides.clear();
+        app.gap_marks.clear();
     }
 
     if resp.clicked() {
@@ -213,7 +249,9 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                 let owner = app.link_owner(id);
                 app.open_link_of(owner);
             }
-            (_, Hit::Shape(id)) => app.select_shape(id, additive),
+            // Option-click picks the shape underneath: again and again to go down through a pile of shapes.
+            (_, Hit::Shape(_)) if mods.alt => app.select_underneath(p),
+            (_, Hit::Shape(id)) => app.click_select(id, additive),
             (_, Hit::Reshape(..)) => {}
             (_, Hit::Conn(id)) => {
                 if additive {
@@ -329,7 +367,7 @@ pub(super) fn begin_move(app: &mut App, start: Pos2, primary: Option<u64>) -> Dr
     if locked > 0 {
         app.status = format!("{locked} shape(s) can't move: their position is locked");
     }
-    Drag::Move { start, orig, conn_orig, wp_orig, moved: false, primary: primary.unwrap_or(0) }
+    Drag::Move { start, orig, conn_orig, wp_orig, moved: false, primary: primary.unwrap_or(0), copy: false }
 }
 
 /// Start dragging a bend or stretch of a line (its lead, if it is one of several links side by side).
@@ -349,13 +387,17 @@ pub(super) fn begin_reshape(app: &mut App, lead: u64, handle: crate::reshape::Ha
     Drag::Reshape { lead, handle, orig, start }
 }
 
-pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt: bool) {
+pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt: bool) {
+    // Option-drag: the first movement leaves a copy behind and carries the copies away.
+    if matches!(app.drag, Drag::Move { copy: true, moved: false, .. }) {
+        app.start_copy_drag();
+    }
     let snap = app.snap;
     let snap_step = app.snap_step();
     let guides_on = app.show_guides;
     let zoom = view.zoom;
     match &mut app.drag {
-        Drag::Move { start, orig, conn_orig, wp_orig, moved, primary } => {
+        Drag::Move { start, orig, conn_orig, wp_orig, moved, primary, .. } => {
             let mut delta = p - *start;
             if shift {
                 // Constrain to horizontal or vertical.
@@ -372,39 +414,21 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt
             let primary = *primary;
             let moving: Vec<u64> = orig.iter().map(|o| o.0).collect();
             app.guides.clear();
+            app.gap_marks.clear();
             if let Some(ps) = app.cur().shape(primary).cloned() {
                 let o = orig.iter().find(|o| o.0 == primary).map(|o| o.1).unwrap_or(ps.center);
-                let b = Rect::from_center_size(o + delta, ps.bounds().size());
                 let mut snapped = (false, false);
                 if guides_on {
-                    let thr = 6.0 / zoom;
-                    let mut best_x: Option<(f32, f32)> = None;
-                    let mut best_y: Option<(f32, f32)> = None;
-                    for other in app.cur().shapes.iter().filter(|s| !moving.contains(&s.id)) {
-                        let ob = other.bounds();
-                        for (mine, theirs) in [(b.center().x, ob.center().x), (b.min.x, ob.min.x), (b.max.x, ob.max.x)] {
-                            let d = theirs - mine;
-                            if d.abs() < thr && best_x.is_none_or(|(bd, _)| d.abs() < bd.abs()) {
-                                best_x = Some((d, theirs));
-                            }
-                        }
-                        for (mine, theirs) in [(b.center().y, ob.center().y), (b.min.y, ob.min.y), (b.max.y, ob.max.y)] {
-                            let d = theirs - mine;
-                            if d.abs() < thr && best_y.is_none_or(|(bd, _)| d.abs() < bd.abs()) {
-                                best_y = Some((d, theirs));
-                            }
-                        }
-                    }
-                    if let Some((d, line)) = best_x {
-                        delta.x += d;
-                        app.guides.push((true, line));
-                        snapped.0 = true;
-                    }
-                    if let Some((d, line)) = best_y {
-                        delta.y += d;
-                        app.guides.push((false, line));
-                        snapped.1 = true;
-                    }
+                    // The box around everything being moved (one shape, or the whole selection) snaps to the other shapes' edges and middles, and to equal gaps.
+                    let page = app.cur();
+                    let boxr = orig.iter().filter_map(|(id, c)| page.shape(*id).map(|s| Rect::from_center_size(*c + delta, s.bounds().size()))).fold(Rect::NOTHING, |a, b| a.union(b));
+                    let others: Vec<Rect> = page.shapes.iter().filter(|s| !moving.contains(&s.id)).map(|s| s.bounds()).collect();
+                    let (gx, gy) = (crate::rulerguides::positions(page, true), crate::rulerguides::positions(page, false));
+                    let sn = crate::smartguides::snap_move_with(boxr, &others, &gx, &gy, 6.0 / zoom);
+                    delta += vec2(sn.dx, sn.dy);
+                    snapped = sn.held;
+                    app.guides = sn.guides;
+                    app.gap_marks = sn.gaps;
                 }
                 if snap {
                     let g = snap_step;
@@ -439,8 +463,9 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt
                 }
             }
         }
-        Drag::Resize { id, handle, orig } => {
-            let (hx, hy) = handle_dirs()[*handle];
+        Drag::Resize { id, handle, orig, lanes } => {
+            let (id, handle, orig, lanes) = (*id, *handle, orig.clone(), lanes.clone());
+            let (hx, hy) = handle_dirs()[handle];
             let l = orig.to_local(p);
             let half = orig.size / 2.0;
             let anchor = pos2(-hx * half.x, -hy * half.y);
@@ -482,11 +507,53 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt
                 }
                 center_local = pos2(anchor.x + hx * size.x / 2.0, anchor.y + hy * size.y / 2.0);
             }
-            let center = orig.to_page(center_local);
-            let id = *id;
-            if let Some(s) = app.cur_mut().shape_mut(id) {
+            let mut center = orig.to_page(center_local);
+            app.guides.clear();
+            app.gap_marks.clear();
+            // An upright shape's dragged edge snaps to the edges and middles of the other shapes, and a lane's neighbours follow its edges.
+            let mut followers: Vec<(u64, Rect)> = Vec::new();
+            if orig.angle == 0.0 && !orig.keep_ratio && !shift {
+                if guides_on {
+                    let others: Vec<Rect> = app.cur().shapes.iter().filter(|s| s.id != id).map(|s| s.bounds()).collect();
+                    let thr = 6.0 / zoom;
+                    for (x, h) in [(true, hx), (false, hy)] {
+                        if h == 0.0 {
+                            continue;
+                        }
+                        let (c, sz) = if x { (center.x, size.x) } else { (center.y, size.y) };
+                        let rg = crate::rulerguides::positions(app.cur(), x);
+                        if let Some((d, line)) = crate::smartguides::snap_edge(c + h * sz / 2.0, &others, &rg, x, thr)
+                            && sz + h * d >= 6.0
+                        {
+                            if x {
+                                size.x += h * d;
+                                center.x += d / 2.0;
+                            } else {
+                                size.y += h * d;
+                                center.y += d / 2.0;
+                            }
+                            app.guides.push((x, line));
+                        }
+                    }
+                }
+                if !lanes.is_empty() && !alt {
+                    let (old, mut new) = (orig.bounds(), Rect::from_center_size(center, size));
+                    new = crate::lanes::clamp_to_neighbours(old, new, &lanes);
+                    size = new.size();
+                    center = new.center();
+                    followers = crate::lanes::follow(old, new, &lanes);
+                }
+            }
+            let page = app.cur_mut();
+            if let Some(s) = page.shape_mut(id) {
                 s.size = size;
                 s.center = center;
+            }
+            for (lid, r) in followers {
+                if let Some(s) = page.shape_mut(lid) {
+                    s.size = r.size();
+                    s.center = r.center();
+                }
             }
             // A rack's height is a whole number of units, and its equipment stays on its own U.
             app.refit_rack(id, hy);
@@ -494,6 +561,19 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt
         Drag::Vertex { id, path, idx } => {
             let (id, path, idx) = (*id, *path, *idx);
             crate::editpoints::move_vertex(app, id, path, idx, p);
+        }
+        Drag::Guide { idx } => {
+            let idx = *idx;
+            crate::rulerguides::move_guide(app, idx, p);
+        }
+        Drag::Block { handle, area, start, origin } => {
+            let (handle, area, start) = (*handle, *area, *start);
+            let origin = crate::blockselect::BlockStart { shapes: origin.shapes.clone(), conns: origin.conns.clone() };
+            crate::blockselect::update(app, handle, area, start, &origin, p, shift);
+        }
+        Drag::Label { id } => {
+            let id = *id;
+            crate::linelabels::move_label(app, id, p);
         }
         Drag::Rotate { id } => {
             let id = *id;
@@ -561,7 +641,7 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, _alt
 pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
     let drag = std::mem::replace(&mut app.drag, Drag::None);
     match drag {
-        Drag::Move { moved, .. } => {
+        Drag::Move { moved, orig, .. } => {
             if !moved {
                 app.undo.pop();
             } else {
@@ -569,6 +649,19 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
                 // Equipment dropped in a rack drops into whole rack units; doors and windows snap into walls.
                 app.snap_to_racks();
                 app.snap_selected_openings();
+                // A single shape dropped on a line splits the line so it runs through the shape.
+                if let [(only, _)] = orig.as_slice() {
+                    app.split_line_with_shape(*only);
+                }
+            }
+        }
+        Drag::Guide { idx } => crate::rulerguides::finish_guide(app, idx, view.to_screen(p)),
+        Drag::ZoomBox { start } => {
+            let r = Rect::from_two_pos(start, p);
+            if r.width() * view.zoom < 6.0 || r.height() * view.zoom < 6.0 {
+                app.status = "Zoom to Area: drag a box around what to zoom into".into();
+            } else {
+                app.zoom_to_rect(r);
             }
         }
         Drag::Resize { id, .. } => {
@@ -608,7 +701,7 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
                 return;
             }
             let from_shape = from.glued_shape();
-            let to = glue_at(app.cur(), p, view.zoom, from_shape);
+            let to = glue_end_at(app.cur(), p, view.zoom, from_shape, None);
             app.checkpoint();
             let id = app.doc.alloc_id();
             let mut c = Connector::new(id, from, to, app.default_routing);
@@ -617,14 +710,19 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
                 c.routing = Routing::Straight;
             }
             c.waypoints = bends;
+            // The Depends On pen: the line is a "needs" line (from what needs to what it needs).
+            let pen = app.draw_role.filter(|_| app.tool == Tool::Connector);
+            if let Some(role) = pen {
+                role.apply(&mut c);
+            }
             app.cur_mut().connectors.push(c);
             app.selection = vec![Sel::Conn(id)];
-            app.status = "Connected".into();
+            app.status = if pen.is_some() { "Depends On line added (it points at what it needs). Keep drawing, or press Esc".into() } else { "Connected".into() };
         }
         Drag::ConnEnd { id, end_is_to } => {
             let other = app.cur().connector(id).map(|c| if end_is_to { c.from } else { c.to });
             let exclude = other.and_then(|e| e.glued_shape());
-            let end = glue_at(app.cur(), p, view.zoom, exclude);
+            let end = glue_end_at(app.cur(), p, view.zoom, exclude, Some(id));
             if let Some(c) = app.cur_mut().connectors.iter_mut().find(|c| c.id == id) {
                 if end_is_to {
                     c.to = end;

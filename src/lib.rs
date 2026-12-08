@@ -1,4 +1,4 @@
-//! DiagramCraft: a diagram editor. The program itself is `src/main.rs`, which only calls [`run`]; everything else lives here so
+//! Diagram++: a diagram editor. The program itself is `src/main.rs`, which only calls [`run`]; everything else lives here so
 //! that the file readers can also be exercised by the fuzz targets in `fuzz/`.
 
 // Every `unsafe` block says why it is sound.
@@ -84,6 +84,15 @@ mod routing;
 mod runconfig;
 mod pagetheme;
 mod scale;
+mod smartguides;
+mod diagramtools;
+mod dialog;
+mod arrayshapes;
+mod rulerguides;
+mod blockselect;
+mod linelabels;
+mod lanes;
+mod servers;
 mod shapetools;
 mod savepanel;
 mod spell;
@@ -116,6 +125,8 @@ mod security_tests;
 mod limit_tests;
 #[cfg(test)]
 mod picture_tests;
+#[cfg(test)]
+mod monkey_tests;
 mod vss_convert;
 mod vss_read;
 mod vsdx_check;
@@ -272,7 +283,7 @@ pub fn run() -> eframe::Result {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("DiagramCraft")
+            .with_title("Diagram++")
             // The Dock shows this picture while the app runs; it is the very picture inside the app's own icon (installer/AppIcon.icns), so the Dock and
             // the Applications folder agree. (Without it the window library shows its own default icon in the Dock.)
             .with_icon(std::sync::Arc::new(eframe::icon_data::from_png_bytes(include_bytes!("../installer/AppIcon-512.png")).expect("the app icon is a valid picture")))
@@ -294,7 +305,7 @@ pub fn run() -> eframe::Result {
         });
     }
     eframe::run_native(
-        "DiagramCraft",
+        "Diagram++",
         options,
         Box::new(move |cc| Ok(Box::new(app::App::new(cc, screenshot, open)))),
     )

@@ -20,7 +20,7 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
             ui.checkbox(&mut app.show_rulers, "Ruler");
             ui.checkbox(&mut app.show_grid, "Grid");
             ui.checkbox(&mut app.show_page_breaks, "Page breaks").on_hover_text("Show where the printed sheets end, using the paper and size chosen in the Print window");
-            ui.checkbox(&mut app.show_guides, "Alignment guides");
+            ui.checkbox(&mut app.show_guides, "Alignment guides").on_hover_text("While dragging or resizing, snap to other shapes' edges and middles, and to equal gaps between shapes");
         });
     });
     group(ui, "Appearance", |ui| {

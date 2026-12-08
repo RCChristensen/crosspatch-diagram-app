@@ -185,7 +185,7 @@ pub fn compare(this: &Document, other: &Document) -> (Vec<Item>, usize) {
 impl App {
     /// Review > Compare Drawings: choose another file and list the differences.
     pub fn compare_dialog(&mut self) {
-        let picked = rfd::FileDialog::new()
+        let picked = crate::dialog::FileDialog::new()
             .set_title("Choose the drawing to compare this one with")
             .add_filter("Drawings", &["vsdx", "vsdm", "vstx", "diagram", "json", "vsd", "vdx", "drawio", "xml"])
             .pick_file();

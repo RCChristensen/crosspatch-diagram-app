@@ -73,6 +73,8 @@ pub enum Tab {
     Review,
     /// Everything that reads the drawing as a network: builders from pasted output, checks, planner, views, link styles, network reports.
     Network,
+    /// The server and infrastructure side: read a host, compare with an inventory, dependencies, capacity.
+    Servers,
     Data,
 }
 
@@ -154,11 +156,34 @@ pub enum Drag {
         wp_orig: Vec<(u64, Vec<Pos2>)>,
         moved: bool,
         primary: u64,
+        /// Option was held when the drag began: at the first movement the selection is copied and the copies are what moves.
+        copy: bool,
     },
     Resize {
         id: u64,
         handle: usize,
         orig: Shape,
+        /// The other lanes, when a swimlane is being resized: they follow its moved edges (see `lanes.rs`).
+        lanes: Vec<(u64, Rect)>,
+    },
+    /// Several selected shapes scaled (a handle number) or turned (None) as one block; `origin` is how they and their lines were when the drag began.
+    Block {
+        handle: Option<usize>,
+        area: Rect,
+        start: Pos2,
+        origin: crate::blockselect::BlockStart,
+    },
+    /// A box being dragged out to zoom into (View > Zoom to Area).
+    ZoomBox {
+        start: Pos2,
+    },
+    /// The label of a line being slid along it.
+    Label {
+        id: u64,
+    },
+    /// A guide line pulled out of a ruler (or grabbed on the page), by its place in the page's list.
+    Guide {
+        idx: usize,
     },
     Rotate {
         id: u64,
@@ -249,6 +274,10 @@ pub struct App {
     pub show_format: bool,
     pub snap: bool,
     pub show_guides: bool,
+    /// Zoom to Area was chosen: the next drag on the page draws the box to zoom into.
+    pub zoom_area_armed: bool,
+    /// A line role the connector tool gives every new line (the Depends On pen); cleared by Esc or by leaving the connector tool.
+    pub draw_role: Option<crate::lineroles::Role>,
     pub stencil_search: String,
     pub stencils: Vec<Stencil>,
     pub stencil_open: Vec<bool>,
@@ -266,6 +295,8 @@ pub struct App {
     pub renaming_page: Option<usize>,
     pub rename_text: String,
     pub guides: Vec<(bool, f32)>,
+    /// Equal gaps marked while dragging (start, end of each gap).
+    pub gap_marks: Vec<(Pos2, Pos2)>,
     pub canvas_rect: Rect,
     pub hide_chrome_for_export: bool,
     /// PNG export size: 1.0 is screen resolution (96 dpi).
@@ -459,6 +490,8 @@ impl App {
             show_format: true,
             snap: true,
             show_guides: true,
+            zoom_area_armed: false,
+            draw_role: None,
             stencil_search: String::new(),
             stencils,
             stencil_open,
@@ -475,6 +508,7 @@ impl App {
             renaming_page: None,
             rename_text: String::new(),
             guides: Vec::new(),
+            gap_marks: Vec::new(),
             canvas_rect: Rect::NOTHING,
             hide_chrome_for_export: false,
             png_scale: 2.0,
@@ -790,7 +824,7 @@ impl App {
         self.ensure_textures(&ctx);
 
         if self.frame % 30 == 1 {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - DiagramCraft", self.doc_title())));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - Diagram++", self.doc_title())));
         }
 
         if self.presenting {

@@ -64,6 +64,7 @@ reachability 1800
 svg_shapes 1800
 msproject 1200
 diagram_json 1800
+server_inventory 1800
 csv 1200}"
 say "fuzzing $(echo "$PLAN" | wc -l | tr -d ' ') targets, $WORKERS at a time"
 echo "$PLAN" | xargs -P "$WORKERS" -L 1 bash -c 'run_one "$0" "$1"'

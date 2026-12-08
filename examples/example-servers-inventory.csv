@@ -1,0 +1,25 @@
+Name,IP Address,Num CPU,Memory MB
+esx1.corp.local,10.0.1.11,32,262144
+esx2.corp.local,10.0.1.12,32,262144
+esx3.corp.local,10.0.1.13,16,131072
+web01.corp.local,10.0.5.21,8,16384
+web02.corp.local,10.0.5.122,8,16384
+app01.corp.local,10.0.5.31,16,32768
+cache01.corp.local,10.0.5.41,4,8192
+app02.corp.local,10.0.5.32,16,65536
+db01.corp.local,10.0.5.51,24,196608
+mail01.corp.local,10.0.5.61,4,16384
+report01.corp.local,10.0.5.71,8,32768
+batch01.corp.local,10.0.5.72,8,16384
+monitor01.corp.local,10.0.5.81,4,8192
+lb01.corp.local,10.0.5.10,4,16384
+dc01.corp.local,10.0.5.5,4,32768
+san01.corp.local,10.0.2.5,16,131072
+backup01.corp.local,10.0.2.9,8,65536
+tools01.corp.local,10.0.5.91,2,8192
+dr-esx1.corp.local,10.9.1.11,16,65536
+dr-db01.corp.local,10.9.5.51,8,32768
+dr-app01.corp.local,10.9.5.31,8,16384
+dr-dc01.corp.local,10.9.5.5,2,8192
+app07.corp.local,10.0.5.37,4,8192
+pilot01.corp.local,10.0.5.201,2,4096

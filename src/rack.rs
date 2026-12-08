@@ -374,7 +374,7 @@ impl App {
     }
 
     pub fn export_rack_report(&mut self) {
-        let Some(path) = rfd::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Rack report.csv").save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Rack report.csv").save_file() else { return };
         let rows = rack_rows(&self.doc);
         if rows.len() <= 1 {
             self.status = "There are no racks to report: right-click a container and choose Make this a rack".into();

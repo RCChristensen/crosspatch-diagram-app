@@ -107,9 +107,25 @@ struct Canvas {
     k: f32,
     h: f32,
     alphas: BTreeMap<u8, String>,
+    /// PDF line end (0 flat, 1 round, 2 square) and corner (0 sharp, 1 round, 2 cut off) codes for what is drawn next.
+    cap: u8,
+    join: u8,
 }
 
 impl Canvas {
+    /// What is drawn from now on takes this style's line ends and corners.
+    fn set_line_style(&mut self, st: &Style) {
+        self.cap = match st.cap {
+            LineCap::Flat => 0,
+            LineCap::Round => 1,
+            LineCap::Square => 2,
+        };
+        self.join = match st.join {
+            LineJoin::Sharp => 0,
+            LineJoin::Round => 1,
+            LineJoin::Bevel => 2,
+        };
+    }
     fn p(&self, q: Pos2) -> (f32, f32) {
         (q.x * self.k, self.h - q.y * self.k)
     }
@@ -128,7 +144,7 @@ impl Canvas {
         let _ = write!(self.out, "/{name} gs ");
     }
     /// A gradient inside a polygon: thin bands of colour, clipped to the shape.
-    fn gradient(&mut self, pts: &[Pos2], c1: Color32, c2: Color32, vertical: bool) {
+    fn gradient(&mut self, pts: &[Pos2], c1: Color32, mid: Option<Color32>, c2: Color32, vertical: bool) {
         if pts.len() < 3 {
             return;
         }
@@ -143,7 +159,12 @@ impl Canvas {
         const BANDS: usize = 32;
         for i in 0..BANDS {
             let (t0, t1) = (i as f32 / BANDS as f32, (i + 1) as f32 / BANDS as f32);
-            let col = crate::render::lerp_color(c1, c2, (t0 + t1) / 2.0);
+            let t = (t0 + t1) / 2.0;
+            let col = match mid {
+                Some(m) if t < 0.5 => crate::render::lerp_color(c1, m, t * 2.0),
+                Some(m) => crate::render::lerp_color(m, c2, (t - 0.5) * 2.0),
+                None => crate::render::lerp_color(c1, c2, t),
+            };
             let (a, b) = if vertical {
                 (pos2(lo.x - 1.0, lo.y + (hi.y - lo.y) * t0), pos2(hi.x + 1.0, lo.y + (hi.y - lo.y) * t1 + 0.6))
             } else {
@@ -169,7 +190,7 @@ impl Canvas {
         }
         if let Some((c, w, pat)) = line {
             let w = (w * 0.75).max(0.2);
-            let _ = write!(self.out, "{} RG {w:.2} w 1 j ", rgb(c));
+            let _ = write!(self.out, "{} RG {w:.2} w {} J {} j ", rgb(c), self.cap, self.join);
             if let Some(l) = pat.lengths() {
                 let list: Vec<String> = l.iter().map(|x| format!("{:.1}", x * w)).collect();
                 let _ = write!(self.out, "[{}] 0 d ", list.join(" "));
@@ -216,6 +237,8 @@ impl Canvas {
 /// line spacing): laid out the way the picture exports lay it out, each styled piece drawn in its own font, size and colour.
 fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
     use crate::richtext as rt;
+    let framed = crate::render::text_frame(s);
+    let s = &*framed;
     let st = &s.style;
     let tr = rt::indent_rect(s, crate::render::text_rect_local(s));
     let lines = rt::wrap_lines(&s.text, &s.rich, st, rt::Marks::of(s), tr.width().max(8.0));
@@ -227,7 +250,7 @@ fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
         HAlign::Center => tr.center().x,
         HAlign::Right => tr.max.x,
     };
-    let top = if s.label_below() || (s.kind.label_top() && total > tr.height()) { tr.min.y } else { tr.center().y - total / 2.0 };
+    let top = crate::render::block_top(s, tr, total);
     // The text turns with the shape but never mirrors; a label under its shape stays upright.
     let angle = if s.label_below() { 0.0 } else { s.angle };
     let (sn, cs) = s.angle.to_radians().sin_cos();
@@ -311,11 +334,13 @@ fn shape_text(cv: &mut Canvas, s: &Shape) {
         cv.text(&lines, &st, anchor, r.height(), s.angle - 90.0);
         return;
     }
+    let framed = crate::render::text_frame(s);
+    let s = &*framed;
     let tr = crate::render::text_rect_local(s);
     let size = s.style.font_size;
     let lines = wrap(&s.text, size, s.style.bold, tr.width().max(8.0));
     let block_h = lines.len() as f32 * size * 1.2;
-    let top = if s.label_below() { tr.min.y } else { tr.center().y - block_h / 2.0 };
+    let top = crate::render::block_top(s, tr, block_h);
     // Rotate with the shape but never mirror the text.
     let a = s.angle.to_radians();
     let (sn, cs) = a.sin_cos();
@@ -362,7 +387,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
     for page in &doc.pages {
         let size = page.size();
         let k = 0.75;
-        let mut cv = Canvas { out: String::new(), k, h: size.y * k, alphas: BTreeMap::new() };
+        let mut cv = Canvas { out: String::new(), k, h: size.y * k, alphas: BTreeMap::new(), cap: 0, join: 0 };
         if page.background != Color32::WHITE {
             let _ = writeln!(cv.out, "q {} rg 0 0 {:.2} {:.2} re f Q", rgb(page.background), size.x * k, size.y * k);
         }
@@ -381,6 +406,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             }
             let s = ruled.as_ref().map(|r| &r.0).unwrap_or(s0);
             let st = &s.style;
+            cv.set_line_style(st);
             let to_page = |q: Pos2| s.to_page(q);
             let line = if st.no_line { None } else { Some((st.line, st.line_width, st.pattern)) };
             let fill = if st.no_fill { None } else { Some(st.fill) };
@@ -419,7 +445,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 let pts: Vec<Pos2> = main.iter().map(|q| to_page(*q)).collect();
                 match st.fill2 {
                     Some(c2) if !st.no_fill => {
-                        cv.gradient(&pts, st.fill, c2, st.grad_vertical);
+                        cv.gradient(&pts, st.fill, st.fill_mid, c2, st.grad_vertical);
                         cv.draw(&pts, true, None, line);
                     }
                     _ => cv.draw(&pts, true, fill, line),
@@ -462,7 +488,16 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             }
             let path = if c.rounded { crate::routing::rounded(&path, crate::routing::CORNER_RADIUS) } else { path };
             let st = &c.style;
+            cv.set_line_style(st);
             cv.draw(&path, false, None, Some((st.line, st.line_width, st.pattern)));
+            // A dot where this line joins another line.
+            for (end, at) in [(c.from, path[0]), (c.to, path[path.len() - 1])] {
+                if end.glued_line().is_some() {
+                    let r = st.line_width * 0.9 + 1.5;
+                    let dot: Vec<Pos2> = (0..12).map(|i| { let a = i as f32 / 12.0 * std::f32::consts::TAU; at + eframe::egui::vec2(a.cos(), a.sin()) * r }).collect();
+                    cv.draw(&dot, true, Some(st.line), None);
+                }
+            }
             let head = (7.0 + st.line_width * 2.0) * c.arrow_scale();
             for (tip, prev, kind) in [(path[path.len() - 1], path[path.len() - 2], c.end_arrow), (path[0], path[1], c.start_arrow)] {
                 if kind == ArrowHead::None {
@@ -524,7 +559,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 }
             }
             if !c.text.trim().is_empty() {
-                let mid = polyline_mid(&path);
+                let mid = c.label_spot(&path);
                 let lines: Vec<String> = c.text.split('\n').map(String::from).collect();
                 let tw = lines.iter().map(|l| text_w(l, st.font_size, st.bold)).fold(0.0, f32::max);
                 let th = lines.len() as f32 * st.font_size * 1.2;
@@ -654,7 +689,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
     let kid_refs: Vec<String> = kids.iter().map(|k| format!("{k} 0 R")).collect();
     w.set(pages_id, format!("<< /Type /Pages /Kids [{}] /Count {} >>", kid_refs.join(" "), kids.len()).into_bytes());
     w.set(catalog, format!("<< /Type /Catalog /Pages {pages_id} 0 R >>").into_bytes());
-    let info = w.add(b"<< /Producer (DiagramCraft) /Creator (DiagramCraft) >>".to_vec());
+    let info = w.add(b"<< /Producer (Diagram++) /Creator (Diagram++) >>".to_vec());
 
     let mut out: Vec<u8> = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();
     let mut offsets = Vec::new();
@@ -703,6 +738,29 @@ mod tests {
         let xref = s.rfind("startxref").unwrap();
         let off: usize = s[xref + 10..].lines().next().unwrap().trim().parse().unwrap();
         assert_eq!(&b[off..off + 4], b"xref");
+    }
+
+    /// Line ends and corners reach the PDF: a cut-off corner on a shape, round corners and square ends on a line.
+    #[test]
+    fn line_ends_and_corners_are_written_to_the_pdf() {
+        use crate::model::*;
+        use eframe::egui::pos2;
+        let mut doc = Document::blank();
+        let mut a = Shape::new(1, ShapeKind::Rectangle, pos2(200.0, 200.0));
+        a.style.join = LineJoin::Bevel;
+        let b = Shape::new(2, ShapeKind::Rectangle, pos2(500.0, 200.0));
+        doc.pages[0].shapes.push(a);
+        doc.pages[0].shapes.push(b);
+        let mut c = Connector::new(3, End::Shape { shape: 1 }, End::Shape { shape: 2 }, Routing::Straight);
+        c.style.cap = LineCap::Square;
+        c.style.join = LineJoin::Round;
+        doc.pages[0].connectors.push(c);
+        let path = std::env::temp_dir().join("ds_linestyle.pdf");
+        super::write(&doc, &path).unwrap();
+        let out = drawing(&std::fs::read(&path).unwrap());
+        assert!(out.contains(" 0 J 2 j "), "a cut-off corner");
+        assert!(out.contains(" 0 J 0 j "), "a plain shape: flat ends, sharp corners");
+        assert!(out.contains(" 2 J 1 j "), "square ends and round corners on the line");
     }
 
     /// A label with rich text is drawn in pieces: bold in the bold font, a coloured word in its colour, an underline as a line, typewriter lettering in Courier.

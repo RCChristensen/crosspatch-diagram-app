@@ -1,6 +1,6 @@
-# DiagramCraft security audit run book
+# Diagram++ security audit run book
 
-How to audit the program, what is checked automatically every time, what is checked by a test, what is checked by hand, and what is still open. The dated results of each audit are the numbered entries in `REMAINING-ISSUES.md` (the latest full one is item 53); this file is the checklist behind them.
+How to audit the program, what is checked automatically every time, what is checked by a test, what is checked by hand, and what is still open. The dated results of each audit are the numbered entries in `REMAINING-ISSUES.md` (the latest full one is item 57); this file is the checklist behind them.
 
 ## The posture being protected
 The program has **no network code of any kind** and runs in the macOS App Sandbox with **no network permission**, able to touch only its own container and files the person picks. Anything that parses a file is an attack surface: every reader has a size limit, runs inside a panic guard, and has a fuzz target. Nothing may read a file without the person opening it in the app.
@@ -25,6 +25,8 @@ The program has **no network code of any kind** and runs in the macOS App Sandbo
 - **The signed app:** sandbox on; hardened runtime on; none of network.client, network.server, get-task-allow, a temporary exception, disabled library validation, unsigned executable memory, JIT or dyld environment variables; and an informational list of the system libraries it links (a networking library showing up is a warning; the installer's sandbox self-test, which shows connections being refused, is the proof).
 - **Sandbox self-test** (the installer runs the app with `--sandbox-selftest`): denied are the network, sending packets, Documents, Desktop, SSH keys, shell history and the unsandboxed settings folder; allowed are only its own container and temporary folder.
 
+- **Test code stays out of the app:** every test module in `src/lib.rs` must be marked `#[cfg(test)]` (built only for `cargo test`), and the signed app, when given, must contain none of the test modules' names (checked with `strings`). The tests, the random-edit tests, the interface hunts and their test data are therefore never part of what is installed.
+
 ## Checked by a test (`cargo test`, so also by `./check.sh`)
 - **Link addresses:** exactly which schemes are allowed (`http`, `https`, `ssh`, `sftp`, `mailto`) and a long list of refused ones (telnet, file, ftp, smb, afp, vnc, javascript, data, credentials, leading dashes), and that the link window's hint names only allowed schemes.
 - **Secrets in pasted configs:** configs from all eight vendor forms (Cisco-style, Arista, Juniper, MikroTik, FortiGate, FortiSwitch, Aruba AOS-CX, ArubaOS-Switch) with made-up enable secrets, user passwords, SNMP communities, TACACS, VPN and routing keys and SSH keys are pasted; none appears in the topology, the `.diagram` file (and so the recovery copies), the `.vsdx`, draw.io, SVG, the web page, any report or the Excel workbook. *Known and by design:* an interface **description** is free text the person wrote and is copied as written.
@@ -38,8 +40,14 @@ The program has **no network code of any kind** and runs in the macOS App Sandbo
 - **Settings:** a damaged settings file cannot give a zero, negative or non-finite grid or snap value.
 - **Files the app keeps** (saved versions, recovery copies, print PDFs, settings, folder lists) are private to the account (0600 files, 0700 folders).
 
-## Fuzzing (27 targets; each reader of outside data)
-`vsdx`, `vsdx_parts`, `vdx`, `vsd`, `vss_stream`, `drawio`, `emf`, `emf_dib`, `icon`, `sqlite` (also draws its ERD), `csv`, `workbook`, `stencil`, `text_diagram`, `macro_text`, `formula`, `address`, `config_text` (every vendor), `subnet_input`, `route_table`, `vlan_table`, `if_status`, `directory`, `reachability`, `svg_shapes`, `msproject`, `diagram_json` (a native `.diagram` file taken through its link check, size check, drawing, routing and draw.io export). Latest runs found nothing; every target was still finding new paths at 99% of its run, so more hours would still add coverage. A new reader is not finished until it has a target, a seed and a ten-minute run.
+## Window and interface hunts (random use of the screen)
+`cargo test` (in `./check.sh`, about 15 seconds together) opens every window the command search can open, clicks through every ribbon tab, and uses the whole program at random, checking after every action that nothing panics, the drawing is intact and every window settles to a steady size within the screen. Longer versions, run after adding a window, a ribbon button or an interaction: `cargo test poke_every_window_long -- --ignored`, `click_through_the_ribbon_long`, `use_the_program_long` (1 to 3 minutes each). A window that grows without end is reported with the pokes that caused it. File pickers do nothing under test and the saved-files folder is a throwaway, so these cannot touch real files.
+
+## Monkey test (random edits)
+`cargo test monkey_tests` (in `./check.sh`, about 4 seconds) makes random edits with every newest feature on a drawing, checking after each step that every number is real and no line points at a missing shape or line, and every 60 steps saves to `.vsdx` (checked and read back), draw.io (well-formed), PDF, SVG, picture and the native file. `cargo test monkey_long -- --ignored` is the longer run (about a minute): run it after adding an editing feature, and add the new operation to `step()` in `src/monkey_tests.rs`.
+
+## Fuzzing (28 targets; each reader of outside data)
+`vsdx`, `vsdx_parts`, `vdx`, `vsd`, `vss_stream`, `drawio`, `emf`, `emf_dib`, `icon`, `sqlite` (also draws its ERD), `csv`, `workbook`, `stencil`, `text_diagram`, `macro_text`, `formula`, `address`, `config_text` (every vendor), `subnet_input`, `route_table`, `vlan_table`, `if_status`, `directory`, `reachability`, `svg_shapes`, `msproject`, `diagram_json` (a native `.diagram` file taken through its link check, size check, drawing, routing and draw.io export), `server_inventory` (host printouts, inventory tables for the drift check, and the dependency and capacity readers over shape data). Latest runs found nothing; every target was still finding new paths at 99% of its run, so more hours would still add coverage. A new reader is not finished until it has a target, a seed and a ten-minute run.
 
 ## Checked by hand (not automated)
 - Unsafe code: only the macOS window and save-panel glue, the clock call and the sandbox self-test, each with its reason (a lint requires one); none in new code.

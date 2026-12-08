@@ -143,7 +143,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
             let line = |ui: &mut Ui, t: egui::RichText| {
                 ui.add(egui::Label::new(t).wrap_mode(egui::TextWrapMode::Extend));
             };
-            line(ui, egui::RichText::new("DiagramCraft").strong().size(13.0));
+            line(ui, egui::RichText::new("Diagram++").strong().size(13.0));
             line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(grey(90)));
             line(ui, egui::RichText::new("No data leaves this Mac").size(11.0).color(grey(110)));
         });

@@ -157,7 +157,7 @@ impl App {
     // ---- Spreadsheet link ---------------------------------------------------------------
 
     pub fn link_data_dialog(&mut self) {
-        let Some(p) = rfd::FileDialog::new().set_title("Choose a spreadsheet or database").add_filter("Spreadsheet or database", &["csv", "xlsx", "sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
+        let Some(p) = crate::dialog::FileDialog::new().set_title("Choose a spreadsheet or database").add_filter("Spreadsheet or database", &["csv", "xlsx", "sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
         let tables = if crate::sqlite::looks_like_sqlite(&p) { crate::sqlite::tables(&p).unwrap_or_default() } else { Vec::new() };
         let table = tables.first().cloned().unwrap_or_default();
         match read_table_in(&p, &table) {

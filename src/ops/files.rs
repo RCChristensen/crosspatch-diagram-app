@@ -104,11 +104,11 @@ impl App {
     }
 
     pub fn open_dialog(&mut self) {
-        let picked = rfd::FileDialog::new()
+        let picked = crate::dialog::FileDialog::new()
             .add_filter("All drawings", &["vsdx", "vsdm", "vstx", "diagram", "vsd", "vdx", "vtx", "vssx", "vss", "vsx", "drawio", "xml"])
             .add_filter("draw.io / diagrams.net", &["drawio", "xml"])
             .add_filter("Visio drawing", &["vsdx", "vsdm", "vstx", "vsd", "vdx", "vtx"])
-            .add_filter("DiagramCraft drawing", &["diagram", "json"])
+            .add_filter("Diagram++ drawing", &["diagram", "json"])
             .pick_file();
         if let Some(p) = picked {
             self.open_path(p);
@@ -124,7 +124,7 @@ impl App {
         use crate::savepanel::Format;
         [
             Format { label: "Visio Drawing (.vsdx)", ext: "vsdx" },
-            Format { label: "DiagramCraft Drawing", ext: "diagram" },
+            Format { label: "Diagram++ Drawing", ext: "diagram" },
             Format { label: "PNG Image", ext: "png" },
             Format { label: "SVG Drawing", ext: "svg" },
             Format { label: "PDF Document (all pages)", ext: "pdf" },
@@ -251,9 +251,9 @@ impl App {
 
     pub fn import_stencil_dialog(&mut self, folder: bool) {
         let picked: Option<Vec<PathBuf>> = if folder {
-            rfd::FileDialog::new().set_title("Choose a folder of icons or stencils").pick_folder().map(|f| vec![f])
+            crate::dialog::FileDialog::new().set_title("Choose a folder of icons or stencils").pick_folder().map(|f| vec![f])
         } else {
-            rfd::FileDialog::new()
+            crate::dialog::FileDialog::new()
                 .set_title("Choose Visio stencils or icon pictures")
                 .add_filter("Stencils, icons and ZIP downloads", &["vssx", "vssm", "vss", "vst", "vsx", "vsdx", "zip", "png", "jpg", "jpeg", "svg", "gif", "bmp"])
                 .pick_files()

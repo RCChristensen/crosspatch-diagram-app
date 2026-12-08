@@ -1,4 +1,4 @@
-//! The real limits of the networking things DiagramCraft reads and stores. Anything typed, pasted
+//! The real limits of the networking things Diagram++ reads and stores. Anything typed, pasted
 //! or opened that falls outside them is ignored instead of being trusted, so odd input can't push a
 //! calculation past what a number can hold (or draw thousands of boxes for a range nobody has).
 
