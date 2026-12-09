@@ -513,7 +513,7 @@ mod tests {
 
     #[test]
     fn the_window_makes_a_new_tab_and_leaves_the_compared_tabs_alone() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = drawing(&[("a", ""), ("b", "")], &[("a", "b", "Gi1", "Gi1", "")]);
         h.app.new_tab();
         h.app.doc = drawing(&[("a", ""), ("b", ""), ("c", "")], &[("a", "b", "Gi1", "Gi1", ""), ("b", "c", "Gi2", "Gi1", "")]);

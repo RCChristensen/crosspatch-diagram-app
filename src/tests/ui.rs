@@ -2713,7 +2713,7 @@ fn every_window_the_commands_open_settles_to_one_size_and_fits_the_screen() {
 
 
 /// Do something a person might do inside a window, at a random spot of it, and describe it.
-fn poke(h: &mut Harness, r: Rect, rng: &mut crate::monkey_tests::Rng) -> String {
+fn poke(h: &mut Harness, r: Rect, rng: &mut crate::tests::random_edits::Rng) -> String {
     use eframe::egui::{Event, Key, MouseWheelUnit};
     let at = pos2(r.min.x + 4.0 + rng.range(0.0, (r.width() - 8.0).max(1.0)), r.min.y + 4.0 + rng.range(0.0, (r.height() - 8.0).max(1.0)));
     match rng.below(8) {
@@ -2773,7 +2773,7 @@ fn sizes_after_settling(h: &mut Harness) -> (WindowSizes, WindowSizes) {
 
 /// Poke at the windows that are open, like a person: clicks, scrolling, pinching, typing and keys. After every poke the windows must settle to a steady size,
 /// and none may be bigger than the screen. Returns what went wrong, with the pokes that led to it.
-fn poke_open_windows(h: &mut Harness, screen_h: f32, pokes: usize, rng: &mut crate::monkey_tests::Rng) -> Option<String> {
+fn poke_open_windows(h: &mut Harness, screen_h: f32, pokes: usize, rng: &mut crate::tests::random_edits::Rng) -> Option<String> {
     let mut done: Vec<String> = Vec::new();
     for k in 0..pokes {
         let wins = open_windows(h);
@@ -2828,7 +2828,7 @@ fn poke_every_window(doc_name: &str, load: &dyn Fn(&mut App), screen_h: f32, pok
         if open_windows(&h).iter().all(|w| before.contains(&w.0)) {
             continue;
         }
-        let mut rng = crate::monkey_tests::Rng(seed * 1_000_003 + n as u64 * 7_919 + 88172645463325252);
+        let mut rng = crate::tests::random_edits::Rng(seed * 1_000_003 + n as u64 * 7_919 + 88172645463325252);
         if let Some(what) = poke_open_windows(&mut h, screen_h, pokes, &mut rng) {
             problems.push(format!("[{doc_name}, screen {screen_h}] \"{}\" {what}", cmd.name));
         }
@@ -2850,7 +2850,7 @@ fn click_through_the_ribbon(doc_name: &str, load: &dyn Fn(&mut App), screen_h: f
         for _ in 0..4 {
             h.frame();
         }
-        let mut rng = crate::monkey_tests::Rng(seed * 998_244_353 + t as u64 * 104_729 + 88172645463325252);
+        let mut rng = crate::tests::random_edits::Rng(seed * 998_244_353 + t as u64 * 104_729 + 88172645463325252);
         for k in 0..clicks {
             // The ribbon band: under the tab names and the top bar, above the drawing.
             let at = pos2(rng.range(6.0, 1434.0), rng.range(52.0, 150.0));
@@ -2967,11 +2967,11 @@ fn use_the_program_at_random(doc_name: &str, load: &dyn Fn(&mut App), screen_h: 
     for _ in 0..4 {
         h.frame();
     }
-    let mut rng = crate::monkey_tests::Rng(seed * 6_700_417 + 88172645463325252);
+    let mut rng = crate::tests::random_edits::Rng(seed * 6_700_417 + 88172645463325252);
     let mut done: Vec<String> = Vec::new();
     for n in 0..actions {
         // Most pointer actions aim at a shape (or near one), the rest anywhere on the screen.
-        let on_a_shape = |h: &Harness, rng: &mut crate::monkey_tests::Rng| -> Pos2 {
+        let on_a_shape = |h: &Harness, rng: &mut crate::tests::random_edits::Rng| -> Pos2 {
             let page = h.app.cur();
             if !page.shapes.is_empty() && rng.chance(70) {
                 let s = &page.shapes[rng.below(page.shapes.len())];
@@ -3063,7 +3063,7 @@ fn use_the_program_at_random(doc_name: &str, load: &dyn Fn(&mut App), screen_h: 
         for _ in 0..3 {
             h.frame();
         }
-        if let Some(bad) = crate::monkey_tests::damage(&h.app) {
+        if let Some(bad) = crate::tests::random_edits::damage(&h.app) {
             let last: Vec<&String> = done.iter().rev().take(8).collect();
             return Err(format!("[{doc_name}, seed {seed}] after action {n}: {bad}. The last actions (newest first): {last:?}"));
         }

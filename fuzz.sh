@@ -23,9 +23,10 @@ for t in $LIST; do
     DICT=""
     case "$t" in vsdx_parts|vdx|drawio) DICT="-dict=fuzz/dictionaries/xml.dict";; esac
     if cargo +nightly fuzz run "$t" -- -max_total_time="$SECS" -timeout=20 -rss_limit_mb=2048 -max_len=200000 $DICT > "fuzz/logs/$t.log" 2>&1; then
-        DONE=$(grep -E '^Done [0-9]+ runs' "fuzz/logs/$t.log" | tail -1)
+        # (every grep below may find nothing, which must not stop the script: a run that finds no new paths used to end the whole sweep silently)
+        DONE=$(grep -E '^Done [0-9]+ runs' "fuzz/logs/$t.log" | tail -1 || true)
         TOTAL=$(echo "$DONE" | awk '{print $2}')
-        LASTNEW=$(grep -E '^#[0-9]+[[:space:]]+(NEW|REDUCE)' "fuzz/logs/$t.log" | grep NEW | tail -1 | sed -E 's/^#([0-9]+).*/\1/')
+        LASTNEW=$(grep -E '^#[0-9]+[[:space:]]+(NEW|REDUCE)' "fuzz/logs/$t.log" | grep NEW | tail -1 | sed -E 's/^#([0-9]+).*/\1/' || true)
         echo "   no problem found: $DONE"
         if [ -n "$TOTAL" ] && [ "$TOTAL" -gt 0 ] && [ -n "$LASTNEW" ]; then
             PCT=$(( LASTNEW * 100 / TOTAL ))

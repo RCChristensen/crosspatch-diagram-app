@@ -1,7 +1,13 @@
 //! Draw a network from neighbour data: pasted `show cdp neighbors` / `show lldp neighbors`
 //! output (table or `detail` form, one device or many), or a CSV of device/port pairs.
 //! Devices are placed in tiers (firewalls/routers on top, then what hangs off them) and every
-//! link is drawn with its port names at both ends.
+//! link is drawn with its port names at both ends. Cisco-style output (IOS, IOS-XE, NX-OS) is read here; the layouts of Arista, Juniper, Aruba and MikroTik are
+//! read in `vendors.rs`.
+
+mod vendors;
+
+#[cfg(test)]
+mod vendor_tests;
 
 use crate::app::*;
 use crate::datalink::parse_csv;
@@ -172,7 +178,9 @@ fn parse_tables(text: &str, local_hint: &str, topo: &mut Topology) {
             continue;
         }
         let low = line.to_lowercase();
-        if low.contains("device id") && (low.contains("local intf") || low.contains("local intrfce") || low.contains("local interface") || low.contains("local port")) {
+        // (NX-OS writes the header as "Device-ID".)
+        let header = low.replace('-', " ");
+        if header.contains("device id") && (header.contains("local intf") || header.contains("local intrfce") || header.contains("local interface") || header.contains("local port")) {
             in_table = true;
             cdp = low.contains("platform");
             continue;
@@ -405,6 +413,9 @@ fn parse_inner(text: &str, local_hint: &str) -> Topology {
     let mut topo = Topology::default();
     parse_details(text, local_hint, &mut topo);
     parse_tables(text, local_hint, &mut topo);
+    // Arista, Juniper, Aruba and MikroTik layouts (Cisco-style output is read above).
+    vendors::parse_vendor_details(text, local_hint, &mut topo);
+    vendors::parse_vendor_tables(text, local_hint, &mut topo);
     if topo.links.is_empty() {
         parse_pairs(text, &mut topo);
     }
@@ -706,7 +717,7 @@ mod size_tests {
 
     #[test]
     fn a_window_size_the_person_chose_is_kept_and_double_clicking_the_grip_goes_back() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.screen_h = 1400.0;
         h.app.net.topo.open = true;
         h.app.net.topo.text = "-----\nDevice ID: sw2\nIP address: 10.0.0.2\nPlatform: cisco WS-C3850-24P,  Capabilities: Switch\nInterface: Gi1/0/1,  Port ID (outgoing port): Gi1/0/2\n".to_string();

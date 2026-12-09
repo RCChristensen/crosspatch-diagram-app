@@ -166,7 +166,7 @@ mod tests {
     use super::*;
     use crate::netcheck::{Logic, Spot};
 
-    fn find(h: &crate::ui_tests::Harness, name: &str) -> Spot {
+    fn find(h: &crate::tests::ui::Harness, name: &str) -> Spot {
         for (pi, p) in h.app.doc.pages.iter().enumerate() {
             if let Some(s) = p.shapes.iter().find(|s| s.text == name) {
                 return Spot { page: pi, shape: s.id };
@@ -175,8 +175,8 @@ mod tests {
         panic!("no {name}");
     }
 
-    fn example() -> crate::ui_tests::Harness {
-        let mut h = crate::ui_tests::Harness::new();
+    fn example() -> crate::tests::ui::Harness {
+        let mut h = crate::tests::ui::Harness::new();
         h.app.new_from_template(crate::templates::Template::Example);
         for _ in 0..3 {
             h.frame();

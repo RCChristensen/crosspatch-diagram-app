@@ -507,7 +507,7 @@ mod tests {
 
     #[test]
     fn check_diagram_lists_marks_selects_and_survives_saving() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.doc.pages[0] = page();
         h.app.page = 0;

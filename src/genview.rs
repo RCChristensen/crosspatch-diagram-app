@@ -132,7 +132,7 @@ mod tests {
         app.do_undo();
         assert_eq!(app.doc.pages.len(), made);
         // The strip draws over a generated page (and over an ordinary one it draws nothing).
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = app.doc.clone();
         for p in 0..h.app.doc.pages.len() {
             h.app.switch_page(p);

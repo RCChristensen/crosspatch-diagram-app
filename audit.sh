@@ -80,7 +80,7 @@ awk '/^\[profile\.release\]/{f=1; next} /^\[/{f=0} f' Cargo.toml | grep -q "^ove
 untagged=$(awk '/^mod [a-z_]*(tests|appicon)[ ]*;/ { if (prev != "#[cfg(test)]") print FILENAME ": " $0 } { prev = $0 }' src/lib.rs)
 if [ -z "$untagged" ]; then ok "every test module in src/lib.rs is marked #[cfg(test)] (built only for cargo test, never into the app)"; else bad "test module(s) not marked #[cfg(test)], so they would be built into the app:"; echo "$untagged" | sed 's/^/        /' >&2; fi
 if [ -d "$APP" ] && command -v strings > /dev/null 2>&1; then
-    leaked=$(strings "$APP/Contents/MacOS/"* 2>/dev/null | grep -E "monkey_tests|ui_tests::|security_tests::|limit_tests::|picture_tests::|compat_tests::|diagramplusplus-test-support" | head -3 || true)
+    leaked=$(strings "$APP/Contents/MacOS/"* 2>/dev/null | grep -E "tests::(ui|random_edits|security|limits|pictures|compat|vendor_readers)|monkey_tests|ui_tests::|diagramplusplus-test-support" | head -3 || true)
     if [ -z "$leaked" ]; then ok "the built app contains none of the test modules"; else bad "the built app contains test code:"; echo "$leaked" | sed 's/^/        /' >&2; fi
 fi
 

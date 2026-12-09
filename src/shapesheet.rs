@@ -830,7 +830,7 @@ mod tests {
         assert_eq!(again.pages[0].shapes[0].formulas, doc.pages[0].shapes[0].formulas);
 
         // Through the app: recalc runs on its own and marks the drawing changed.
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = doc;
         h.app.page = 0;
         h.app.dirty = false;

@@ -7,12 +7,12 @@
 mod access;
 #[cfg(test)]
 mod appicon;
+#[cfg(test)]
+mod tests;
 mod app;
 mod background;
 mod canvas;
 mod connpoints;
-#[cfg(test)]
-mod compat_tests;
 mod drawio;
 mod examples;
 mod drawio_check;
@@ -86,6 +86,7 @@ mod pagetheme;
 mod scale;
 mod smartguides;
 mod diagramtools;
+mod vendortables;
 mod dialog;
 mod arrayshapes;
 mod rulerguides;
@@ -117,16 +118,6 @@ mod templates;
 mod topology;
 mod vdx;
 mod vlanview;
-#[cfg(test)]
-mod ui_tests;
-#[cfg(test)]
-mod security_tests;
-#[cfg(test)]
-mod limit_tests;
-#[cfg(test)]
-mod picture_tests;
-#[cfg(test)]
-mod monkey_tests;
 mod vss_convert;
 mod vss_read;
 mod vsdx_check;

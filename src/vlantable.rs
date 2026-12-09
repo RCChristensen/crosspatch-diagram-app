@@ -27,6 +27,12 @@ pub fn parse(text: &str) -> Vec<(u16, String)> {
             out.push((id, if BUILT_IN.contains(name) { String::new() } else { (*name).to_string() }));
         }
     }
+    // Aruba and Juniper layouts (see `vendortables.rs`).
+    for (id, name) in crate::vendortables::vlans(text) {
+        if out.len() < MAX_VLANS && !out.iter().any(|(i, _)| *i == id) {
+            out.push((id, name));
+        }
+    }
     out
 }
 
@@ -147,7 +153,7 @@ VLAN Name                             Status    Ports
 
     #[test]
     fn the_example_network_now_has_vlans_so_its_vlan_view_has_boxes_with_names() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.new_from_template(crate::templates::Template::Example);
         h.app.switch_page(0);
         h.app.generate_view("vlan");
@@ -165,7 +171,7 @@ VLAN Name                             Status    Ports
 
     #[test]
     fn the_vlan_table_window_adds_vlans_to_the_device_and_forgets_the_paste() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let id = h.app.doc.alloc_id();
@@ -191,10 +197,10 @@ VLAN Name                             Status    Ports
 
     #[test]
     fn set_as_spanning_tree_root_moves_rivals_and_follows_the_device_across_pages() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.new_from_template(crate::templates::Template::Example);
-        let find = |h: &crate::ui_tests::Harness, name: &str| -> Vec<(usize, u64)> { h.app.doc.pages.iter().enumerate().flat_map(|(pi, p)| p.shapes.iter().filter(move |s| s.text == name).map(move |s| (pi, s.id))).collect() };
-        let prio = |h: &crate::ui_tests::Harness, at: (usize, u64)| h.app.doc.pages[at.0].shape(at.1).and_then(|s| s.data.iter().find(|d| d.label == "STP priority").map(|d| d.value.clone()));
+        let find = |h: &crate::tests::ui::Harness, name: &str| -> Vec<(usize, u64)> { h.app.doc.pages.iter().enumerate().flat_map(|(pi, p)| p.shapes.iter().filter(move |s| s.text == name).map(move |s| (pi, s.id))).collect() };
+        let prio = |h: &crate::tests::ui::Harness, at: (usize, u64)| h.app.doc.pages[at.0].shape(at.1).and_then(|s| s.data.iter().find(|d| d.label == "STP priority").map(|d| d.value.clone()));
         let dist1 = find(&h, "dist1");
         assert!(dist1.len() >= 2, "dist1 is drawn on more than one page");
         let core1 = find(&h, "core1")[0];

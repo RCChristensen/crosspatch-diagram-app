@@ -334,7 +334,7 @@ fn the_depends_on_pen_makes_every_line_dragged_a_needs_line_until_escape() {
 }
 
 /// One random mouse action: a drag of some kind, started and finished the way the mouse code does it.
-fn mouse_step(a: &mut App, rng: &mut crate::monkey_tests::Rng) -> &'static str {
+fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'static str {
     let page = a.cur();
     let at = pos2(rng.range(-100.0, 1300.0), rng.range(-100.0, 900.0));
     let shape = (!page.shapes.is_empty()).then(|| page.shapes[rng.below(page.shapes.len())].id);
@@ -445,18 +445,18 @@ fn mouse_step(a: &mut App, rng: &mut crate::monkey_tests::Rng) -> &'static str {
     }
 }
 
-fn page_line_other(a: &App, not: u64, rng: &mut crate::monkey_tests::Rng) -> Option<u64> {
+fn page_line_other(a: &App, not: u64, rng: &mut crate::tests::random_edits::Rng) -> Option<u64> {
     let others: Vec<u64> = a.cur().connectors.iter().map(|c| c.id).filter(|i| *i != not).collect();
     (!others.is_empty()).then(|| others[rng.below(others.len())])
 }
 
 #[test]
 fn random_mouse_drags_mixed_with_other_edits_never_break_the_drawing() {
-    use crate::monkey_tests::{Rng, damage, export_everything, step};
+    use crate::tests::random_edits::{Rng, damage, export_everything, step};
     let mut seen: std::collections::BTreeMap<&str, usize> = Default::default();
     for seed in 1..=5u64 {
         let mut rng = Rng(seed * 7_919 + 88172645463325252);
-        let mut a = crate::monkey_tests::app();
+        let mut a = crate::tests::random_edits::app();
         a.cur_mut().no_smart_routing = true;
         a.snap = false;
         for n in 0..300 {

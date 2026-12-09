@@ -150,7 +150,7 @@ fn each_include_choice_removes_the_data_it_names_from_shapes_and_links_not_just_
 
 #[test]
 fn closing_a_builder_window_wipes_the_paste_the_cache_and_the_text_boxes_memory() {
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.net.cfg.open = true;
     h.app.net.cfg.text = CONFIG.to_string();
     h.app.net.cfg.extra_text = "core-sw1#show cdp neighbors\nNEIGHBORMARKER".to_string();
@@ -171,7 +171,7 @@ fn closing_a_builder_window_wipes_the_paste_the_cache_and_the_text_boxes_memory(
         assert!(state.is_none_or(|s| s.cursor.char_range().is_none()), "the text box still remembers an edit");
     }
     // Drawing from a paste clears it the same way.
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.net.cfg.open = true;
     h.app.net.cfg.text = CONFIG.to_string();
     for _ in 0..3 {
@@ -515,7 +515,7 @@ fn a_reader_that_panics_gives_an_error_message_and_opening_a_deeply_nested_file_
     assert_eq!(crate::limits::guard_parse(|| Ok::<_, String>(7)), Ok(7));
     assert_eq!(crate::limits::guard_parse(|| Err::<u8, _>("plain error".to_string())), Err("plain error".to_string()));
     // Through the real Open: a .vdx nested far too deeply opens with a visible note.
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     let depth = 200;
     let vdx = format!("<VisioDocument xmlns=\"http://schemas.microsoft.com/visio/2003/core\"><Pages><Page ID=\"0\" Name=\"P\"><PageSheet/><Shapes>{}{}</Shapes></Page></Pages></VisioDocument>", "<Shape ID=\"2\"><Shapes>".repeat(depth), "</Shapes></Shape>".repeat(depth));
     let path = std::env::temp_dir().join(format!("ds_sec_deep_{}.vdx", std::process::id()));
@@ -746,7 +746,7 @@ fn a_drawio_file_with_numbers_of_1e38_keeps_them_out_of_the_drawing() {
 fn new_comments_and_title_blocks_never_take_the_mac_user_name() {
     // The macOS account name must not end up in a drawing the person shares.
     let me = std::env::var("USER").unwrap_or_default();
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.add_comment();
     h.app.toggle_title_block();
     let page = h.app.cur();

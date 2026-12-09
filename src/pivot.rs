@@ -93,7 +93,7 @@ pub fn pivot_view(doc: &mut Document, source: usize, fields: &[String], show_dev
     let mut capped = false;
 
     // Place a box and everything below it; returns its id and its horizontal middle.
-    #[allow(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
     fn place(doc: &mut Document, src: &Page, n: &Node, level: usize, x0: f32, show: bool, shapes: &mut Vec<Shape>, conns: &mut Vec<Connector>, nodes: &mut usize, capped: &mut bool) -> Option<(u64, f32)> {
         if *nodes >= MAX_NODES {
             *capped = true;

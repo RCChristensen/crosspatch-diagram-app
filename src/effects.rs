@@ -292,7 +292,7 @@ mod tests {
 
     #[test]
     fn effects_draw_export_and_survive_every_save() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let a = h.app.add_shape(ShapeKind::Rectangle, pos2(300.0, 300.0));

@@ -467,7 +467,7 @@ mod tests {
         use crate::model::*;
         let path = std::env::temp_dir().join("ds_inventory_link.sqlite");
         std::fs::write(&path, FIXTURE).unwrap();
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         // One shape already on the page, called like a row.

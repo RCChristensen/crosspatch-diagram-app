@@ -40,12 +40,12 @@ fn code_of(token: &str) -> char {
     }
 }
 
-fn is_address(s: &str) -> bool {
+pub(crate) fn is_address(s: &str) -> bool {
     s.parse::<Ipv4Addr>().is_ok()
 }
 
 /// "10.1.1.0/24" (or "10.1.1.0" with a length from a "subnetted" heading) as text.
-fn prefix_of(token: &str, heading_len: Option<u8>) -> Option<String> {
+pub(crate) fn prefix_of(token: &str, heading_len: Option<u8>) -> Option<String> {
     let t = token.trim_end_matches(',');
     match t.split_once('/') {
         Some((a, l)) if is_address(a) && l.parse::<u8>().is_ok_and(|l| l <= 32) => Some(t.to_string()),
@@ -125,6 +125,9 @@ pub fn parse(text: &str) -> Vec<RouteLine> {
         };
         out.push(route);
     }
+    // Aruba CX, Juniper and MikroTik layouts (see `vendortables.rs`).
+    out.extend(crate::vendortables::routes(text));
+    out.truncate(MAX_ROUTES);
     out
 }
 
@@ -333,7 +336,7 @@ S        172.16.2.0 [1/0] via 10.1.0.9
 
     #[test]
     fn the_window_adds_the_routes_and_forgets_the_paste() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let id = h.app.doc.alloc_id();

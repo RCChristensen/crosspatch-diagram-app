@@ -866,7 +866,7 @@ mod tests {
 
     #[test]
     fn the_buttons_work_on_selected_shapes_and_keep_lines_attached() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let a = h.app.add_shape(ShapeKind::Rectangle, pos2(300.0, 300.0));

@@ -13,7 +13,7 @@ fn part(z: &mut zip::ZipArchive<std::fs::File>, name: &str) -> String {
 
 #[test]
 fn saved_files_follow_visios_own_layout() {
-    let mut doc = crate::ui_tests::network_demo();
+    let mut doc = crate::tests::ui::network_demo();
     doc.pages.push(Page::new("Second".into()));
     let path = std::env::temp_dir().join("ds_compat.vsdx");
     write(&doc, &path).unwrap();
@@ -84,7 +84,7 @@ fn saved_files_follow_visios_own_layout() {
 #[test]
 fn the_check_catches_what_visio_rejects() {
     use std::io::Write;
-    let doc = crate::ui_tests::network_demo();
+    let doc = crate::tests::ui::network_demo();
     let good = std::env::temp_dir().join("ds_check_good.vsdx");
     write(&doc, &good).unwrap();
     // Re-pack the file with a wrong shape: a duplicated shape id and a NaN cell.
@@ -112,7 +112,7 @@ fn the_check_catches_what_visio_rejects() {
 
 #[test]
 fn comments_title_block_legend_and_colour_rules_survive_a_visio_save() {
-    let mut doc = crate::ui_tests::network_demo();
+    let mut doc = crate::tests::ui::network_demo();
     let p = &mut doc.pages[0];
     p.show_legend = true;
     p.title_block = Some(TitleBlock { title: "HQ network".into(), site: "Oslo".into(), author: "R. C.".into(), revision: "B".into(), date: "2026-11-03".into() });

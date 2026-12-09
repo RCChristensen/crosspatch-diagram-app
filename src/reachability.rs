@@ -79,6 +79,112 @@ fn parse_route(line: &str) -> Option<Route> {
     Some(Route { net: u32::from(net) & mask(len), len, next_hop, exit })
 }
 
+/// What a line of a Juniper, FortiGate or MikroTik config says about the device it is in.
+enum Effect {
+    /// The device's name (so the lines after it belong to it).
+    Host(String),
+    Route(Route),
+    /// It runs a routing protocol whose routes cannot be seen here.
+    Dynamic,
+}
+
+/// Where a vendor's config has got to: FortiGate's `config router static` block (its `edit`, `set dst` and `set gateway` lines make one route at `next`) and
+/// MikroTik's current `/section` (its `add` lines belong to it).
+#[derive(Default)]
+struct VendorState {
+    fg_static: bool,
+    fg_dst: Option<(Ipv4Addr, u8)>,
+    fg_gateway: Option<Ipv4Addr>,
+    mt_section: String,
+}
+
+fn route_to(net: Ipv4Addr, len: u8, hop: Ipv4Addr) -> Route {
+    Route { net: u32::from(net) & mask(len), len, next_hop: Some(hop), exit: String::new() }
+}
+
+fn cidr(tok: &str) -> Option<(Ipv4Addr, u8)> {
+    let (n, l) = tok.split_once('/')?;
+    Some((n.parse().ok()?, l.parse::<u8>().ok().filter(|l| *l <= 32)?))
+}
+
+/// `key=value` words of a MikroTik line.
+fn mikrotik_value<'a>(toks: &[&'a str], key: &str) -> Option<&'a str> {
+    toks.iter().find_map(|t| t.strip_prefix(key).and_then(|r| r.strip_prefix('=')))
+}
+
+fn vendor_line(t: &str, lower: &str, st: &mut VendorState) -> Option<Effect> {
+    let toks: Vec<&str> = t.split_whitespace().collect();
+    let low: Vec<&str> = lower.split_whitespace().collect();
+    let name_of = |s: &str| Effect::Host(s.trim_matches('"').split('.').next().unwrap_or("").to_string());
+    // Juniper (set form): host name, static routes, protocols.
+    if let ["set", "system", "host-name", name, ..] = toks.as_slice() {
+        return Some(name_of(name));
+    }
+    if let ["set", "routing-options", "static", "route", net, "next-hop", hop, ..] = toks.as_slice() {
+        let ((n, l), h) = (cidr(net)?, hop.parse::<Ipv4Addr>().ok()?);
+        return Some(Effect::Route(route_to(n, l, h)));
+    }
+    if matches!(low.as_slice(), ["set", "protocols", "ospf" | "ospf3" | "bgp" | "rip" | "ripng" | "isis", ..]) {
+        return Some(Effect::Dynamic);
+    }
+    // FortiGate: `set hostname`, the static route block, and the routing protocols.
+    if let ["set", "hostname", name] = toks.as_slice() {
+        return Some(name_of(name));
+    }
+    if low.as_slice() == ["config", "router", "static"] {
+        st.fg_static = true;
+        (st.fg_dst, st.fg_gateway) = (None, None);
+        return None;
+    }
+    if matches!(low.as_slice(), ["config", "router", "ospf" | "ospf6" | "bgp" | "rip" | "ripng" | "isis"]) {
+        return Some(Effect::Dynamic);
+    }
+    if st.fg_static {
+        match low.as_slice() {
+            ["edit", ..] => (st.fg_dst, st.fg_gateway) = (None, None),
+            ["set", "dst", net, m] => {
+                let (a, l) = (net.parse::<Ipv4Addr>().ok()?, prefix(m)?);
+                st.fg_dst = Some((a, l));
+            }
+            ["set", "gateway", gw] => st.fg_gateway = gw.parse().ok(),
+            ["next"] => {
+                let gw = st.fg_gateway.take();
+                let (n, l) = st.fg_dst.take().unwrap_or((Ipv4Addr::UNSPECIFIED, 0));
+                return gw.map(|g| Effect::Route(route_to(n, l, g)));
+            }
+            ["end"] => st.fg_static = false,
+            _ => {}
+        }
+        return None;
+    }
+    // MikroTik: `/section` lines, `add key=value ...` lines, and the one-line form `/ip route add ...`.
+    if t.starts_with('/') {
+        let words: Vec<&str> = toks.iter().copied().take_while(|w| !w.starts_with("add") && !w.starts_with("set") && !w.contains('=')).collect();
+        st.mt_section = words.join(" ").to_lowercase();
+        let rest: Vec<&str> = toks[words.len()..].to_vec();
+        if st.mt_section.starts_with("/routing ospf") || st.mt_section.starts_with("/routing bgp") || st.mt_section.starts_with("/routing rip") || st.mt_section.starts_with("/routing isis") {
+            return Some(Effect::Dynamic);
+        }
+        return mikrotik_action(&st.mt_section.clone(), &rest);
+    }
+    if low.first().is_some_and(|w| *w == "add" || *w == "set") {
+        return mikrotik_action(&st.mt_section.clone(), &toks);
+    }
+    None
+}
+
+fn mikrotik_action(section: &str, toks: &[&str]) -> Option<Effect> {
+    match (section, toks.first().copied()) {
+        ("/ip route", Some("add")) => {
+            let (n, l) = cidr(mikrotik_value(toks, "dst-address")?)?;
+            let hop = mikrotik_value(toks, "gateway")?.parse::<Ipv4Addr>().ok()?;
+            Some(Effect::Route(route_to(n, l, hop)))
+        }
+        ("/system identity", Some("set")) => mikrotik_value(toks, "name").map(|n| Effect::Host(n.trim_matches('"').to_string())),
+        _ => None,
+    }
+}
+
 /// The devices in a paste of running configs: interface addresses, static routes and whether a routing protocol is used.
 pub fn read(text: &str) -> Vec<Dev> {
     let mut devs: Vec<Dev> = runconfig::parse(text, "")
@@ -92,6 +198,7 @@ pub fn read(text: &str) -> Vec<Dev> {
         .collect();
     // Routes and protocols belong to the device whose config they are in: follow `hostname` lines and `host#show run` prompts.
     let mut cur: Option<usize> = None;
+    let mut vendor = VendorState::default();
     for raw in text.lines() {
         let t = raw.trim();
         let lower = t.to_lowercase();
@@ -99,6 +206,26 @@ pub fn read(text: &str) -> Vec<Dev> {
             let h = h.trim().split('.').next().unwrap_or("");
             cur = devs.iter().position(|d| d.name.eq_ignore_ascii_case(h));
             continue;
+        }
+        // Juniper, FortiGate and MikroTik name their device, route and run protocols in their own words (indented or not).
+        match vendor_line(t, &lower, &mut vendor) {
+            Some(Effect::Host(h)) => {
+                cur = devs.iter().position(|d| d.name.eq_ignore_ascii_case(&h));
+                continue;
+            }
+            Some(Effect::Route(r)) => {
+                if let Some(i) = cur {
+                    devs[i].routes.push(r);
+                }
+                continue;
+            }
+            Some(Effect::Dynamic) => {
+                if let Some(i) = cur {
+                    devs[i].dynamic = true;
+                }
+                continue;
+            }
+            None => {}
         }
         if let Some(at) = t.find(['#', '>']) {
             let (host, cmd) = (&t[..at], t.get(at + 1..).unwrap_or("").trim().to_lowercase());

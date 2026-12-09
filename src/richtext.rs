@@ -149,7 +149,7 @@ pub fn indent_rect(s: &Shape, tr: eframe::egui::Rect) -> eframe::egui::Rect {
 const TAB: &str = "\u{2003}\u{2003}\u{2003}\u{2003}";
 
 /// The label as an egui layout job, with a bullet or number in front of every non-empty line when `marks` says so.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
 pub fn layout_job(text: &str, rich: &[CharStyle], base: &Style, spacing: f32, marks: Marks, zoom: f32, wrap: f32, color: Color32, pass: Pass) -> LayoutJob {
     let mut job = LayoutJob::default();
     job.wrap.max_width = wrap;
@@ -393,7 +393,7 @@ mod tests {
 
     #[test]
     fn underline_and_strike_buttons_mark_whole_labels_and_toggle() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let a = h.app.add_shape(ShapeKind::Rectangle, eframe::egui::pos2(200.0, 200.0));
@@ -545,7 +545,7 @@ mod tests {
 
     #[test]
     fn formatting_a_label_in_the_editor_and_committing_keeps_it() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let id = h.app.add_shape(ShapeKind::Rectangle, eframe::egui::pos2(300.0, 200.0));
@@ -630,7 +630,7 @@ mod tests {
 
     #[test]
     fn a_script_set_in_the_editor_is_kept_when_the_label_is_committed() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let id = h.app.add_shape(ShapeKind::Rectangle, eframe::egui::pos2(300.0, 200.0));

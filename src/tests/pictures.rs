@@ -79,7 +79,7 @@ fn every_built_in_page_still_draws_the_way_it_did() {
         assert!(*lo < 250, "{name} came out blank");
     }
     if std::env::var("UPDATE_PICTURES").is_ok() {
-        let mut text = String::from("# Coarse picture signatures of the built-in pages (see picture_tests.rs). Lines: name, a tab, 160 hex bytes.\n");
+        let mut text = String::from("# Coarse picture signatures of the built-in pages (see tests/pictures.rs). Lines: name, a tab, 160 hex bytes.\n");
         for (name, sig) in &now {
             text += &format!("{name}\t{}\n", sig.iter().map(|b| format!("{b:02x}")).collect::<String>());
         }

@@ -223,7 +223,7 @@ fn uplink_oversubscription_compares_the_links_below_a_device_with_the_ones_above
 
 #[test]
 fn the_uplink_load_window_runs_changes_its_limit_and_draws() {
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.new_from_template(crate::templates::Template::Example);
     h.app.netcheck.all_pages = true;
     h.app.run_oversub(None);
@@ -271,7 +271,7 @@ fn a_trace_for_one_vlan_goes_round_a_trunk_that_does_not_allow_it_or_names_the_t
     assert!(trace_path_vlan(&net, &doc, a, d, false, Logic::SpanningTree, Some(20)).is_some());
     // A VLAN no trunk allows: no path, and the window names the lines on the way that do not carry it.
     data(&mut doc, "c", "d", &[]);
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.doc = doc;
     h.app.page = 0;
     h.app.netcheck.all_pages = false;
@@ -306,7 +306,7 @@ fn the_trunk_check_lists_disagreeing_ends_empty_trunks_and_native_vlans_outside_
     assert!(text.iter().any(|t| t.contains("c Gi2") && t.contains("native VLAN 99 is not in its allowed list")), "{text:?}");
     assert!(found.iter().all(|f| f.kind == Kind::LinkProblem && f.conn.is_some()));
     // The window runs it, draws it and a click goes to the line's device.
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.doc = doc;
     h.app.page = 0;
     h.app.netcheck.all_pages = false;
@@ -324,12 +324,12 @@ fn the_trunk_check_lists_disagreeing_ends_empty_trunks_and_native_vlans_outside_
 fn select_downstream_and_within_hops_choose_the_devices_that_depend_on_one_or_are_near_it() {
     // core - dist - acc1, acc2; core - dist2 - acc3. Downstream of dist is dist, acc1, acc2.
     let doc = doc_of(vec![page(&["core", "dist", "dist2", "acc1", "acc2", "acc3"], &[("core", "", "dist", "", ""), ("core", "", "dist2", "", ""), ("dist", "", "acc1", "", ""), ("dist", "", "acc2", "", ""), ("dist2", "", "acc3", "", "")])]);
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.doc = doc;
     h.app.page = 0;
     h.app.netcheck.all_pages = false;
-    let id = |h: &crate::ui_tests::Harness, n: &str| h.app.doc.pages[0].shapes.iter().find(|s| s.text == n).unwrap().id;
-    let names = |h: &crate::ui_tests::Harness| -> Vec<String> {
+    let id = |h: &crate::tests::ui::Harness, n: &str| h.app.doc.pages[0].shapes.iter().find(|s| s.text == n).unwrap().id;
+    let names = |h: &crate::tests::ui::Harness| -> Vec<String> {
         let mut v: Vec<String> = h.app.selection.iter().filter_map(|s| if let Sel::Shape(i) = s { h.app.cur().shape(*i).map(|s| s.text.clone()) } else { None }).collect();
         v.sort();
         v
@@ -376,7 +376,7 @@ fn the_spanning_tree_view_gives_each_connected_part_a_root_and_lists_its_blocked
     assert!(f2.iter().any(|f| f.kind == Kind::StpRoot && f.text == "s2 is the root bridge"), "{:?}", f2.iter().map(|f| &f.text).collect::<Vec<_>>());
     assert_eq!(g2, 0);
     // The window runs it and draws.
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.doc = doc;
     h.app.page = 0;
     h.app.netcheck.all_pages = false;
@@ -430,12 +430,12 @@ fn a_routed_trace_follows_the_routing_tables_through_the_switches_between_router
     let e3 = routed_path(&na, &away, na.find_by_name("pc1").unwrap(), na.find_by_name("pc2").unwrap(), &HashSet::new()).unwrap_err();
     assert!(e3.contains("10.9.9.9") && e3.contains("r1"), "{e3}");
     // In the window: the logic is offered, the trace runs and a failure says where.
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.doc = doc;
     h.app.page = 0;
     h.app.netcheck.all_pages = false;
     h.app.net_logic = Logic::Routed;
-    let id = |h: &crate::ui_tests::Harness, n: &str| h.app.doc.pages[0].shapes.iter().find(|s| s.text == n).unwrap().id;
+    let id = |h: &crate::tests::ui::Harness, n: &str| h.app.doc.pages[0].shapes.iter().find(|s| s.text == n).unwrap().id;
     let (a, b) = (id(&h, "pc1"), id(&h, "pc2"));
     h.app.run_trace_between(Spot { page: 0, shape: a }, Spot { page: 0, shape: b });
     for _ in 0..3 {
@@ -505,7 +505,7 @@ fn a_switchs_port_count_comes_from_its_access_ports_data_or_its_model_and_uplink
     assert_eq!(found.len(), 1);
     assert!(found[0].text.contains("48 links below") && found[0].text.contains(":1"), "{}", found[0].text);
     // The window's switch turns it on from the model.
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     let mut d2 = doc.clone();
     d2.pages[0].shapes.iter_mut().find(|s| s.text == "acc").unwrap().data.push(DataField { label: "Model".into(), value: "C9300-48P".into() });
     h.app.doc = d2;

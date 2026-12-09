@@ -314,7 +314,7 @@ impl PageExtras {
 }
 
 /// A plain rectangle with optional text, tagged so Diagram++ skips it when it reads the file back.
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
 fn generated_shape(out: &mut String, next: &mut u32, page_h_in: f32, name: &str, r: Rect, fill: Option<Color32>, line: Option<Color32>, text: &str, size_pt: f32, left: bool) {
     let vid = *next;
     *next += 1;

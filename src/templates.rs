@@ -282,7 +282,7 @@ fn place_shape(doc: &mut Document, set: &crate::stencils::CustomStencil, name: &
     id
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
 fn join(doc: &mut Document, a: u64, b: u64, routing: Routing, start: ArrowHead, end: ArrowHead, text: &str, ends: (&str, &str)) {
     let id = doc.alloc_id();
     let mut c = Connector::new(id, End::Shape { shape: a }, End::Shape { shape: b }, routing);

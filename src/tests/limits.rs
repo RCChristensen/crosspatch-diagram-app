@@ -3,7 +3,7 @@
 
 use crate::app::*;
 use crate::model::*;
-use crate::ui_tests::Harness;
+use crate::tests::ui::Harness;
 use eframe::egui::{self, Color32, pos2, vec2};
 
 fn blank() -> Harness {

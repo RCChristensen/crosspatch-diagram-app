@@ -279,7 +279,7 @@ fn tree(ids: &[u64], edges: &[(u64, u64)]) -> Tree {
     t
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
 fn place(id: &u64, x0: f32, t: &Tree, width: &HashMap<u64, f32>, start: &[f32], level_main: &[f32], depth: &HashMap<u64, usize>, down: bool, out: &mut HashMap<u64, Pos2>) {
     let d = depth[id];
     let mid_main = start[d] + level_main[d] / 2.0;
@@ -542,7 +542,7 @@ mod tests {
 
     #[test]
     fn dragging_a_handle_of_a_ratio_locked_shape_keeps_its_proportions() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         let id = h.app.add_shape(ShapeKind::Rectangle, pos2(400.0, 300.0));

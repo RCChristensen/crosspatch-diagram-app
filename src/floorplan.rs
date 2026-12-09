@@ -277,7 +277,7 @@ mod tests {
         let diagonal = make_wall(3, pos2(0.0, 0.0), pos2(100.0, 100.0)).unwrap();
         assert!((diagonal.angle - 45.0).abs() < 0.01);
         // Drawn with the tool: the end jumps onto the end of a wall already there.
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         h.app.tool = Tool::Wall;
@@ -345,7 +345,7 @@ mod tests {
 
     #[test]
     fn dropping_a_door_from_the_panel_snaps_it_and_dragging_one_does_too() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = Document::blank();
         h.app.page = 0;
         h.app.cur_mut().shapes.push(make_wall(1, pos2(200.0, 300.0), pos2(500.0, 300.0)).unwrap());

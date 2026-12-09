@@ -191,7 +191,7 @@ fn the_window_loads_a_file_guesses_columns_and_builds_a_replaceable_page() {
     let dir = std::env::temp_dir();
     let path = dir.join("ds_staff.csv");
     std::fs::write(&path, "Employee,Manager,Job Title,Department\nAnn,,CEO,Exec\nBob,Ann,CTO,Tech\n").unwrap();
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.doc = Document::blank();
     h.app.page = 0;
     h.app.open_wizard(Kind::Org);
@@ -259,7 +259,7 @@ fn the_directory_wizard_loads_a_file_and_builds_the_page() {
     std::fs::create_dir_all(&dir).unwrap();
     let file = dir.join("ad.csv");
     std::fs::write(&file, "DistinguishedName,ObjectClass,Name\n\"OU=Sales,DC=corp,DC=local\",organizationalUnit,Sales\n\"CN=Ann,OU=Sales,DC=corp,DC=local\",user,Ann\n").unwrap();
-    let mut h = crate::ui_tests::Harness::new();
+    let mut h = crate::tests::ui::Harness::new();
     h.app.open_wizard(Kind::Directory);
     h.app.wizard_load(file, "");
     assert_eq!(h.app.wizard.cols[0], Some(0), "the distinguished name column is found");

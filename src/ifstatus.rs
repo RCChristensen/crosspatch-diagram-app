@@ -66,6 +66,10 @@ fn looks_like_interface(tok: &str) -> bool {
 
 /// The ports in `show interfaces status` output (IOS, IOS-XE, NX-OS), split per device at each prompt line.
 pub fn parse(text: &str) -> Vec<DeviceStatus> {
+    // Aruba and Juniper layouts have their own reader (the Cisco one would take the Juniper admin column for the link state).
+    if let Some(devs) = crate::vendortables::interface_status(text) {
+        return devs;
+    }
     let mut out: Vec<DeviceStatus> = vec![DeviceStatus::default()];
     let mut total = 0;
     for line in text.lines() {
@@ -362,7 +366,7 @@ Po1       bundle             connected    trunk      a-full  a-20G
 
     #[test]
     fn the_window_and_the_right_click_set_speeds_forget_the_paste_and_undo() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.doc = drawing();
         h.app.page = 0;
         h.app.open_status_for_all();

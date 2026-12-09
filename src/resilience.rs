@@ -758,7 +758,7 @@ mod tests {
 
     #[test]
     fn clicking_a_device_in_the_map_window_goes_to_it_changing_page_and_moving_the_view_only_when_it_is_out_of_sight() {
-        let mut h = crate::ui_tests::Harness::new();
+        let mut h = crate::tests::ui::Harness::new();
         h.app.new_from_template(crate::templates::Template::Example);
         h.app.need_fit = true;
         for _ in 0..3 {

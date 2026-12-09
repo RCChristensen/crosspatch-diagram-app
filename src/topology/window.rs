@@ -56,7 +56,7 @@ pub fn nothing_found_message(config: bool) -> &'static str {
     if config {
         "No device configuration found in this text. Paste the output of show running-config (IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate or FortiSwitch)."
     } else {
-        "No neighbors found in this text. Paste the output of show cdp neighbors or show lldp neighbors (or a CSV of Device, Port, Neighbor, Neighbor port)."
+        "No neighbors found in this text. Paste the output of show cdp neighbors or show lldp neighbors (Cisco IOS, IOS-XE, NX-OS), show lldp neighbors from Arista, Juniper or Aruba, or /ip neighbor print from MikroTik (or a CSV of Device, Port, Neighbor, Neighbor port)."
     }
 }
 
@@ -267,7 +267,7 @@ impl App {
           let scroll_h = if user_size.is_some() { (ui.available_height() - 16.0).max(80.0) } else { room - 32.0 };
           egui::ScrollArea::vertical().max_height(scroll_h).auto_shrink([false, user_size.is_none()]).show(ui, |ui| {
             ui.label(RichText::new(if config { "Paste show running-config from one or several devices (or load several files at once)." } else { "Paste show cdp / lldp neighbors from one or several devices, or a CSV of device and port pairs." }).size(11.0).color(Color32::from_gray(100)))
-                .on_hover_text(if config { "IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate and FortiSwitch. Best for edge devices and for VLAN and address data. Links are only as good as the interface descriptions (\"to core-sw1 Te1/0/1\") and shared point-to-point subnets they come from; for switch-to-switch links use From Neighbors, whose data is live." } else { "Output of show cdp neighbors, show lldp neighbors (or their detail versions), or a table of Device, Port, Neighbor, Neighbor port as CSV. Use the detail form to get model names." });
+                .on_hover_text(if config { "IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate and FortiSwitch. Best for edge devices and for VLAN and address data. Links are only as good as the interface descriptions (\"to core-sw1 Te1/0/1\") and shared point-to-point subnets they come from; for switch-to-switch links use From Neighbors, whose data is live." } else { "Output of show cdp neighbors or show lldp neighbors (or their detail versions) on Cisco IOS, IOS-XE and NX-OS; show lldp neighbors (table or detail) on Arista, Juniper, Aruba CX and ArubaOS-Switch; /ip neighbor print on MikroTik (its table has no neighbour port, so those links show none); or a table of Device, Port, Neighbor, Neighbor port as CSV. Use the detail form to get model names. FortiGate and FortiSwitch neighbour output is not read yet (their configs are: use From Config)." });
             ui.add_space(4.0);
             // Nothing to paste yet? Fill the box with the made-up example network (28 devices) to try the Network tab with.
             if self.net.topo.text.trim().is_empty() && self.net.topo.attach_to.is_none() {
