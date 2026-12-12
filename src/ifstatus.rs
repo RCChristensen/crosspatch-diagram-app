@@ -139,10 +139,9 @@ pub fn apply(doc: &mut Document, devs: &[DeviceStatus], only: Option<&str>) -> R
     let drawn: HashSet<String> = doc.pages.iter().enumerate().flat_map(|(pi, p)| p.shapes.iter().map(move |s| crate::netcheck::identity(pi, s))).collect();
     report.not_drawn = by_device.keys().filter(|k| !drawn.contains(*k)).cloned().collect();
     report.not_drawn.sort();
-    let pages = doc.pages.len();
-    for pi in 0..pages {
-        let idents: HashMap<u64, String> = doc.pages[pi].shapes.iter().map(|s| (s.id, crate::netcheck::identity(pi, s))).collect();
-        for c in &mut doc.pages[pi].connectors {
+    for (pi, page) in doc.pages.iter_mut().enumerate() {
+        let idents: HashMap<u64, String> = page.shapes.iter().map(|s| (s.id, crate::netcheck::identity(pi, s))).collect();
+        for c in &mut page.connectors {
             let mut speeds: Vec<u32> = Vec::new();
             for (end, label) in [(&c.from, &c.start_label), (&c.to, &c.end_label)] {
                 let Some(ident) = end.glued_shape().and_then(|s| idents.get(&s)) else { continue };

@@ -10,7 +10,7 @@ arboard = "3.7"
 base64 = "0.23.1"
 calamine = "0.40.0"
 cfb = "0.17.0"
-eframe = { version = "0.38.0", features = ["persistence"] }
+eframe = { version = "0.38.0", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "links", "system_fonts", "wgpu", "persistence"] }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp", "gif", "tiff"] }
 miniz_oxide = "0.9"
 png = "0.18.1"
