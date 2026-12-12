@@ -1,8 +1,8 @@
 # Test results
 
-Latest build: **0.6.1** (tag `v0.6.1`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **0.6.2** (tag `v0.6.2`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
 
-Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.99.1), synthetic data only.
+Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.100.1), synthetic data only.
 
 ```
 cargo test
@@ -15,7 +15,9 @@ cargo test
     test result: ok. 589 passed; 0 failed; 3 ignored   [0.5.0, the same command, which now also runs audit.sh (standing security checks)]
     test result: ok. 671 passed; 0 failed; 10 ignored   [0.6.0, the same command; the ignored ones are the longer random-edit, window and ribbon hunts and developer tools, each run by hand and clean]
     test result: ok. 681 passed; 0 failed; 10 ignored   [0.6.1, the same command]
+    test result: ok. 686 passed; 0 failed; 10 ignored   [0.6.2, the same command, on rustc 1.100.1; the four long hunts also clean]
     fuzz: all 28 readers run against 0.6.0 (60 s to 5 min each, in chunks): nothing found   [REMAINING-ISSUES 69 and 70]
+    fuzz: all 29 readers run against 0.6.2 (2 min each, then again 1 min each on the new compilers; `legacy_sheets` 15 min, 1,588,420 inputs): nothing found   [REMAINING-ISSUES 75 to 79]
 
 Fuzzing of 0.3.2: 24 targets (`./fuzz_deep.sh 5`, about 25 target-hours, over 75 million inputs). One find (EMF pen width, CHANGELOG 5.1), fixed; a recheck of that target and of both crash inputs was clean. Final coverage and run counts are in `fuzz/logs/deep.log` (not part of the release).
 

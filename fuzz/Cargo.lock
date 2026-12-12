@@ -788,7 +788,7 @@ checksum = "7eed2c4702fa172d1ce21078faa7c5203e69f5394d48cc436d25928394a867a2"
 
 [[package]]
 name = "diagramcraft"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "arboard",
  "base64",
