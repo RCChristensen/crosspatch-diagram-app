@@ -140,7 +140,7 @@ pub(crate) fn picture_item(path: &Path, raw: Vec<u8>) -> Option<StencilItem> {
         // The picture drawing code is someone else's, and a crafted SVG (a circle with a radius of 1e17, found by fuzzing) makes it panic: that
         // must skip the one icon, not end the program.
         std::panic::catch_unwind(|| -> Option<Vec<u8>> {
-            let tree = resvg::usvg::Tree::from_data(&raw, &crate::export::svg_options()).ok()?;
+            let tree = resvg::usvg::Tree::from_data(&raw, &crate::export::svg_options(), &crate::export::svg_resolvers()).ok()?;
             let size = tree.size();
             let scale = 256.0 / size.width().max(size.height()).max(1.0);
             let (w, h) = ((size.width() * scale).ceil() as u32, (size.height() * scale).ceil() as u32);

@@ -18,6 +18,7 @@ displaydoc proc-macro
 document-features proc-macro
 encoding_rs build-script
 enumn proc-macro
+fearless_simd_macros proc-macro
 foreign-types-macros proc-macro
 getrandom build-script
 glutin build-script

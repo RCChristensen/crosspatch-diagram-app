@@ -131,7 +131,7 @@ pub fn svg_to_shape(raw: &[u8]) -> Result<(Shape, Report), String> {
     let raw = raw.to_vec();
     // The SVG reader is someone else's code: a crafted file once made it panic, so it runs guarded and gives a message.
     std::panic::catch_unwind(move || -> Result<(Shape, Report), String> {
-        let tree = usvg::Tree::from_data(&raw, &crate::export::svg_options()).map_err(|e| format!("this isn't an SVG that can be read: {e}"))?;
+        let tree = usvg::Tree::from_data(&raw, &crate::export::svg_options(), &crate::export::svg_resolvers()).map_err(|e| format!("this isn't an SVG that can be read: {e}"))?;
         let size = tree.size();
         let (w, h) = (size.width().max(1.0), size.height().max(1.0));
         let (mut paths, mut points, mut report) = (Vec::new(), 0usize, Report::default());

@@ -292,7 +292,7 @@ impl App {
                 }
             });
             ui.separator();
-            ui.horizontal(|ui| {
+            {
                 let configured = found.devices.iter().filter(|d| d.cfg.is_some()).count();
                 let summary = if found.devices.is_empty() {
                     // Only once something has been pasted, and only to say it wasn't found.
@@ -303,7 +303,9 @@ impl App {
                     format!("Found {} devices and {} links.", found.devices.len(), found.links.len())
                 };
                 let problem = found.devices.is_empty() && !self.net.topo.text.trim().is_empty();
-                ui.label(if problem { RichText::new(summary).color(Color32::from_rgb(0xC6, 0x28, 0x28)) } else { RichText::new(summary) });
+                ui.add(egui::Label::new(if problem { RichText::new(summary).color(Color32::from_rgb(0xC6, 0x28, 0x28)) } else { RichText::new(summary) }).wrap());
+            }
+            ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui.add_enabled(!found.devices.is_empty(), egui::Button::new(RichText::new(if attached_name.is_some() { "Add to the diagram" } else { "Draw the network" }).color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
                         build = true;

@@ -209,3 +209,10 @@ path = "fuzz_targets/reachability.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "legacy_sheets"
+path = "fuzz_targets/legacy_sheets.rs"
+test = false
+doc = false
+bench = false

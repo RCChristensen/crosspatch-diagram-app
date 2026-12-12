@@ -120,6 +120,18 @@ pub fn workbook(data: &[u8]) {
     let _ = crate::datalink::read_table_in(&path, "");
 }
 
+/// An old-format spreadsheet (.xls, .xlsb or .ods; the first byte picks which), through the third-party reader: the formats of RUSTSEC-2026-0628.
+pub fn legacy_sheets(data: &[u8]) {
+    // Silenced as in `workbook`: the program catches a panic inside that reader; one that escapes the catch still unwinds out of here and is a find.
+    std::panic::set_hook(Box::new(|_| {}));
+    let (ext, body) = match data.split_first() {
+        Some((b, rest)) => (["xls", "xlsb", "ods"][(*b % 3) as usize], rest),
+        None => return,
+    };
+    let path = scratch(ext, body);
+    let _ = crate::datalink::read_table_in(&path, "");
+}
+
 /// A downloaded stencil ZIP (or a single stencil file).
 pub fn stencil(data: &[u8]) {
     let path = scratch("zip", data);
@@ -421,6 +433,15 @@ mod seeds {
         put("csv", "devices.csv", b"name,ip,site\r\ncore-sw1,10.0.0.1,HQ\r\n\"edge, fw\",10.0.0.254,\"HQ \"\"main\"\"\"\r\n");
         crate::xlsx::write(&tmp, &[crate::xlsx::Sheet { name: "Devices".into(), rows: vec![vec!["name".into(), "ip".into()], vec!["core-sw1".into(), "10.0.0.1".into()]] }]).unwrap();
         put("workbook", "devices.xlsx", &std::fs::read(&tmp).unwrap());
+        // The old spreadsheet formats (first byte: 0 = .xls, 1 = .xlsb, 2 = .ods).
+        let with = |tag: u8, body: Vec<u8>| {
+            let mut v = vec![tag];
+            v.extend(body);
+            v
+        };
+        put("legacy_sheets", "small.xls", &with(0, crate::tests::legacy_sheets::minimal_xls()));
+        put("legacy_sheets", "junk.xlsb", &with(1, crate::tests::legacy_sheets::minimal_xlsb()));
+        put("legacy_sheets", "small.ods", &with(2, crate::tests::legacy_sheets::minimal_ods()));
         // Old Visio stream parser, picture offsets, icons and pasted network output.
         put("vss_stream", "header", b"Visio (TM) Drawing\r\n\x1a\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00");
         let mut dib = vec![40u8, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1, 0, 24, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];

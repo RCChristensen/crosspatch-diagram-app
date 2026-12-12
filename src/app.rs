@@ -933,9 +933,9 @@ pub fn routing_label(r: Routing) -> &'static str {
 }
 
 fn save_png(img: &egui::ColorImage, path: &std::path::Path, crop: Option<Rect>) -> Result<(), String> {
-    let [w, h] = img.size;
+    let [w, h] = img.resolution();
     let mut buf = image::RgbaImage::new(w as u32, h as u32);
-    for (i, px) in img.pixels.iter().enumerate() {
+    for (i, px) in img.pixels().iter().enumerate() {
         let [r, g, b, a] = px.to_srgba_unmultiplied();
         buf.put_pixel((i % w) as u32, (i / w) as u32, image::Rgba([r, g, b, a]));
     }

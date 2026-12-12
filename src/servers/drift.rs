@@ -279,7 +279,7 @@ impl App {
         });
         self.feat.servers.drift_open = open;
         if load_file
-            && let Some(p) = crate::dialog::FileDialog::new().set_title("Choose an inventory file").add_filter("Inventory", &["csv", "xlsx"]).pick_file()
+            && let Some(p) = crate::dialog::FileDialog::new().set_title("Choose an inventory file").add_filter("Inventory", &["csv", "xlsx", "xls", "xlsb", "ods"]).pick_file()
         {
             match crate::datalink::read_table_in(&p, "").and_then(|(h, r)| read_table(&h, &r)) {
                 Ok(inv) => {

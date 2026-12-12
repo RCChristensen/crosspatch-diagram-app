@@ -8,14 +8,14 @@ license-file = "LICENSE"
 [dependencies]
 arboard = "3.7"
 base64 = "0.23.1"
-calamine = "0.38.0"
-cfb = "0.16.0"
-eframe = { version = "0.37.0", features = ["persistence"] }
+calamine = "0.40.0"
+cfb = "0.17.0"
+eframe = { version = "0.38.0", features = ["persistence"] }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "bmp", "gif", "tiff"] }
-miniz_oxide = "0.8"
+miniz_oxide = "0.9"
 png = "0.18.1"
-resvg = "0.49.0"
-rfd = { version = "0.17.2" }
+resvg = "0.51.0"
+rfd = { version = "0.18.0" }
 roxmltree = "0.21.2"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"

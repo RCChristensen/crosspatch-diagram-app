@@ -311,7 +311,7 @@ fn an_svg_that_points_at_a_file_is_refused_and_its_bytes_never_enter_a_stencil()
         assert!(crate::stencils::svg_outside_reference(format!("<svg><image href=\"{href}\"/></svg>").as_bytes()).is_some(), "{href}");
     }
     // Even if one got past the check, rendering won't load it.
-    let tree = resvg::usvg::Tree::from_data(std::fs::read_to_string(&evil).unwrap().as_bytes(), &crate::export::svg_options()).unwrap();
+    let tree = resvg::usvg::Tree::from_data(std::fs::read_to_string(&evil).unwrap().as_bytes(), &crate::export::svg_options(), &crate::export::svg_resolvers()).unwrap();
     assert!(tree.root().children().iter().all(|n| !matches!(n, resvg::usvg::Node::Image(_))), "the file was not loaded");
     // A normal SVG, and one with an inline picture, still import.
     let plain = dir.join("plain.svg");
@@ -325,6 +325,56 @@ fn an_svg_that_points_at_a_file_is_refused_and_its_bytes_never_enter_a_stencil()
     std::fs::write(&inline, format!("<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><image href='data:image/png;base64,{b64}' width='20' height='20'/><rect width='5' height='5' fill='#112233'/></svg>")).unwrap();
     assert!(crate::stencils::svg_outside_reference(&std::fs::read(&inline).unwrap()).is_none());
     assert_eq!(crate::stencils::import(&[inline]).0.len(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The SVG library's own default WOULD load a picture from a path (checked here, so the test cannot pass by accident); the program's settings never do, by
+/// absolute path, relative path (even with a folder given), or through an SVG embedded in an SVG.
+#[test]
+fn the_svg_library_is_set_so_that_no_outside_file_is_ever_loaded() {
+    use resvg::usvg::{Node, Options, Resolvers, Tree};
+    fn has_image(n: &resvg::usvg::Group) -> bool {
+        n.children().iter().any(|c| match c {
+            Node::Image(_) => true,
+            Node::Group(g) => has_image(g),
+            _ => false,
+        })
+    }
+    let dir = temp("svg_lock");
+    std::fs::create_dir_all(&dir).unwrap();
+    let canary = dir.join("canary.png");
+    image::RgbaImage::from_pixel(4, 4, image::Rgba([250, 10, 20, 255])).save(&canary).unwrap();
+    let svg_abs = format!("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='20' height='20'><image xlink:href='{}' width='20' height='20'/></svg>", canary.display());
+    let svg_rel = "<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='20' height='20'><image xlink:href='canary.png' width='20' height='20'/></svg>";
+    // Control: the library's default settings do load the file.
+    let loose = Options { resources_dir: Some(dir.clone()), ..Options::default() };
+    assert!(has_image(Tree::from_str(&svg_abs, &loose, &Resolvers::default()).unwrap().root()), "the control did not load the file, so this test proves nothing");
+    assert!(has_image(Tree::from_str(svg_rel, &loose, &Resolvers::default()).unwrap().root()), "the control (relative path) did not load the file");
+    // The program's settings never do, even with the folder given.
+    let tight = Options { resources_dir: Some(dir.clone()), ..crate::export::svg_options() };
+    for (name, svg) in [("absolute", svg_abs.as_str()), ("relative", svg_rel)] {
+        assert!(!has_image(Tree::from_str(svg, &tight, &crate::export::svg_resolvers()).unwrap().root()), "{name} path was loaded");
+        assert!(!has_image(Tree::from_str(svg, &tight, &crate::export::svg_resolvers_with_fonts()).unwrap().root()), "{name} path was loaded (with fonts)");
+    }
+    // An SVG inside an SVG (a data address) is read, but its own outside pictures are not.
+    let inner = svg_abs.replace('\'', "\"");
+    let b64 = {
+        use base64::Engine;
+        base64::engine::general_purpose::STANDARD.encode(inner.as_bytes())
+    };
+    let outer = format!("<svg xmlns='http://www.w3.org/2000/svg' xmlns:xlink='http://www.w3.org/1999/xlink' width='20' height='20'><image xlink:href='data:image/svg+xml;base64,{b64}' width='20' height='20'/></svg>");
+    let loose_tree = Tree::from_str(&outer, &loose, &Resolvers::default()).unwrap();
+    let tight_tree = Tree::from_str(&outer, &tight, &crate::export::svg_resolvers()).unwrap();
+    fn deepest_image_has_file(g: &resvg::usvg::Group) -> bool {
+        g.children().iter().any(|c| match c {
+            Node::Image(i) => matches!(i.kind(), resvg::usvg::ImageKind::SVG(t) if has_image(t.root())),
+            Node::Group(g) => deepest_image_has_file(g),
+            _ => false,
+        })
+    }
+    // (The library already refuses outside files inside an embedded SVG, even with its default settings; the check is that this stays true.)
+    assert!(!deepest_image_has_file(loose_tree.root()), "the library started loading files inside an embedded SVG");
+    assert!(!deepest_image_has_file(tight_tree.root()), "a picture inside an embedded SVG was loaded from a file");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -834,17 +884,11 @@ fn fuzz_find_an_emf_pen_far_wider_than_the_picture_does_not_panic_the_painter() 
 }
 
 #[test]
-fn old_binary_and_opendocument_spreadsheets_are_refused_and_xlsx_and_csv_still_open() {
-    // RUSTSEC-2026-0628: the reader's .xls, .xlsb and .ods parsers trust offsets and counts in the file. Until there is a fixed version they are not used.
+fn xlsx_and_csv_open_and_a_renamed_or_damaged_file_gives_a_message() {
+    // (The old .xls, .xlsb and .ods formats, once refused because of RUSTSEC-2026-0628, are read again and tested in `tests/legacy_sheets.rs`.)
     let dir = std::env::temp_dir().join("ds_legacy_sheets");
     std::fs::create_dir_all(&dir).unwrap();
-    for name in ["a.xls", "a.xlsb", "a.ods", "a.XLS", "a.xlt"] {
-        let path = dir.join(name);
-        std::fs::write(&path, b"\xD0\xCF\x11\xE0 not really a workbook").unwrap();
-        let err = crate::datalink::read_table_in(&path, "").unwrap_err();
-        assert!(err.contains("not opened for now") && err.contains(".xlsx"), "{name}: {err}");
-    }
-    // A damaged or renamed file given an .xlsx name goes to the .xlsx reader only and gives a message, not a crash.
+    // A damaged or renamed file given an .xlsx name goes to the .xlsx reader and gives a message, not a crash.
     let fake = dir.join("renamed.xlsx");
     std::fs::write(&fake, b"\xD0\xCF\x11\xE0 an old file with a new name").unwrap();
     assert!(crate::datalink::read_table_in(&fake, "").is_err());

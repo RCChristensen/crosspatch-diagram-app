@@ -157,7 +157,7 @@ impl App {
     // ---- Spreadsheet link ---------------------------------------------------------------
 
     pub fn link_data_dialog(&mut self) {
-        let Some(p) = crate::dialog::FileDialog::new().set_title("Choose a spreadsheet or database").add_filter("Spreadsheet or database", &["csv", "xlsx", "sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
+        let Some(p) = crate::dialog::FileDialog::new().set_title("Choose a spreadsheet or database").add_filter("Spreadsheet or database", &["csv", "xlsx", "xls", "xlsb", "ods", "sqlite", "sqlite3", "db", "db3"]).pick_file() else { return };
         let tables = if crate::sqlite::looks_like_sqlite(&p) { crate::sqlite::tables(&p).unwrap_or_default() } else { Vec::new() };
         let table = tables.first().cloned().unwrap_or_default();
         match read_table_in(&p, &table) {
@@ -422,7 +422,7 @@ fn check_table_file(path: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-/// An .xlsx (a zip archive) unpacked here under counted limits and packed again, uncompressed, in memory, for the spreadsheet reader to open. The unpacking
+/// An .xlsx, .xlsb or .ods (each a zip archive) unpacked here under counted limits and packed again, uncompressed, in memory, for the spreadsheet reader to open. The unpacking
 /// counts the bytes it actually produces, so a file that lies about its unpacked size ("zip bomb") is stopped at the limit; the reader then only ever sees
 /// an archive whose sizes are true and small.
 fn clean_xlsx(path: &std::path::Path) -> Result<std::io::Cursor<Vec<u8>>, String> {
@@ -442,17 +442,19 @@ fn clean_xlsx(path: &std::path::Path) -> Result<std::io::Cursor<Vec<u8>>, String
     Ok(out)
 }
 
+/// The rows of the first sheet of an opened workbook, as text.
+fn first_sheet<R: calamine::Reader<std::io::Cursor<Vec<u8>>>>(opened: Result<R, R::Error>) -> Result<Vec<Vec<String>>, String> {
+    let mut wb = opened.map_err(|e| format!("{e:?}"))?;
+    let range = wb.worksheet_range_at(0).ok_or("the workbook has no sheets")?.map_err(|e| format!("{e:?}"))?;
+    Ok(range.rows().map(|r| r.iter().map(|c| c.to_string()).collect()).collect())
+}
+
 /// Headers and rows of a spreadsheet, or of one table (the first when `table` is empty) of a database file.
 pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
     if crate::sqlite::looks_like_sqlite(path) {
         return crate::sqlite::read_table(path, Some(table).filter(|t| !t.is_empty()));
     }
     let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    // The spreadsheet reader's old binary and OpenDocument parsers (.xls, .xlsb, .ods) have an open security advisory (RUSTSEC-2026-0628: a crafted file can
-    // make them panic or ask for unlimited memory, and the second cannot be caught), with no fixed version yet. Until there is one only .xlsx is opened.
-    if matches!(ext.as_str(), "xls" | "xlsb" | "ods" | "xlt" | "xla") {
-        return Err(format!("old spreadsheet files (.{ext}) are not opened for now, because the reader for them has a known security problem. Open the sheet in Excel and save it as .xlsx or .csv, then choose that file"));
-    }
     check_table_file(path)?;
     // A Microsoft Project file saved as XML: its tasks as a table (for the Gantt chart wizard).
     if ext == "xml" {
@@ -463,14 +465,18 @@ pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>
         parse_csv(&String::from_utf8_lossy(&bytes))
     } else {
         // The spreadsheet reader is someone else's code: a damaged file once made it panic (an overflow in reading a cell range), so a panic
-        // inside it is turned into a message here.
-        let clean = clean_xlsx(path)?;
+        // inside it is turned into a message here. The format is chosen by the extension: .xls (old binary) is read from the bytes (size-limited
+        // above); .xlsx, .xlsb and .ods are zip archives, unpacked under counted limits first, so the reader only sees true, small sizes.
+        let old_binary = matches!(ext.as_str(), "xls" | "xlt" | "xla");
+        let input = if old_binary { std::io::Cursor::new(std::fs::read(path).map_err(|e| e.to_string())?) } else { clean_xlsx(path)? };
         std::panic::catch_unwind(move || -> Result<Vec<Vec<String>>, String> {
             use calamine::Reader;
-            // (.xlsx only, read as such: the file's own extension is not allowed to pick one of the other, advisory-listed readers.)
-            let mut wb: calamine::Xlsx<std::io::Cursor<Vec<u8>>> = calamine::Xlsx::new(clean).map_err(|e: calamine::XlsxError| e.to_string())?;
-            let range = wb.worksheet_range_at(0).ok_or("the workbook has no sheets")?.map_err(|e| e.to_string())?;
-            Ok(range.rows().map(|r| r.iter().map(|c| c.to_string()).collect()).collect())
+            match ext.as_str() {
+                "xls" | "xlt" | "xla" => first_sheet(calamine::Xls::new(input)),
+                "xlsb" => first_sheet(calamine::Xlsb::new(input)),
+                "ods" => first_sheet(calamine::Ods::new(input)),
+                _ => first_sheet(calamine::Xlsx::new(input)),
+            }
         })
         .unwrap_or_else(|_| Err("the spreadsheet reader failed on this file (it may be damaged)".to_string()))?
     };

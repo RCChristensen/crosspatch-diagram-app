@@ -11,10 +11,10 @@ targets = ["aarch64-apple-darwin"]
 [advisories]
 version = 2
 yanked = "deny"
-# Triaged 2026-12-05: RUSTSEC-2026-0628 (calamine 0.38.0 and earlier: crafted .xls, .xlsb and .ods files cause panics and unbounded allocation). There is no fixed
-# version yet. The program no longer opens those formats at all (`read_table_in` refuses .xls, .xlsb and .ods with a message and reads .xlsx only, as
-# `calamine::Xlsx`, which the advisory does not name). Remove this entry when a fixed calamine is released and installed (`cargo update -p calamine`).
-ignore = [{ id = "RUSTSEC-2026-0628", reason = "the program refuses .xls, .xlsb and .ods files and reads only .xlsx; no fixed calamine yet" }]
+# RUSTSEC-2026-0628 (calamine 0.38.0 and earlier: crafted .xls, .xlsb and .ods files cause panics and unbounded allocation) was triaged 2026-12-05 with an
+# exception here (and the program refused those three formats). calamine 0.40.0 (fixed from 0.39.0) was installed 2026-12-11, tested with crafted files
+# and a 15-minute fuzz run (`legacy_sheets`), the exception was removed and the formats are read again.
+ignore = []
 
 [licenses]
 version = 2

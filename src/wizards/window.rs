@@ -142,7 +142,7 @@ impl App {
             }
         });
         if pick
-            && let Some(p) = crate::dialog::FileDialog::new().set_title("Choose the table").add_filter("Table or Project XML", &["csv", "xlsx", "xml", "sqlite", "sqlite3", "db", "db3"]).pick_file() {
+            && let Some(p) = crate::dialog::FileDialog::new().set_title("Choose the table").add_filter("Table or Project XML", &["csv", "xlsx", "xls", "xlsb", "ods", "xml", "sqlite", "sqlite3", "db", "db3"]).pick_file() {
                 self.wizard_load(p, "");
             }
         if retable {

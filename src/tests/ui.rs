@@ -3128,3 +3128,36 @@ fn use_the_program_long() {
     assert!(problems.is_empty(), "{} problem(s):\n{}", problems.len(), problems.join("\n"));
     assert!(RANDOM_USE_CHANGES.load(std::sync::atomic::Ordering::Relaxed) >= 100, "the random use hardly changed anything, so the test proved little");
 }
+
+/// Typing into the From Neighbors box made its "nothing recognised" message (one long line that could not wrap) stretch the window to 1,532 pixels, wider than
+/// the screen (found by the window hunt after the window toolkit was updated to 0.38). The window must stay at its own width whatever is typed.
+#[test]
+fn from_neighbors_keeps_its_width_when_text_is_typed() {
+    use eframe::egui::{Event, Key};
+    let mut h = Harness::new();
+    h.screen_h = 900.0;
+    for _ in 0..3 {
+        h.frame();
+    }
+    h.app.net.topo.open = true;
+    for _ in 0..15 {
+        h.frame();
+    }
+    let width = |h: &Harness| open_windows(h).into_iter().map(|(_, r)| r.width()).fold(0.0f32, f32::max);
+    let opened = width(&h);
+    assert!(opened > 100.0 && opened <= 561.0, "the window opened {opened} wide");
+    let (_, r) = open_windows(&h)[0];
+    h.click(pos2(r.center().x, r.min.y + 120.0));
+    for word in ["a", "net", "10.0", "x y"] {
+        h.events.push(Event::Text(word.into()));
+        for _ in 0..4 {
+            h.frame();
+        }
+        assert!(width(&h) <= 561.0, "typing {word:?} stretched the window to {}", width(&h));
+    }
+    h.key(Key::Enter, Modifiers::NONE);
+    for _ in 0..6 {
+        h.frame();
+    }
+    assert!(width(&h) <= 561.0, "Enter stretched the window to {}", width(&h));
+}

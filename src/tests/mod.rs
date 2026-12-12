@@ -10,6 +10,7 @@
 //! | `limits` | `limits.rs` | extreme, odd and hostile values pushed through the features: every size, count and depth limit, and the biggest realistic input read in full |
 //! | `pictures` | `pictures.rs` | every built-in page still draws the way it did (coarse picture signatures) |
 //! | `compat` | `compat.rs` | the rules Visio for the web enforces, learned by comparing our files with ones real Visio wrote |
+//! | `legacy_sheets` | `legacy_sheets.rs` | the old spreadsheet formats (.xls, .xlsb, .ods): real small files open, crafted bad ones (RUSTSEC-2026-0628) end as a message, size limits hold |
 //! | `vendor_readers` | `vendor_readers.rs` | which vendors' pasted output each reader understands, named by vendor |
 //!
 //! The longer hunts are marked `#[ignore]` and run by hand: `cargo test poke_every_window_long -- --ignored` (and `click_through_the_ribbon_long`,
@@ -18,6 +19,7 @@
 //! the chart wizards in `wizards/tests.rs`; the network checks in `netcheck/tests.rs`; the config readers in `runconfig/tests.rs` and `vendorconfig/tests.rs`.
 
 pub(crate) mod compat;
+pub(crate) mod legacy_sheets;
 pub(crate) mod limits;
 pub(crate) mod pictures;
 pub(crate) mod random_edits;

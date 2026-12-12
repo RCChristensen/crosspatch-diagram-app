@@ -534,17 +534,28 @@ pub fn png_size(page: &Page, scale: f32) -> (u32, u32) {
 /// How SVG pictures are read here: an image inside an SVG may only be one that is embedded in the SVG itself (a data
 /// address). A link to a file on this Mac (`<image href="/Users/...">`) is ignored, so a stencil or drawing from someone
 /// else can't pull your files into a picture.
-pub fn svg_options() -> resvg::usvg::Options<'static> {
+pub fn svg_options() -> resvg::usvg::Options {
+    resvg::usvg::Options::default()
+}
+
+/// The outside things an SVG may use while it is read (resvg 0.51 keeps them apart from the options): a picture only if it is embedded in the SVG itself
+/// (a data address, whose own pictures are held to the same rule); every other address, a file or a web page, is refused. No fonts here (text in a stencil
+/// is not drawn): see [`svg_resolvers_with_fonts`].
+pub fn svg_resolvers() -> resvg::usvg::Resolvers<'static> {
     use resvg::usvg;
-    usvg::Options { image_href_resolver: usvg::ImageHrefResolver { resolve_data: usvg::ImageHrefResolver::default_data_resolver(), resolve_string: Box::new(|_, _| None) }, ..Default::default() }
+    usvg::Resolvers { image_href: usvg::ImageHrefResolver { resolve_data: usvg::ImageHrefResolver::default_data_resolver(), resolve_string: Box::new(|_, _, _| None) }, ..Default::default() }
+}
+
+/// [`svg_resolvers`] plus the fonts installed on this Mac (looked up the first time text is drawn), for drawing a page as a picture.
+pub(crate) fn svg_resolvers_with_fonts() -> resvg::usvg::Resolvers<'static> {
+    static FONTS: std::sync::OnceLock<resvg::usvg::FontdbResolver> = std::sync::OnceLock::new();
+    resvg::usvg::Resolvers { font: FONTS.get_or_init(resvg::usvg::FontdbResolver::system), ..svg_resolvers() }
 }
 
 pub fn render_page(page: &Page, images: &BTreeMap<String, String>, scale: f32) -> Result<image::RgbaImage, String> {
     use resvg::{tiny_skia, usvg};
     let svg = page_to_svg(page, images);
-    let mut opt = svg_options();
-    opt.fontdb_mut().load_system_fonts();
-    let tree = usvg::Tree::from_str(&svg, &opt).map_err(|e| format!("couldn't draw the page: {e}"))?;
+    let tree = usvg::Tree::from_str(&svg, &svg_options(), &svg_resolvers_with_fonts()).map_err(|e| format!("couldn't draw the page: {e}"))?;
     let (w, h) = png_size(page, scale);
     let mut pix = tiny_skia::Pixmap::new(w, h).ok_or("the picture would be too large")?;
     resvg::render(&tree, tiny_skia::Transform::from_scale(w as f32 / page.size().x, h as f32 / page.size().y), &mut pix.as_mut());
