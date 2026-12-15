@@ -223,7 +223,13 @@ pub fn polyline_fraction(pts: &[Pos2], p: Pos2) -> f32 {
 
 /// Insert semicircular hops on the horizontal runs of `path` wherever they cross a vertical
 /// run of one of `others`.
+#[cfg(test)]
 pub fn with_jumps(path: &[Pos2], others: &[Vec<Pos2>], r: f32) -> Vec<Pos2> {
+    with_jumps_except(path, others, None, r)
+}
+
+/// `with_jumps` over every line in `others` except the one at index `skip` (the line itself, when `others` is all the lines on the page).
+pub fn with_jumps_except(path: &[Pos2], others: &[Vec<Pos2>], skip: Option<usize>, r: f32) -> Vec<Pos2> {
     if path.len() < 2 || others.is_empty() {
         return path.to_vec();
     }
@@ -237,7 +243,10 @@ pub fn with_jumps(path: &[Pos2], others: &[Vec<Pos2>], r: f32) -> Vec<Pos2> {
         let dir = (b.x - a.x).signum();
         let (lo, hi) = (a.x.min(b.x) + 2.0 * r, a.x.max(b.x) - 2.0 * r);
         let mut xs: Vec<f32> = Vec::new();
-        for o in others {
+        for (oi, o) in others.iter().enumerate() {
+            if skip == Some(oi) {
+                continue;
+            }
             for s in o.windows(2) {
                 let (p, q) = (s[0], s[1]);
                 if (p.x - q.x).abs() > 0.5 {

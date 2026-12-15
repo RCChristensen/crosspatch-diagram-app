@@ -448,3 +448,30 @@ fn grabbing_a_curve_anywhere_adds_a_point_there_and_odd_input_is_safe() {
         assert!(r.len() <= (crate::limits::MAX_BENDS + 1) * CURVE_STEPS + 1);
     }
 }
+
+#[test]
+fn a_horizontal_line_hops_over_a_vertical_one_whichever_of_the_two_was_drawn_first() {
+    let mut first = app();
+    let free = |app: &mut App, from: Pos2, to: Pos2| {
+        let id = app.doc.alloc_id();
+        app.cur_mut().connectors.push(Connector::new(id, End::Free(from), End::Free(to), Routing::Straight));
+        id
+    };
+        // The long horizontal line first, then the vertical one across it.
+    let h = free(&mut first, pos2(100.0, 300.0), pos2(500.0, 300.0));
+    let v = free(&mut first, pos2(300.0, 200.0), pos2(300.0, 400.0));
+    let paths = first.cur().connector_paths();
+    let find = |id: u64| paths.iter().find(|p| p.0 == id).unwrap().1.clone();
+    assert!(find(h).len() > 2 && find(h).iter().any(|p| p.y < 299.0), "the horizontal line hops although it was drawn first: {:?}", find(h));
+    assert_eq!(find(v).len(), 2, "the vertical line stays straight");
+    // Drawn the other way round it is the same.
+    let mut app2 = app();
+    let v2 = free(&mut app2, pos2(300.0, 200.0), pos2(300.0, 400.0));
+    let h2 = free(&mut app2, pos2(100.0, 300.0), pos2(500.0, 300.0));
+    let paths = app2.cur().connector_paths();
+    assert!(paths.iter().find(|p| p.0 == h2).unwrap().1.iter().any(|p| p.y < 299.0));
+    assert_eq!(paths.iter().find(|p| p.0 == v2).unwrap().1.len(), 2);
+    // And with line jumps off nothing hops.
+    app2.cur_mut().no_line_jumps = true;
+    assert_eq!(app2.cur().connector_paths().iter().find(|p| p.0 == h2).unwrap().1.len(), 2);
+}

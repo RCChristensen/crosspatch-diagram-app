@@ -279,6 +279,8 @@ pub struct App {
     pub show_format: bool,
     pub snap: bool,
     pub show_guides: bool,
+    /// ⌘ is held during a drag: move freely, with no snapping to the grid, to other shapes or to a joined port.
+    pub free_move: bool,
     /// Zoom to Area was chosen: the next drag on the page draws the box to zoom into.
     pub zoom_area_armed: bool,
     /// A line role the connector tool gives every new line (the Depends On pen); cleared by Esc or by leaving the connector tool.
@@ -498,6 +500,7 @@ impl App {
             show_format: true,
             snap: true,
             show_guides: true,
+            free_move: false,
             zoom_area_armed: false,
             draw_role: None,
             stencil_search: String::new(),

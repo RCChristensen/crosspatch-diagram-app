@@ -477,3 +477,77 @@ fn random_mouse_drags_mixed_with_other_edits_never_break_the_drawing() {
         assert!(seen.get(kind).copied().unwrap_or(0) >= 20, "{kind} happened only {:?} times: {seen:?}", seen.get(kind));
     }
 }
+
+/// Two devices with one port each, a line between the ports; the first is the one dragged.
+fn two_ported() -> (App, u64, u64) {
+    let mut a = app();
+    let mk = |a: &mut App, x: f32, y: f32| {
+        let id = a.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+        s.size = vec2(200.0, 100.0);
+        s.custom_points = vec![pos2(0.3, -0.5)];
+        a.cur_mut().shapes.push(s);
+        id
+    };
+    let (l, r) = (mk(&mut a, 200.0, 400.0), mk(&mut a, 800.0, 400.0));
+    let id = a.doc.alloc_id();
+    a.cur_mut().connectors.push(Connector::new(id, End::Point { shape: l, idx: 4 }, End::Point { shape: r, idx: 4 }, Routing::RightAngle));
+    (a, l, r)
+}
+
+fn start_move(a: &mut App, id: u64) {
+    let c = a.cur().shape(id).unwrap().center;
+    a.drag = Drag::Move { start: c, orig: vec![(id, c)], conn_orig: Vec::new(), wp_orig: Vec::new(), moved: false, primary: id, copy: false };
+}
+
+#[test]
+fn a_joined_port_lines_up_exactly_with_the_port_it_goes_to_so_the_line_can_be_dead_straight() {
+    let (mut a, l, r) = two_ported();
+    // The port on the right device is at x = 800 + 0.3 * 200 = 860; the left one starts at 260. Dragged to within a few pixels of 860 - 60 + ...
+    let target_x = 800.0; // the left device's centre that puts its port at x = 860
+    start_move(&mut a, l);
+    let c0 = a.cur().shape(l).unwrap().center;
+    update_drag(&mut a, c0 + vec2(target_x - c0.x - 4.0, 0.0), &view(), false, false);
+    let ports = |a: &App| (a.cur().shape(l).unwrap().connection_points()[4], a.cur().shape(r).unwrap().connection_points()[4]);
+    let (pl, pr) = ports(&a);
+    assert_eq!(pl.x, pr.x, "held exactly in line: {pl:?} {pr:?}");
+    // Further away it moves freely, and with ⌘ held it never snaps.
+    start_move(&mut a, l);
+    update_drag(&mut a, c0 + vec2(target_x - c0.x - 30.0, 0.0), &view(), false, false);
+    assert!((ports(&a).0.x - ports(&a).1.x).abs() > 20.0);
+    start_move(&mut a, l);
+    a.free_move = true;
+    update_drag(&mut a, c0 + vec2(target_x - c0.x - 4.0, 0.0), &view(), false, false);
+    let (pl, pr) = ports(&a);
+    assert!((pl.x - pr.x + 4.0).abs() < 0.01, "⌘: exactly where the pointer put it, 4 short: {pl:?} {pr:?}");
+}
+
+#[test]
+fn free_movement_with_command_ignores_the_grid_and_the_alignment_guides() {
+    let mut a = app();
+    a.snap = true;
+    let id = a.doc.alloc_id();
+    a.cur_mut().shapes.push(Shape::new(id, ShapeKind::Switch, pos2(300.0, 300.0)));
+    start_move(&mut a, id);
+    a.free_move = true;
+    update_drag(&mut a, pos2(300.0 + 3.0, 300.0 + 1.0), &view(), false, false);
+    assert_eq!(a.cur().shape(id).unwrap().center, pos2(303.0, 301.0));
+    start_move(&mut a, id);
+    a.free_move = false;
+    update_drag(&mut a, pos2(303.0, 301.0), &view(), false, false);
+    assert_ne!(a.cur().shape(id).unwrap().center, pos2(303.0, 301.0), "without ⌘ the grid takes over");
+}
+
+#[test]
+fn a_line_drawn_from_one_of_your_ports_to_another_is_a_port_link_with_small_dots() {
+    let (mut a, l, r) = two_ported();
+    let page = a.cur();
+    assert!(crate::ops::is_port_link(page, &End::Point { shape: l, idx: 4 }, &End::Point { shape: r, idx: 4 }));
+    assert!(!crate::ops::is_port_link(page, &End::Point { shape: l, idx: 4 }, &End::Shape { shape: r }), "to a whole device it keeps its arrow");
+    assert!(!crate::ops::is_port_link(page, &End::Point { shape: l, idx: 1 }, &End::Point { shape: r, idx: 3 }), "the four sides are not ports");
+    assert!(!crate::ops::is_port_link(page, &End::Point { shape: l, idx: 4 }, &End::Point { shape: l, idx: 4 }));
+    let id = a.cur().connectors[0].id;
+    let c = a.cur_mut().connectors.iter_mut().find(|c| c.id == id).unwrap();
+    crate::ops::apply_port_link_look(c);
+    assert_eq!((c.routing, c.start_arrow, c.end_arrow, c.arrow_size), (Routing::RightAngle, ArrowHead::Dot, ArrowHead::Dot, 0), "the route stays as drawn");
+}

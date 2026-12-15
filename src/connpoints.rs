@@ -3,7 +3,7 @@
 
 use crate::app::*;
 use crate::model::*;
-use eframe::egui::{self, Color32, Pos2, RichText, pos2};
+use eframe::egui::{self, Color32, Pos2, RichText, Vec2, pos2};
 
 /// Where numbered ports go along a device.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -28,6 +28,36 @@ impl PortLayout {
             PortLayout::RightColumn => "One column down the right edge",
         }
     }
+}
+
+/// While shapes are dragged by `delta` (`orig`: each moving shape's centre when the drag began), how far to shift so that a port of a moving shape lines up, across or
+/// down, with the port it is joined to on a shape that stays where it is: within `thr` the port lands exactly in line, so the line between them is dead straight
+/// instead of jogging. Only lines that end on one of your own ports count, and an axis already held to something else (`held`) is left alone.
+pub fn align_joined_ports(page: &Page, orig: &[(u64, Pos2)], moving: &[u64], delta: Vec2, thr: f32, held: (bool, bool)) -> (Option<f32>, Option<f32>) {
+    let moved_port = |shape: u64, idx: usize| -> Option<Pos2> {
+        let s = page.shape(shape)?;
+        let start = orig.iter().find(|o| o.0 == shape)?.1;
+        Some(*s.connection_points().get(idx)? + (start + delta - s.center))
+    };
+    let fixed_port = |shape: u64, idx: usize| -> Option<Pos2> { page.shape(shape)?.connection_points().get(idx).copied() };
+    let (mut best_x, mut best_y): (Option<f32>, Option<f32>) = (None, None);
+    for c in &page.connectors {
+        for (mine, other) in [(&c.from, &c.to), (&c.to, &c.from)] {
+            let (End::Point { shape: sm, idx: im }, End::Point { shape: so, idx: io }) = (mine, other) else { continue };
+            if !moving.contains(sm) || moving.contains(so) || (*im < 4 && *io < 4) {
+                continue;
+            }
+            let (Some(a), Some(b)) = (moved_port(*sm, *im), fixed_port(*so, *io)) else { continue };
+            let (dx, dy) = (b.x - a.x, b.y - a.y);
+            if !held.0 && dx.abs() < thr && best_x.is_none_or(|x| dx.abs() < x.abs()) {
+                best_x = Some(dx);
+            }
+            if !held.1 && dy.abs() < thr && best_y.is_none_or(|y| dy.abs() < y.abs()) {
+                best_y = Some(dy);
+            }
+        }
+    }
+    (best_x, best_y)
 }
 
 /// Where `n` ports sit, as fractions of the shape's size from its middle (on the edges, so a line leaves outwards). The rows are spread over only part of the width: from `from` to `to` (0 is the left edge, 1 the right), for a module on one side of a device

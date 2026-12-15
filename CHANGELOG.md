@@ -1,5 +1,11 @@
 # Diagram++ change log
 
+## 0.9.2 (installer `dist/Diagram++-0.9.2.dmg`, tag `v0.9.2`, 2026-12-15)
+
+0.9.1 plus the work below. A patch of what changed since 0.9.1 is `patches/0019-0.9.1-to-0.9.2.patch`. Test count 717. **No new library, no network code, no new entitlement, no change to the build-time rules.**
+
+Straight port lines and line hops. Dragging a device now lines one of its ports up exactly with the port it is joined to on another device when it comes within 6 pixels, so the line between them can be dead straight instead of jogging to one side; holding the command key while dragging moves freely with no snapping to the grid, to other shapes or to a port. A line drawn from one of your ports to another port on a different device (not only a stacked pair) gets the small dots, with its route as drawn; a plain line dragged onto two ports does too. A horizontal line now hops over any vertical line it crosses, whichever of the two was drawn first (before, only a later line hopped over an earlier one, so some crossings had no hop). No new message, library, network or build change.
+
 ## 0.9.1 (installer `dist/Diagram++-0.9.1.dmg`, tag `v0.9.1`, 2026-12-15)
 
 0.9.0 plus the work below. A patch of what changed since 0.9.0 is `patches/0018-0.9.0-to-0.9.1.patch`. Test count 713. **No new library, no network code, no new entitlement, no change to the build-time rules.**

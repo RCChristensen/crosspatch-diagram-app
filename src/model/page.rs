@@ -279,18 +279,20 @@ impl Page {
         (a, b)
     }
 
-    /// Paths of the visible connectors, with hops where a later connector's horizontal
-    /// run crosses an earlier connector's vertical run (Visio's default "line jumps").
+    /// Paths of the visible connectors, with a hop wherever a horizontal run crosses another line's vertical run (Visio's default "line jumps"): the
+    /// horizontal line goes over, whichever of the two was drawn first.
     pub fn connector_paths(&self) -> Vec<(u64, Vec<Pos2>)> {
-        let mut done: Vec<Vec<Pos2>> = Vec::new();
-        let mut out = Vec::new();
-        for c in self.connectors.iter().filter(|c| !self.layer_hidden(c.layer)) {
-            let path = self.connector_path(c);
-            let jumped = if self.no_line_jumps { path.clone() } else { with_jumps(&path, &done, 5.0) };
-            done.push(path);
-            out.push((c.id, jumped));
+        let plain: Vec<(u64, Vec<Pos2>)> = self.connectors.iter().filter(|c| !self.layer_hidden(c.layer)).map(|c| (c.id, self.connector_path(c))).collect();
+        self.with_line_jumps(plain)
+    }
+
+    /// The routes given, with the hops put in (none if this page has line jumps turned off).
+    fn with_line_jumps(&self, plain: Vec<(u64, Vec<Pos2>)>) -> Vec<(u64, Vec<Pos2>)> {
+        if self.no_line_jumps {
+            return plain;
         }
-        out
+        let all: Vec<Vec<Pos2>> = plain.iter().map(|(_, p)| p.clone()).collect();
+        plain.into_iter().enumerate().map(|(i, (id, p))| (id, with_jumps_except(&p, &all, Some(i), 5.0))).collect()
     }
 
     /// `connector_paths` for the lines that can be seen in `clip` (page coordinates) only: a line is judged by the shapes it joins and its bends, with
@@ -305,8 +307,7 @@ impl Page {
             End::Point { shape, .. } | End::Shape { shape } | End::Edge { shape, .. } => bounds.get(shape).copied(),
             End::Line { .. } => None,
         };
-        let mut done: Vec<Vec<Pos2>> = Vec::new();
-        let mut out = Vec::new();
+        let mut plain: Vec<(u64, Vec<Pos2>)> = Vec::new();
         for c in self.connectors.iter().filter(|c| !self.layer_hidden(c.layer)) {
             // A line whose end cannot be found is drawn (the route code knows what to do with it).
             if let (Some(a), Some(b)) = (end_rect(&c.from), end_rect(&c.to)) {
@@ -318,12 +319,9 @@ impl Page {
                     continue;
                 }
             }
-            let path = self.connector_path(c);
-            let jumped = if self.no_line_jumps { path.clone() } else { with_jumps(&path, &done, 5.0) };
-            done.push(path);
-            out.push((c.id, jumped));
+            plain.push((c.id, self.connector_path(c)));
         }
-        out
+        self.with_line_jumps(plain)
     }
 
     /// Polyline for a connector in page coordinates.

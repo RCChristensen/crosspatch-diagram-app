@@ -21,6 +21,20 @@ pub fn is_direct_pair(page: &Page, from: &End, to: &End) -> bool {
     sa.bounds().expand(DIRECT_GAP).intersects(sb.bounds())
 }
 
+/// Whether a line joins one of your own ports on one device to one on another (a port-to-port link, wherever the devices are): it is a link between two
+/// named places, so it gets the small dots instead of a big arrowhead.
+pub fn is_port_link(page: &Page, from: &End, to: &End) -> bool {
+    let (End::Point { shape: a, idx: ia }, End::Point { shape: b, idx: ib }) = (from, to) else { return false };
+    a != b && *ia >= 4 && *ib >= 4 && page.shape(*a).is_some() && page.shape(*b).is_some()
+}
+
+/// The look of a port-to-port link whose route stays as it is: a small dot on each end.
+pub fn apply_port_link_look(c: &mut Connector) {
+    c.start_arrow = ArrowHead::Dot;
+    c.end_arrow = ArrowHead::Dot;
+    c.arrow_size = 0;
+}
+
 /// How close (in pixels) two devices must be for a line between their ports to be a direct link.
 const DIRECT_GAP: f32 = 14.0;
 

@@ -185,6 +185,7 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                     }
                     app.status = "Press Space to add a bend while you drag; let go on the device to finish".into();
                 }
+            app.free_move = mods.command;
             update_drag(app, p, view, mods.shift, mods.alt);
         }
 
@@ -398,9 +399,11 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
     if matches!(app.drag, Drag::Move { copy: true, moved: false, .. }) {
         app.start_copy_drag();
     }
-    let snap = app.snap;
+    // ⌘ held: free movement, nothing snaps.
+    let free = app.free_move;
+    let snap = app.snap && !free;
     let snap_step = app.snap_step();
-    let guides_on = app.show_guides;
+    let guides_on = app.show_guides && !free;
     let zoom = view.zoom;
     match &mut app.drag {
         Drag::Move { start, orig, conn_orig, wp_orig, moved, primary, .. } => {
@@ -435,6 +438,18 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
                     snapped = sn.held;
                     app.guides = sn.guides;
                     app.gap_marks = sn.gaps;
+                }
+                // A port of a moving shape joined to a port of a shape that stays put lines up with it exactly when it comes close, so the line between them can be dead straight.
+                if !free {
+                    let (ax, ay) = crate::connpoints::align_joined_ports(app.cur(), &orig, &moving, delta, 6.0 / zoom, snapped);
+                    if let Some(dx) = ax {
+                        delta.x += dx;
+                        snapped.0 = true;
+                    }
+                    if let Some(dy) = ay {
+                        delta.y += dy;
+                        snapped.1 = true;
+                    }
                 }
                 if snap {
                     let g = snap_step;
@@ -722,6 +737,9 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
             c.waypoints = bends;
             if c.waypoints.is_empty() && crate::ops::is_direct_pair(app.cur(), &c.from, &c.to) {
                 crate::ops::apply_direct_look(&mut c);
+            } else if crate::ops::is_port_link(app.cur(), &c.from, &c.to) {
+                // Port to port, wherever the devices are: the same small dots, with the route as drawn.
+                crate::ops::apply_port_link_look(&mut c);
             }
             // The Depends On pen: the line is a "needs" line (from what needs to what it needs).
             let pen = app.draw_role.filter(|_| app.tool == Tool::Connector);
@@ -742,6 +760,11 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
                 } else {
                     c.from = end;
                 }
+            }
+            // A line that is plain (an arrowhead at its end, none at its start) and is now joined port to port takes the small dots.
+            let plain_port_link = app.cur().connector(id).is_some_and(|c| c.start_arrow == ArrowHead::None && c.end_arrow == ArrowHead::Filled && crate::ops::is_port_link(app.cur(), &c.from, &c.to));
+            if plain_port_link && let Some(c) = app.cur_mut().connectors.iter_mut().find(|c| c.id == id) {
+                crate::ops::apply_port_link_look(c);
             }
         }
         Drag::Freehand { mut points } => {
