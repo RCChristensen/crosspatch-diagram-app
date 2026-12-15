@@ -756,6 +756,30 @@ mod tests {
     }
 
     #[test]
+    fn a_line_between_ports_of_devices_stacked_against_each_other_is_a_small_straight_direct_link() {
+        let mut app = app();
+        let (a, far) = two(&mut app);
+        let stacked = app.doc.alloc_id();
+        let mut s = Shape::new(stacked, ShapeKind::Switch, pos2(200.0, 300.0));
+        s.size = vec2(200.0, 100.0);
+        app.cur_mut().shapes.push(s);
+        let pt = |shape: u64| End::Point { shape, idx: 2 };
+        assert!(crate::ops::is_direct_pair(app.cur(), &pt(a), &pt(stacked)), "touching devices");
+        assert!(!crate::ops::is_direct_pair(app.cur(), &pt(a), &pt(far)), "far apart: an ordinary routed line");
+        assert!(!crate::ops::is_direct_pair(app.cur(), &End::Shape { shape: a }, &End::Shape { shape: stacked }), "only ports count");
+        assert!(!crate::ops::is_direct_pair(app.cur(), &pt(a), &pt(a)));
+        // The menu action turns an existing routed line into one.
+        let id = app.doc.alloc_id();
+        app.cur_mut().connectors.push(Connector::new(id, pt(a), pt(stacked), Routing::RightAngle));
+        app.selection = vec![Sel::Conn(id)];
+        app.make_direct_link();
+        let c = app.cur().connector(id).unwrap();
+        assert_eq!((c.routing, c.start_arrow, c.end_arrow, c.arrow_size), (Routing::Straight, ArrowHead::Dot, ArrowHead::Dot, 0));
+        app.do_undo();
+        assert_eq!(app.cur().connector(id).unwrap().routing, Routing::RightAngle);
+    }
+
+    #[test]
     fn odd_points_never_crash() {
         let mut s = Shape::new(1, ShapeKind::Switch, pos2(0.0, 0.0));
         s.custom_points = vec![pos2(f32::NAN, 0.0), pos2(1e30, -1e30)];

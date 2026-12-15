@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.8.2 (installer `dist/Diagram++-0.8.2.dmg`, tag `v0.8.2`, 2026-12-15)
+
+Security-relevant changes since 0.8.1 (details: `REMAINING-ISSUES.md` item 85). **No new library, no network code, no `unsafe`, no new entitlement.** The Visio reader now also reads each shape's own Connection rows (at most 96 kept per shape, values bounded and finite, the rows skipped if the shape has no size), the shape's exit direction for a connection point is computed from its size, and lines can be made "direct links". `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 706 tests and the three language hunts: clean.
+
 ## 0.8.1 (installer `dist/Diagram++-0.8.1.dmg`, tag `v0.8.1`, 2026-12-15)
 
 Security-relevant changes since 0.8.0 (details: `REMAINING-ISSUES.md` item 84). **No new library, no network code, no `unsafe`, no new entitlement.** One new icon (drawn from lines and circles, no file or network access) and a patch release of the window toolkit (nine packages, 0.38.0 to 0.38.1). The advisory list was refreshed first: none. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 698 tests and the three language hunts: clean.

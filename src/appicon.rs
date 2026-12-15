@@ -39,6 +39,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.8.1: 0.8.0 plus the ELAN icon and the window toolkit patch release 0.38.1).
-    assert_eq!(crate::app::VERSION, "0.8.1");
+    // The number in the app is the Cargo.toml one (0.8.2: 0.8.1 plus connection points per port, the stencils' own anchor points and direct links).
+    assert_eq!(crate::app::VERSION, "0.8.2");
 }

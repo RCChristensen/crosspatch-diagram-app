@@ -710,6 +710,9 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
                 c.routing = Routing::Straight;
             }
             c.waypoints = bends;
+            if c.waypoints.is_empty() && crate::ops::is_direct_pair(app.cur(), &c.from, &c.to) {
+                crate::ops::apply_direct_look(&mut c);
+            }
             // The Depends On pen: the line is a "needs" line (from what needs to what it needs).
             let pen = app.draw_role.filter(|_| app.tool == Tool::Connector);
             if let Some(role) = pen {

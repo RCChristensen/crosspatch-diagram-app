@@ -249,6 +249,10 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                             ui.close();
                         }
                     }
+                    if ui.button(&*crate::locale::t("Direct link (straight, small dots)")).on_hover_text(&*crate::locale::t("A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair")).clicked() {
+                        app.make_direct_link();
+                        ui.close();
+                    }
                 });
             }
             ui.separator();

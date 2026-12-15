@@ -1310,6 +1310,9 @@ The number of ports comes from this device's Model or Access ports data.	Le nomb
 Fill in for an uplink module (4 fiber ports, right side)	Remplir pour un module de liaison montante (4 ports fibre, côté droit)
 Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs	Place 4 ports nommés Te1/1/1 à Te1/1/4 sur le cinquième droit de l'appareil et conserve les ports déjà ajoutés ; modifiez les chiffres si votre module est différent
 Connection points removed, with the {} line(s) that were on them	Points de connexion supprimés, avec les {} ligne(s) qui s'y trouvaient
+Direct link (straight, small dots)	Liaison directe (droite, petits points)
+A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair	Une courte ligne droite avec un petit point à chaque extrémité, pour les appareils reliés directement entre eux, comme les ports HA d'une paire de pare-feu
+Direct link: a short straight line with a small dot on each end	Liaison directe : une courte ligne droite avec un petit point à chaque extrémité
 # Status bar
 Page {} of {} = Page {} sur {}
 {} items selected = {} éléments sélectionnés

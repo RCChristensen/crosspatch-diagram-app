@@ -1,8 +1,12 @@
 # Diagram++ change log
 
-## Unreleased (after 0.8.1)
+## 0.8.2 (installer `dist/Diagram++-0.8.2.dmg`, tag `v0.8.2`, 2026-12-15)
+
+0.8.1 plus the work below. A patch of what changed since 0.8.1 is `patches/0016-0.8.1-to-0.8.2.patch`. Test count 706. **No new library, no network code, no new entitlement, no change to the build-time rules.**
 
 Connection points per port. Numbered ports can now be added to several selected devices at once (this is why the item did not show for a two-part firewall before). "Remove all my connection points" now also removes the lines that ended on those points, so no dangling arrows are left behind (a line that was joined to one of them stays where it ended). The numbered-ports window can spread ports over part of the width (for an uplink or fiber module on one side), has a one-click fill-in for a 4-port uplink module, and offers the port count a switch's Model or Access ports data already states (C9300-48P gives 48). The anchor points a stencil or Visio drawing carries in its own Connection rows (the bundled Palo Alto stencil has them, up to 191 on one shape) are now read and kept as connection points on the shape, scaled with it when resized, and lines imported from Visio glue to the right one (the four sides are not duplicated; at most 96 are kept per shape; the old binary .vss format is not read for them). A line leaving one of these ports now goes out through the nearest edge measured on the page, so on a long, thin device (a 1U firewall) it no longer runs sideways along the front and loops back. Seven new messages in all seven languages; no library, network or build change.
+
+Direct links. A line between two ports of devices that sit right against each other (an HA pair stacked in a rack) is now drawn as a short straight line with a small dot on each end, not a routed line with big arrowheads that looped around the devices. The same look is on the Connector right-click menu as "Direct link (straight, small dots)" for lines already drawn. Three new messages in all seven languages; no library, network or build change.
 
 ## 0.8.1 (installer `dist/Diagram++-0.8.1.dmg`, tag `v0.8.1`, 2026-12-15)
 

@@ -1310,6 +1310,9 @@ The number of ports comes from this device's Model or Access ports data.	Die Anz
 Fill in for an uplink module (4 fiber ports, right side)	Für ein Uplink-Modul ausfüllen (4 Glasfaser-Ports, rechte Seite)
 Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs	Setzt 4 Ports mit den Namen Te1/1/1 bis Te1/1/4 auf das rechte Fünftel des Geräts und behält die bereits hinzugefügten Ports; ändern Sie die Zahlen, wenn Ihr Modul anders ist
 Connection points removed, with the {} line(s) that were on them	Verbindungspunkte entfernt, samt den {} Linie(n), die an ihnen hingen
+Direct link (straight, small dots)	Direktverbindung (gerade, kleine Punkte)
+A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair	Eine kurze gerade Linie mit einem kleinen Punkt an jedem Ende, für Geräte, die direkt miteinander verbunden sind, etwa die HA-Ports eines Firewall-Paars
+Direct link: a short straight line with a small dot on each end	Direktverbindung: eine kurze gerade Linie mit einem kleinen Punkt an jedem Ende
 # Status bar
 Page {} of {} = Seite {} von {}
 {} items selected = {} Elemente ausgewählt

@@ -2,6 +2,28 @@
 
 use super::*;
 
+/// The look of a direct link: straight, a small dot on each end.
+pub fn apply_direct_look(c: &mut Connector) {
+    c.routing = Routing::Straight;
+    c.start_arrow = ArrowHead::Dot;
+    c.end_arrow = ArrowHead::Dot;
+    c.arrow_size = 0;
+}
+
+/// Whether a line from `from` to `to` joins two ports of devices that sit right against each other (stacked or side by side, as an HA pair does),
+/// where a routed line would only loop around the devices.
+pub fn is_direct_pair(page: &Page, from: &End, to: &End) -> bool {
+    let (End::Point { shape: a, .. }, End::Point { shape: b, .. }) = (from, to) else { return false };
+    if a == b {
+        return false;
+    }
+    let (Some(sa), Some(sb)) = (page.shape(*a), page.shape(*b)) else { return false };
+    sa.bounds().expand(DIRECT_GAP).intersects(sb.bounds())
+}
+
+/// How close (in pixels) two devices must be for a line between their ports to be a direct link.
+const DIRECT_GAP: f32 = 14.0;
+
 impl App {
     pub fn add_shape(&mut self, kind: ShapeKind, center: Pos2) -> u64 {
         self.checkpoint();
@@ -349,6 +371,21 @@ impl App {
         for c in page.connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
             f(&mut c.style);
         }
+    }
+
+    /// Make the selected lines "direct links": a short straight line with a small dot on each end, for devices that connect straight to each other (the HA
+    /// ports of a firewall pair), instead of a routed line with big arrowheads.
+    pub fn make_direct_link(&mut self) {
+        let conns = self.selected_conns();
+        if conns.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        for c in self.cur_mut().connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
+            c.waypoints.clear();
+            apply_direct_look(c);
+        }
+        self.status = "Direct link: a short straight line with a small dot on each end".into();
     }
 
     pub fn set_routing(&mut self, r: Routing) {

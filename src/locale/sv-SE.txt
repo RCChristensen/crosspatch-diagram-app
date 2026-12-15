@@ -1310,6 +1310,9 @@ The number of ports comes from this device's Model or Access ports data.	Antalet
 Fill in for an uplink module (4 fiber ports, right side)	Fyll i för en uplink-modul (4 fiberportar, högra sidan)
 Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs	Sätter 4 portar med namnen Te1/1/1 till Te1/1/4 över enhetens högra femtedel och behåller portarna som redan lagts till; ändra siffrorna om din modul ser annorlunda ut
 Connection points removed, with the {} line(s) that were on them	Anslutningspunkter borttagna, tillsammans med de {} linjer som satt på dem
+Direct link (straight, small dots)	Direktlänk (rak, små prickar)
+A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair	En kort rak linje med en liten prick i varje ände, för enheter som är anslutna direkt till varandra, till exempel HA-portarna på ett brandväggspar
+Direct link: a short straight line with a small dot on each end	Direktlänk: en kort rak linje med en liten prick i varje ände
 # Status bar
 Page {} of {} = Sida {} av {}
 {} items selected = {} objekt markerade

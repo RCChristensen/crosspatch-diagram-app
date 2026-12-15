@@ -1310,6 +1310,9 @@ The number of ports comes from this device's Model or Access ports data.	O núme
 Fill in for an uplink module (4 fiber ports, right side)	Preencher para um módulo de uplink (4 portas de fibra, lado direito)
 Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs	Coloca 4 portas chamadas Te1/1/1 a Te1/1/4 no quinto direito do dispositivo e mantém as portas já adicionadas; altere os números se o seu módulo for diferente
 Connection points removed, with the {} line(s) that were on them	Pontos de conexão removidos, junto com a(s) {} linha(s) que estavam neles
+Direct link (straight, small dots)	Link direto (reto, pontos pequenos)
+A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair	Uma linha reta curta com um ponto pequeno em cada extremidade, para dispositivos ligados diretamente um ao outro, como as portas HA de um par de firewalls
+Direct link: a short straight line with a small dot on each end	Link direto: uma linha reta curta com um ponto pequeno em cada extremidade
 # Status bar
 Page {} of {} = Página {} de {}
 {} items selected = {} itens selecionados
