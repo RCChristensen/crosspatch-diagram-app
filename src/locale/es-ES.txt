@@ -1303,6 +1303,13 @@ Zoom to Area: drag a box around what to zoom into	Zoom a área: arrastre un cuad
 interface and description lines for a device, written from the port names on its lines, ready to paste	líneas interface y description de un dispositivo, escritas a partir de los nombres de puerto de sus líneas, listas para pegar
 Copied the page as a picture — paste it into Word, PowerPoint or an email	Página copiada como imagen: péguela en Word, PowerPoint o un correo electrónico
 Copied the selection as a picture — paste it into Word, PowerPoint or an email	Selección copiada como imagen: péguela en Word, PowerPoint o un correo electrónico
+Add numbered ports to {} devices	Añadir puertos numerados a {} dispositivos
+Along the width, from % to %	A lo ancho, del % al %
+For a module on one side of the device, such as the 4 uplink ports of a 48-port switch: add the main ports over 0 to 80 %, then untick Replace and add the uplink ports over 82 to 100 %	Para un módulo en un lado del dispositivo, como los 4 puertos de enlace ascendente de un switch de 48 puertos: añada los puertos principales del 0 al 80 %, desmarque después Reemplazar y añada los puertos de enlace ascendente del 82 al 100 %
+The number of ports comes from this device's Model or Access ports data.	El número de puertos procede de los datos de Modelo o de Access ports de este dispositivo.
+Fill in for an uplink module (4 fiber ports, right side)	Rellenar para un módulo de enlace ascendente (4 puertos de fibra, lado derecho)
+Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs	Coloca 4 puertos llamados Te1/1/1 a Te1/1/4 sobre el quinto derecho del dispositivo y conserva los puertos ya añadidos; cambie los números si su módulo es distinto
+Connection points removed, with the {} line(s) that were on them	Puntos de conexión eliminados, junto con las {} línea(s) que estaban en ellos
 # Status bar
 Page {} of {} = Página {} de {}
 {} items selected = {} elementos seleccionados

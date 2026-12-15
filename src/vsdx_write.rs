@@ -605,7 +605,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             let _ = write!(out, "<Row T=\"Connection\" IX=\"{}\">", first_extra + k);
             cell_f(&mut out, "X", l.x, &format!("Width*{}", n(l.x / w.max(1e-6))));
             cell_f(&mut out, "Y", l.y, &format!("Height*{}", n(l.y / h.max(1e-6))));
-            out.push_str("<Cell N=\"DirX\" V=\"0\" U=\"IN\"/><Cell N=\"DirY\" V=\"0\" U=\"IN\"/><Cell N=\"Type\" V=\"0\"/><Cell N=\"AutoGen\" V=\"0\"/><Cell N=\"Prompt\" V=\"\" F=\"No Formula\"/>");
+            out.push_str("<Cell N=\"DirX\" V=\"0\" U=\"IN\"/><Cell N=\"DirY\" V=\"0\" U=\"IN\"/><Cell N=\"Type\" V=\"0\"/><Cell N=\"AutoGen\" V=\"0\"/><Cell N=\"Prompt\" V=\"Diagram++ edge spot\" F=\"No Formula\"/>");
             out.push_str("</Row>");
         }
         out.push_str("</Section>");

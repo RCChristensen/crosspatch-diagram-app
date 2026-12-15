@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## Unreleased (after 0.8.1)
+
+Connection points per port. Numbered ports can now be added to several selected devices at once (this is why the item did not show for a two-part firewall before). "Remove all my connection points" now also removes the lines that ended on those points, so no dangling arrows are left behind (a line that was joined to one of them stays where it ended). The numbered-ports window can spread ports over part of the width (for an uplink or fiber module on one side), has a one-click fill-in for a 4-port uplink module, and offers the port count a switch's Model or Access ports data already states (C9300-48P gives 48). The anchor points a stencil or Visio drawing carries in its own Connection rows (the bundled Palo Alto stencil has them, up to 191 on one shape) are now read and kept as connection points on the shape, scaled with it when resized, and lines imported from Visio glue to the right one (the four sides are not duplicated; at most 96 are kept per shape; the old binary .vss format is not read for them). A line leaving one of these ports now goes out through the nearest edge measured on the page, so on a long, thin device (a 1U firewall) it no longer runs sideways along the front and loops back. Seven new messages in all seven languages; no library, network or build change.
+
 ## 0.8.1 (installer `dist/Diagram++-0.8.1.dmg`, tag `v0.8.1`, 2026-12-15)
 
 0.8.0 plus the work below. A patch of what changed since 0.8.0 is `patches/0015-0.8.0-to-0.8.1.patch`. Test count 698. **No new library, no network code, no new entitlement, no change to the build-time crate list (54).** New **ELAN** icon in the WAN stencil (a cloud with every site joined to every other, for a Carrier Ethernet LAN service); the WAN stencil now has seven shapes. The window toolkit (`eframe`/`egui` and its helper packages, nine packages) moved from 0.38.0 to its patch release 0.38.1; the full check and the language hunts pass on it.

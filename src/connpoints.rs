@@ -30,14 +30,18 @@ impl PortLayout {
     }
 }
 
-/// Where `n` ports sit, as fractions of the shape's size from its middle (on the edges, so a line leaves outwards).
-pub fn port_fractions(layout: PortLayout, n: usize) -> Vec<Pos2> {
+/// Where `n` ports sit, as fractions of the shape's size from its middle (on the edges, so a line leaves outwards). The rows are spread over only part of the width: from `from` to `to` (0 is the left edge, 1 the right), for a module on one side of a device
+/// (the 4 uplink ports of a 48-port switch, say). The columns still run the whole height.
+pub fn port_fractions(layout: PortLayout, n: usize, from: f32, to: f32) -> Vec<Pos2> {
+    let (from, to) = (from.clamp(0.0, 1.0), to.clamp(0.0, 1.0));
+    let (from, to) = if to - from < 0.02 { (0.0, 1.0) } else { (from, to) };
+    let across = |i: usize, count: usize| -0.5 + from + (to - from) * 0.95 * (i as f32 + 0.5) / count.max(1) as f32 + (to - from) * 0.025;
     let spread = |i: usize, count: usize| -0.45 + 0.9 * (i as f32 + 0.5) / count.max(1) as f32;
     (0..n)
         .map(|i| match layout {
-            PortLayout::BottomRow => pos2(spread(i, n), 0.5),
-            PortLayout::TopRow => pos2(spread(i, n), -0.5),
-            PortLayout::TwoRows => pos2(spread(i / 2, n.div_ceil(2)), if i % 2 == 0 { -0.5 } else { 0.5 }),
+            PortLayout::BottomRow => pos2(across(i, n), 0.5),
+            PortLayout::TopRow => pos2(across(i, n), -0.5),
+            PortLayout::TwoRows => pos2(across(i / 2, n.div_ceil(2)), if i % 2 == 0 { -0.5 } else { 0.5 }),
             PortLayout::LeftColumn => pos2(-0.5, spread(i, n)),
             PortLayout::RightColumn => pos2(0.5, spread(i, n)),
         })
@@ -48,6 +52,13 @@ pub fn port_fractions(layout: PortLayout, n: usize) -> Vec<Pos2> {
 #[derive(Clone, Debug)]
 pub struct PortsEdit {
     pub id: u64,
+    /// Every device the ports go on (the one right-clicked, or all the selected ones; `id` is the first).
+    pub ids: Vec<u64>,
+    /// The part of the device's width the ports are spread over, in percent (0 to 100): a module on one side takes only its part.
+    pub width_from: String,
+    pub width_to: String,
+    /// The port count came from the device's own Model or Access ports data (shown as a note in the window).
+    pub from_data: bool,
     pub count: String,
     pub prefix: String,
     pub start: String,
@@ -123,8 +134,34 @@ impl App {
             return;
         }
         self.checkpoint();
+        // The lines that ended on one of these points go with them (they would otherwise be left hanging from the middle of the device).
+        let on_point = |e: &End| matches!(*e, End::Point { shape, idx } if idx >= 4 && with.contains(&shape));
+        let doomed: Vec<u64> = self.cur().connectors.iter().filter(|c| on_point(&c.from) || on_point(&c.to)).map(|c| c.id).collect();
+        let page_idx = self.page;
+        let ends: Vec<(u64, Pos2, Pos2)> = {
+            let page = &self.doc.pages[page_idx];
+            page.connectors.iter().map(|c| {
+                let ((a, _), (b, _)) = page.connector_ends(c);
+                (c.id, a, b)
+            }).collect()
+        };
+        {
+            let page = &mut self.doc.pages[page_idx];
+            for c in &mut page.connectors {
+                let Some(&(_, a, b)) = ends.iter().find(|u| u.0 == c.id) else { continue };
+                // A line that was joined to a line being removed stays where it ended.
+                if c.from.glued_line().is_some_and(|h| doomed.contains(&h)) {
+                    c.from = End::Free(a);
+                }
+                if c.to.glued_line().is_some_and(|h| doomed.contains(&h)) {
+                    c.to = End::Free(b);
+                }
+            }
+            page.connectors.retain(|c| !doomed.contains(&c.id));
+        }
+        self.selection.retain(|s| !matches!(s, Sel::Conn(id) if doomed.contains(id)));
         self.drop_points(&with);
-        self.status = "Connection points removed".into();
+        self.status = if doomed.is_empty() { "Connection points removed".into() } else { crate::locale::tf("Connection points removed, with the {} line(s) that were on them", &[&doomed.len()]) };
     }
 
     /// The shapes lose their points of their own, and lines that were on them go back to the shape (no undo step).
@@ -148,10 +185,17 @@ impl App {
         }
     }
 
-    pub fn start_ports_edit(&mut self, id: u64) {
+    pub fn start_ports_edit(&mut self, ids: &[u64]) {
+        let Some(&id) = ids.first() else { return };
         let Some(s) = self.cur().shape(id) else { return };
-        let count = if s.custom_points.is_empty() { "24".to_string() } else { s.custom_points.len().to_string() };
-        self.ports_edit = Some(PortsEdit { id, count, prefix: "Gi1/0/".into(), start: "1".into(), layout: PortLayout::TwoRows, replace: true, error: String::new() });
+        // A switch that says what it has (Access ports 48x1G, or a model such as C9300-48P) gets that many ports offered.
+        let known = if s.custom_points.is_empty() { crate::netcheck::access_ports(s).map(|(n, _)| n) } else { None };
+        let count = match known {
+            Some(n) => n.to_string(),
+            None if s.custom_points.is_empty() => "24".to_string(),
+            None => s.custom_points.len().to_string(),
+        };
+        self.ports_edit = Some(PortsEdit { id, ids: ids.to_vec(), width_from: "0".into(), width_to: "100".into(), from_data: known.is_some(), count, prefix: "Gi1/0/".into(), start: "1".into(), layout: PortLayout::TwoRows, replace: true, error: String::new() });
     }
 
     /// Put numbered ports on the device: connection points named Gi1/0/1, Gi1/0/2... along its edges. Returns false (and
@@ -161,7 +205,7 @@ impl App {
         let max = crate::limits::MAX_CUSTOM_POINTS;
         let count = e.count.trim().parse::<usize>().ok().filter(|n| *n >= 1);
         let start = e.start.trim().parse::<u32>().ok();
-        let existing = self.cur().shape(e.id).map(|s| s.custom_points.len()).unwrap_or(0);
+        let existing = e.ids.iter().filter_map(|id| self.cur().shape(*id)).map(|s| s.custom_points.len()).max().unwrap_or(0);
         let problem = match (count, start) {
             (None, _) => Some(format!("Type how many ports there are (1 to {max}).")),
             (_, None) => Some("Type the number of the first port (1, or 0 if yours start at 0).".to_string()),
@@ -177,16 +221,19 @@ impl App {
         let (n, start) = (count.unwrap_or(1), start.unwrap_or(1));
         self.checkpoint();
         if e.replace {
-            self.drop_points(&[e.id]);
+            self.drop_points(&e.ids);
         }
-        let fractions = port_fractions(e.layout, n);
+        let pct = |t: &str, d: f32| t.trim().parse::<f32>().ok().filter(|v| v.is_finite()).unwrap_or(d) / 100.0;
+        let fractions = port_fractions(e.layout, n, pct(&e.width_from, 0.0), pct(&e.width_to, 100.0));
         let prefix = e.prefix.trim().to_string();
-        if let Some(s) = self.cur_mut().shape_mut(e.id) {
-            // Keep the names lined up with the points that are already there.
-            s.custom_point_names.resize(s.custom_points.len(), String::new());
-            for (i, f) in fractions.into_iter().enumerate() {
-                s.custom_points.push(f);
-                s.custom_point_names.push(format!("{prefix}{}", start + i as u32));
+        for id in &e.ids {
+            if let Some(s) = self.cur_mut().shape_mut(*id) {
+                // Keep the names lined up with the points that are already there.
+                s.custom_point_names.resize(s.custom_points.len(), String::new());
+                for (i, f) in fractions.iter().enumerate() {
+                    s.custom_points.push(*f);
+                    s.custom_point_names.push(format!("{prefix}{}", start + i as u32));
+                }
             }
         }
         self.name_ports_on_lines();
@@ -200,8 +247,12 @@ impl App {
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         let name = self.cur().shape(e.id).map(name_of).unwrap_or_default();
-        crate::app::window(format!("Add numbered ports to {name}")).open(&mut open).collapsible(false).resizable(false).default_width(440.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+        let title = if e.ids.len() > 1 { crate::locale::tf("Add numbered ports to {} devices", &[&e.ids.len()]) } else { format!("Add numbered ports to {name}") };
+        crate::app::window(title).open(&mut open).collapsible(false).resizable(false).default_width(440.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(&*crate::locale::t("Puts connection points named like the device's ports along its edges, so a line can end on one specific port. A line that ends on a port takes its name as its port label.")).size(11.0).color(Color32::from_gray(100)));
+            if e.from_data {
+                ui.label(RichText::new(&*crate::locale::t("The number of ports comes from this device's Model or Access ports data.")).size(11.0).color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
+            }
             egui::Grid::new("ports-grid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label(&*crate::locale::t("How many ports"));
                 ui.add(egui::TextEdit::singleline(&mut e.count).desired_width(60.0));
@@ -212,6 +263,16 @@ impl App {
                 ui.label(&*crate::locale::t("First number"));
                 ui.add(egui::TextEdit::singleline(&mut e.start).desired_width(60.0));
                 ui.end_row();
+                ui.label(&*crate::locale::t("Along the width, from % to %"));
+                ui.horizontal(|ui| {
+                    ui.add(egui::TextEdit::singleline(&mut e.width_from).desired_width(40.0));
+                    ui.label("\u{2013}");
+                    ui.add(egui::TextEdit::singleline(&mut e.width_to).desired_width(40.0));
+                    ui.label("%");
+                })
+                .response
+                .on_hover_text(&*crate::locale::t("For a module on one side of the device, such as the 4 uplink ports of a 48-port switch: add the main ports over 0 to 80 %, then untick Replace and add the uplink ports over 82 to 100 %"));
+                ui.end_row();
                 ui.label(&*crate::locale::t("Where"));
                 egui::ComboBox::from_id_salt("ports-layout").selected_text(e.layout.label()).width(300.0).show_ui(ui, |ui| {
                     for l in PortLayout::ALL {
@@ -220,6 +281,16 @@ impl App {
                 });
                 ui.end_row();
             });
+            if ui.button(&*crate::locale::t("Fill in for an uplink module (4 fiber ports, right side)")).on_hover_text(&*crate::locale::t("Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs")).clicked() {
+                e.count = "4".into();
+                e.prefix = "Te1/1/".into();
+                e.start = "1".into();
+                e.width_from = "82".into();
+                e.width_to = "100".into();
+                e.layout = PortLayout::BottomRow;
+                e.replace = false;
+                e.from_data = false;
+            }
             ui.checkbox(&mut e.replace, &*crate::locale::t("Replace the connection points already on this device"));
             if !e.error.is_empty() {
                 ui.label(RichText::new(&e.error).color(Color32::from_rgb(0xC6, 0x28, 0x28)).size(11.0));
@@ -387,11 +458,86 @@ mod tests {
     }
 
     #[test]
+    fn numbered_ports_go_on_every_selected_device_at_once_and_one_undo_takes_them_all_back() {
+        let mut app = app();
+        let (a, b) = two(&mut app);
+        app.start_ports_edit(&[a, b]);
+        let e = app.ports_edit.as_mut().unwrap();
+        e.count = "12".into();
+        assert!(app.apply_ports_edit(), "{}", app.status);
+        for id in [a, b] {
+            let s = app.cur().shape(id).unwrap();
+            assert_eq!((s.custom_points.len(), s.custom_point_names.len()), (12, 12));
+            assert_eq!(s.custom_point_names[0], "Gi1/0/1");
+        }
+        app.do_undo();
+        assert!(app.cur().shape(a).unwrap().custom_points.is_empty() && app.cur().shape(b).unwrap().custom_points.is_empty());
+    }
+
+    #[test]
+    fn a_second_block_of_ports_can_sit_on_one_side_for_an_uplink_module() {
+        let mut app = app();
+        let (a, _) = two(&mut app);
+        app.start_ports_edit(&[a]);
+        let e = app.ports_edit.as_mut().unwrap();
+        e.count = "48".into();
+        e.width_to = "80".into();
+        assert!(app.apply_ports_edit(), "{}", app.status);
+        app.start_ports_edit(&[a]);
+        let e = app.ports_edit.as_mut().unwrap();
+        e.count = "4".into();
+        e.prefix = "Te1/1/".into();
+        e.width_from = "82".into();
+        e.layout = PortLayout::BottomRow;
+        e.replace = false;
+        assert!(app.apply_ports_edit(), "{}", app.status);
+        let s = app.cur().shape(a).unwrap();
+        assert_eq!(s.custom_points.len(), 52);
+        assert!(s.custom_points[..48].iter().all(|p| p.x <= -0.5 + 0.8 + 0.001), "the main ports stay in the left 80 %");
+        assert!(s.custom_points[48..].iter().all(|p| p.x >= -0.5 + 0.82 && p.y == 0.5), "the module's ports sit on the right");
+        assert_eq!(s.custom_point_names[48], "Te1/1/1");
+        assert_eq!(s.custom_point_names[51], "Te1/1/4");
+    }
+
+    #[test]
+    fn a_switch_that_names_its_model_gets_that_many_ports_offered() {
+        let mut app = app();
+        let (a, b) = two(&mut app);
+        app.cur_mut().shape_mut(a).unwrap().data.push(crate::model::DataField { label: "Model".into(), value: "C9300-48P".into() });
+        app.start_ports_edit(&[a]);
+        assert_eq!(app.ports_edit.as_ref().unwrap().count, "48");
+        assert!(app.ports_edit.as_ref().unwrap().from_data);
+        app.start_ports_edit(&[b]);
+        assert_eq!(app.ports_edit.as_ref().unwrap().count, "24", "nothing known: the usual 24");
+    }
+
+    #[test]
+    fn removing_all_connection_points_removes_the_lines_that_ended_on_them() {
+        let mut app = app();
+        let (a, b) = two(&mut app);
+        app.start_ports_edit(&[a]);
+        app.ports_edit.as_mut().unwrap().count = "8".into();
+        assert!(app.apply_ports_edit());
+        let (on_port, on_side, free_end) = (app.doc.alloc_id(), app.doc.alloc_id(), app.doc.alloc_id());
+        let mut line = |id: u64, from: End, to: End| app.cur_mut().connectors.push(Connector::new(id, from, to, Routing::RightAngle));
+        line(on_port, End::Point { shape: a, idx: 6 }, End::Shape { shape: b });
+        line(on_side, End::Shape { shape: a }, End::Shape { shape: b });
+        line(free_end, End::Free(pos2(0.0, 0.0)), End::Line { conn: on_port, t: 0.5 });
+        app.clear_connection_points(&[a]);
+        assert!(app.cur().connector(on_port).is_none(), "the line on a port is gone");
+        assert!(app.cur().connector(on_side).is_some(), "a line on the device itself stays");
+        let rest = app.cur().connector(free_end).expect("a line that was joined to the removed one stays");
+        assert!(matches!(rest.to, End::Free(_)), "and now ends where it was");
+        assert!(app.cur().shape(a).unwrap().custom_points.is_empty());
+        assert!(app.status.contains('1'), "{}", app.status);
+    }
+
+    #[test]
     fn numbered_ports_are_named_points_along_the_edges_and_lines_take_their_names() {
         let mut app = app();
         let (a, b) = two(&mut app);
         // 48 ports, switch style: odd numbers on the top edge, even on the bottom.
-        app.start_ports_edit(a);
+        app.start_ports_edit(&[a]);
         let e = app.ports_edit.as_mut().unwrap();
         e.count = "48".into();
         e.prefix = "Gi1/0/".into();
@@ -433,7 +579,7 @@ mod tests {
         assert_eq!(app.cur().shape(a).unwrap().custom_point_names.len(), 47);
         assert_eq!(app.cur().shape(a).unwrap().point_name(4), Some("Gi1/0/2"));
         // Replacing: fewer ports, lines on the old ones go back to the shape.
-        app.start_ports_edit(a);
+        app.start_ports_edit(&[a]);
         app.ports_edit.as_mut().unwrap().count = "4".into();
         app.ports_edit.as_mut().unwrap().layout = PortLayout::BottomRow;
         assert!(app.apply_ports_edit());
@@ -448,7 +594,7 @@ mod tests {
         let mut app = app();
         let (a, _) = two(&mut app);
         for (count, start, why) in [("0", "1", "how many"), ("abc", "1", "how many"), ("97", "1", "up to 96"), ("4", "x", "first port")] {
-            app.start_ports_edit(a);
+            app.start_ports_edit(&[a]);
             let e = app.ports_edit.as_mut().unwrap();
             e.count = count.into();
             e.start = start.into();
@@ -457,10 +603,10 @@ mod tests {
             assert!(app.cur().shape(a).unwrap().custom_points.is_empty());
         }
         // Adding to ports already there can't go past the limit.
-        app.start_ports_edit(a);
+        app.start_ports_edit(&[a]);
         app.ports_edit.as_mut().unwrap().count = "90".into();
         assert!(app.apply_ports_edit());
-        app.start_ports_edit(a);
+        app.start_ports_edit(&[a]);
         let e = app.ports_edit.as_mut().unwrap();
         (e.count, e.replace) = ("10".into(), false);
         assert!(!app.apply_ports_edit() && app.ports_edit.as_ref().unwrap().error.contains("more than"));
@@ -554,6 +700,59 @@ mod tests {
         assert!(s.custom_points[0].distance(app.cur().shape(a).unwrap().custom_points[0]) < 0.01);
         assert_eq!(page.connectors.len(), 1);
         assert!(matches!(page.connectors[0].from, End::Point { idx: 4, .. }), "{:?}", page.connectors[0].from);
+    }
+
+    #[test]
+    fn the_anchor_points_a_visio_shape_comes_with_are_usable_and_a_glued_line_lands_on_the_right_one() {
+        use std::io::{Read, Write};
+        let mut app = app();
+        let (a, b) = two(&mut app);
+        app.add_connection_point(a, pos2(240.0, 175.0));
+        app.add_connection_point(a, pos2(330.0, 225.0));
+        let id = app.doc.alloc_id();
+        let mut c = Connector::new(id, End::Point { shape: a, idx: 5 }, End::Shape { shape: b }, Routing::RightAngle);
+        c.end_arrow = ArrowHead::None;
+        app.cur_mut().connectors.push(c);
+        let dir = std::env::temp_dir();
+        let (mine, foreign) = (dir.join("ds_ownpts_a.vsdx"), dir.join("ds_ownpts_b.vsdx"));
+        crate::vsdx_write::write(&app.doc, &mine).unwrap();
+        // The same file as another program would have saved it: the real Connection rows, but none of Diagram++'s own hidden cells.
+        let mut zin = zip::ZipArchive::new(std::fs::File::open(&mine).unwrap()).unwrap();
+        let mut zout = zip::ZipWriter::new(std::fs::File::create(&foreign).unwrap());
+        for i in 0..zin.len() {
+            let mut f = zin.by_index(i).unwrap();
+            let name = f.name().unwrap().to_string();
+            let mut data = Vec::new();
+            f.read_to_end(&mut data).unwrap();
+            if name.starts_with("visio/pages/") {
+                data = String::from_utf8(data).unwrap().replace("dsPoint", "xxPoint").into_bytes();
+            }
+            zout.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+            zout.write_all(&data).unwrap();
+        }
+        zout.finish().unwrap();
+        let back = crate::vsdx_read::read(&foreign).unwrap().doc;
+        let page = &back.pages[0];
+        let s = page.shapes.iter().find(|s| !s.custom_points.is_empty()).expect("the file's own connection points came in");
+        assert_eq!(s.custom_points.len(), 2, "{:?}", s.custom_points);
+        let want = app.cur().shape(a).unwrap().custom_points.clone();
+        assert!(want.iter().all(|w| s.custom_points.iter().any(|p| p.distance(*w) < 0.01)), "{:?} vs {:?}", s.custom_points, want);
+        let line = &page.connectors[0];
+        assert!(matches!(line.from, End::Point { idx, .. } if idx >= 4), "the line is on one of those points: {:?}", line.from);
+    }
+
+    #[test]
+    fn a_port_on_a_long_thin_device_leaves_through_the_near_edge_not_along_the_length() {
+        let mut s = Shape::new(1, ShapeKind::Switch, pos2(0.0, 0.0));
+        s.size = vec2(800.0, 60.0);
+        s.custom_points = vec![pos2(-0.4, 0.2), pos2(-0.4, -0.2), pos2(0.45, 0.0), pos2(-0.5, 0.1)];
+        assert_eq!(s.connection_dir(4), vec2(0.0, 1.0), "a lower port goes down");
+        assert_eq!(s.connection_dir(5), vec2(0.0, -1.0), "an upper port goes up");
+        assert_eq!(s.connection_dir(7), vec2(-1.0, 0.0), "a port on the end edge still leaves through the end");
+        // A squarer device keeps behaving as before.
+        s.size = vec2(100.0, 100.0);
+        s.custom_points = vec![pos2(0.4, 0.1)];
+        assert_eq!(s.connection_dir(4), vec2(1.0, 0.0));
     }
 
     #[test]

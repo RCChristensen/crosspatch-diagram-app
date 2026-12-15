@@ -456,6 +456,18 @@ mod tests {
     }
 
     #[test]
+    fn the_built_in_stencils_bring_their_own_anchor_points_along_inside_the_shape() {
+        let all = bundled();
+        let with: Vec<&StencilItem> = all.iter().flat_map(|st| st.items.iter()).filter(|i| !i.shape.custom_points.is_empty()).collect();
+        assert!(with.len() > 20, "stencil shapes with anchor points of their own: {}", with.len());
+        for i in &with {
+            assert!(i.shape.custom_points.len() <= crate::limits::MAX_CUSTOM_POINTS);
+            assert!(i.shape.custom_points.iter().all(|p| p.x.abs() <= 0.5 && p.y.abs() <= 0.5), "{}", i.name);
+            assert!(i.shape.connection_points().len() > 4);
+        }
+    }
+
+    #[test]
     fn a_saved_copy_of_a_built_in_stencil_is_not_listed_twice() {
         let st = |n: &str, bundled: bool| CustomStencil { name: n.into(), items: vec![], bundled };
         let all = vec![st("Cisco: Switches Industrial Ethernet 3x00 Rugged", true), st("Switches Industrial Ethernet 3x00 Rugged", false), st("My icons", false), st("Cisco: Switches Catalyst 9000", true)];

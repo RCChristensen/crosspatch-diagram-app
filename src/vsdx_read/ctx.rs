@@ -150,6 +150,57 @@ impl Ctx {
         map.into_values().collect()
     }
 
+    /// The connection points the file itself gives this shape (a stencil's built-in anchor points): where each sits as fractions of the size from the
+    /// middle (y down), with its name if it has one. The shape's own rows take the place of its master's with the same index.
+    pub(super) fn own_connection_points(&self, v: &View) -> Vec<(Pos2, String)> {
+        let (w, h) = (self.num(v, "Width").unwrap_or(0.0), self.num(v, "Height").unwrap_or(0.0));
+        if !(w > 0.0 && h > 0.0) {
+            return Vec::new();
+        }
+        // A row from the master was measured at the master's size; one of the shape's own, at the shape's.
+        let master_size = v.m.map(|m| (m.cells.get("Width").and_then(|c| crate::limits::finite_f32(&c.v)).unwrap_or(w), m.cells.get("Height").and_then(|c| crate::limits::finite_f32(&c.v)).unwrap_or(h)));
+        let mut rows: BTreeMap<u32, (&Row, bool)> = BTreeMap::new();
+        if let Some(m) = v.m {
+            for sec in m.sections.iter().filter(|s| s.n == "Connection") {
+                for r in sec.rows.iter().filter(|r| !r.del) {
+                    rows.insert(r.ix, (r, true));
+                }
+            }
+        }
+        for sec in v.r.sections.iter().filter(|s| s.n == "Connection") {
+            for r in &sec.rows {
+                if r.del {
+                    rows.remove(&r.ix);
+                } else {
+                    rows.insert(r.ix, (r, false));
+                }
+            }
+        }
+        // `Width*0.627` follows the shape when it is resized, so the fraction in the formula is the one to keep; any other formula is taken as measured.
+        let fraction = |c: &Cell, of: &str| -> Option<f32> {
+            let k = c.f.trim().strip_prefix(of)?.trim_start().strip_prefix('*')?;
+            crate::limits::finite_f32(k.trim()).filter(|k| (-0.01..=1.01).contains(k))
+        };
+        let mut out: Vec<(Pos2, String)> = Vec::new();
+        for (r, from_master) in rows.values().take(crate::limits::MAX_CUSTOM_POINTS) {
+            let (mw, mh) = if *from_master { master_size.unwrap_or((w, h)) } else { (w, h) };
+            let at = |cell: &str, of: &str, size: f32| r.cells.get(cell).and_then(|c| fraction(c, of).or_else(|| crate::limits::finite_f32(&c.v).filter(|_| size > 0.0).map(|v| v / size)));
+            let (Some(fx), Some(fy)) = (at("X", "Width", mw), at("Y", "Height", mh)) else { continue };
+            let p = pos2((fx - 0.5).clamp(-0.5, 0.5), (0.5 - fy).clamp(-0.5, 0.5));
+            // A spot Diagram++ itself added for a line glued along an edge is not an anchor point of the shape.
+            if r.cells.get("Prompt").is_some_and(|c| c.v.starts_with("Diagram++ edge spot")) {
+                continue;
+            }
+            // The four sides are already there.
+            if [pos2(0.0, -0.5), pos2(0.5, 0.0), pos2(0.0, 0.5), pos2(-0.5, 0.0)].iter().any(|s| s.distance(p) < 0.02) || out.iter().any(|(o, _)| o.distance(p) < 0.005) {
+                continue;
+            }
+            let name = ["Name", "Prompt"].iter().find_map(|n| r.cells.get(*n)).map(|c| c.v.trim().chars().take(40).collect::<String>()).unwrap_or_default();
+            out.push((p, name));
+        }
+        out
+    }
+
     pub(super) fn xform(&self, v: &View) -> (Aff, f32, f32) {
         let w = self.num(v, "Width").unwrap_or(1.0);
         let h = self.num(v, "Height").unwrap_or(1.0);

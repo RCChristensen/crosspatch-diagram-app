@@ -349,15 +349,19 @@ fn net_tools(app: &mut App, ui: &mut egui::Ui) {
                 app.add_connection_point(id, app.context_at);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Add numbered ports...")).on_hover_text(&*crate::locale::t("Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port")).clicked() {
-                app.start_ports_edit(id);
-                ui.close();
-            }
-            if app.cur().shape(id).is_some_and(|s| !s.custom_points.is_empty()) && ui.button(&*crate::locale::t("Remove all my connection points")).clicked() {
-                app.clear_connection_points(&[id]);
-                ui.close();
-            }
         }
+    // Numbered ports on one device or on several selected devices at once.
+    let ported: Vec<u64> = app.selected_shapes().into_iter().filter(|id| app.cur().shape(*id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text)).collect();
+    if !ported.is_empty() && ported.len() == app.selection.len() {
+        if ui.button(&*crate::locale::t("Add numbered ports...")).on_hover_text(&*crate::locale::t("Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port")).clicked() {
+            app.start_ports_edit(&ported);
+            ui.close();
+        }
+        if ported.iter().any(|id| app.cur().shape(*id).is_some_and(|s| !s.custom_points.is_empty())) && ui.button(&*crate::locale::t("Remove all my connection points")).clicked() {
+            app.clear_connection_points(&ported);
+            ui.close();
+        }
+    }
     // A switch with one uplink module looks like a single switch: this makes it a stack of any size.
     if let [Sel::Shape(id)] = app.selection[..] {
         let stackable = app.cur().shape(id).is_some_and(|s| matches!(s.kind, ShapeKind::Switch | ShapeKind::Router | ShapeKind::Firewall | ShapeKind::Server | ShapeKind::Custom));

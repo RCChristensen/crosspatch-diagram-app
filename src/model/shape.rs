@@ -426,10 +426,19 @@ impl Shape {
             1 => vec2(1.0, 0.0),
             2 => vec2(0.0, 1.0),
             3 => vec2(-1.0, 0.0),
-            // A point of your own leaves along the side it is nearest to.
+            // A point of your own leaves along the side it is really nearest to (measured on the page, so a port on a long, thin
+            // device leaves through the near top or bottom edge instead of running sideways along the whole length).
             n => match self.custom_points.get(n - 4) {
-                Some(p) if p.x.abs() >= p.y.abs() => vec2(if p.x >= 0.0 { 1.0 } else { -1.0 }, 0.0),
-                Some(p) => vec2(0.0, if p.y >= 0.0 { 1.0 } else { -1.0 }),
+                Some(p) => {
+                    let (w, h) = (self.size.x.abs().max(1.0), self.size.y.abs().max(1.0));
+                    let sides = [
+                        ((0.5 + p.y) * h, vec2(0.0, -1.0)),
+                        ((0.5 - p.x) * w, vec2(1.0, 0.0)),
+                        ((0.5 - p.y) * h, vec2(0.0, 1.0)),
+                        ((0.5 + p.x) * w, vec2(-1.0, 0.0)),
+                    ];
+                    sides.iter().filter(|(d, _)| d.is_finite()).min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, v)| *v).unwrap_or(vec2(0.0, -1.0))
+                }
                 None => vec2(0.0, -1.0),
             },
         };

@@ -278,6 +278,13 @@ pub(super) fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Bui
     if let Some(n) = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsBullet")).and_then(|r| r.cells.get("Value")).and_then(|c| c.v.trim_matches('"').parse::<u8>().ok()) {
         s.bullet_style = n.min(crate::richtext::BULLETS.len() as u8 - 1);
     }
+    // The anchor points the stencil or drawing itself gives the shape (Diagram++'s own saved points, below, take their place when there are any).
+    let built_in = ctx.own_connection_points(v);
+    s.custom_point_names = built_in.iter().map(|(_, n)| n.clone()).collect();
+    s.custom_points = built_in.into_iter().map(|(p, _)| p).collect();
+    if s.custom_point_names.iter().all(|n| n.is_empty()) {
+        s.custom_point_names.clear();
+    }
     // Connection points of your own (their real rows are in the file; the exact spots are kept here).
     let kept = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsPoints")).and_then(|r| r.cells.get("Value")).map(|c| c.v.trim_matches('"').to_string());
     if let Some(text) = kept {

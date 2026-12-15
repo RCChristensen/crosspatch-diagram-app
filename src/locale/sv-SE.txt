@@ -1303,6 +1303,13 @@ Zoom to Area: drag a box around what to zoom into	Zooma till område: dra en rut
 interface and description lines for a device, written from the port names on its lines, ready to paste	rader för interface och description för en enhet, skrivna från portnamnen på dess linjer, färdiga att klistra in
 Copied the page as a picture — paste it into Word, PowerPoint or an email	Kopierade sidan som en bild — klistra in den i Word, PowerPoint eller ett e-postmeddelande
 Copied the selection as a picture — paste it into Word, PowerPoint or an email	Kopierade markeringen som en bild — klistra in den i Word, PowerPoint eller ett e-postmeddelande
+Add numbered ports to {} devices	Lägg till numrerade portar på {} enheter
+Along the width, from % to %	Längs bredden, från % till %
+For a module on one side of the device, such as the 4 uplink ports of a 48-port switch: add the main ports over 0 to 80 %, then untick Replace and add the uplink ports over 82 to 100 %	För en modul på ena sidan av enheten, till exempel de 4 uplink-portarna på en switch med 48 portar: lägg till huvudportarna över 0 till 80 %, avmarkera sedan Ersätt och lägg till uplink-portarna över 82 till 100 %
+The number of ports comes from this device's Model or Access ports data.	Antalet portar kommer från den här enhetens Modell- eller Access ports-data.
+Fill in for an uplink module (4 fiber ports, right side)	Fyll i för en uplink-modul (4 fiberportar, högra sidan)
+Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs	Sätter 4 portar med namnen Te1/1/1 till Te1/1/4 över enhetens högra femtedel och behåller portarna som redan lagts till; ändra siffrorna om din modul ser annorlunda ut
+Connection points removed, with the {} line(s) that were on them	Anslutningspunkter borttagna, tillsammans med de {} linjer som satt på dem
 # Status bar
 Page {} of {} = Sida {} av {}
 {} items selected = {} objekt markerade

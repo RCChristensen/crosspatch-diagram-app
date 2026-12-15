@@ -1303,6 +1303,13 @@ Zoom to Area: drag a box around what to zoom into	Zoom sur une zone : tracez un 
 interface and description lines for a device, written from the port names on its lines, ready to paste	lignes interface et description d'un équipement, écrites à partir des noms de port de ses lignes, prêtes à coller
 Copied the page as a picture — paste it into Word, PowerPoint or an email	Page copiée comme image — collez-la dans Word, PowerPoint ou un e-mail
 Copied the selection as a picture — paste it into Word, PowerPoint or an email	Sélection copiée comme image — collez-la dans Word, PowerPoint ou un e-mail
+Add numbered ports to {} devices	Ajouter des ports numérotés à {} appareils
+Along the width, from % to %	Sur la largeur, de % à %
+For a module on one side of the device, such as the 4 uplink ports of a 48-port switch: add the main ports over 0 to 80 %, then untick Replace and add the uplink ports over 82 to 100 %	Pour un module sur un côté de l'appareil, comme les 4 ports de liaison montante d'un switch à 48 ports : ajoutez les ports principaux de 0 à 80 %, décochez ensuite Remplacer et ajoutez les ports de liaison montante de 82 à 100 %
+The number of ports comes from this device's Model or Access ports data.	Le nombre de ports provient des données Modèle ou Access ports de cet appareil.
+Fill in for an uplink module (4 fiber ports, right side)	Remplir pour un module de liaison montante (4 ports fibre, côté droit)
+Sets 4 ports named Te1/1/1 to Te1/1/4 over the right-hand fifth of the device and keeps the ports already added; change the numbers if your module differs	Place 4 ports nommés Te1/1/1 à Te1/1/4 sur le cinquième droit de l'appareil et conserve les ports déjà ajoutés ; modifiez les chiffres si votre module est différent
+Connection points removed, with the {} line(s) that were on them	Points de connexion supprimés, avec les {} ligne(s) qui s'y trouvaient
 # Status bar
 Page {} of {} = Page {} sur {}
 {} items selected = {} éléments sélectionnés
