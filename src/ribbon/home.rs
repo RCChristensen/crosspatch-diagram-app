@@ -54,7 +54,7 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                 });
                 let mut size = st.font_size;
                 egui::ComboBox::from_id_salt("fsize").selected_text(format!("{size:.0}pt")).width(48.0).show_ui(ui, |ui| {
-                    for s in [8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 18.0, 24.0, 30.0, 36.0, 48.0] {
+                    for s in [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0, 12.0, 14.0, 16.0, 18.0, 24.0, 30.0, 36.0, 48.0] {
                         ui.selectable_value(&mut size, s, format!("{s:.0}pt"));
                     }
                 });
@@ -82,7 +82,7 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                     app.style_selection(|s| s.font_size = (s.font_size + 2.0).min(96.0));
                 }
                 if ui.button(RichText::new(&*crate::locale::t("A-")).size(12.0)).on_hover_text(&*crate::locale::t("Shrink font")).clicked() {
-                    app.style_selection(|s| s.font_size = (s.font_size - 2.0).max(6.0));
+                    app.style_selection(|s| s.font_size = (s.font_size - 2.0).max(4.0));
                 }
                 // A red "A" over a bar in the color the text has now (white text would otherwise leave an invisible button).
                 let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 24.0), Sense::click());

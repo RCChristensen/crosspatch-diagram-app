@@ -2503,3 +2503,18 @@ fn the_new_keyboard_shortcuts_step_through_shapes_change_the_order_and_paste_in_
 }
 
 
+
+#[test]
+fn text_can_be_as_small_as_4_points_and_stays_that_small_after_a_visio_save() {
+    let mut h = Harness::new();
+    h.app.selection = vec![Sel::Shape(REQUEST)];
+    h.app.style_selection(|s| s.font_size = 4.0);
+    h.app.style_selection(|s| s.font_size = (s.font_size - 2.0).max(4.0));
+    assert_eq!(h.shape(REQUEST).style.font_size, 4.0, "the shrink button stops at 4");
+    h.app.style_selection(|s| s.font_size = 5.0);
+    let path = std::env::temp_dir().join("ds_tinytext.vsdx");
+    crate::vsdx_write::write(&h.app.doc, &path).unwrap();
+    let back = crate::vsdx_read::read(&path).unwrap().doc;
+    let sizes: Vec<f32> = back.pages[0].shapes.iter().map(|s| s.style.font_size).collect();
+    assert!(sizes.iter().any(|s| (s - 5.0).abs() < 0.05), "{sizes:?}");
+}

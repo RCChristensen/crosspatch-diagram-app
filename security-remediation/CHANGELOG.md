@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.9.0 (installer `dist/Diagram++-0.9.0.dmg`, tag `v0.9.0`, 2026-12-15)
+
+Security-relevant changes since 0.8.2 (details: `REMAINING-ISSUES.md` item 86). **No new library, no network code, no `unsafe`, no new entitlement.** Only the lowest text size changed (the size list, the Format panel and the shrink button now reach 4 pt; the drawing code already kept every size between 1 and 1,500 pixels and the file readers already clamped to 4 to 200 pt). `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 707 tests and the three language hunts: clean.
+
 ## 0.8.2 (installer `dist/Diagram++-0.8.2.dmg`, tag `v0.8.2`, 2026-12-15)
 
 Security-relevant changes since 0.8.1 (details: `REMAINING-ISSUES.md` item 85). **No new library, no network code, no `unsafe`, no new entitlement.** The Visio reader now also reads each shape's own Connection rows (at most 96 kept per shape, values bounded and finite, the rows skipped if the shape has no size), the shape's exit direction for a connection point is computed from its size, and lines can be made "direct links". `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 706 tests and the three language hunts: clean.

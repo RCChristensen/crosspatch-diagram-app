@@ -284,7 +284,7 @@ impl App {
         section(ui, &crate::locale::t("Text"));
         egui::Grid::new("text").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
             ui.label(&*crate::locale::t("Size"));
-            ui.add(egui::DragValue::new(&mut st.font_size).range(6.0..=72.0).suffix(" pt").speed(0.2));
+            ui.add(egui::DragValue::new(&mut st.font_size).range(4.0..=72.0).suffix(" pt").speed(0.2));
             ui.end_row();
             ui.label(&*crate::locale::t("Color"));
             ui.color_edit_button_srgba(&mut st.text_color);

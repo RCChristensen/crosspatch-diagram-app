@@ -1,5 +1,11 @@
 # Diagram++ change log
 
+## 0.9.0 (installer `dist/Diagram++-0.9.0.dmg`, tag `v0.9.0`, 2026-12-15)
+
+0.8.2 plus the work below. A patch of what changed since 0.8.2 is `patches/0017-0.8.2-to-0.9.0.patch`. Test count 707. **No new library, no network code, no new entitlement, no change to the build-time rules.**
+
+Smaller text. The font size list now starts at 4 pt (4, 5, 6, 7 added before 8), the Format panel accepts 4 to 72 pt and the shrink button stops at 4 pt, instead of 8, 6 and 6. No new message, library, network or build change.
+
 ## 0.8.2 (installer `dist/Diagram++-0.8.2.dmg`, tag `v0.8.2`, 2026-12-15)
 
 0.8.1 plus the work below. A patch of what changed since 0.8.1 is `patches/0016-0.8.1-to-0.8.2.patch`. Test count 706. **No new library, no network code, no new entitlement, no change to the build-time rules.**
