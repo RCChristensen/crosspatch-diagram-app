@@ -6,9 +6,9 @@ use super::*;
 /// Most other paths offered next to the main one.
 pub const MAX_ALTERNATES: usize = 3;
 
-/// The colours of the other paths (orange, purple, teal), on the drawing and on the path page.
-pub const ALT_COLOURS: [Color32; 3] = [Color32::from_rgb(0xE6, 0x7E, 0x22), Color32::from_rgb(0x8E, 0x44, 0xAD), Color32::from_rgb(0x16, 0xA0, 0x85)];
-pub const ALT_COLOUR_NAMES: [&str; 3] = ["orange", "purple", "teal"];
+/// The colors of the other paths (orange, purple, teal), on the drawing and on the path page.
+pub const ALT_COLORS: [Color32; 3] = [Color32::from_rgb(0xE6, 0x7E, 0x22), Color32::from_rgb(0x8E, 0x44, 0xAD), Color32::from_rgb(0x16, 0xA0, 0x85)];
+pub const ALT_COLOR_NAMES: [&str; 3] = ["orange", "purple", "teal"];
 
 pub(super) fn route_of(net: &Net, doc: &Document, from: usize, path: &[(usize, usize, usize)], multi: bool) -> Route {
     let mut hops = Vec::new();

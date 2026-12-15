@@ -108,7 +108,7 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                 Hit::Resize(id, h) => {
                     app.checkpoint();
                     let orig = app.cur().shape(id).unwrap().clone();
-                    // A lane's neighbours follow its edges; only upright lanes that are not locked take part.
+                    // A lane's neighbors follow its edges; only upright lanes that are not locked take part.
                     let lanes = if orig.kind == ShapeKind::Swimlane && orig.angle == 0.0 { app.cur().shapes.iter().filter(|s| s.kind == ShapeKind::Swimlane && s.id != id && s.angle == 0.0 && !s.lock.size && !s.lock.pos).map(|s| (s.id, s.bounds())).collect() } else { Vec::new() };
                     Drag::Resize { id, handle: h, orig, lanes }
                 }
@@ -510,7 +510,7 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
             let mut center = orig.to_page(center_local);
             app.guides.clear();
             app.gap_marks.clear();
-            // An upright shape's dragged edge snaps to the edges and middles of the other shapes, and a lane's neighbours follow its edges.
+            // An upright shape's dragged edge snaps to the edges and middles of the other shapes, and a lane's neighbors follow its edges.
             let mut followers: Vec<(u64, Rect)> = Vec::new();
             if orig.angle == 0.0 && !orig.keep_ratio && !shift {
                 if guides_on {
@@ -538,7 +538,7 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
                 }
                 if !lanes.is_empty() && !alt {
                     let (old, mut new) = (orig.bounds(), Rect::from_center_size(center, size));
-                    new = crate::lanes::clamp_to_neighbours(old, new, &lanes);
+                    new = crate::lanes::clamp_to_neighbors(old, new, &lanes);
                     size = new.size();
                     center = new.center();
                     followers = crate::lanes::follow(old, new, &lanes);

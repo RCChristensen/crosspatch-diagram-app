@@ -83,12 +83,12 @@ impl App {
                             p.rect(rect, CornerRadius { nw: 0, ne: 0, sw: 3, se: 3 }, surface(), Stroke::new(1.0, border()), egui::StrokeKind::Inside);
                             p.line_segment([rect.left_top(), rect.right_top()], Stroke::new(2.0, ACCENT));
                         } else if resp.hovered() {
-                            p.rect_filled(rect, 3.0, grey(225));
+                            p.rect_filled(rect, 3.0, gray(225));
                         } else if self.doc.pages[i].generated.is_some() {
                             // A page made from another (a view) is tinted blue so it is plain it is a new page.
                             p.rect_filled(rect, 3.0, Color32::from_rgb(0xDC, 0xE9, 0xFA));
                         }
-                        let color = if active { accent_ink() } else { grey(60) };
+                        let color = if active { accent_ink() } else { gray(60) };
                         p.text(rect.center(), egui::Align2::CENTER_CENTER, name, FontId::proportional(12.5), color);
                         let resp = if self.doc.pages[i].generated.is_some() { resp.on_hover_text("A page generated from another one (a view). The page it was made from is unchanged.") } else { resp };
                         if resp.clicked() {
@@ -98,7 +98,7 @@ impl App {
                             action = Some(("startrename", i));
                         }
                         resp.context_menu(|ui| {
-                            if ui.button("Rename").clicked() {
+                            if ui.button(&*crate::locale::t("Rename")).clicked() {
                                 action = Some(("startrename", i));
                                 ui.close();
                             }
@@ -111,11 +111,11 @@ impl App {
                             if !is_bg {
                                 let backs: Vec<String> = self.doc.pages.iter().filter(|p| p.is_background).map(|p| p.name.clone()).collect();
                                 let current = self.doc.pages[i].background_page.clone();
-                                ui.menu_button("Background page", |ui| {
+                                ui.menu_button(&*crate::locale::t("Background page"), |ui| {
                                     if backs.is_empty() {
-                                        ui.label("No background pages yet: right-click a page and choose Use as a background page.");
+                                        ui.label(&*crate::locale::t("No background pages yet: right-click a page and choose Use as a background page."));
                                     }
-                                    if !backs.is_empty() && ui.selectable_label(current.is_none(), "None").clicked() {
+                                    if !backs.is_empty() && ui.selectable_label(current.is_none(), &*crate::locale::t("None")).clicked() {
                                         bg_choose = Some((i, None));
                                         ui.close();
                                     }
@@ -131,25 +131,25 @@ impl App {
                                     }
                                 });
                             }
-                            if ui.add_enabled(i > 0, egui::Button::new("Move left")).clicked() {
+                            if ui.add_enabled(i > 0, egui::Button::new(&*crate::locale::t("Move left"))).clicked() {
                                 action = Some(("moveleft", i));
                                 ui.close();
                             }
-                            if ui.add_enabled(i + 1 < self.doc.pages.len(), egui::Button::new("Move right")).clicked() {
+                            if ui.add_enabled(i + 1 < self.doc.pages.len(), egui::Button::new(&*crate::locale::t("Move right"))).clicked() {
                                 action = Some(("moveright", i));
                                 ui.close();
                             }
-                            if ui.button("Duplicate").clicked() {
+                            if ui.button(&*crate::locale::t("Duplicate")).clicked() {
                                 action = Some(("duplicate", i));
                                 ui.close();
                             }
-                            if ui.add_enabled(can_delete, egui::Button::new("Delete")).clicked() {
+                            if ui.add_enabled(can_delete, egui::Button::new(&*crate::locale::t("Delete"))).clicked() {
                                 action = Some(("delete", i));
                                 ui.close();
                             }
                         });
                     }
-                    if ui.add(egui::Button::new(RichText::new("+").size(15.0)).frame(false)).on_hover_text("Insert page").clicked() {
+                    if ui.add(egui::Button::new(RichText::new(&*crate::locale::t("+")).size(15.0)).frame(false)).on_hover_text("Insert page").clicked() {
                         self.new_page();
                     }
                     if let Some(i) = bg_toggle {
@@ -195,43 +195,46 @@ impl App {
             .frame(egui::Frame::new().fill(band()).inner_margin(Margin::symmetric(10, 0)))
             .show(ui, |ui| {
                 ui.horizontal_centered(|ui| {
-                    let small = |t: String| RichText::new(t).size(11.5).color(grey(70));
-                    ui.label(small(format!("Page {} of {}", self.page + 1, self.doc.pages.len())));
+                    let small = |t: String| RichText::new(t).size(11.5).color(gray(70));
+                    ui.label(small(crate::locale::tf("Page {} of {}", &[&(self.page + 1), &self.doc.pages.len()])));
                     ui.separator();
                     let ids = self.selected_shapes();
                     if ids.len() == 1 && self.selection.len() == 1 {
                         if let Some(s) = self.cur().shape(ids[0]) {
                             ui.label(small(format!(
-                                "Width: {:.2} in.   Height: {:.2} in.   Angle: {:.0}{SYM_DEG}",
+                                "{}: {:.2} in.   {}: {:.2} in.   {}: {:.0}{SYM_DEG}",
+                                crate::locale::t("Width"),
                                 s.size.x / PX_PER_INCH,
+                                crate::locale::t("Height"),
                                 s.size.y / PX_PER_INCH,
+                                crate::locale::t("Angle"),
                                 s.angle
                             )));
                             ui.separator();
                         }
                     } else if !self.selection.is_empty() {
-                        ui.label(small(format!("{} items selected", self.selection.len())));
+                        ui.label(small(crate::locale::tf("{} items selected", &[&self.selection.len()])));
                         ui.separator();
                     }
-                    ui.label(small(self.status.clone()));
+                    ui.label(small(crate::locale::t(&self.status).into_owned()));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = 4.0;
                         if ui
-                            .add(egui::Button::new(SYM_FIT).frame(false))
+                            .add(egui::Button::new(&*crate::locale::t(SYM_FIT)).frame(false))
                             .on_hover_text(format!("Fit page to window ({SYM_CMD}0)"))
                             .clicked()
                         {
                             self.need_fit = true;
                         }
                         let label = if self.privacy.follow_system { "System" } else if self.privacy.dark { "Dark" } else { "Light" };
-                        if ui.selectable_label(self.privacy.dark, label).on_hover_text("Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colours do not change").clicked() {
+                        if ui.selectable_label(self.privacy.dark, &*crate::locale::t(label)).on_hover_text("Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colors do not change").clicked() {
                             self.cycle_appearance();
                         }
-                        if ui.selectable_label(self.show_grid, "Grid").on_hover_text("Show or hide the grid lines on the page").clicked() {
+                        if ui.selectable_label(self.show_grid, &*crate::locale::t("Grid")).on_hover_text("Show or hide the grid lines on the page").clicked() {
                             self.show_grid = !self.show_grid;
                         }
                         ui.label(small(format!("{:.0}%", self.zoom * 100.0)));
-                        if ui.add(egui::Button::new("+").frame(false).small()).clicked() {
+                        if ui.add(egui::Button::new(&*crate::locale::t("+")).frame(false).small()).clicked() {
                             self.zoom_by(1.2);
                         }
                         let mut z = self.zoom;
@@ -243,7 +246,18 @@ impl App {
                             self.zoom_by(1.0 / 1.2);
                         }
                         ui.separator();
-                        ui.label(small("English (United States)".into()));
+                        // The language and spelling: US English unless another is chosen (saved with the other settings).
+                        let here = crate::locale::current();
+                        ui.menu_button(small(here.label().into()), |ui| {
+                            for l in crate::locale::Locale::ALL {
+                                if ui.selectable_label(l == here, l.label()).clicked() {
+                                    crate::locale::set_current(l);
+                                    self.privacy.language = l.code().to_string();
+                                    self.privacy.save();
+                                    ui.close();
+                                }
+                            }
+                        });
                     });
                 });
             });

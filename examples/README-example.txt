@@ -12,8 +12,8 @@ Files in this folder
 Things to try (Network tab unless said otherwise)
   Find Weak Points        finds dist4 and dc-sw2 (one uplink), acc-a5 and acc-b5 (one uplink), the lab island, a port used twice (dist3 Gi1/0/10).
   Trace Path              select acc-a1 and core1 (they are on different pages: the path goes through dist1 onto the core page).
-                          Choose Path logic: Spanning tree to see the tree path (grey lines are blocked links); right-click a device > Device tools > Network devices > Set as spanning tree root to pick the root bridge.
-  VLAN view               Network > Network Views > VLAN view on the first page: boxes for VLAN 10 Users, 20 Voice, 30 Servers and 40 Storage (the data centre switches are only in 30 and 40).
+                          Choose Path logic: Spanning tree to see the tree path (gray lines are blocked links); right-click a device > Device tools > Network devices > Set as spanning tree root to pick the root bridge.
+  VLAN view               Network > Network Views > VLAN view on the first page: boxes for VLAN 10 Users, 20 Voice, 30 Servers and 40 Storage (the data center switches are only in 30 and 40).
                           To give your own switch its VLANs: right-click it > Device tools > Network devices > Add VLAN table and paste show vlan brief.
   Failure Test            select dist1 or core1 and see who loses the way to the internet.
   Resilience Map          page 1: Three tier; page 2 and 3: Three tier; page 4: Hub and spoke (br1 is bundled, br2 has one link, br3 has two unbundled links).

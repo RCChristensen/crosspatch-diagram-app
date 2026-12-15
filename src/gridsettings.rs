@@ -1,5 +1,5 @@
 //! Grid, ruler and snap settings (View > Visual Aids > Grid and Snap): how far apart the grid lines are, how finely things snap to them, and the
-//! switches that go with them (grid, rulers, snap to grid, alignment guides, centimetre ruler). The choices are kept with the other settings.
+//! switches that go with them (grid, rulers, snap to grid, alignment guides, centimeter ruler). The choices are kept with the other settings.
 
 use crate::app::*;
 use eframe::egui::{self, RichText, pos2};
@@ -25,7 +25,7 @@ impl App {
         (self.grid_step() / d as f32).max(1.0)
     }
 
-    /// One ruler unit in page pixels: an inch, or a centimetre with the centimetre ruler.
+    /// One ruler unit in page pixels: an inch, or a centimeter with the centimeter ruler.
     fn ruler_unit_px(&self) -> f32 {
         if self.privacy.metric_rulers { crate::model::PX_PER_INCH / 2.54 } else { crate::model::PX_PER_INCH }
     }
@@ -37,7 +37,7 @@ impl App {
         let mut changed = false;
         crate::app::window("Grid and Snap").open(&mut open).resizable(false).default_width(320.0).default_pos(pos2(520.0, 220.0)).show(ctx, |ui| {
             egui::Grid::new("grid_set").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Grid lines every");
+                ui.label(&*crate::locale::t("Grid lines every"));
                 ui.horizontal(|ui| {
                     let mut v = self.grid_step() / unit_px;
                     if ui.add(egui::DragValue::new(&mut v).speed(0.01).range((MIN_GRID / unit_px)..=(MAX_GRID / unit_px)).max_decimals(3)).changed() {
@@ -45,16 +45,16 @@ impl App {
                         changed = true;
                     }
                     ui.label(unit);
-                    if ui.small_button("Reset").on_hover_text("A quarter inch").clicked() {
+                    if ui.small_button(&*crate::locale::t("Reset")).on_hover_text("A quarter inch").clicked() {
                         self.privacy.grid_step = DEFAULT_GRID;
                         changed = true;
                     }
                 });
                 ui.end_row();
-                ui.label("Snap to");
-                egui::ComboBox::from_id_salt("snap_div").selected_text(match self.privacy.snap_divisions { 1 => "the grid lines", 4 => "every quarter of a grid step", _ => "every half grid step" }).show_ui(ui, |ui| {
+                ui.label(&*crate::locale::t("Snap to"));
+                egui::ComboBox::from_id_salt("snap_div").selected_text(&*crate::locale::t(match self.privacy.snap_divisions { 1 => "the grid lines", 4 => "every quarter of a grid step", _ => "every half grid step" })).show_ui(ui, |ui| {
                     for (d, text) in [(1u8, "the grid lines"), (2, "every half grid step"), (4, "every quarter of a grid step")] {
-                        if ui.selectable_value(&mut self.privacy.snap_divisions, d, text).changed() {
+                        if ui.selectable_value(&mut self.privacy.snap_divisions, d, &*crate::locale::t(text)).changed() {
                             changed = true;
                         }
                     }
@@ -62,16 +62,16 @@ impl App {
                 ui.end_row();
             });
             ui.separator();
-            ui.checkbox(&mut self.show_grid, "Show the grid");
-            ui.checkbox(&mut self.snap, "Snap to the grid while dragging");
-            ui.checkbox(&mut self.show_guides, "Alignment guides (snap to other shapes' edges, middles and equal gaps)");
-            ui.checkbox(&mut self.show_rulers, "Show the rulers");
-            if ui.checkbox(&mut self.privacy.metric_rulers, "Centimetre ruler (inches when off)").changed() {
+            ui.checkbox(&mut self.show_grid, &*crate::locale::t("Show the grid"));
+            ui.checkbox(&mut self.snap, &*crate::locale::t("Snap to the grid while dragging"));
+            ui.checkbox(&mut self.show_guides, &*crate::locale::t("Alignment guides (snap to other shapes' edges, middles and equal gaps)"));
+            ui.checkbox(&mut self.show_rulers, &*crate::locale::t("Show the rulers"));
+            if ui.checkbox(&mut self.privacy.metric_rulers, &*crate::locale::t("Centimeter ruler (inches when off)")).changed() {
                 changed = true;
             }
             ui.horizontal(|ui| {
                 ui.label(RichText::new(format!("{} guide line(s) on this page. Drag from a ruler to add one.", self.cur().ruler_guides.len())).size(11.0).weak());
-                if ui.add_enabled(!self.cur().ruler_guides.is_empty(), egui::Button::new("Clear")).clicked() {
+                if ui.add_enabled(!self.cur().ruler_guides.is_empty(), egui::Button::new(&*crate::locale::t("Clear"))).clicked() {
                     self.clear_ruler_guides();
                 }
             });

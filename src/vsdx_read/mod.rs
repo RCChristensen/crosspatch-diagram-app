@@ -1,7 +1,7 @@
 //! Reading Visio .vsdx drawings and .vssx stencils (Open Packaging ZIP + XML).
 //!
-//! Shapes keep their own outline (from the Geometry sections), colours, text and pictures.
-//! Groups are flattened into one shape with several coloured paths, so icons stay one piece.
+//! Shapes keep their own outline (from the Geometry sections), colors, text and pictures.
+//! Groups are flattened into one shape with several colored paths, so icons stay one piece.
 
 use crate::model::*;
 use base64::Engine;
@@ -147,7 +147,7 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
                         page.layers.push(Layer { id: ix + 1, name: get("Name"), visible: get("Visible") != "0", locked: get("Lock") == "1" });
                     }
                 }
-                // Title block, legend, colour rules and comments saved by Diagram++.
+                // Title block, legend, color rules and comments saved by Diagram++.
                 let extras = pg
                     .children()
                     .find(|c| c.tag_name().name() == "PageSheet")
@@ -171,7 +171,7 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
                     match build(&mut ctx, &v, ph, id) {
                         Some(Built::Shape(mut s)) => {
                             collect_ids(r, id, &mut ids);
-                            // A colour rule was drawn into the file; put the shape's own fill back.
+                            // A color rule was drawn into the file; put the shape's own fill back.
                             if let Some(base) = user_row(r, "dsBaseFill").and_then(|v| parse_color(&v)) {
                                 s.style.fill = base;
                             }

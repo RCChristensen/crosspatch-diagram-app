@@ -93,7 +93,7 @@ pub const COMMANDS: &[Command] = cmds![
     ("Select previous shape", "Home", "tab step cycle previous shape reading order", |a, _| a.step_selection(false)),
     ("Connect Shapes", "Home", "join link selected shapes in order lines", |a, _| a.connect_shapes()),
     ("Select Similar shapes (same type)", "Home", "select same kind type all", |a, _| a.select_similar(crate::diagramtools::Similar::Kind)),
-    ("Select Similar shapes (same fill)", "Home", "select same fill colour all", |a, _| a.select_similar(crate::diagramtools::Similar::Fill)),
+    ("Select Similar shapes (same fill)", "Home", "select same fill color all", |a, _| a.select_similar(crate::diagramtools::Similar::Fill)),
     ("Array: copy shapes into a grid", "Home", "array grid copies rows columns repeat duplicate", |a, _| a.feat.array.open = true),
     ("Clear guide lines", "View", "ruler guide lines remove all clear", |a, _| a.clear_ruler_guides()),
     ("Check BPMN flows", "Insert", "bpmn pools message flow check validate", |a, _| a.check_bpmn_flows()),
@@ -108,7 +108,7 @@ pub const COMMANDS: &[Command] = cmds![
     ("Number Shapes", "Insert", "number label order sequence 1 2 3 letters prefix", |a, _| { a.feat.num_open = true; if a.feat.num_start == 0 && a.feat.num_prefix.is_empty() { a.feat.num_start = 1; } }),
     ("Insert a picture", "Insert", "image photo png jpg file add", |a, _| a.insert_picture_dialog()),
     ("SVG as Shapes", "Insert", "svg vector drawing editable import logo", |a, _| a.insert_svg_shapes_dialog()),
-    ("Adjust Picture", "Insert", "brightness contrast black white sepia invert transparency recolour picture", |a, _| a.open_adjust()),
+    ("Adjust Picture", "Insert", "brightness contrast black white sepia invert transparency recolor picture", |a, _| a.open_adjust()),
     ("Crop Picture", "Insert", "cut picture edges trim", |a, _| a.open_crop()),
     ("Header and Footer", "Insert", "page number date", |a, _| a.open_header_footer()),
     ("Title Block", "Insert", "frame drawing info", |a, _| a.toggle_title_block()),
@@ -117,7 +117,7 @@ pub const COMMANDS: &[Command] = cmds![
     ("ERD from a database", "Data", "entity relationship diagram sqlite tables foreign keys schema", |a, _| a.erd_from_database_dialog()),
     ("Link Data", "Data", "spreadsheet csv excel database import", |a, _| a.link_data_dialog()),
     ("Macros", "Data", "automate script", |a, _| a.macros.open = true),
-    ("Data Visuals", "Data", "icons bars colour data", |a, _| a.net.visuals_open = true),
+    ("Data Visuals", "Data", "icons bars color data", |a, _| a.net.visuals_open = true),
     ("Shape Data Report", "Data", "export csv fields", |a, _| a.export_shape_report()),
     ("Excel Workbook", "Data", "export reports xlsx", |a, _| a.export_excel()),
     ("From Neighbors", "Network", "cdp lldp build topology paste", |a, _| a.net.topo.open = true),
@@ -130,10 +130,10 @@ pub const COMMANDS: &[Command] = cmds![
     ("Config Lines", "Network", "interface description write", |a, _| a.open_planner(crate::netplan::Tab::Config)),
     ("Reachability", "Network", "routing can reach packet", |a, _| a.open_planner(crate::netplan::Tab::Reach)),
     ("Drift Check", "Network", "compare network drawing differences", |a, _| a.open_planner(crate::netplan::Tab::Drift)),
-    ("Colour by Data", "Network", "rules colour devices", |a, _| a.net.rules_open = true),
+    ("Color by Data", "Network", "rules color devices", |a, _| a.net.rules_open = true),
     ("Check IPs", "Network", "addresses duplicate overlap", |a, _| a.run_ip_check()),
     ("Cable List", "Network", "report export csv", |a, _| a.export_cable_report()),
-    ("Expected neighbours export", "Network", "lldp cdp audit monitoring script should see cabling table csv", |a, _| a.export_expected_neighbours()),
+    ("Expected neighbors export", "Network", "lldp cdp audit monitoring script should see cabling table csv", |a, _| a.export_expected_neighbors()),
     ("Inventory", "Network", "report export devices csv", |a, _| a.export_inventory_report()),
     ("Rack Report", "Network", "report export rack", |a, _| a.export_rack_report()),
     ("Accessibility Check", "Review", "alt text screen reader", |a, _| a.run_access_check()),
@@ -159,7 +159,7 @@ pub const COMMANDS: &[Command] = cmds![
     ("Show or hide the grid", "View", "grid lines", |a, _| a.show_grid = !a.show_grid),
     ("Show or hide page breaks", "View", "print sheets edges tiles paper page break view", |a, _| a.show_page_breaks = !a.show_page_breaks),
     ("Show or hide the rulers", "View", "ruler", |a, _| a.show_rulers = !a.show_rulers),
-    ("Rulers in centimetres or inches", "View", "metric imperial units ruler cm", |a, _| { a.privacy.metric_rulers = !a.privacy.metric_rulers; a.privacy.save(); }),
+    ("Rulers in centimeters or inches", "View", "metric imperial units ruler cm", |a, _| { a.privacy.metric_rulers = !a.privacy.metric_rulers; a.privacy.save(); }),
     ("Show or hide Shapes panel", "View", "stencils panel left", |a, _| a.show_shapes = !a.show_shapes),
     ("Show or hide Format panel", "View", "format shape panel right", |a, _| a.show_format = !a.show_format),
     ("Match system appearance", "View", "follow mac light dark automatic auto system", |a, _| a.set_appearance(true, a.privacy.dark)),
@@ -231,7 +231,7 @@ impl App {
         let query_empty = self.feat.cmd_query.trim().is_empty();
         let screen = ctx.content_rect();
         crate::app::window("What do you want to do?").open(&mut open).default_width(420.0).resizable(false).default_pos(pos2(screen.center().x - 210.0, screen.top() + 90.0)).show(ctx, |ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut self.feat.cmd_query).hint_text("Type a few words, like  grid  or  export pdf  or  align").desired_width(f32::INFINITY));
+            let r = ui.add(egui::TextEdit::singleline(&mut self.feat.cmd_query).hint_text(&*crate::locale::t("Type a few words, like  grid  or  export pdf  or  align")).desired_width(f32::INFINITY));
             if focus {
                 r.request_focus();
             }
@@ -240,9 +240,9 @@ impl App {
             }
             ui.add_space(4.0);
             if query_empty {
-                ui.label(RichText::new("Press Enter to run the first one, the arrow keys to choose, Esc to close.").weak());
+                ui.label(RichText::new(&*crate::locale::t("Press Enter to run the first one, the arrow keys to choose, Esc to close.")).weak());
             } else if found.is_empty() {
-                ui.label(RichText::new("Nothing matches. Try fewer or different words.").weak());
+                ui.label(RichText::new(&*crate::locale::t("Nothing matches. Try fewer or different words.")).weak());
             }
             for (i, c) in found.iter().enumerate() {
                 let text = format!("{}    {}", c.name, c.tab);

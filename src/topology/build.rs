@@ -109,7 +109,7 @@ pub fn layout_tiers(topo: &Topology, kinds: &[ShapeKind], ties: &[Vec<usize>]) -
     for i in names {
         tiers[level[i].unwrap_or(0)].push(i);
     }
-    // One sweep top to bottom: order each tier by the average position of its neighbours above.
+    // One sweep top to bottom: order each tier by the average position of its neighbors above.
     let mut pos: Vec<f32> = vec![0.0; n];
     for (k, row) in tiers.iter_mut().enumerate() {
         if k > 0 {
@@ -484,16 +484,16 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
         let y = margin + row_no as f32 * pitch + max_h / 2.0;
         for (j, &i) in chunk.iter().enumerate() {
             let node = made.remove(&i).unwrap();
-            let centre = pos2(x0 + j as f32 * slot_w, y);
+            let center = pos2(x0 + j as f32 * slot_w, y);
             for (mut s, r) in node.shapes.into_iter().zip(node.rel) {
-                s.center = centre + r;
+                s.center = center + r;
                 shapes.push(s);
             }
         }
     }
     let row_no = rows.len();
     // Stack members drawn as separate boxes (the root's, and any switch stack shown as side-by-side
-    // stencils) sit together inside a frame labelled as the stack.
+    // stencils) sit together inside a frame labeled as the stack.
     for (g, members) in ex.ties.iter().enumerate() {
         let member_ids: Vec<u64> = members.iter().filter_map(|i| ids.get(&topo.devices[*i].name.to_lowercase()).copied()).collect();
         let mut bounds = Rect::NOTHING;
@@ -612,7 +612,7 @@ pub(super) fn shape_host(s: &Shape) -> String {
     s.data.iter().find(|d| d.label == "Hostname" && !d.value.trim().is_empty()).map(|d| d.value.trim().to_string()).unwrap_or_else(|| s.text.lines().next().unwrap_or("").trim().to_string())
 }
 
-/// Add what a neighbours paste found to a page, around the device `root_id`: new devices go in a row below it
+/// Add what a neighbors paste found to a page, around the device `root_id`: new devices go in a row below it
 /// (devices already on the page, found by hostname, are reused) and every link is drawn, with its port names.
 /// Returns (devices added, links added).
 pub fn add_neighbors_to_page(doc: &mut Document, page_idx: usize, root_id: u64, topo: &Topology, include: Include) -> (usize, usize) {

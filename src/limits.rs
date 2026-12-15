@@ -263,7 +263,7 @@ pub fn guard_parse<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String
 
 
 /// A number from a file's text, or None. Rust's own float parser also accepts "NaN", "inf" and "infinity"; a file may not hand
-/// those to a size, a position or a colour, so they count as "no value" (the reader then keeps its default).
+/// those to a size, a position or a color, so they count as "no value" (the reader then keeps its default).
 pub fn finite_f32(text: &str) -> Option<f32> {
     text.trim().parse::<f32>().ok().filter(|v| v.is_finite())
 }

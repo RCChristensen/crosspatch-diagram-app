@@ -1,12 +1,12 @@
 //! Per-area views: split a physical page by a data field (Site, Area, Building...) into one page per area
 //! plus an overview. Each area page holds that area's devices and the links among them; a link that goes to
 //! another area ends at a "To: <area>" box that opens that area's page. The overview shows one box per area
-//! (opening its page) with a line between areas that are linked, labelled with the number of links.
+//! (opening its page) with a line between areas that are linked, labeled with the number of links.
 //! Pages are marked as generated: generating again replaces them, and hand-drawn pages are never touched.
 
 use crate::app::*;
 use crate::model::*;
-use crate::vlanview::{banner, cell_centre, copy_device, finish_page, grid_for, is_device};
+use crate::vlanview::{banner, cell_center, copy_device, finish_page, grid_for, is_device};
 use eframe::egui::{Color32, Rect, pos2, vec2};
 use std::collections::{BTreeMap, HashMap};
 
@@ -36,8 +36,8 @@ pub fn area_fields(page: &Page) -> Vec<String> {
     labels
 }
 
-fn area_box(id: u64, text: &str, centre: eframe::egui::Pos2, link: &str) -> Shape {
-    let mut s = Shape::new(id, ShapeKind::RoundedRect, centre);
+fn area_box(id: u64, text: &str, center: eframe::egui::Pos2, link: &str) -> Shape {
+    let mut s = Shape::new(id, ShapeKind::RoundedRect, center);
     s.size = vec2(190.0, 56.0);
     s.text = text.to_string();
     s.style.fill = Color32::from_rgb(0xE3, 0xEE, 0xFB);
@@ -103,7 +103,7 @@ pub fn area_views(doc: &mut Document, source: usize, field: &str) -> Result<Vec<
         let mut copy_of: HashMap<u64, u64> = HashMap::new();
         for (i, id) in ids.iter().enumerate() {
             let Some(s) = src.shape(*id) else { continue };
-            let copy = copy_device(s, doc.alloc_id(), cell_centre(rect, i, cols) - vec2(0.0, 36.0));
+            let copy = copy_device(s, doc.alloc_id(), cell_center(rect, i, cols) - vec2(0.0, 36.0));
             copy_of.insert(*id, copy.id);
             shapes.push(copy);
         }
@@ -163,8 +163,8 @@ pub fn area_views(doc: &mut Document, source: usize, field: &str) -> Result<Vec<
     let mut box_of: HashMap<String, u64> = HashMap::new();
     for (i, (area, ids)) in by_area.iter().enumerate() {
         let id = doc.alloc_id();
-        let centre = pos2(140.0 + (i % cols) as f32 * 280.0, 200.0 + (i / cols) as f32 * 170.0);
-        let mut b = area_box(id, &format!("{area}\n{} device{}", ids.len(), if ids.len() == 1 { "" } else { "s" }), centre, &page_name(&src_name, area));
+        let center = pos2(140.0 + (i % cols) as f32 * 280.0, 200.0 + (i / cols) as f32 * 170.0);
+        let mut b = area_box(id, &format!("{area}\n{} device{}", ids.len(), if ids.len() == 1 { "" } else { "s" }), center, &page_name(&src_name, area));
         b.data = vec![DataField { label: field.to_string(), value: area.clone() }];
         box_of.insert(area.clone(), id);
         shapes.push(b);

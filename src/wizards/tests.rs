@@ -77,7 +77,7 @@ fn a_timeline_puts_events_in_date_order_with_room_for_every_label() {
             assert!(!a.bounds().intersects(b.bounds()), "{} overlaps {}", a.data[0].value, b.data[0].value);
         }
     }
-    // Events of one group share a colour; an unusable table is explained.
+    // Events of one group share a color; an unusable table is explained.
     let fill = |name: &str| labels.iter().find(|s| s.data[0].value == name).unwrap().style.fill;
     assert_eq!(fill("Kick-off"), fill("Design done"));
     assert_ne!(fill("Kick-off"), fill("Beta"));
@@ -119,7 +119,7 @@ fn dates_in_many_spellings_and_back() {
 }
 
 #[test]
-fn an_org_chart_is_a_tree_of_people_with_titles_and_department_colours() {
+fn an_org_chart_is_a_tree_of_people_with_titles_and_department_colors() {
     let rows = table(&[
         &["Ann", "", "CEO", "Exec"],
         &["Bob", "Ann", "CTO", "Tech"],
@@ -138,7 +138,7 @@ fn an_org_chart_is_a_tree_of_people_with_titles_and_department_colours() {
     assert!((by("Bob").center.y - by("Cy").center.y).abs() < 0.1);
     assert!(by("Di").center.x < by("Ed").center.x);
     assert!(((by("Bob").center.x + by("Cy").center.x) / 2.0 - by("Ann").center.x).abs() < 0.1, "a boss sits over their team");
-    assert_eq!(by("Bob").style.fill, by("Di").style.fill, "same department, same colour");
+    assert_eq!(by("Bob").style.fill, by("Di").style.fill, "same department, same color");
     assert_ne!(by("Bob").style.fill, by("Cy").style.fill);
     assert!(by("Bob").text.contains("CTO") && by("Bob").data.iter().any(|d| d.label == "Department" && d.value == "Tech"));
     assert!(page.shapes.iter().any(|s| s.text.contains("1 person(s) name a boss who isn't in the table")), "said so on the page");
@@ -176,7 +176,7 @@ fn a_gantt_chart_puts_tasks_on_a_month_scale_with_milestones_and_progress() {
     // Widths follow the days: Design is 12 days, Build 20 days.
     assert!(bar("Build").size.x > bar("Design").size.x * 1.5 && bar("Build").center.x > bar("Design").center.x);
     assert_eq!(bar("Launch").kind, ShapeKind::Diamond, "a task of one day is a milestone");
-    assert_eq!(bar("Design").style.fill, bar("Launch").style.fill, "same owner, same colour");
+    assert_eq!(bar("Design").style.fill, bar("Launch").style.fill, "same owner, same color");
     assert!(page.shapes.iter().any(|s| s.text == "Nov 2026") && page.shapes.iter().any(|s| s.text == "Dec 2026"), "month headings");
     // 50% done draws a darker half over the Design bar.
     assert!(page.shapes.iter().any(|s| s.style.fill == Color32::from_rgba_unmultiplied(0, 0, 0, 90) && (s.size.x - bar("Design").size.x / 2.0).abs() < 1.0));
@@ -243,7 +243,7 @@ fn an_active_directory_export_becomes_a_tree_of_the_domain_ous_and_what_sits_in_
     assert_eq!(parent_of(find("Users").id), Some(domain.id), "a container the export left out is added under the domain");
     assert_eq!(page.generated.as_ref().map(|g| g.kind.as_str()), Some("directory"));
     assert!(page.shapes.last().unwrap().text.contains("OUs") && page.name == "Directory (ad)");
-    // The same type has the same colour, a different type another.
+    // The same type has the same color, a different type another.
     assert_eq!(find("Ann Smith").style.fill, find("Admin").style.fill);
     assert_ne!(find("Ann Smith").style.fill, find("PC-0042").style.fill);
     // No column chosen, an empty table, odd distinguished names: messages or pages, never a panic.

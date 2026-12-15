@@ -190,12 +190,12 @@ impl App {
         let mut jump: Option<(usize, u64)> = None;
         let mut recheck = false;
         crate::app::window("IP check").open(&mut open).default_width(480.0).default_height(320.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Looks at the IP, Management IP and Address fields of every shape. A container (zone, VLAN box) is checked against its Subnet field, or a prefix like 10.1.0.0/24 in its label.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Looks at the IP, Management IP and Address fields of every shape. A container (zone, VLAN box) is checked against its Subnet field, or a prefix like 10.1.0.0/24 in its label.")).size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("Check again")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Check again"))).clicked() {
                     recheck = true;
                 }
-                ui.label(if issues.is_empty() { "No problems found.".to_string() } else { format!("{} finding(s) \u{2014} click one to go to the shape", issues.len()) });
+                ui.label(if issues.is_empty() { crate::locale::t("No problems found.").into_owned() } else { format!("{} finding(s) \u{2014} click one to go to the shape", issues.len()) });
             });
             ui.separator();
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -454,8 +454,8 @@ impl App {
         let (mut apply, mut cancel) = (false, false);
         let many = e.ids.len() > 1;
         crate::app::window(if many { "Set subnet for the selected devices" } else { "Set subnet" }).open(&mut open).collapsible(false).resizable(false).default_width(400.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Type a subnet (10.1.0.0/24) or just a mask (/24 or 255.255.255.0). A mask is added to each device's address (10.1.0.5 becomes 10.1.0.5/24); the Subnet field is filled in either way, and the IP view groups devices by it.").size(11.0).color(Color32::from_gray(100)));
-            let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text("10.1.0.0/24   or   /24   or   255.255.255.0"));
+            ui.label(RichText::new(&*crate::locale::t("Type a subnet (10.1.0.0/24) or just a mask (/24 or 255.255.255.0). A mask is added to each device's address (10.1.0.5 becomes 10.1.0.5/24); the Subnet field is filled in either way, and the IP view groups devices by it.")).size(11.0).color(Color32::from_gray(100)));
+            let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text(&*crate::locale::t("10.1.0.0/24   or   /24   or   255.255.255.0")));
             if !e.focused {
                 r.request_focus();
                 e.focused = true;
@@ -463,7 +463,7 @@ impl App {
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 apply = true;
             }
-            ui.checkbox(&mut e.replace, "Replace masks the addresses already have").on_hover_text("Off: an address written 10.1.0.5/16 is left as it is. On: it becomes 10.1.0.5/24 when the mask is /24.");
+            ui.checkbox(&mut e.replace, &*crate::locale::t("Replace masks the addresses already have")).on_hover_text("Off: an address written 10.1.0.5/16 is left as it is. On: it becomes 10.1.0.5/24 when the mask is /24.");
             if many {
                 ui.label(RichText::new(format!("Applies to {} devices.", e.ids.len())).size(11.0));
             }
@@ -471,10 +471,10 @@ impl App {
                 ui.label(RichText::new(&e.error).color(Color32::from_rgb(0xC6, 0x28, 0x28)).size(11.0));
             }
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("Set subnet")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Set subnet"))).clicked() {
                     apply = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(&*crate::locale::t("Cancel")).clicked() {
                     cancel = true;
                 }
             });

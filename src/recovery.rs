@@ -212,9 +212,9 @@ impl App {
         let mut choice: Option<u8> = None;
         let modal = egui::Modal::new(egui::Id::unique("recovery-prompt")).show(ctx, |ui| {
             ui.set_width(440.0);
-            ui.label(RichText::new("Diagram++ closed before some drawings were saved").size(15.0).strong());
+            ui.label(RichText::new(&*crate::locale::t("Diagram++ closed before some drawings were saved")).size(15.0).strong());
             ui.add_space(4.0);
-            ui.label("These unsaved drawings were kept safe. Bring them back? Copies are kept for 14 days after they were last written, in the app's own private folder (File > Saved Copies shows where), readable by your account only.");
+            ui.label(&*crate::locale::t("These unsaved drawings were kept safe. Bring them back? Copies are kept for 14 days after they were last written, in the app's own private folder (File > Saved Copies shows where), readable by your account only."));
             ui.add_space(6.0);
             for f in &self.recov.found {
                 let mins = now.saturating_sub(f.saved_at) / 60;
@@ -236,20 +236,20 @@ impl App {
                 };
                 ui.label(format!("\u{2022} {} (last kept {age}){from}{keep}", f.name));
                 if f.expired {
-                    ui.label(RichText::new("   Past its 14 days, so this is the last chance: press Recover to keep it, or it is deleted.").color(Color32::from_rgb(0xC6, 0x28, 0x28)).size(11.5));
+                    ui.label(RichText::new(&*crate::locale::t("   Past its 14 days, so this is the last chance: press Recover to keep it, or it is deleted.")).color(Color32::from_rgb(0xC6, 0x28, 0x28)).size(11.5));
                 }
             }
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                if ui.button("Discard").on_hover_text("Delete these copies (the app's own files; it can't erase copies a backup or the system may hold)").clicked() {
+                if ui.button(&*crate::locale::t("Discard")).on_hover_text("Delete these copies (the app's own files; it can't erase copies a backup or the system may hold)").clicked() {
                     choice = Some(0);
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add(primary_button("Recover")).clicked() {
+                    if ui.add(primary_button(&*crate::locale::t("Recover"))).clicked() {
                         choice = Some(2);
                     }
                     // With a drawing past its 14 days there is no next time: it has to be recovered or discarded now.
-                    if !any_expired && ui.button("Ask me next time").on_hover_text("Keeps these copies, until they are 14 days old; you will be asked again the next time the app starts").clicked() {
+                    if !any_expired && ui.button(&*crate::locale::t("Ask me next time")).on_hover_text("Keeps these copies, until they are 14 days old; you will be asked again the next time the app starts").clicked() {
                         choice = Some(1);
                     }
                 });

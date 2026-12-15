@@ -312,7 +312,7 @@ impl App {
         let mut go: Option<(usize, u64)> = None;
         crate::app::window("Service Dependencies").open(&mut open).default_width(520.0).default_height(520.0).default_pos(egui::pos2(300.0, 120.0)).show(ctx, |ui| {
             if map.is_empty() {
-                ui.label("No needs are written yet. Three ways: click shapes in order and use Depends On Selected (Servers tab) so the first ones need the last one selected; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,).");
+                ui.label(&*crate::locale::t("No needs are written yet. Three ways: click shapes in order and use Depends On Selected (Servers tab) so the first ones need the last one selected; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,)."));
                 if !map.unresolved.is_empty() {
                     ui.add_space(4.0);
                     ui.label(RichText::new(format!("{} name(s) in Depends on fields match no shape, for example {}.", map.unresolved.len(), map.unresolved[0].1)).color(egui::Color32::from_rgb(0xB2, 0x6A, 0x00)));
@@ -331,7 +331,7 @@ impl App {
             }
             ui.separator();
             ui.horizontal(|ui| {
-                ui.label("If this fails:");
+                ui.label(&*crate::locale::t("If this fails:"));
                 let current = focus.map(|i| map.name(i).to_string()).unwrap_or_else(|| "choose a shape".into());
                 egui::ComboBox::from_id_salt("dep_focus").selected_text(current).width(220.0).show_ui(ui, |ui| {
                     let mut idx: Vec<usize> = (0..map.nodes.len()).filter(|&i| !map.needs[i].is_empty() || map.needs.iter().any(|n| n.contains(&i))).collect();
@@ -360,16 +360,16 @@ impl App {
                     }
                     ui.add_space(6.0);
                 }
-                ui.label(RichText::new("Order").strong());
+                ui.label(RichText::new(&*crate::locale::t("Order")).strong());
                 for line in order_text(&map).lines() {
                     ui.label(RichText::new(line).monospace().size(11.5));
                 }
             });
             ui.horizontal(|ui| {
-                if ui.add_enabled(focus.is_some(), egui::Button::new("Select what stops")).on_hover_text("Select the shapes on the page that stop when the chosen one fails").clicked() {
+                if ui.add_enabled(focus.is_some(), egui::Button::new(&*crate::locale::t("Select what stops"))).on_hover_text("Select the shapes on the page that stop when the chosen one fails").clicked() {
                     select = true;
                 }
-                if ui.button("Copy the order").on_hover_text("Copy the start-up and shut-down order as text for a runbook").clicked() {
+                if ui.button(&*crate::locale::t("Copy the order")).on_hover_text("Copy the start-up and shut-down order as text for a runbook").clicked() {
                     copy = true;
                 }
             });

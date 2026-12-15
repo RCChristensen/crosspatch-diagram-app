@@ -4,7 +4,7 @@
 use crate::app::*;
 use crate::export;
 use crate::datalink::parse_csv;
-use crate::netdocs::{cable_csv, expected_neighbours_csv, inventory_csv};
+use crate::netdocs::{cable_csv, expected_neighbors_csv, inventory_csv};
 use crate::model::*;
 use crate::xlsx::{self, Sheet};
 use eframe::egui::{self, Pos2, Rect, pos2, vec2};
@@ -105,7 +105,7 @@ pub fn link_boxes(doc: &Document, page: &Page) -> String {
 pub fn workbook_sheets(doc: &Document) -> Vec<Sheet> {
     let mut sheets = vec![
         Sheet { name: "Cable list".into(), rows: parse_csv(&cable_csv(doc).0) },
-        Sheet { name: "Expected neighbours".into(), rows: parse_csv(&expected_neighbours_csv(doc).0) },
+        Sheet { name: "Expected neighbors".into(), rows: parse_csv(&expected_neighbors_csv(doc).0) },
         Sheet { name: "Inventory".into(), rows: parse_csv(&inventory_csv(doc)) },
         Sheet { name: "Shape data".into(), rows: parse_csv(&shape_data_csv(doc)) },
     ];

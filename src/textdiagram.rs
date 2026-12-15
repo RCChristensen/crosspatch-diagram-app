@@ -248,9 +248,9 @@ impl App {
         let mut open = true;
         let mut go = false;
         crate::app::window("Diagram from Text").open(&mut open).resizable(true).default_width(460.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("One line per connection, like  A[Start] --> B{Ready?}  and  B -->|Yes| C(Go). Shapes: [box] (rounded) ([end]) {decision} ((circle)) [[sub-process]] [(database)]. Lines: -->  ---  -.->  ==>. First line: graph TD (down) or graph LR (across).").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("One line per connection, like  A[Start] --> B{Ready?}  and  B -->|Yes| C(Go). Shapes: [box] (rounded) ([end]) {decision} ((circle)) [[sub-process]] [(database)]. Lines: -->  ---  -.->  ==>. First line: graph TD (down) or graph LR (across).")).size(11.0).color(Color32::from_gray(100)));
             ui.add(egui::TextEdit::multiline(&mut self.text_diagram.text).code_editor().desired_rows(12).desired_width(f32::INFINITY));
-            if ui.add(crate::app::primary_button("Build the diagram")).clicked() {
+            if ui.add(crate::app::primary_button(&*crate::locale::t("Build the diagram"))).clicked() {
                 go = true;
             }
             if !self.text_diagram.message.is_empty() {
@@ -292,7 +292,7 @@ mod tests {
     }
 
     #[test]
-    fn the_sample_becomes_boxes_decisions_and_labelled_lines() {
+    fn the_sample_becomes_boxes_decisions_and_labeled_lines() {
         let p = make(SAMPLE).unwrap();
         assert_eq!(p.shapes.len(), 6);
         assert_eq!(p.connectors.len(), 6);

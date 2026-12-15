@@ -1,12 +1,12 @@
-//! Neighbour output in the layouts of vendors other than Cisco IOS: Arista, Juniper, Aruba (AOS-CX and ArubaOS-Switch), MikroTik. Cisco-style CDP and LLDP
+//! Neighbor output in the layouts of vendors other than Cisco IOS: Arista, Juniper, Aruba (AOS-CX and ArubaOS-Switch), MikroTik. Cisco-style CDP and LLDP
 //! (IOS, IOS-XE, NX-OS) is read in `mod.rs`. Here:
 //!   - tables, where a header line names the columns (`Port  Neighbor Device ID  Neighbor Port ID  TTL` on Arista, `Local Interface  Parent Interface  Chassis Id
 //!     Port info  System Name` on Juniper, `LOCAL-PORT CHASSIS-ID PORT-ID PORT-DESC TTL SYS-NAME` on Aruba CX, `LocalPort | ChassisId PortId PortDescr SysName` on
-//!     ArubaOS-Switch, `INTERFACE ADDRESS MAC-ADDRESS IDENTITY ...` on MikroTik; MikroTik's table has no neighbour port, so those links have none);
-//!   - detail output, one block per neighbour, `Key : value` lines (Arista `Interface Ethernet1 detected 1 LLDP neighbors`, Juniper `Local Interface : ge-0/0/0`,
+//!     ArubaOS-Switch, `INTERFACE ADDRESS MAC-ADDRESS IDENTITY ...` on MikroTik; MikroTik's table has no neighbor port, so those links have none);
+//!   - detail output, one block per neighbor, `Key : value` lines (Arista `Interface Ethernet1 detected 1 LLDP neighbors`, Juniper `Local Interface : ge-0/0/0`,
 //!     Aruba CX `Port : 1/1/1`).
 //!
-//! Only what is recognised is used: unknown lines are skipped. FortiGate and FortiSwitch neighbour output is not read (their layouts were not available to
+//! Only what is recognized is used: unknown lines are skipped. FortiGate and FortiSwitch neighbor output is not read (their layouts were not available to
 //! check), only their configs (From Config).
 
 use super::*;
@@ -47,7 +47,7 @@ fn is_rule(line: &str) -> bool {
     t.len() >= 3 && t.chars().all(|c| matches!(c, '-' | '=' | '+' | '|' | ' '))
 }
 
-/// One table row: (local port, neighbour name, neighbour port, neighbour address).
+/// One table row: (local port, neighbor name, neighbor port, neighbor address).
 fn table_row(kind: Table, line: &str) -> Option<(String, String, String, String)> {
     let toks: Vec<&str> = line.split_whitespace().collect();
     match kind {
@@ -58,7 +58,7 @@ fn table_row(kind: Table, line: &str) -> Option<(String, String, String, String)
             Some((toks[0].into(), short_name(toks[1]), toks[2].into(), String::new()))
         }
         Table::Juniper => {
-            // local, parent, chassis id, port info, system name (the last may be missing: the chassis id names the neighbour then)
+            // local, parent, chassis id, port info, system name (the last may be missing: the chassis id names the neighbor then)
             if toks.len() < 4 {
                 return None;
             }
@@ -210,9 +210,9 @@ pub(super) fn parse_vendor_details(text: &str, local_hint: &str, topo: &mut Topo
                 }
                 block.local = v;
             }
-            // The neighbour's port (Arista and Juniper "Port ID", Aruba CX "Neighbor Port-ID").
+            // The neighbor's port (Arista and Juniper "Port ID", Aruba CX "Neighbor Port-ID").
             "port id" | "neighbor port id" => block.port = v,
-            // The neighbour's name.
+            // The neighbor's name.
             "system name" | "neighbor chassis name" => block.name = v,
             // Its address.
             "management address" | "neighbor management address" if block.ip.is_empty() => block.ip = v,

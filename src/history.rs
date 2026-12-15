@@ -297,16 +297,16 @@ impl App {
         let current = self.doc.clone();
         crate::app::window("Version history").open(&mut open).default_width(560.0).default_height(420.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             let Some(h) = &mut self.history else { return };
-            ui.label(RichText::new("A copy is kept every time you save. Pick a version to see what changed since it, bring it back, or open it as its own drawing.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("A copy is kept every time you save. Pick a version to see what changed since it, bring it back, or open it as its own drawing.")).size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut h.note).desired_width(260.0).hint_text("Note for this version (optional)"));
-                if ui.add(crate::app::primary_button("Save a version now")).clicked() {
+                ui.add(egui::TextEdit::singleline(&mut h.note).desired_width(260.0).hint_text(&*crate::locale::t("Note for this version (optional)")));
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Save a version now"))).clicked() {
                     save_note = Some(h.note.trim().to_string());
                 }
             });
             ui.separator();
             if h.versions.is_empty() {
-                ui.label("No versions yet: save the drawing and the first one appears here.");
+                ui.label(&*crate::locale::t("No versions yet: save the drawing and the first one appears here."));
             }
             egui::ScrollArea::vertical().id_salt("history-list").max_height(190.0).auto_shrink([false, true]).show(ui, |ui| {
                 for (i, v) in h.versions.iter().enumerate() {
@@ -319,17 +319,17 @@ impl App {
             if let Some(i) = h.selected {
                 ui.separator();
                 ui.horizontal(|ui| {
-                    if ui.add(crate::app::primary_button("Restore into this drawing")).on_hover_text("Replaces what's on screen; what you have now is kept as a version and undo brings it back").clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Restore into this drawing"))).on_hover_text("Replaces what's on screen; what you have now is kept as a version and undo brings it back").clicked() {
                         restore = Some(i);
                     }
-                    if ui.add(crate::app::primary_button("Open as a new drawing")).clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Open as a new drawing"))).clicked() {
                         as_new = Some(i);
                     }
-                    if ui.button("Delete this version").clicked() {
+                    if ui.button(&*crate::locale::t("Delete this version")).clicked() {
                         delete_sel = Some(i);
                     }
                 });
-                ui.label(RichText::new("Changed since that version:").strong().size(12.0));
+                ui.label(RichText::new(&*crate::locale::t("Changed since that version:")).strong().size(12.0));
                 egui::ScrollArea::vertical().id_salt("history-diff").max_height(120.0).auto_shrink([false, true]).show(ui, |ui| {
                     for line in &h.summary {
                         ui.label(RichText::new(format!("\u{2022} {line}")).size(11.5));

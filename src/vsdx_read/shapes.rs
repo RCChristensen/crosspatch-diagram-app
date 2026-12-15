@@ -178,11 +178,11 @@ pub(super) fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Bui
         .filter(|r| !r.del && r.cells.get("Address").is_none_or(|a| a.v.trim().is_empty()))
         .find_map(|r| r.cells.get("SubAddress").map(|c| c.v.trim().trim_matches('"').to_string()).filter(|t| !t.is_empty()));
     s.lock = Lock { pos: ctx.num(v, "LockMoveX") == Some(1.0) || ctx.num(v, "LockMoveY") == Some(1.0), size: ctx.num(v, "LockWidth") == Some(1.0) || ctx.num(v, "LockHeight") == Some(1.0), text: ctx.num(v, "LockTextEdit") == Some(1.0) };
-    // A hatch pattern kept for reopening here (its ink is the fill's second colour).
+    // A hatch pattern kept for reopening here (its ink is the fill's second color).
     if let Some(p) = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsPattern")).and_then(|r| r.cells.get("Value")).and_then(|c| c.v.trim_matches('"').parse::<u8>().ok()) {
         s.style.fill_pattern = p.min(7);
-        // Hatches are written as Visio's own pattern (lines in the foreground colour, the fill behind them in the background,
-        // the fill itself kept in dsBaseFill); earlier files have a plain solid pattern with the lines' colour in the background.
+        // Hatches are written as Visio's own pattern (lines in the foreground color, the fill behind them in the background,
+        // the fill itself kept in dsBaseFill); earlier files have a plain solid pattern with the lines' color in the background.
         let hatched = ctx.num(v, "FillPattern").is_some_and(|n| n > 1.5 && n < 24.5);
         s.style.fill2 = ctx.cell(v, if hatched { "FillForegnd" } else { "FillBkgnd" }).and_then(|c| parse_color(&c.v));
     }

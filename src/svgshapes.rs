@@ -1,9 +1,9 @@
-//! Insert > SVG as Shapes: an SVG drawing brought in as one editable shape made of outlines (not a flat picture), so its colours can be changed,
+//! Insert > SVG as Shapes: an SVG drawing brought in as one editable shape made of outlines (not a flat picture), so its colors can be changed,
 //! its corners pulled (Home > Operations > Edit Points) and it exports as vectors.
 //!
 //! The drawing is read by the same SVG reader the program draws pictures with, with one difference in what is accepted: an SVG that points at a file or
-//! a web address outside itself is refused, as for stencils. What comes across is the filled and stroked outlines and their colours; gradients become
-//! their first colour, and text, pictures, filters, clips and masks are left out (the status line says so). Curves become short straight stretches.
+//! a web address outside itself is refused, as for stencils. What comes across is the filled and stroked outlines and their colors; gradients become
+//! their first color, and text, pictures, filters, clips and masks are left out (the status line says so). Curves become short straight stretches.
 
 use crate::app::*;
 use crate::model::*;
@@ -27,15 +27,15 @@ pub struct Report {
     pub left_out: usize,
 }
 
-fn colour(c: usvg::Color, opacity: f32) -> Color32 {
+fn color(c: usvg::Color, opacity: f32) -> Color32 {
     Color32::from_rgba_unmultiplied(c.red, c.green, c.blue, (opacity.clamp(0.0, 1.0) * 255.0).round() as u8)
 }
 
-fn paint_colour(p: &usvg::Paint, opacity: f32) -> Option<Color32> {
+fn paint_color(p: &usvg::Paint, opacity: f32) -> Option<Color32> {
     match p {
-        usvg::Paint::Color(c) => Some(colour(*c, opacity)),
-        usvg::Paint::LinearGradient(g) => g.stops().first().map(|s| colour(s.color(), opacity * s.opacity().get())),
-        usvg::Paint::RadialGradient(g) => g.stops().first().map(|s| colour(s.color(), opacity * s.opacity().get())),
+        usvg::Paint::Color(c) => Some(color(*c, opacity)),
+        usvg::Paint::LinearGradient(g) => g.stops().first().map(|s| color(s.color(), opacity * s.opacity().get())),
+        usvg::Paint::RadialGradient(g) => g.stops().first().map(|s| color(s.color(), opacity * s.opacity().get())),
         _ => None,
     }
 }
@@ -53,8 +53,8 @@ fn walk(group: &usvg::Group, out: &mut Vec<GeomPath>, points: &mut usize, report
                     let (x, y) = (t.sx * q.x + t.kx * q.y + t.tx, t.ky * q.x + t.sy * q.y + t.ty);
                     pos2(x / size.0 - 0.5, y / size.1 - 0.5)
                 };
-                let fill = p.fill().and_then(|f| paint_colour(f.paint(), f.opacity().get()));
-                let stroke = p.stroke().and_then(|s| paint_colour(s.paint(), s.opacity().get()).map(|c| (c, s.width().get() * (t.sx.abs() + t.sy.abs()) / 2.0)));
+                let fill = p.fill().and_then(|f| paint_color(f.paint(), f.opacity().get()));
+                let stroke = p.stroke().and_then(|s| paint_color(s.paint(), s.opacity().get()).map(|c| (c, s.width().get() * (t.sx.abs() + t.sy.abs()) / 2.0)));
                 if fill.is_none() && stroke.is_none() {
                     continue;
                 }
@@ -144,7 +144,7 @@ pub fn svg_to_shape(raw: &[u8]) -> Result<(Shape, Report), String> {
         s.size = vec2((w * k).max(24.0), (h * k).max(24.0));
         s.paths = paths;
         s.text.clear();
-        // The drawing's own colours are on each outline; the shape's style is left plain so Format Shape can still recolour the lot.
+        // The drawing's own colors are on each outline; the shape's style is left plain so Format Shape can still recolor the lot.
         s.style.no_fill = false;
         s.style.no_line = false;
         Ok((s, report))
@@ -200,7 +200,7 @@ mod tests {
         <path d="M 10 10 L 40 10 L 25 40 Z" fill="#00ff00"/></svg>"##;
 
     #[test]
-    fn an_svg_becomes_one_shape_of_outlines_with_its_colours() {
+    fn an_svg_becomes_one_shape_of_outlines_with_its_colors() {
         let (s, report) = svg_to_shape(SVG.as_bytes()).unwrap();
         assert_eq!(s.kind, ShapeKind::Custom);
         assert!(report.paths >= 3, "{report:?}");

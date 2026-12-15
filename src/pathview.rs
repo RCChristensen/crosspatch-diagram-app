@@ -2,13 +2,13 @@
 //! hop-by-hop details of the Network Checks window written underneath. Drawing it again replaces the page of the same name.
 
 use crate::app::*;
-use crate::netcheck::{ALT_COLOUR_NAMES, ALT_COLOURS, Route, Trace};
+use crate::netcheck::{ALT_COLOR_NAMES, ALT_COLORS, Route, Trace};
 use crate::model::*;
 use crate::vlanview::{banner, copy_device, finish_page};
 use eframe::egui::{Color32, Pos2, pos2, vec2};
 use std::collections::HashMap;
 
-/// Devices in a row before the path turns back (rows alternate direction, so neighbours on the path stay neighbours on the page).
+/// Devices in a row before the path turns back (rows alternate direction, so neighbors on the path stay neighbors on the page).
 const PER_ROW: usize = 5;
 /// Most devices (all paths together) drawn on one path page.
 const MAX_STOPS: usize = 400;
@@ -40,9 +40,9 @@ pub fn path_page(doc: &mut Document, trace: &Trace, with_alternates: bool, title
             }
             let (row, col) = (base_row + i / PER_ROW, i % PER_ROW);
             let col = if (i / PER_ROW).is_multiple_of(2) { col } else { PER_ROW - 1 - col };
-            let centre = pos2(x0 + col as f32 * X_STEP, y0 + row as f32 * Y_STEP);
+            let center = pos2(x0 + col as f32 * X_STEP, y0 + row as f32 * Y_STEP);
             let Some(src) = doc.pages.get(stop.page).and_then(|p| p.shape(stop.shape)).cloned() else { return Err("A device on the path is no longer in the drawing: trace it again".into()) };
-            let copy = copy_device(&src, doc.alloc_id(), centre);
+            let copy = copy_device(&src, doc.alloc_id(), center);
             copy_of.insert(*dev, copy.id);
             shapes.push(copy);
         }
@@ -63,9 +63,9 @@ pub fn path_page(doc: &mut Document, trace: &Trace, with_alternates: bool, title
                 let leaves_from_start = sc.from.glued_shape() == Some(route.stops[i].shape);
                 (c.start_label, c.end_label) = if leaves_from_start { (sc.start_label.clone(), sc.end_label.clone()) } else { (sc.end_label.clone(), sc.start_label.clone()) };
             }
-            // The other paths are drawn in their own colour (named in the list underneath).
+            // The other paths are drawn in their own color (named in the list underneath).
             if r > 0 {
-                c.style.line = ALT_COLOURS[(r - 1) % ALT_COLOURS.len()];
+                c.style.line = ALT_COLORS[(r - 1) % ALT_COLORS.len()];
                 c.style.line_width = c.style.line_width.max(2.5);
             }
             c.end_arrow = ArrowHead::None;
@@ -87,7 +87,7 @@ pub fn path_page(doc: &mut Document, trace: &Trace, with_alternates: bool, title
     }
     for (r, route) in routes.iter().enumerate() {
         if routes.len() > 1 {
-            lines.push(if r == 0 { "Main path:".to_string() } else { format!("{} {r}, {} lines (numbered {}1, {}2...):", if trace.how.starts_with("Spanning tree") { "Backup path" } else { "Other path" }, ALT_COLOUR_NAMES[(r - 1) % ALT_COLOUR_NAMES.len()], (b'a' + ((r - 1) % 26) as u8) as char, (b'a' + ((r - 1) % 26) as u8) as char) });
+            lines.push(if r == 0 { "Main path:".to_string() } else { format!("{} {r}, {} lines (numbered {}1, {}2...):", if trace.how.starts_with("Spanning tree") { "Backup path" } else { "Other path" }, ALT_COLOR_NAMES[(r - 1) % ALT_COLOR_NAMES.len()], (b'a' + ((r - 1) % 26) as u8) as char, (b'a' + ((r - 1) % 26) as u8) as char) });
         }
         for (i, h) in route.hops.iter().enumerate() {
             lines.push(format!("{}.  {}", i + 1, h.text));

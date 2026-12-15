@@ -76,7 +76,7 @@ impl Role {
     }
 }
 
-/// The swimlane (pool) a shape sits in, if any: the lane whose box holds the shape's centre.
+/// The swimlane (pool) a shape sits in, if any: the lane whose box holds the shape's center.
 fn pool_of(page: &Page, id: u64) -> Option<u64> {
     let s = page.shape(id)?;
     page.shapes.iter().filter(|p| p.kind == ShapeKind::Swimlane && p.id != id).find(|p| p.bounds().contains(s.center)).map(|p| p.id)

@@ -275,7 +275,7 @@ pub fn bundled() -> Vec<CustomStencil> {
     out.push(crate::icons::cabling_icons());
     out.push(crate::icons::wireless_icons());
     out.push(crate::icons::security_icons());
-    out.push(crate::icons::datacentre_icons());
+    out.push(crate::icons::datacenter_icons());
     out.push(crate::icons::wan_icons());
     out.push(crate::icons::voice_icons());
     out.push(crate::icons::project_icons());
@@ -389,7 +389,7 @@ fn import_sources(sources: Vec<(PathBuf, Vec<u8>)>, bundled: bool) -> (Vec<Custo
             if ext != "svg" && svgs.contains(&(f.parent().and_then(|p| p.parent()).unwrap_or(Path::new("")).to_path_buf(), stem.clone())) {
                 continue;
             }
-            // Print-only colour sets and white/negative logo variants are invisible on a white page.
+            // Print-only color sets and white/negative logo variants are invisible on a white page.
             if bundled && (path_str.to_lowercase().contains("/cmyk/") || stem.contains("white") || stem.contains("negative")) {
                 continue;
             }

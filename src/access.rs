@@ -19,7 +19,7 @@ fn luminance(c: Color32) -> f32 {
     0.2126 * f(c.r()) + 0.7152 * f(c.g()) + 0.0722 * f(c.b())
 }
 
-/// WCAG contrast ratio between two colours (1 to 21).
+/// WCAG contrast ratio between two colors (1 to 21).
 pub fn contrast(a: Color32, b: Color32) -> f32 {
     let (la, lb) = (luminance(a), luminance(b));
     (la.max(lb) + 0.05) / (la.min(lb) + 0.05)
@@ -79,12 +79,12 @@ impl App {
         let mut jump = None;
         let mut again = false;
         crate::app::window("Accessibility check").open(&mut open).default_width(480.0).default_height(300.0).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Looks for pictures with no label or alt text, text that is hard to read against its background, and very small text. Right-click a shape > Alt text... to describe it.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Looks for pictures with no label or alt text, text that is hard to read against its background, and very small text. Right-click a shape > Alt text... to describe it.")).size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("Check again")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Check again"))).clicked() {
                     again = true;
                 }
-                ui.label(if found.is_empty() { "Nothing to fix.".to_string() } else { format!("{} finding(s) \u{2014} click one to go to the shape", found.len()) });
+                ui.label(if found.is_empty() { crate::locale::t("Nothing to fix.").into_owned() } else { format!("{} finding(s) \u{2014} click one to go to the shape", found.len()) });
             });
             ui.separator();
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {

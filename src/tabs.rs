@@ -191,14 +191,14 @@ impl App {
                         let icon = egui::Rect::from_min_size(rect.left_center() + vec2(8.0, -6.0), vec2(9.0, 12.0));
                         p.rect(icon, 1.0, Color32::WHITE, Stroke::new(1.0, ACCENT), egui::StrokeKind::Inside);
                         let text_rect = egui::Rect::from_min_max(rect.left_top() + vec2(22.0, 0.0), rect.right_bottom() - vec2(22.0, 0.0));
-                        p.with_clip_rect(text_rect).text(text_rect.left_center(), Align2::LEFT_CENTER, &label, FontId::proportional(12.5), if active { grey(20) } else { grey(70) });
+                        p.with_clip_rect(text_rect).text(text_rect.left_center(), Align2::LEFT_CENTER, &label, FontId::proportional(12.5), if active { gray(20) } else { gray(70) });
                         let x_rect = egui::Rect::from_center_size(rect.right_center() - vec2(12.0, 0.0), vec2(16.0, 16.0));
                         let x_resp = ui.interact(x_rect, ui.scope_id().with(("close-tab", i)), Sense::click());
                         if x_resp.hovered() {
-                            p.rect_filled(x_rect, 3.0, grey(210));
+                            p.rect_filled(x_rect, 3.0, gray(210));
                         }
                         if active || resp.hovered() || x_resp.hovered() {
-                            p.text(x_rect.center(), Align2::CENTER_CENTER, SYM_CLOSE, FontId::proportional(14.0), grey(80));
+                            p.text(x_rect.center(), Align2::CENTER_CENTER, SYM_CLOSE, FontId::proportional(14.0), gray(80));
                         }
                         if x_resp.on_hover_text(format!("Close ({SYM_CMD}W)")).clicked() {
                             close = Some(i);
@@ -210,7 +210,7 @@ impl App {
                         }
                         resp.on_hover_text(self.tab_path(i));
                     }
-                    if ui.add(egui::Button::new(RichText::new("+").size(16.0)).frame(false)).on_hover_text(format!("New drawing ({SYM_CMD}N)")).clicked() {
+                    if ui.add(egui::Button::new(RichText::new(&*crate::locale::t("+")).size(16.0)).frame(false)).on_hover_text(format!("New drawing ({SYM_CMD}N)")).clicked() {
                         self.new_tab();
                     }
                     if let Some(i) = close {
@@ -236,17 +236,17 @@ impl App {
             ui.set_width(340.0);
             ui.label(RichText::new(format!("Save changes to \u{201C}{name}\u{201D}?")).size(15.0).strong());
             ui.add_space(4.0);
-            ui.label("Your changes will be lost if you don't save them.");
+            ui.label(&*crate::locale::t("Your changes will be lost if you don't save them."));
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                if ui.button("Don't Save").clicked() {
+                if ui.button(&*crate::locale::t("Don't Save")).clicked() {
                     choice = Some(0);
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add(egui::Button::new(RichText::new("Save").color(Color32::WHITE)).fill(ACCENT)).clicked() {
+                    if ui.add(egui::Button::new(RichText::new(&*crate::locale::t("Save")).color(Color32::WHITE)).fill(ACCENT)).clicked() {
                         choice = Some(2);
                     }
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(&*crate::locale::t("Cancel")).clicked() {
                         choice = Some(1);
                     }
                 });
@@ -276,7 +276,7 @@ impl App {
                 if !self.dirty {
                     self.close_tab_now(i);
                 } else {
-                    // Saving was cancelled or failed: nothing closes.
+                    // Saving was canceled or failed: nothing closes.
                     self.quitting = false;
                 }
             }

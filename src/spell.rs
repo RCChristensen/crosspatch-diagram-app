@@ -122,7 +122,7 @@ impl App {
                 }
             }
         }
-        self.spell.done_note = if issues.is_empty() { "No spelling mistakes found.".into() } else { String::new() };
+        self.spell.done_note = if issues.is_empty() { crate::locale::t("No spelling mistakes found.").into_owned() } else { String::new() };
         self.spell.issues = issues;
         self.spell.index = 0;
         self.spell.open = true;
@@ -211,7 +211,7 @@ impl App {
                 None => {
                     ui.label(RichText::new(if self.spell.done_note.is_empty() { "Spelling check complete." } else { &self.spell.done_note }).size(14.0));
                     ui.add_space(6.0);
-                    if ui.add(crate::app::primary_button("Check Again")).clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Check Again"))).clicked() {
                         action = Some(("again".into(), String::new()));
                     }
                 }
@@ -220,10 +220,10 @@ impl App {
                     ui.label(RichText::new(&issue.context).size(11.5).color(Color32::from_gray(100)));
                     ui.label(RichText::new(format!("{} of {}", self.spell.index + 1, self.spell.issues.len())).size(11.0).color(Color32::from_gray(120)));
                     ui.add_space(6.0);
-                    ui.label("Suggestions:");
+                    ui.label(&*crate::locale::t("Suggestions:"));
                     ui.horizontal_wrapped(|ui| {
                         if issue.guesses.is_empty() {
-                            ui.label(RichText::new("(none)").color(Color32::from_gray(120)));
+                            ui.label(RichText::new(&*crate::locale::t("(none)")).color(Color32::from_gray(120)));
                         }
                         for g in &issue.guesses {
                             if ui.button(g).on_hover_text("Change to this").clicked() {
@@ -234,20 +234,20 @@ impl App {
                     ui.add_space(6.0);
                     let first = issue.guesses.first().cloned().unwrap_or_default();
                     ui.horizontal(|ui| {
-                        if ui.add_enabled(!first.is_empty(), crate::app::primary_button("Change")).clicked() {
+                        if ui.add_enabled(!first.is_empty(), crate::app::primary_button(&*crate::locale::t("Change"))).clicked() {
                             action = Some(("change".into(), first.clone()));
                         }
-                        if ui.add_enabled(!first.is_empty(), crate::app::primary_button("Change All")).clicked() {
+                        if ui.add_enabled(!first.is_empty(), crate::app::primary_button(&*crate::locale::t("Change All"))).clicked() {
                             action = Some(("changeall".into(), first.clone()));
                         }
-                        if ui.button("Ignore").clicked() {
+                        if ui.button(&*crate::locale::t("Ignore")).clicked() {
                             action = Some(("ignore".into(), String::new()));
                         }
-                        if ui.button("Ignore All").clicked() {
+                        if ui.button(&*crate::locale::t("Ignore All")).clicked() {
                             action = Some(("ignoreall".into(), String::new()));
                         }
                     });
-                    if ui.add(crate::app::primary_button("Add to Dictionary")).on_hover_text("Teach your Mac's dictionary this word").clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Add to Dictionary"))).on_hover_text("Teach your Mac's dictionary this word").clicked() {
                         action = Some(("learn".into(), String::new()));
                     }
                 }

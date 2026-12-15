@@ -3,8 +3,8 @@
 use super::*;
 use eframe::egui::epaint::PathShape;
 
-/// Grid line colours (minor, major) for a page background: faint grey on a light page, and only a shade lighter than
-/// the page on a dark one (the light-page greys would show up as bright white lines on a dark theme).
+/// Grid line colors (minor, major) for a page background: faint gray on a light page, and only a shade lighter than
+/// the page on a dark one (the light-page grays would show up as bright white lines on a dark theme).
 pub fn grid_colors(background: Color32) -> (Color32, Color32) {
     let luma = (0.299 * background.r() as f32 + 0.587 * background.g() as f32 + 0.114 * background.b() as f32) / 255.0;
     if luma < 0.45 {
@@ -285,7 +285,7 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
     let left = Rect::from_min_max(pos2(full.min.x, rect.min.y), pos2(rect.min.x, full.max.y));
     painter.rect_filled(top, 0.0, bg);
     painter.rect_filled(left, 0.0, bg);
-    painter.rect_filled(Rect::from_min_max(full.min, rect.min), 0.0, grey(230));
+    painter.rect_filled(Rect::from_min_max(full.min, rect.min), 0.0, gray(230));
     painter.line_segment([top.left_bottom(), top.right_bottom()], Stroke::new(1.0, border()));
     painter.line_segment([left.right_top(), left.right_bottom()], Stroke::new(1.0, border()));
 
@@ -302,7 +302,7 @@ pub(super) fn draw_rulers(app: &App, painter: &Painter, full: Rect, rect: Rect, 
         painter.rect_filled(Rect::from_min_max(pos2(left.min.x, sb.min.y.max(left.min.y)), pos2(left.max.x, sb.max.y)), 0.0, Color32::from_rgb(0xD5, 0xE4, 0xF7));
     }
 
-    // One ruler unit is an inch, or a centimetre (View > Visual Aids > Centimetres on the ruler).
+    // One ruler unit is an inch, or a centimeter (View > Visual Aids > Centimeters on the ruler).
     let metric = app.privacy.metric_rulers;
     let inch = if metric { PX_PER_INCH / 2.54 } else { PX_PER_INCH } * view.zoom;
     let sub = if metric {

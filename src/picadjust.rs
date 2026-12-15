@@ -1,4 +1,4 @@
-//! Picture adjustments (Insert > Adjust): brightness, contrast, a recolour (black and white, sepia or inverted) and transparency for the selected picture.
+//! Picture adjustments (Insert > Adjust): brightness, contrast, a recolor (black and white, sepia or inverted) and transparency for the selected picture.
 //! As with Crop Picture the change is made to the picture itself (a new picture replaces the old one), so every export and a saved Visio file show it, and
 //! Undo brings the old one back.
 
@@ -7,7 +7,7 @@ use base64::Engine;
 use eframe::egui::{self, pos2};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-pub enum Recolour {
+pub enum Recolor {
     #[default]
     None,
     BlackAndWhite,
@@ -15,31 +15,31 @@ pub enum Recolour {
     Invert,
 }
 
-impl Recolour {
-    pub const ALL: [Recolour; 4] = [Recolour::None, Recolour::BlackAndWhite, Recolour::Sepia, Recolour::Invert];
+impl Recolor {
+    pub const ALL: [Recolor; 4] = [Recolor::None, Recolor::BlackAndWhite, Recolor::Sepia, Recolor::Invert];
 
     pub fn label(self) -> &'static str {
         match self {
-            Recolour::None => "As it is",
-            Recolour::BlackAndWhite => "Black and white",
-            Recolour::Sepia => "Sepia",
-            Recolour::Invert => "Inverted",
+            Recolor::None => "As it is",
+            Recolor::BlackAndWhite => "Black and white",
+            Recolor::Sepia => "Sepia",
+            Recolor::Invert => "Inverted",
         }
     }
 }
 
-/// What to do to a picture: brightness and contrast from -100 to 100, a recolour, and transparency from 0 to 90 percent.
+/// What to do to a picture: brightness and contrast from -100 to 100, a recolor, and transparency from 0 to 90 percent.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub struct Adjust {
     pub brightness: f32,
     pub contrast: f32,
-    pub recolour: Recolour,
+    pub recolor: Recolor,
     pub transparency: f32,
 }
 
 impl Adjust {
     pub fn is_none(&self) -> bool {
-        self.brightness.abs() < 0.5 && self.contrast.abs() < 0.5 && self.recolour == Recolour::None && self.transparency < 0.5
+        self.brightness.abs() < 0.5 && self.contrast.abs() < 0.5 && self.recolor == Recolor::None && self.transparency < 0.5
     }
 }
 
@@ -54,9 +54,9 @@ pub fn adjusted(img: &image::DynamicImage, a: &Adjust) -> image::RgbaImage {
         img = img.brighten((a.brightness.clamp(-100.0, 100.0) * 2.55) as i32);
     }
     let mut out = img.to_rgba8();
-    match a.recolour {
-        Recolour::None => {}
-        Recolour::BlackAndWhite => {
+    match a.recolor {
+        Recolor::None => {}
+        Recolor::BlackAndWhite => {
             for p in out.pixels_mut() {
                 let l = ((p[0] as u32 * 30 + p[1] as u32 * 59 + p[2] as u32 * 11) / 100) as u8;
                 p[0] = l;
@@ -64,7 +64,7 @@ pub fn adjusted(img: &image::DynamicImage, a: &Adjust) -> image::RgbaImage {
                 p[2] = l;
             }
         }
-        Recolour::Sepia => {
+        Recolor::Sepia => {
             for p in out.pixels_mut() {
                 let (r, g, b) = (p[0] as f32, p[1] as f32, p[2] as f32);
                 p[0] = (0.393 * r + 0.769 * g + 0.189 * b).min(255.0) as u8;
@@ -72,7 +72,7 @@ pub fn adjusted(img: &image::DynamicImage, a: &Adjust) -> image::RgbaImage {
                 p[2] = (0.272 * r + 0.534 * g + 0.131 * b).min(255.0) as u8;
             }
         }
-        Recolour::Invert => {
+        Recolor::Invert => {
             for p in out.pixels_mut() {
                 p[0] = 255 - p[0];
                 p[1] = 255 - p[1];
@@ -148,28 +148,28 @@ impl App {
         }
         crate::app::window("Adjust Picture").open(&mut open).resizable(false).default_width(320.0).default_pos(pos2(520.0, 200.0)).show(ctx, |ui| {
             egui::Grid::new("adjust_grid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Brightness");
+                ui.label(&*crate::locale::t("Brightness"));
                 ui.add(egui::Slider::new(&mut self.feat.adj.brightness, -100.0..=100.0).fixed_decimals(0));
                 ui.end_row();
-                ui.label("Contrast");
+                ui.label(&*crate::locale::t("Contrast"));
                 ui.add(egui::Slider::new(&mut self.feat.adj.contrast, -100.0..=100.0).fixed_decimals(0));
                 ui.end_row();
-                ui.label("Colour");
-                egui::ComboBox::from_id_salt("adj_colour").selected_text(self.feat.adj.recolour.label()).show_ui(ui, |ui| {
-                    for r in Recolour::ALL {
-                        ui.selectable_value(&mut self.feat.adj.recolour, r, r.label());
+                ui.label(&*crate::locale::t("Color"));
+                egui::ComboBox::from_id_salt("adj_color").selected_text(self.feat.adj.recolor.label()).show_ui(ui, |ui| {
+                    for r in Recolor::ALL {
+                        ui.selectable_value(&mut self.feat.adj.recolor, r, r.label());
                     }
                 });
                 ui.end_row();
-                ui.label("Transparency");
+                ui.label(&*crate::locale::t("Transparency"));
                 ui.add(egui::Slider::new(&mut self.feat.adj.transparency, 0.0..=90.0).suffix("%").fixed_decimals(0));
                 ui.end_row();
             });
             ui.horizontal(|ui| {
-                if ui.button("Apply").on_hover_text("Change the picture (Undo brings the old one back)").clicked() {
+                if ui.button(&*crate::locale::t("Apply")).on_hover_text("Change the picture (Undo brings the old one back)").clicked() {
                     apply = true;
                 }
-                if ui.button("Reset").clicked() {
+                if ui.button(&*crate::locale::t("Reset")).clicked() {
                     self.feat.adj = Adjust::default();
                 }
             });
@@ -188,9 +188,9 @@ impl App {
 mod tests {
     use super::*;
 
-    fn picture(colour: [u8; 4]) -> (App, u64) {
+    fn picture(color: [u8; 4]) -> (App, u64) {
         let mut a = App::with_ctx(&egui::Context::default(), None, Vec::new(), false);
-        let img = image::RgbaImage::from_pixel(8, 8, image::Rgba(colour));
+        let img = image::RgbaImage::from_pixel(8, 8, image::Rgba(color));
         let mut png = std::io::Cursor::new(Vec::new());
         img.write_to(&mut png, image::ImageFormat::Png).unwrap();
         let id = a.insert_picture("one.png", png.into_inner(), Some(pos2(300.0, 300.0))).unwrap();
@@ -212,13 +212,13 @@ mod tests {
             x
         };
         // Black and white: equal red, green and blue.
-        assert!(a.adjust_picture(&adj(&|x| x.recolour = Recolour::BlackAndWhite)));
+        assert!(a.adjust_picture(&adj(&|x| x.recolor = Recolor::BlackAndWhite)));
         let p = pixel(&a, id);
         assert!(p[0] == p[1] && p[1] == p[2] && p[3] == 255, "{p:?}");
         a.do_undo();
         assert_eq!(pixel(&a, id), [200, 100, 50, 255]);
         // Invert, brightness (up and down), transparency.
-        assert!(a.adjust_picture(&adj(&|x| x.recolour = Recolour::Invert)));
+        assert!(a.adjust_picture(&adj(&|x| x.recolor = Recolor::Invert)));
         assert_eq!(pixel(&a, id), [55, 155, 205, 255]);
         a.do_undo();
         assert!(a.adjust_picture(&adj(&|x| x.brightness = 20.0)));
@@ -230,8 +230,8 @@ mod tests {
         assert!(a.adjust_picture(&adj(&|x| x.transparency = 50.0)));
         assert!((pixel(&a, id)[3] as i32 - 128).abs() <= 1);
         a.do_undo();
-        // Sepia leaves the red strongest; contrast moves the middle greys apart.
-        assert!(a.adjust_picture(&adj(&|x| x.recolour = Recolour::Sepia)));
+        // Sepia leaves the red strongest; contrast moves the middle grays apart.
+        assert!(a.adjust_picture(&adj(&|x| x.recolor = Recolor::Sepia)));
         let s = pixel(&a, id);
         assert!(s[0] >= s[1] && s[1] >= s[2], "{s:?}");
         a.do_undo();

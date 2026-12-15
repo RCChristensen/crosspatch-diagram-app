@@ -1,7 +1,7 @@
 //! Reading draw.io / diagrams.net files (.drawio, or .xml exported from the app).
 //!
 //! A file holds one or more diagrams; each is either plain XML or compressed
-//! (base64 of raw-deflate of URL-encoded XML). Shapes, text, colours, containers,
+//! (base64 of raw-deflate of URL-encoded XML). Shapes, text, colors, containers,
 //! layers, pictures and connectors (with exit/entry points) are turned into pages.
 
 use crate::model::*;

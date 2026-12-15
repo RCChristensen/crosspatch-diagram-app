@@ -2,7 +2,7 @@
 
 Nothing in this list has been changed, and it is on hold until the current build (with the Servers tab) has been tried. Say which numbers to do ("do 1, 2, 5 and 9") and I will do exactly those, run the whole check, and keep every action reachable from Cmd-K command search unless you say a feature itself should go.
 
-The ribbon has about 125 buttons across nine tabs (File 21, Home 22, Insert 21, Design 8, View 8 plus switches, Review 11, Network 21, Servers 6, Data 8), with another 60 or so items inside their menus. I have no way to see which ones you press, so this list is based on repeats, overlaps and how specialised each thing is. You know your own use, so overrule me freely.
+The ribbon has about 125 buttons across nine tabs (File 21, Home 22, Insert 21, Design 8, View 8 plus switches, Review 11, Network 21, Servers 6, Data 8), with another 60 or so items inside their menus. I have no way to see which ones you press, so this list is based on repeats, overlaps and how specialized each thing is. You know your own use, so overrule me freely.
 
 ## A. The same action in two places (safest: remove one copy)
 
@@ -24,7 +24,7 @@ The ribbon has about 125 buttons across nine tabs (File 21, Home 22, Insert 21, 
 | 9 | **Import Stencil, Import Folder** (File) | One "Import Stencils" button that asks for a file or a folder. |
 | 10 | **Full Screen, Present** (View) | One "Present" menu (full screen, presentation). |
 
-## C. Specialised things that most diagrams never use (move out of the ribbon, keep in Cmd-K)
+## C. Specialized things that most diagrams never use (move out of the ribbon, keep in Cmd-K)
 
 | # | What | Suggestion |
 |---|---|---|

@@ -39,15 +39,15 @@ pub const ALL: [(Template, &str, &str); 18] = [
     (Template::Electrical, "Electrical circuit", "A small circuit: battery, switch, resistor, lamp and ground, wired with lines that end on the symbols' leads. The Electrical shapes (resistor, capacitor, inductor, diode, transformer, meters...) are in the Shapes panel."),
     (Template::Pid, "Process and instrumentation (P&ID)", "A tank, valves, a pump, a heat exchanger and a control valve with its instrument bubble, piped together. The Process & Instrumentation shapes are in the Shapes panel."),
     (Template::Hvac, "HVAC air path", "Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel."),
-    (Template::Calendar, "Calendar (this month)", "A month planner for the current month: a title, the days of the week, and one box per day with its date in the corner. Type plans, deadlines or notes into the day boxes; colour a box to mark a day. Weekend boxes are shaded."),
+    (Template::Calendar, "Calendar (this month)", "A month planner for the current month: a title, the days of the week, and one box per day with its date in the corner. Type plans, deadlines or notes into the day boxes; color a box to mark a day. Weekend boxes are shaded."),
     (Template::Venn, "Venn diagram", "Three overlapping, see-through circles with a title for each and a label where they all meet. Rename the sets, resize or move a circle to change the overlaps, and type items into the text boxes."),
     (Template::Venn2, "Venn diagram (two sets)", "Two overlapping, see-through circles with a title for each and a label for the overlap. Rename the sets, resize or move a circle to change the overlap, and type items into the text boxes."),
-    (Template::Venn4, "Venn diagram (four sets)", "Four overlapping, see-through circles in a square, with a title for each, labels for the overlaps of neighbours and a label where all four meet. Rename the sets and move or resize the circles to change the overlaps."),
-    (Template::Swot, "SWOT analysis", "Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organisation, opportunities and threats about the outside."),
+    (Template::Venn4, "Venn diagram (four sets)", "Four overlapping, see-through circles in a square, with a title for each, labels for the overlaps of neighbors and a label where all four meet. Rename the sets and move or resize the circles to change the overlaps."),
+    (Template::Swot, "SWOT analysis", "Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organization, opportunities and threats about the outside."),
     (Template::Brainstorm, "Brainstorm (mind map)", "A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic."),
     (Template::Bpmn, "BPMN process", "A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel."),
-    (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbour text are in the examples folder of the source."),
-    (Template::ExampleServers, "Example servers (a small data centre)", "A made-up data centre on two pages to try the Servers tab with: three virtualisation hosts with their virtual machines inside, physical servers, and a disaster-recovery host, with planted problems (a host with more virtual machine memory than it has, a cluster that cannot lose two of its three hosts, a cluster of one, a machine on no host, a circle of needs, a need that names nothing) for Host Capacity and Dependencies to find. The matching inventory export for Server Drift and two host printouts for Read a Host are in the examples folder of the source, and the Read a Host and Server Drift windows have a Try the example button."),
+    (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbor text are in the examples folder of the source."),
+    (Template::ExampleServers, "Example servers (a small data center)", "A made-up data center on two pages to try the Servers tab with: three virtualization hosts with their virtual machines inside, physical servers, and a disaster-recovery host, with planted problems (a host with more virtual machine memory than it has, a cluster that cannot lose two of its three hosts, a cluster of one, a machine on no host, a circle of needs, a need that names nothing) for Host Capacity and Dependencies to find. The matching inventory export for Server Drift and two host printouts for Read a Host are in the examples folder of the source, and the Read a Host and Server Drift windows have a Try the example button."),
 ];
 
 /// The made-up demo drawings for trying features (shown together in the "Demo Templates" folder at the end of the list).
@@ -59,16 +59,16 @@ pub fn is_example(t: Template) -> bool {
 pub fn keywords(t: Template) -> &'static str {
     match t {
         Template::Network => "network topology switch router firewall cisco lan wan ip vlan it infrastructure diagram",
-        Template::Rack => "rack equipment server data centre datacenter network cabling units patch panel it infrastructure",
+        Template::Rack => "rack equipment server data center datacenter network cabling units patch panel it infrastructure",
         Template::FloorPlan => "floor plan office building rooms walls doors windows layout architecture space network outlets access points",
-        Template::Flowchart => "flowchart flow chart process decision steps procedure org chart organisation people",
+        Template::Flowchart => "flowchart flow chart process decision steps procedure org chart organization people",
         Template::Uml => "uml class software diagram inheritance object oriented design code programming",
         Template::Erd => "erd entity relationship database tables schema sql data model software",
         Template::Electrical => "electrical circuit wiring battery resistor lamp switch engineering power schematic",
         Template::Pid => "p&id pid process piping instrumentation valves pump tank pipes engineering plant industrial",
         Template::Hvac => "hvac air heating cooling ventilation duct fan coil engineering building",
         Template::Example => "example sample demo test testing practice network 27 devices switches cisco topology pages weak points resilience",
-        Template::ExampleServers => "example sample demo test testing practice servers data centre datacenter virtual machines vm esxi vcenter host cluster capacity dependencies drift inventory it infrastructure",
+        Template::ExampleServers => "example sample demo test testing practice servers data center datacenter virtual machines vm esxi vcenter host cluster capacity dependencies drift inventory it infrastructure",
         Template::Calendar => "calendar month planner schedule dates planning year",
         Template::Venn => "venn diagram circles sets overlap comparison",
         Template::Venn2 => "venn diagram two circles sets overlap comparison",
@@ -118,8 +118,8 @@ pub fn network_topology() -> Topology {
     let t = Some(LinkType::Trunk);
     let links = vec![
         link("wan-rtr1", "Gi0/0/1", "edge-fw1", "wan1", Some(LinkType::Wan)),
-        link("edge-fw1", "port1", "core-sw1", "Te1/0/1", Some(LinkType::Fibre)),
-        link("edge-fw1", "port2", "core-sw2", "Te1/0/1", Some(LinkType::Fibre)),
+        link("edge-fw1", "port1", "core-sw1", "Te1/0/1", Some(LinkType::Fiber)),
+        link("edge-fw1", "port2", "core-sw2", "Te1/0/1", Some(LinkType::Fiber)),
         link("core-sw1", "Te1/0/2", "core-sw2", "Te1/0/2", t),
         link("core-sw1", "Te1/0/3", "dist-sw1", "Te1/1/1", t),
         link("core-sw2", "Te1/0/3", "dist-sw2", "Te1/1/1", t),
@@ -370,7 +370,7 @@ pub(crate) fn calendar_doc(doc: &mut Document, year: i64, month: i64) {
     }
 }
 
-/// Set a shape's size, fill and text colour in one go.
+/// Set a shape's size, fill and text color in one go.
 fn restyle(doc: &mut Document, id: u64, size: eframe::egui::Vec2, fill: Color32, text: Color32) {
     if let Some(s) = doc.pages[0].shape_mut(id) {
         s.size = size;
@@ -389,21 +389,21 @@ fn venn_doc(doc: &mut Document) {
         s.style.bold = true;
     }
     let d = 300.0;
-    // Colours with some see-through, so the overlaps show.
-    for (centre, colour, name, items) in [
+    // Colors with some see-through, so the overlaps show.
+    for (center, color, name, items) in [
         (pos2(400.0, 280.0), (0x2B, 0x57, 0xA7), "Set A", "Only in A"),
         (pos2(620.0, 280.0), (0xD9, 0x53, 0x2B), "Set B", "Only in B"),
         (pos2(510.0, 460.0), (0x2E, 0x9E, 0x5B), "Set C", "Only in C"),
     ] {
-        let id = put(doc, 0, ShapeKind::Circle, centre, "");
-        restyle(doc, id, vec2(d, d), Color32::from_rgba_unmultiplied(colour.0, colour.1, colour.2, 90), Color32::from_gray(30));
+        let id = put(doc, 0, ShapeKind::Circle, center, "");
+        restyle(doc, id, vec2(d, d), Color32::from_rgba_unmultiplied(color.0, color.1, color.2, 90), Color32::from_gray(30));
         if let Some(s) = doc.pages[0].shape_mut(id) {
-            s.style.line = Color32::from_rgb(colour.0, colour.1, colour.2);
+            s.style.line = Color32::from_rgb(color.0, color.1, color.2);
             s.style.line_width = 2.0;
         }
         // The set's name and its own items sit on the outer part of its circle.
-        let out = (centre - pos2(510.0, 380.0)).normalized();
-        let at = centre + out * 85.0;
+        let out = (center - pos2(510.0, 380.0)).normalized();
+        let at = center + out * 85.0;
         let t = put(doc, 0, ShapeKind::Text, at, &format!("{name}\n{items}"));
         restyle(doc, t, vec2(110.0, 50.0), Color32::TRANSPARENT, Color32::from_gray(30));
     }
@@ -432,9 +432,9 @@ fn venn_many_doc(doc: &mut Document, n: usize) {
         s.style.font_size = 26.0;
         s.style.bold = true;
     }
-    let colours = [(0x2B, 0x57, 0xA7), (0xD9, 0x53, 0x2B), (0x2E, 0x9E, 0x5B), (0x8E, 0x44, 0xAD)];
-    // (centre, size) of each circle, the middle of the picture, and where the labels for the overlaps go.
-    let (centres, d, middle, pairs): (Vec<eframe::egui::Pos2>, f32, eframe::egui::Pos2, Vec<(eframe::egui::Pos2, &str)>) = if n == 2 {
+    let colors = [(0x2B, 0x57, 0xA7), (0xD9, 0x53, 0x2B), (0x2E, 0x9E, 0x5B), (0x8E, 0x44, 0xAD)];
+    // (center, size) of each circle, the middle of the picture, and where the labels for the overlaps go.
+    let (centers, d, middle, pairs): (Vec<eframe::egui::Pos2>, f32, eframe::egui::Pos2, Vec<(eframe::egui::Pos2, &str)>) = if n == 2 {
         (vec![pos2(400.0, 390.0), pos2(640.0, 390.0)], 340.0, pos2(520.0, 390.0), vec![(pos2(520.0, 360.0), "A and B")])
     } else {
         (
@@ -444,18 +444,18 @@ fn venn_many_doc(doc: &mut Document, n: usize) {
             vec![(pos2(510.0, 255.0), "A and B"), (pos2(375.0, 380.0), "A and C"), (pos2(645.0, 380.0), "B and D"), (pos2(510.0, 505.0), "C and D")],
         )
     };
-    for (i, centre) in centres.iter().enumerate() {
-        let colour = colours[i];
+    for (i, center) in centers.iter().enumerate() {
+        let color = colors[i];
         let letter = (b'A' + i as u8) as char;
-        let id = put(doc, 0, ShapeKind::Circle, *centre, "");
-        restyle(doc, id, vec2(d, d), Color32::from_rgba_unmultiplied(colour.0, colour.1, colour.2, 90), Color32::from_gray(30));
+        let id = put(doc, 0, ShapeKind::Circle, *center, "");
+        restyle(doc, id, vec2(d, d), Color32::from_rgba_unmultiplied(color.0, color.1, color.2, 90), Color32::from_gray(30));
         if let Some(s) = doc.pages[0].shape_mut(id) {
-            s.style.line = Color32::from_rgb(colour.0, colour.1, colour.2);
+            s.style.line = Color32::from_rgb(color.0, color.1, color.2);
             s.style.line_width = 2.0;
         }
         // The set's name and its own items sit on the outer part of its circle.
-        let out = (*centre - middle).normalized();
-        let t = put(doc, 0, ShapeKind::Text, *centre + out * (if n == 2 { 95.0 } else { 70.0 }), &format!("Set {letter}\nOnly in {letter}"));
+        let out = (*center - middle).normalized();
+        let t = put(doc, 0, ShapeKind::Text, *center + out * (if n == 2 { 95.0 } else { 70.0 }), &format!("Set {letter}\nOnly in {letter}"));
         restyle(doc, t, vec2(110.0, 50.0), Color32::TRANSPARENT, Color32::from_gray(30));
     }
     let all = put(doc, 0, ShapeKind::Text, middle + if n == 2 { vec2(0.0, 22.0) } else { vec2(0.0, 0.0) }, if n == 2 { "Both" } else { "All four" });
@@ -482,24 +482,24 @@ fn swot_doc(doc: &mut Document) {
         s.style.bold = true;
     }
     let (w, h) = (400.0, 250.0);
-    for (col, row, name, colour, hint) in [
+    for (col, row, name, color, hint) in [
         (0, 0, "Strengths", (0x2E, 0x9E, 0x5B), "What do we do well?\nWhat do we have that others don't?"),
         (1, 0, "Weaknesses", (0xD9, 0x53, 0x2B), "What could we do better?\nWhere are we short of people, money or time?"),
         (0, 1, "Opportunities", (0x2B, 0x57, 0xA7), "What changes could help us?\nWhat are others not doing?"),
         (1, 1, "Threats", (0x8E, 0x44, 0xAD), "What could get in our way?\nWhat are others doing that worries us?"),
     ] {
-        let centre = pos2(120.0 + w * (col as f32 + 0.5) + 10.0 * col as f32, 130.0 + h * (row as f32 + 0.5) + 10.0 * row as f32);
-        let head = put(doc, 0, ShapeKind::Rectangle, pos2(centre.x, centre.y - h / 2.0 + 18.0), name);
-        restyle(doc, head, vec2(w, 36.0), Color32::from_rgb(colour.0, colour.1, colour.2), Color32::WHITE);
+        let center = pos2(120.0 + w * (col as f32 + 0.5) + 10.0 * col as f32, 130.0 + h * (row as f32 + 0.5) + 10.0 * row as f32);
+        let head = put(doc, 0, ShapeKind::Rectangle, pos2(center.x, center.y - h / 2.0 + 18.0), name);
+        restyle(doc, head, vec2(w, 36.0), Color32::from_rgb(color.0, color.1, color.2), Color32::WHITE);
         if let Some(s) = doc.pages[0].shape_mut(head) {
             s.style.bold = true;
             s.style.font_size = 16.0;
         }
-        let body = put(doc, 0, ShapeKind::Rectangle, pos2(centre.x, centre.y + 18.0), hint);
-        restyle(doc, body, vec2(w, h - 36.0), Color32::from_rgba_unmultiplied(colour.0, colour.1, colour.2, 40), Color32::from_gray(70));
+        let body = put(doc, 0, ShapeKind::Rectangle, pos2(center.x, center.y + 18.0), hint);
+        restyle(doc, body, vec2(w, h - 36.0), Color32::from_rgba_unmultiplied(color.0, color.1, color.2, 40), Color32::from_gray(70));
         if let Some(s) = doc.pages[0].shape_mut(body) {
             s.style.align = HAlign::Left;
-            s.style.line = Color32::from_rgb(colour.0, colour.1, colour.2);
+            s.style.line = Color32::from_rgb(color.0, color.1, color.2);
             s.bullets = true;
         }
     }
@@ -508,36 +508,36 @@ fn swot_doc(doc: &mut Document) {
 fn brainstorm_doc(doc: &mut Document) {
     doc.pages[0].name = "Brainstorm".into();
     doc.pages[0].landscape = true;
-    let centre = pos2(520.0, 400.0);
-    let topic = put(doc, 0, ShapeKind::Ellipse, centre, "Topic");
+    let center = pos2(520.0, 400.0);
+    let topic = put(doc, 0, ShapeKind::Ellipse, center, "Topic");
     restyle(doc, topic, vec2(170.0, 90.0), Color32::from_rgb(0x2B, 0x57, 0xA7), Color32::WHITE);
     if let Some(s) = doc.pages[0].shape_mut(topic) {
         s.style.bold = true;
         s.style.font_size = 18.0;
     }
-    let colours = [(0xD9, 0x53, 0x2B), (0x2E, 0x9E, 0x5B), (0x8E, 0x44, 0xAD), (0xE0, 0xA3, 0x1B), (0x17, 0x8F, 0xA8)];
-    for (i, c) in colours.iter().enumerate() {
+    let colors = [(0xD9, 0x53, 0x2B), (0x2E, 0x9E, 0x5B), (0x8E, 0x44, 0xAD), (0xE0, 0xA3, 0x1B), (0x17, 0x8F, 0xA8)];
+    for (i, c) in colors.iter().enumerate() {
         let a = -std::f32::consts::FRAC_PI_2 + i as f32 * std::f32::consts::TAU / 5.0;
         let dir = vec2(a.cos(), a.sin());
-        let colour = Color32::from_rgb(c.0, c.1, c.2);
-        let branch = put(doc, 0, ShapeKind::RoundedRect, centre + dir * vec2(260.0, 190.0), &format!("Branch {}", i + 1));
-        restyle(doc, branch, vec2(130.0, 46.0), colour, Color32::WHITE);
+        let color = Color32::from_rgb(c.0, c.1, c.2);
+        let branch = put(doc, 0, ShapeKind::RoundedRect, center + dir * vec2(260.0, 190.0), &format!("Branch {}", i + 1));
+        restyle(doc, branch, vec2(130.0, 46.0), color, Color32::WHITE);
         join(doc, topic, branch, Routing::Curved, ArrowHead::None, ArrowHead::None, "", ("", ""));
         if let Some(l) = doc.pages[0].connectors.last_mut() {
-            l.style.line = colour;
+            l.style.line = color;
             l.style.line_width = 3.0;
         }
         for k in 0..2 {
             let side = if k == 0 { -1.0 } else { 1.0 };
             let off = vec2(-dir.y, dir.x) * side * 62.0 + dir * 110.0;
-            let idea = put(doc, 0, ShapeKind::RoundedRect, centre + dir * vec2(260.0, 190.0) + off, "Idea");
+            let idea = put(doc, 0, ShapeKind::RoundedRect, center + dir * vec2(260.0, 190.0) + off, "Idea");
             restyle(doc, idea, vec2(110.0, 36.0), Color32::from_rgba_unmultiplied(c.0, c.1, c.2, 50), Color32::from_gray(40));
             if let Some(s) = doc.pages[0].shape_mut(idea) {
-                s.style.line = colour;
+                s.style.line = color;
             }
             join(doc, branch, idea, Routing::Straight, ArrowHead::None, ArrowHead::None, "", ("", ""));
             if let Some(l) = doc.pages[0].connectors.last_mut() {
-                l.style.line = colour;
+                l.style.line = color;
             }
         }
     }
@@ -658,8 +658,8 @@ fn template_card(ui: &mut egui::Ui, card_w: f32, t: Template, name: &str, about:
         ui.horizontal(|ui| {
             ui.vertical(|ui| {
                 ui.set_width((card_w - 110.0).max(200.0));
-                ui.label(RichText::new(name).strong().size(14.0));
-                ui.label(RichText::new(about).size(11.5).color(Color32::from_gray(80)));
+                ui.label(RichText::new(&*crate::locale::t(name)).strong().size(14.0));
+                ui.label(RichText::new(&*crate::locale::t(about)).size(11.5).color(Color32::from_gray(80)));
                 if t == Template::Calendar {
                     // Which month: this one unless changed here.
                     let (mut y, mut m) = calendar_month.unwrap_or_else(|| {
@@ -667,16 +667,16 @@ fn template_card(ui: &mut egui::Ui, card_w: f32, t: Template, name: &str, about:
                         (y, m)
                     });
                     ui.horizontal(|ui| {
-                        ui.label("Month");
+                        ui.label(&*crate::locale::t("Month"));
                         ui.add(egui::DragValue::new(&mut m).range(1..=12).speed(0.1));
-                        ui.label("Year");
+                        ui.label(&*crate::locale::t("Year"));
                         ui.add(egui::DragValue::new(&mut y).range(1900..=2200).speed(0.2));
                     });
                     *calendar_month = Some((y, m));
                 }
             });
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add(egui::Button::new(RichText::new("Use this").color(Color32::WHITE)).fill(ACCENT)).clicked() {
+                if ui.add(egui::Button::new(RichText::new(&*crate::locale::t("Use this")).color(Color32::WHITE)).fill(ACCENT)).clicked() {
                     *pick = Some(t);
                 }
             });
@@ -732,22 +732,22 @@ impl App {
         let query = self.template_search.clone();
         let shown = ALL.iter().filter(|(t, name, about)| matches_search(*t, name, about, &query)).count();
         let shown_window = crate::app::window("New from template").id(egui::Id::unique("new-from-template-v2")).open(&mut open).collapsible(false).resizable(true).default_width(560.0).default_height(list_h + 110.0).min_width(380.0).min_height(220.0).max_width(ctx.content_rect().width() * 0.96).max_height(ctx.content_rect().height() * 0.96).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Pick a starting point. It opens as a new drawing you can change however you like.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Pick a starting point. It opens as a new drawing you can change however you like.")).size(11.0).color(Color32::from_gray(100)));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                let resp = ui.add(egui::TextEdit::singleline(&mut self.template_search).hint_text("Search by keyword: network, database, plan, process...").desired_width(380.0));
+                let resp = ui.add(egui::TextEdit::singleline(&mut self.template_search).hint_text(&*crate::locale::t("Search by keyword: network, database, plan, process...")).desired_width(380.0));
                 if self.template_focus_pending {
                     resp.request_focus();
                     self.template_focus_pending = false;
                 }
-                if ui.add_enabled(!self.template_search.is_empty(), egui::Button::new("Clear")).clicked() {
+                if ui.add_enabled(!self.template_search.is_empty(), egui::Button::new(&*crate::locale::t("Clear"))).clicked() {
                     self.template_search.clear();
                 }
-                ui.label(RichText::new(format!("{shown} of {}", ALL.len())).size(11.0).color(Color32::from_gray(110)));
+                ui.label(RichText::new(crate::locale::tf("{} of {}", &[&shown, &ALL.len()])).size(11.0).color(Color32::from_gray(110)));
             });
             ui.add_space(4.0);
             if shown == 0 {
-                ui.label(RichText::new("No template matches that. Try fewer or different words (network, rack, database, calendar, process, planning...).").color(Color32::from_gray(90)));
+                ui.label(RichText::new(&*crate::locale::t("No template matches that. Try fewer or different words (network, rack, database, calendar, process, planning...).")).color(Color32::from_gray(90)));
             }
             // The list takes whatever height the window has: a bigger window shows more of it.
             egui::ScrollArea::vertical().max_height(ui.available_height().max(120.0)).auto_shrink([false, false]).show(ui, |ui| {
@@ -759,10 +759,10 @@ impl App {
             // The made-up examples sit together in a folder at the end that starts closed (and opens by itself when a search finds one of them).
             let examples: Vec<(Template, &str, &str)> = ALL.iter().filter(|(t, name, about)| is_example(*t) && matches_search(*t, name, about, &query)).copied().collect();
             if !examples.is_empty() {
-                let header = egui::CollapsingHeader::new(RichText::new(format!("Demo Templates ({})", examples.len())).strong().size(13.0)).id_salt("template-examples").default_open(false);
+                let header = egui::CollapsingHeader::new(RichText::new(format!("{} ({})", crate::locale::t("Demo Templates"), examples.len())).strong().size(13.0)).id_salt("template-examples").default_open(false);
                 let header = if query.trim().is_empty() { header } else { header.open(Some(true)) };
                 header.show(ui, |ui| {
-                    ui.label(RichText::new("Made-up drawings with planted problems, to try the Network and Servers tabs on without real equipment.").size(11.0).color(Color32::from_gray(100)));
+                    ui.label(RichText::new(&*crate::locale::t("Made-up drawings with planted problems, to try the Network and Servers tabs on without real equipment.")).size(11.0).color(Color32::from_gray(100)));
                     // (The folder indents what is inside it, so these cards are measured from the room left in here, not from the whole list.)
                     let inner_w = (ui.available_width() - 20.0).max(300.0);
                     for (t, name, about) in examples {
@@ -863,7 +863,7 @@ mod tests {
         let mut a = app();
         a.new_from_template(Template::ExampleServers);
         assert_eq!(a.doc.pages.len(), 2);
-        assert_eq!(a.doc_name, "Example servers (a small data centre)");
+        assert_eq!(a.doc_name, "Example servers (a small data center)");
     }
 
     #[test]
@@ -1023,7 +1023,7 @@ mod tests {
         let openings: Vec<&Shape> = p.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == crate::icons::OPENING)).collect();
         assert_eq!(openings.len(), 4);
         for o in &openings {
-            // Its wall line is on a wall's centre line: the door's top edge, a window's middle.
+            // Its wall line is on a wall's center line: the door's top edge, a window's middle.
             let anchor = if o.size.y > 20.0 { o.to_page(pos2(0.0, -(o.size.y / 2.0 - 4.0))) } else { o.center };
             let near = walls.iter().map(|w| { let (a, b) = crate::floorplan::wall_ends(w); let ab = b - a; let t = ((anchor - a).dot(ab) / ab.length_sq()).clamp(0.0, 1.0); (a + ab * t).distance(anchor) }).fold(f32::MAX, f32::min);
             assert!(near < 1.0, "{} is {near} px off the wall", o.text);

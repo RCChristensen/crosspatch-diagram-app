@@ -143,7 +143,7 @@ impl Canvas {
         let name = self.alphas.entry(a).or_insert_with(|| format!("GS{n}")).clone();
         let _ = write!(self.out, "/{name} gs ");
     }
-    /// A gradient inside a polygon: thin bands of colour, clipped to the shape.
+    /// A gradient inside a polygon: thin bands of color, clipped to the shape.
     fn gradient(&mut self, pts: &[Pos2], c1: Color32, mid: Option<Color32>, c2: Color32, vertical: bool) {
         if pts.len() < 3 {
             return;
@@ -233,8 +233,8 @@ impl Canvas {
     }
 }
 
-/// A label with rich text (bold, italic, underline, strike-through, colour, size, super and subscript, typewriter lettering, bullets, numbers, indent and
-/// line spacing): laid out the way the picture exports lay it out, each styled piece drawn in its own font, size and colour.
+/// A label with rich text (bold, italic, underline, strike-through, color, size, super and subscript, typewriter lettering, bullets, numbers, indent and
+/// line spacing): laid out the way the picture exports lay it out, each styled piece drawn in its own font, size and color.
 fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
     use crate::richtext as rt;
     let framed = crate::render::text_frame(s);
@@ -293,8 +293,8 @@ fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
                     (true, true) => "F4",
                 }
             };
-            let colour = c.color.unwrap_or(st.text_color);
-            let _ = write!(cv.out, "q BT /{font} {:.2} Tf {} rg {pc:.4} {ps:.4} {:.4} {pc:.4} {x:.2} {yy:.2} Tm {} Tj ET ", (size * cv.k).max(1.0), rgb(colour), -ps, pdf_str(t));
+            let color = c.color.unwrap_or(st.text_color);
+            let _ = write!(cv.out, "q BT /{font} {:.2} Tf {} rg {pc:.4} {ps:.4} {:.4} {pc:.4} {x:.2} {yy:.2} Tm {} Tj ET ", (size * cv.k).max(1.0), rgb(color), -ps, pdf_str(t));
             // Underline and strike-through are lines along the piece.
             let end = at + along * *w;
             for (on, offset) in [(c.underline, -size * 0.12), (c.strike, size * 0.3)] {
@@ -302,7 +302,7 @@ fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
                     let shift = up * offset;
                     let (x1, y1) = cv.p(at + shift);
                     let (x2, y2) = cv.p(end + shift);
-                    let _ = write!(cv.out, "{} RG {:.2} w {x1:.2} {y1:.2} m {x2:.2} {y2:.2} l S ", rgb(colour), (size * 0.06 * cv.k).max(0.3));
+                    let _ = write!(cv.out, "{} RG {:.2} w {x1:.2} {y1:.2} m {x2:.2} {y2:.2} l S ", rgb(color), (size * 0.06 * cv.k).max(0.3));
                 }
             }
             cv.out.push_str("Q\n");
@@ -398,7 +398,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         }
         let mut used_images: Vec<String> = Vec::new();
         for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
-            // Colour-by-data rules (pictures get a coloured outline).
+            // Color-by-data rules (pictures get a colored outline).
             let ruled = crate::netdocs::styled_for_rules(page, s0);
             if let Some((t, Some(c))) = &ruled {
                 let b = t.bounds().expand(4.0);
@@ -579,7 +579,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             cv.text(std::slice::from_ref(label), &ls, pos2(r.min.x, r.min.y + 0.5), r.width(), 0.0);
         }
 
-        // Legend of link types and colour rules.
+        // Legend of link types and color rules.
         if let Some(r) = crate::netdocs::legend_rect(page) {
             cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(Color32::WHITE), Some((Color32::from_gray(150), 0.75, LinePattern::Solid)));
             let head = Style { font_size: 11.0, text_color: Color32::from_gray(25), align: HAlign::Left, bold: true, italic: false, ..Style::default() };
@@ -763,7 +763,7 @@ mod tests {
         assert!(out.contains(" 2 J 1 j "), "square ends and round corners on the line");
     }
 
-    /// A label with rich text is drawn in pieces: bold in the bold font, a coloured word in its colour, an underline as a line, typewriter lettering in Courier.
+    /// A label with rich text is drawn in pieces: bold in the bold font, a colored word in its color, an underline as a line, typewriter lettering in Courier.
     #[test]
     fn rich_text_is_drawn_in_styled_pieces() {
         use crate::model::*;
@@ -784,7 +784,7 @@ mod tests {
         super::write(&doc, &path).unwrap();
         let out = drawing(&std::fs::read(&path).unwrap());
         assert!(out.contains("/F2 ") && out.contains("(Hello"), "bold piece");
-        assert!(out.contains("1.000 0.000 0.000 rg") && out.contains("(red"), "coloured piece");
+        assert!(out.contains("1.000 0.000 0.000 rg") && out.contains("(red"), "colored piece");
         assert!(out.contains(" l S "), "underline");
         assert!(out.contains("/F5 ") && out.contains("(code"), "typewriter piece");
         assert!(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("/BaseFont /Courier"));

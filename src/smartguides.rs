@@ -1,5 +1,5 @@
 //! Alignment hints while dragging: a moving shape (or a whole selection) snaps its edges and middle to the edges and middles of the other shapes, and
-//! snaps to equal spacing (the gap to its neighbour equal to the gap between two others, or to the gaps on both sides of it); a shape being resized snaps the
+//! snaps to equal spacing (the gap to its neighbor equal to the gap between two others, or to the gaps on both sides of it); a shape being resized snaps the
 //! edge it drags to the same lines. Pure functions of rectangles, so they are tested without a window.
 
 use eframe::egui::{Pos2, Rect, pos2};
@@ -44,7 +44,7 @@ fn spacing(b: Rect, others: &[Rect], x: bool, thr: f32) -> Option<(f32, Vec<(f32
     let (lo, hi) = axis(&b, x);
     let w = hi - lo;
     let (clo, chi) = axis(&b, !x);
-    // Only the shapes that share some of the row (or column) with this one count as neighbours.
+    // Only the shapes that share some of the row (or column) with this one count as neighbors.
     let near: Vec<(f32, f32)> = others.iter().filter(|o| { let (a, c) = axis(o, !x); a < chi && c > clo }).map(|o| axis(o, x)).collect();
     let mut before: Vec<(f32, f32)> = near.iter().copied().filter(|(_, h)| *h <= lo).collect();
     let mut after: Vec<(f32, f32)> = near.iter().copied().filter(|(l, _)| *l >= hi).collect();
@@ -57,7 +57,7 @@ fn spacing(b: Rect, others: &[Rect], x: bool, thr: f32) -> Option<(f32, Vec<(f32
             best = Some((d, gaps));
         }
     };
-    // Between a neighbour on each side: the two gaps the same.
+    // Between a neighbor on each side: the two gaps the same.
     if let (Some(l), Some(r)) = (before.first(), after.first())
         && r.0 - l.1 >= w
     {
@@ -158,12 +158,12 @@ mod tests {
     }
 
     #[test]
-    fn equal_spacing_between_two_neighbours_and_along_a_row() {
-        // A at 0..50, C at 200..250: the shape in between (width 50) is centred when its left edge is at 100.
+    fn equal_spacing_between_two_neighbors_and_along_a_row() {
+        // A at 0..50, C at 200..250: the shape in between (width 50) is centered when its left edge is at 100.
         let others = [r(0.0, 0.0, 50.0, 40.0), r(200.0, 0.0, 50.0, 40.0)];
         let s = snap_move(r(103.0, 100.0, 50.0, 40.0), &others, 6.0);
         // (not aligned in y with anything, so spacing applies on x; the shapes share no rows, so it must not apply)
-        assert_eq!(s.dx, 0.0, "shapes in another row are not neighbours: {s:?}");
+        assert_eq!(s.dx, 0.0, "shapes in another row are not neighbors: {s:?}");
         let s = snap_move(r(103.0, 6.0, 50.0, 28.0), &others, 6.0);
         assert!((s.dx + 3.0).abs() < 1e-3, "between: {s:?}");
         assert_eq!(s.gaps.len(), 2);

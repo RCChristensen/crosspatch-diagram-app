@@ -38,7 +38,7 @@ pub fn parse(text: &str) -> Vec<(u16, String)> {
 
 pub fn summary(vlans: &[(u16, String)]) -> String {
     if vlans.is_empty() {
-        return "No VLANs recognised yet. Paste the output of show vlan brief.".into();
+        return "No VLANs recognized yet. Paste the output of show vlan brief.".into();
     }
     let named = vlans.iter().filter(|(_, n)| !n.is_empty()).count();
     format!("Read {} VLAN{} ({named} with a name).", vlans.len(), if vlans.len() == 1 { "" } else { "s" })
@@ -163,7 +163,7 @@ VLAN Name                             Status    Ports
         for want in ["VLAN 10 \u{2014} Users", "VLAN 20 \u{2014} Voice", "VLAN 30 \u{2014} Servers", "VLAN 40 \u{2014} Storage"] {
             assert!(titles.iter().any(|t| t.starts_with(want)), "{want} in {titles:?}");
         }
-        // The data centre switches are only in the server and storage VLANs.
+        // The data center switches are only in the server and storage VLANs.
         let boxed = |name: &str| titles.iter().filter(|t| t.contains(name)).count();
         assert_eq!(boxed("Users"), 1);
         assert!(!page.connectors.is_empty(), "the trunks carry VLANs");

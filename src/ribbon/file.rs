@@ -24,26 +24,26 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
     // for them). Calendar and stencils keep their own groups.
     group(ui, "Export", |ui| {
         menu_big(ui, Icon::Export, "Export", "Save this drawing as a Visio, draw.io or AutoCAD file, a picture, a PDF or a web page", |ui| {
-            ui.label(egui::RichText::new("Drawing files").size(11.0).color(grey(110)));
-            if ui.button("Visio copy (.vsdx)").on_hover_text("Save a copy of this drawing as a Visio file").clicked() {
+            ui.label(egui::RichText::new(&*crate::locale::t("Drawing files")).size(11.0).color(gray(110)));
+            if ui.button(&*crate::locale::t("Visio copy (.vsdx)")).on_hover_text("Save a copy of this drawing as a Visio file").clicked() {
                 app.export_vsdx();
                 ui.close();
             }
-            if ui.button("draw.io (.drawio)").on_hover_text("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved").clicked() {
+            if ui.button(&*crate::locale::t("draw.io (.drawio)")).on_hover_text("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved").clicked() {
                 app.export_drawio();
                 ui.close();
             }
-            if ui.button("AutoCAD (.dxf)").on_hover_text("Save this page for AutoCAD and other CAD programs: outlines, lines and text, in real units if the page has a scale (DWG itself is Autodesk's closed format)").clicked() {
+            if ui.button(&*crate::locale::t("AutoCAD (.dxf)")).on_hover_text("Save this page for AutoCAD and other CAD programs: outlines, lines and text, in real units if the page has a scale (DWG itself is Autodesk's closed format)").clicked() {
                 app.export_dxf();
                 ui.close();
             }
             ui.separator();
-            ui.label(egui::RichText::new("Pictures").size(11.0).color(grey(110)));
-            if ui.button("PNG picture (.png)").on_hover_text("Export this page as a PNG image at the chosen quality").clicked() {
+            ui.label(egui::RichText::new(&*crate::locale::t("Pictures")).size(11.0).color(gray(110)));
+            if ui.button(&*crate::locale::t("PNG picture (.png)")).on_hover_text("Export this page as a PNG image at the chosen quality").clicked() {
                 app.export_png();
                 ui.close();
             }
-            ui.menu_button("PNG quality", |ui| {
+            ui.menu_button(&*crate::locale::t("PNG quality"), |ui| {
                 for (label, scale) in crate::pictureio::PNG_SCALES {
                     if ui.selectable_label((app.png_scale - scale).abs() < 0.01, label).clicked() {
                         app.png_scale = scale;
@@ -57,21 +57,21 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                     ui.close();
                 }
             }
-            if ui.button("SVG vector (.svg)").on_hover_text("Export this page as an SVG drawing").clicked() {
+            if ui.button(&*crate::locale::t("SVG vector (.svg)")).on_hover_text("Export this page as an SVG drawing").clicked() {
                 app.export_svg();
                 ui.close();
             }
             ui.separator();
-            ui.label(egui::RichText::new("Documents").size(11.0).color(grey(110)));
-            if ui.button("PDF, every page (.pdf)").clicked() {
+            ui.label(egui::RichText::new(&*crate::locale::t("Documents")).size(11.0).color(gray(110)));
+            if ui.button(&*crate::locale::t("PDF, every page (.pdf)")).clicked() {
                 app.export_pdf();
                 ui.close();
             }
-            if ui.button("PDF, this page only").clicked() {
+            if ui.button(&*crate::locale::t("PDF, this page only")).clicked() {
                 app.export_pdf_page();
                 ui.close();
             }
-            if ui.button("Web page, all pages (.html)").clicked() {
+            if ui.button(&*crate::locale::t("Web page, all pages (.html)")).clicked() {
                 app.export_format(8);
                 ui.close();
             }
@@ -143,9 +143,9 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
             let line = |ui: &mut Ui, t: egui::RichText| {
                 ui.add(egui::Label::new(t).wrap_mode(egui::TextWrapMode::Extend));
             };
-            line(ui, egui::RichText::new("Diagram++").strong().size(13.0));
-            line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(grey(90)));
-            line(ui, egui::RichText::new("No data leaves this Mac").size(11.0).color(grey(110)));
+            line(ui, egui::RichText::new(&*crate::locale::t("Diagram++")).strong().size(13.0));
+            line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(gray(90)));
+            line(ui, egui::RichText::new(&*crate::locale::t("No data leaves this Mac")).size(11.0).color(gray(110)));
         });
     });
 }

@@ -5,7 +5,7 @@ use super::*;
 // ---------------------------------------------------------------- timeline
 
 /// A timeline page: events as markers on one line, in date order, with their names on stems above and below. `cols`: event, date,
-/// details, group (events of one group share a colour).
+/// details, group (events of one group share a color).
 pub fn timeline(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 6], source: &str) -> Result<Page, String> {
     let Some(name_col) = cols[0] else { return Err("Choose the column that holds each event's name".into()) };
     let Some(date_col) = cols[1] else { return Err("Choose the column that holds each event's date".into()) };
@@ -39,7 +39,7 @@ pub fn timeline(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 
     let mut last_x = [f32::MIN; 6];
     for (i, (d, name, details, group)) in events.iter().enumerate() {
         let x = x_of(i, *d);
-        let colour = if group.is_empty() { Color32::from_rgb(0x2B, 0x7C, 0xE0) } else { colour_for(group, &mut seen) };
+        let color = if group.is_empty() { Color32::from_rgb(0x2B, 0x7C, 0xE0) } else { color_for(group, &mut seen) };
         // Alternate above and below, on three levels, taking the first slot on that side that is not crowded.
         let side = i % 2;
         let level = (0..3).find(|l| x - last_x[side * 3 + l] > 150.0).unwrap_or((i / 2) % 3);
@@ -49,14 +49,14 @@ pub fn timeline(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 
         let mut stem = Shape::new(doc.alloc_id(), ShapeKind::Rectangle, pos2(x, axis_y + dir * reach / 2.0));
         stem.size = vec2(2.0, reach);
         stem.text.clear();
-        stem.style.fill = colour;
+        stem.style.fill = color;
         stem.style.no_line = true;
         shapes.push(stem);
         let (y, m, dd) = civil_from_days(*d);
         let date = format!("{y:04}-{m:02}-{dd:02}");
-        let mut label = box_shape(doc.alloc_id(), &if details.is_empty() { format!("{name}\n{date}") } else { format!("{name}\n{date}\n{details}") }, pos2(x, axis_y + dir * (reach + 26.0)), vec2(140.0, if details.is_empty() { 44.0 } else { 58.0 }), Color32::from_rgba_unmultiplied(colour.r(), colour.g(), colour.b(), 40));
+        let mut label = box_shape(doc.alloc_id(), &if details.is_empty() { format!("{name}\n{date}") } else { format!("{name}\n{date}\n{details}") }, pos2(x, axis_y + dir * (reach + 26.0)), vec2(140.0, if details.is_empty() { 44.0 } else { 58.0 }), Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 40));
         label.style.text_color = Color32::from_gray(25);
-        label.style.line = colour;
+        label.style.line = color;
         label.data = vec![DataField { label: "Event".into(), value: name.clone() }, DataField { label: "Date".into(), value: date }];
         if !details.is_empty() {
             label.data.push(DataField { label: "Details".into(), value: details.clone() });
@@ -68,7 +68,7 @@ pub fn timeline(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>; 
         let mut dot = Shape::new(doc.alloc_id(), ShapeKind::Circle, pos2(x, axis_y));
         dot.size = vec2(16.0, 16.0);
         dot.text.clear();
-        dot.style.fill = colour;
+        dot.style.fill = color;
         dot.style.line = Color32::WHITE;
         dot.style.line_width = 2.0;
         shapes.push(dot);

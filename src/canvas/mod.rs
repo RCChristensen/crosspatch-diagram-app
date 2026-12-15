@@ -106,7 +106,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
             near.intersects(sb.expand(sb.width().max(sb.height()) * 0.5 + 40.0))
         };
         for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer) && (on_screen(s.bounds()) || app.editing == Some(Sel::Shape(s.id)))) {
-            // Colour-by-data rules recolour shapes (pictures get a coloured outline).
+            // Color-by-data rules recolor shapes (pictures get a colored outline).
             let ruled = crate::netdocs::styled_for_rules(page, s);
             if let Some((t, Some(c))) = &ruled {
                 crate::netdocs::draw_halo(&page_painter, &view, t, *c);

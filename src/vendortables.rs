@@ -5,7 +5,7 @@
 //!   - interface status: Aruba CX `show interface brief`, ArubaOS-Switch `show interfaces brief`, Juniper `show interfaces terse` (which the Cisco reader used
 //!     to misread: it took the admin column for the link state).
 //!
-//! The layouts were written from memory of each vendor's output, not checked against real devices. Only what is recognised is read; the rest is skipped.
+//! The layouts were written from memory of each vendor's output, not checked against real devices. Only what is recognized is read; the rest is skipped.
 
 use crate::ifstatus::{DeviceStatus, Port, parse_speed};
 use crate::routetable::{RouteLine, is_address, prefix_of};

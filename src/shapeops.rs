@@ -62,7 +62,7 @@ fn signed_area(l: &[P]) -> f64 {
 }
 
 /// Outer loops get a positive area and holes a negative one.
-fn normalise(region: Region) -> Region {
+fn normalize(region: Region) -> Region {
     region.into_iter().filter(|l| l.len() >= 3 && signed_area(l).abs() >= MIN_AREA).collect()
 }
 
@@ -220,7 +220,7 @@ fn stitch(edges: Vec<(P, P)>) -> Region {
             out.push(l);
         }
     }
-    normalise(out)
+    normalize(out)
 }
 
 /// How far left an edge turns from a heading (larger = more to the left).

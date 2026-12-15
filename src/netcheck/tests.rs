@@ -133,7 +133,7 @@ fn a_line_drawn_on_two_pages_counts_once_but_parallel_lines_on_one_page_do_not_m
     assert_eq!(net.line_count(), 3, "two uplinks and the access link: the repeated core to dist1 line is the same line");
     // A port name used twice is not invented by the repeated line.
     assert!(weak_findings(&net, 0).0.iter().all(|f| f.kind != Kind::PortTwice));
-    // Hostname data beats the label: two shapes labelled differently are one device.
+    // Hostname data beats the label: two shapes labeled differently are one device.
     let mut q1 = page(&["router-A", "x"], &[("router-A", "", "x", "", "")]);
     q1.shapes[0].data.push(DataField { label: "Hostname".into(), value: "R1".into() });
     let mut q2 = page(&["the router", "y"], &[("the router", "", "y", "", "")]);

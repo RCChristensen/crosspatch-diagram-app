@@ -33,10 +33,10 @@ struct Ctx {
 }
 
 impl Ctx {
-    /// Colour cells may hold an index into the file's own colour table.
+    /// Color cells may hold an index into the file's own color table.
     fn value(&self, cell: &str, v: &str) -> String {
-        let colourish = cell.contains("Color") || cell.ends_with("Foregnd") || cell.ends_with("Bkgnd");
-        if colourish
+        let colorish = cell.contains("Color") || cell.ends_with("Foregnd") || cell.ends_with("Bkgnd");
+        if colorish
             && let Some(rgb) = self.colors.get(v.trim()) {
                 return rgb.clone();
             }
@@ -335,7 +335,7 @@ mod tests {
         assert!(web.paths.iter().any(|g| g.closed), "master geometry inherited");
         let db = p.shapes.iter().find(|s| s.text == "db01").unwrap();
         assert_eq!(db.kind, ShapeKind::Rectangle);
-        assert_eq!(db.style.fill, eframe::egui::Color32::from_rgb(0x12, 0xAB, 0x34), "colour from the file's own table");
+        assert_eq!(db.style.fill, eframe::egui::Color32::from_rgb(0x12, 0xAB, 0x34), "color from the file's own table");
         assert_eq!(p.connectors.len(), 1);
         assert!(matches!(p.connectors[0].to, End::Shape { .. }));
         assert_eq!(v.masters.len(), 1);

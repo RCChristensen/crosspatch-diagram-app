@@ -30,16 +30,16 @@ pub(super) fn servers_tab(app: &mut App, ui: &mut Ui) {
         }
         menu_big(ui, Icon::SelectAll, "Depends On Selected", "No drawing needed: click the shapes in order (click one, then Shift-click the others), then choose who needs whom", |ui| {
             let n = app.selected_shapes().len();
-            if ui.add_enabled(n >= 2, egui::Button::new("The first ones need the last one selected")).on_hover_text("Click the shapes that depend, then Shift-click the one they all depend on last").clicked() {
+            if ui.add_enabled(n >= 2, egui::Button::new(&*crate::locale::t("The first ones need the last one selected"))).on_hover_text("Click the shapes that depend, then Shift-click the one they all depend on last").clicked() {
                 app.set_dependencies(true);
                 ui.close();
             }
-            if ui.add_enabled(n >= 2, egui::Button::new("The first one needs all the others")).on_hover_text("Click the shape that depends first, then Shift-click everything it needs").clicked() {
+            if ui.add_enabled(n >= 2, egui::Button::new(&*crate::locale::t("The first one needs all the others"))).on_hover_text("Click the shape that depends first, then Shift-click everything it needs").clicked() {
                 app.set_dependencies(false);
                 ui.close();
             }
             ui.separator();
-            if ui.add_enabled(n >= 1, egui::Button::new("Clear what the selected shapes need")).clicked() {
+            if ui.add_enabled(n >= 1, egui::Button::new(&*crate::locale::t("Clear what the selected shapes need"))).clicked() {
                 app.clear_dependencies();
                 ui.close();
             }

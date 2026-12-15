@@ -97,7 +97,7 @@ fn is_vm(s: &Shape) -> bool {
 }
 
 /// Work out the load of every host and the N+1 answer for every cluster.
-pub fn analyse(doc: &Document) -> Capacity {
+pub fn analyze(doc: &Document) -> Capacity {
     let mut cap = Capacity::default();
     let mut vms: Vec<(usize, &Shape, String)> = Vec::new();
     for (pi, s, name) in named_shapes(doc) {
@@ -203,21 +203,21 @@ impl App {
 
     pub fn capacity_window(&mut self, ctx: &egui::Context) {
         let mut open = self.feat.servers.cap_open;
-        let cap = analyse(&self.doc);
+        let cap = analyze(&self.doc);
         let mut go: Option<(usize, u64)> = None;
         let red = egui::Color32::from_rgb(0xC6, 0x28, 0x28);
         let amber = egui::Color32::from_rgb(0xB2, 0x6A, 0x00);
         let green = egui::Color32::from_rgb(0x2E, 0x7D, 0x32);
         crate::app::window("Host Capacity").open(&mut open).default_width(560.0).default_height(520.0).default_pos(egui::pos2(300.0, 120.0)).show(ctx, |ui| {
             if cap.hosts.is_empty() {
-                ui.label("No hosts found. Give a host shape CPU cores, RAM GB and Disk GB data fields (paste a host's output with Servers > Read a Host), and give each VM a vCPU, RAM GB and Disk GB and either a Host field or a place inside the host's box.");
+                ui.label(&*crate::locale::t("No hosts found. Give a host shape CPU cores, RAM GB and Disk GB data fields (paste a host's output with Servers > Read a Host), and give each VM a vCPU, RAM GB and Disk GB and either a Host field or a place inside the host's box."));
                 return;
             }
             ui.label(RichText::new(format!("Judged at {MAX_VCPU_PER_CORE:.0} virtual CPUs per core and warning above {:.0}% of memory or disk. A host with a Cluster field is judged with the others of that cluster.", WARN_SHARE * 100.0)).size(11.0).weak());
             egui::ScrollArea::vertical().id_salt("cap_scroll").max_height(420.0).show(ui, |ui| {
                 for c in &cap.clusters {
-                    let (mark, colour) = if c.hosts.len() < 2 { ("\u{26A0}", amber) } else if c.survives() { ("\u{2713}", green) } else { ("\u{2717}", red) };
-                    ui.label(RichText::new(format!("{mark} {}: {}", c.name, if c.hosts.len() < 2 { "one host, so no spare (N+1 is not possible)".to_string() } else if c.survives() { format!("survives the loss of any one of its {} hosts (N+1)", c.hosts.len()) } else { "cannot lose one host and run everything".to_string() })).strong().color(colour));
+                    let (mark, color) = if c.hosts.len() < 2 { ("\u{26A0}", amber) } else if c.survives() { ("\u{2713}", green) } else { ("\u{2717}", red) };
+                    ui.label(RichText::new(format!("{mark} {}: {}", c.name, if c.hosts.len() < 2 { "one host, so no spare (N+1 is not possible)".to_string() } else if c.survives() { format!("survives the loss of any one of its {} hosts (N+1)", c.hosts.len()) } else { "cannot lose one host and run everything".to_string() })).strong().color(color));
                     for case in c.cases.iter().filter(|c| !c.shortfalls.is_empty() && c_hosts(&cap, &c.failed) > 0) {
                         ui.label(RichText::new(format!("      if {} fails: {}", case.failed, case.shortfalls.join("; "))).size(11.5).color(red));
                     }
@@ -312,7 +312,7 @@ mod tests {
         vm(&mut a, "db", "esx1", "24", "96", "500", None);
         vm(&mut a, "cache", "", "40", "8", "50", Some((200.0, 300.0)));
         vm(&mut a, "stray", "", "2", "2", "10", None);
-        let c = analyse(&a.doc);
+        let c = analyze(&a.doc);
         assert_eq!(c.hosts.len(), 1);
         let h = &c.hosts[0];
         assert_eq!(h.vms.len(), 3, "{:?}", h.vms);
@@ -337,7 +337,7 @@ mod tests {
             vm(&mut a, &format!("vm{i}"), n, "8", "60", "10", None);
         }
         vm(&mut a, "dr-vm", "solo", "2", "8", "10", None);
-        let c = analyse(&a.doc);
+        let c = analyze(&a.doc);
         let prod = c.clusters.iter().find(|c| c.name == "prod").unwrap();
         assert!(prod.survives(), "{prod:?}");
         let dr = c.clusters.iter().find(|c| c.name == "dr").unwrap();
@@ -346,7 +346,7 @@ mod tests {
         // Add a big machine to h1: failing h2 or h3 is fine, but failing h1 now needs 60+50 = 110 GB and only 136-120... compute: others free 68+68 = 136, fits;
         // so push it further until it does not fit.
         vm(&mut a, "big", "h1", "4", "80", "10", None);
-        let c = analyse(&a.doc);
+        let c = analyze(&a.doc);
         let prod = c.clusters.iter().find(|c| c.name == "prod").unwrap();
         assert!(!prod.survives(), "h1 now carries 140 GB and the others have 136 free: {prod:?}");
         let h1 = prod.cases.iter().find(|x| x.failed == "h1").unwrap();
@@ -363,10 +363,10 @@ mod tests {
         host(&mut a, "a", "", "8", "", "", 200.0);
         host(&mut a, "b", "", "8", "", "", 500.0);
         vm(&mut a, "v", "a", "4", "999", "", None);
-        let c = analyse(&a.doc);
+        let c = analyze(&a.doc);
         assert!(c.clusters[0].survives(), "{:?}", c.clusters);
         // No host at all.
-        assert!(analyse(&Document::blank()).hosts.is_empty());
+        assert!(analyze(&Document::blank()).hosts.is_empty());
         a.open_capacity();
         assert!(a.feat.servers.cap_open);
     }

@@ -19,10 +19,10 @@ pub struct Shape {
     pub flip_x: bool,
     #[serde(default)]
     pub flip_y: bool,
-    /// Outline paths for imported shapes, in coordinates normalised to -0.5..0.5 (y down).
+    /// Outline paths for imported shapes, in coordinates normalized to -0.5..0.5 (y down).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub paths: Vec<GeomPath>,
-    /// Pictures placed inside the shape, also normalised.
+    /// Pictures placed inside the shape, also normalized.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub images: Vec<ImagePart>,
     /// Put the label underneath the shape (icons).
@@ -175,7 +175,7 @@ pub struct GeomPath {
     pub closed: bool,
     pub fill: bool,
     pub line: bool,
-    /// Own colours for parts of a flattened group; None uses the shape's style.
+    /// Own colors for parts of a flattened group; None uses the shape's style.
     #[serde(default)]
     pub fill_color: Option<Color32>,
     #[serde(default)]
@@ -188,7 +188,7 @@ pub struct GeomPath {
 pub struct ImagePart {
     /// Key into `Document::images`.
     pub key: String,
-    /// min x, min y, max x, max y, normalised.
+    /// min x, min y, max x, max y, normalized.
     pub rect: [f32; 4],
 }
 
@@ -384,7 +384,7 @@ impl Shape {
             .collect()
     }
 
-    /// Page position of an outline spot given as fractions of the size from the centre.
+    /// Page position of an outline spot given as fractions of the size from the center.
     pub fn edge_point(&self, fx: f32, fy: f32) -> Pos2 {
         self.to_page(pos2(fx * self.size.x, fy * self.size.y))
     }

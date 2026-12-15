@@ -37,17 +37,17 @@ pub fn near(page: &Page, p: Pos2, thr: f32) -> Option<usize> {
 
 /// Draw the guide lines across the drawing area.
 pub fn draw(app: &App, painter: &Painter, view: &crate::render::View, rect: Rect) {
-    let colour = Color32::from_rgb(0x2E, 0x9C, 0xDB);
+    let color = Color32::from_rgb(0x2E, 0x9C, 0xDB);
     for g in &app.cur().ruler_guides {
         if !g.pos.is_finite() {
             continue;
         }
         if g.vertical {
             let x = view.to_screen(pos2(g.pos, 0.0)).x;
-            painter.line_segment([pos2(x, rect.min.y), pos2(x, rect.max.y)], Stroke::new(1.0, colour));
+            painter.line_segment([pos2(x, rect.min.y), pos2(x, rect.max.y)], Stroke::new(1.0, color));
         } else {
             let y = view.to_screen(pos2(0.0, g.pos)).y;
-            painter.line_segment([pos2(rect.min.x, y), pos2(rect.max.x, y)], Stroke::new(1.0, colour));
+            painter.line_segment([pos2(rect.min.x, y), pos2(rect.max.x, y)], Stroke::new(1.0, color));
         }
     }
 }

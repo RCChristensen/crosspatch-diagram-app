@@ -5,12 +5,12 @@
 //!
 //! Commands (lines starting with # are notes):
 //!   select all | select none | select where <field> = <value> | select text <words>
-//!   set fill <colour> | set line <colour> | set text <words> | set width <n> | set height <n>
+//!   set fill <color> | set line <color> | set text <words> | set width <n> | set height <n>
 //!   set size <w> <h> | set data <field> = <value> | font size <n> | bold on | bold off
 //!   align left|center|right|top|middle|bottom | distribute horizontally|vertically
 //!   move <dx> <dy> | rotate <degrees> | duplicate | delete
 //!   union | combine | fragment | intersect | subtract     (shape operations on the selection)
-//! Colours are #RRGGBB or red, green, blue, orange, yellow, purple, grey, white, black.
+//! Colors are #RRGGBB or red, green, blue, orange, yellow, purple, gray, white, black.
 
 use crate::app::*;
 use crate::model::*;
@@ -51,7 +51,7 @@ fn number(t: &str, what: &str) -> Result<f32, String> {
 }
 
 fn color(t: &str) -> Result<Color32, String> {
-    crate::shapesheet::parse_color(t).ok_or_else(|| format!("\"{}\" is not a colour (use #RRGGBB or a name like red)", t.trim()))
+    crate::shapesheet::parse_color(t).ok_or_else(|| format!("\"{}\" is not a color (use #RRGGBB or a name like red)", t.trim()))
 }
 
 fn parse_line(line: &str) -> Result<Option<Cmd>, String> {
@@ -273,30 +273,30 @@ impl App {
         let mut open = true;
         let (mut run, mut save, mut new, mut delete) = (false, false, false, false);
         crate::app::window("Macros").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("A macro is a list of commands, one per line, run on the current page. Example:\n  select where Status = Down\n  set fill red\n  bold on").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(format!("{}\n  select where Status = Down\n  set fill red\n  bold on", crate::locale::t("A macro is a list of commands, one per line, run on the current page. Example:"))).size(11.0).color(Color32::from_gray(110)));
             ui.horizontal(|ui| {
                 let names: Vec<String> = self.macros.macros.iter().map(|m| m.name.clone()).collect();
-                egui::ComboBox::from_id_salt("macro_pick").selected_text(names.get(self.macros.current).cloned().unwrap_or_else(|| "(no macros yet)".into())).width(220.0).show_ui(ui, |ui| {
+                egui::ComboBox::from_id_salt("macro_pick").selected_text(names.get(self.macros.current).cloned().unwrap_or_else(|| crate::locale::t("(no macros yet)").into_owned())).width(220.0).show_ui(ui, |ui| {
                     for (i, n) in names.iter().enumerate() {
                         ui.selectable_value(&mut self.macros.current, i, n);
                     }
                 });
-                new = ui.button("New").clicked();
-                delete = ui.add_enabled(!self.macros.macros.is_empty(), egui::Button::new("Delete")).clicked();
+                new = ui.button(&*crate::locale::t("New")).clicked();
+                delete = ui.add_enabled(!self.macros.macros.is_empty(), egui::Button::new(&*crate::locale::t("Delete"))).clicked();
             });
             if let Some(m) = self.macros.macros.get_mut(self.macros.current) {
-                ui.add(egui::TextEdit::singleline(&mut m.name).hint_text("Name").desired_width(300.0));
-                ui.add(egui::TextEdit::multiline(&mut m.body).font(egui::TextStyle::Monospace).desired_rows(9).desired_width(f32::INFINITY).hint_text("select all\nset fill #D93B3B"));
+                ui.add(egui::TextEdit::singleline(&mut m.name).hint_text(&*crate::locale::t("Name")).desired_width(300.0));
+                ui.add(egui::TextEdit::multiline(&mut m.body).font(egui::TextStyle::Monospace).desired_rows(9).desired_width(f32::INFINITY).hint_text(&*crate::locale::t("select all\nset fill #D93B3B")));
                 ui.horizontal(|ui| {
-                    run = ui.add(crate::app::primary_button("Run")).clicked();
-                    save = ui.button("Save").clicked();
+                    run = ui.add(crate::app::primary_button(&*crate::locale::t("Run"))).clicked();
+                    save = ui.button(&*crate::locale::t("Save")).clicked();
                 });
             }
             if !self.macros.message.is_empty() {
                 ui.label(RichText::new(&self.macros.message).size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
             }
-            ui.collapsing("Commands", |ui| {
-                ui.label(RichText::new("select all | none | where Field = value | text words\nset fill / line <colour> | text <words> | width / height <n> | size <w> <h> | data Field = value\nfont size <n> | bold on|off | move <dx> <dy> | rotate <deg>\nalign left|center|right|top|middle|bottom | distribute horizontally|vertically\nduplicate | delete | union | combine | fragment | intersect | subtract").size(11.0).monospace());
+            ui.collapsing(&*crate::locale::t("Commands"), |ui| {
+                ui.label(RichText::new(&*crate::locale::t("select all | none | where Field = value | text words\nset fill / line <color> | text <words> | width / height <n> | size <w> <h> | data Field = value\nfont size <n> | bold on|off | move <dx> <dy> | rotate <deg>\nalign left|center|right|top|middle|bottom | distribute horizontally|vertically\nduplicate | delete | union | combine | fragment | intersect | subtract")).size(11.0).monospace());
             });
         });
         if new && self.macros.macros.len() < MAX_MACROS {
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn a_macro_selects_changes_and_undoes_in_one_step() {
         let mut app = world();
-        let cmds = parse("# colour the broken ones\nselect where status = down\nset fill red\nbold on\nset data Owner = NetOps\nmove 0 40").unwrap();
+        let cmds = parse("# color the broken ones\nselect where status = down\nset fill red\nbold on\nset data Owner = NetOps\nmove 0 40").unwrap();
         assert_eq!(cmds.len(), 5);
         app.run_macro(&cmds);
         let p = app.cur();
@@ -383,7 +383,7 @@ mod tests {
     fn mistakes_are_caught_with_their_line_before_anything_runs() {
         for (text, needle) in [
             ("select all\nfrobnicate", "Line 2"),
-            ("set fill chartreuse", "not a colour"),
+            ("set fill chartreuse", "not a color"),
             ("set width wide", "not a number"),
             ("select where Status", "Field = value"),
             ("align sideways", "align left"),

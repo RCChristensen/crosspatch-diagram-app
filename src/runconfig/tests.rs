@@ -288,7 +288,7 @@ fn odd_input_never_crashes() {
         merge(&mut topo, cfgs);
         let _ = crate::topology::parse_config(text, "");
     }
-    // The neighbours builder leaves configs alone: they are only read by the running-config builder.
+    // The neighbors builder leaves configs alone: they are only read by the running-config builder.
     let n = crate::topology::parse(IOS, "");
     assert!(n.devices.iter().all(|d| d.cfg.is_none()) && n.links.is_empty());
     assert!(parse("just some words\nnothing here", "").is_empty());

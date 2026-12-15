@@ -8,7 +8,7 @@ use eframe::egui::{self, Color32, FontId, Painter, Vec2, pos2, vec2};
 pub const MAX_CHARS: usize = 40;
 /// The slant, in degrees clockwise (negative: rising to the right).
 pub const ANGLE: f32 = -30.0;
-const COLOUR: Color32 = Color32::from_rgba_premultiplied(70, 70, 70, 70);
+const COLOR: Color32 = Color32::from_rgba_premultiplied(70, 70, 70, 70);
 
 /// The ready-made words offered in the menu.
 pub const PRESETS: [&str; 5] = ["DRAFT", "CONFIDENTIAL", "COPY", "SAMPLE", "DO NOT COPY"];
@@ -38,10 +38,10 @@ pub fn draw(painter: &Painter, view: &crate::render::View, page: &Page) {
         return;
     }
     let px = font_px(page, &page.watermark);
-    let galley = painter.layout_no_wrap(page.watermark.clone(), FontId::proportional(px * view.zoom), COLOUR);
-    let centre = view.to_screen(pos2(page.size().x / 2.0, page.size().y / 2.0));
-    let top_left = centre - rotate(galley.size() / 2.0, ANGLE);
-    painter.add(egui::epaint::TextShape::new(top_left, galley, COLOUR).with_angle(ANGLE.to_radians()));
+    let galley = painter.layout_no_wrap(page.watermark.clone(), FontId::proportional(px * view.zoom), COLOR);
+    let center = view.to_screen(pos2(page.size().x / 2.0, page.size().y / 2.0));
+    let top_left = center - rotate(galley.size() / 2.0, ANGLE);
+    painter.add(egui::epaint::TextShape::new(top_left, galley, COLOR).with_angle(ANGLE.to_radians()));
 }
 
 /// The watermark as an SVG element for `page` (empty text for none).
@@ -59,7 +59,7 @@ pub fn svg(page: &Page) -> String {
     )
 }
 
-/// The page position where the unrotated text block starts, so that it ends up centred on the page after turning by `ANGLE`.
+/// The page position where the unrotated text block starts, so that it ends up centered on the page after turning by `ANGLE`.
 pub fn pdf_anchor(page: &Page) -> (eframe::egui::Pos2, f32, f32) {
     let size = page.size();
     let px = font_px(page, &page.watermark);

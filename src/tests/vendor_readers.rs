@@ -1,5 +1,5 @@
 //! Which vendors' output each pasted-text reader understands, as a table of made-up text in each vendor's layout. If a reader stops understanding a vendor, this
-//! names the vendor and the reader. (The vendors' own table layouts are tested in `vendortables.rs`; neighbour output in `topology/vendor_tests.rs`.)
+//! names the vendor and the reader. (The vendors' own table layouts are tested in `vendortables.rs`; neighbor output in `topology/vendor_tests.rs`.)
 
 use crate::reachability::{Outcome, read, trace};
 

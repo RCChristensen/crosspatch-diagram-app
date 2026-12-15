@@ -78,25 +78,25 @@ impl App {
         let mut go = false;
         let has = !self.selected_shapes().is_empty();
         crate::app::window("Array").open(&mut open).default_width(300.0).default_pos(egui::pos2(320.0, 160.0)).show(ctx, |ui| {
-            ui.label(RichText::new("Copy the selected shapes into a grid. The selection is the first cell; the other cells are copies, with the lines between selected shapes.").size(11.0).weak());
+            ui.label(RichText::new(&*crate::locale::t("Copy the selected shapes into a grid. The selection is the first cell; the other cells are copies, with the lines between selected shapes.")).size(11.0).weak());
             egui::Grid::new("array_grid").num_columns(2).spacing([10.0, 6.0]).show(ui, |ui| {
-                ui.label("Rows");
+                ui.label(&*crate::locale::t("Rows"));
                 ui.add(egui::DragValue::new(&mut self.feat.array.rows).range(1..=MAX_SIDE));
                 ui.end_row();
-                ui.label("Columns");
+                ui.label(&*crate::locale::t("Columns"));
                 ui.add(egui::DragValue::new(&mut self.feat.array.cols).range(1..=MAX_SIDE));
                 ui.end_row();
-                ui.label("Gap across (pt)");
+                ui.label(&*crate::locale::t("Gap across (pt)"));
                 ui.add(egui::DragValue::new(&mut self.feat.array.gap_x).range(-500.0..=500.0).speed(1.0));
                 ui.end_row();
-                ui.label("Gap down (pt)");
+                ui.label(&*crate::locale::t("Gap down (pt)"));
                 ui.add(egui::DragValue::new(&mut self.feat.array.gap_y).range(-500.0..=500.0).speed(1.0));
                 ui.end_row();
             });
             if !has {
-                ui.label(RichText::new("Select the shapes to copy first.").color(egui::Color32::from_rgb(0xB2, 0x6A, 0x00)));
+                ui.label(RichText::new(&*crate::locale::t("Select the shapes to copy first.")).color(egui::Color32::from_rgb(0xB2, 0x6A, 0x00)));
             }
-            if ui.add_enabled(has, crate::app::primary_button("Make the copies")).clicked() {
+            if ui.add_enabled(has, crate::app::primary_button(&*crate::locale::t("Make the copies"))).clicked() {
                 go = true;
             }
         });

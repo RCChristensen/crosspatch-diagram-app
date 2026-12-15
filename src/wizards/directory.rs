@@ -92,7 +92,7 @@ pub fn directory_chart(doc: &mut Document, rows: &[Vec<String>], cols: [Option<u
         g.kind = "directory".into();
     }
     if let Some(b) = page.shapes.last_mut() {
-        b.text = format!("Generated directory diagram from {source} \u{2014} {} objects ({units} OUs, {users} users, {groups} groups, {computers} computers). Colour is the type. Run the wizard again to refresh; changes made on this page are replaced.", objects.len());
+        b.text = format!("Generated directory diagram from {source} \u{2014} {} objects ({units} OUs, {users} users, {groups} groups, {computers} computers). Color is the type. Run the wizard again to refresh; changes made on this page are replaced.", objects.len());
     }
     Ok(page)
 }

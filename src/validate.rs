@@ -251,7 +251,7 @@ pub fn check(page: &Page, rules: &[Rule]) -> (Vec<Issue>, usize) {
                 Test::NeedsField if !r.field.trim().is_empty() && !s.data.iter().any(|d| d.label.eq_ignore_ascii_case(r.field.trim()) && !d.value.trim().is_empty()) => Some(format!("{name} has no {}", r.field.trim())),
                 Test::ForbidsValue if s.data.iter().any(|d| d.label.eq_ignore_ascii_case(r.field.trim()) && d.value.trim().eq_ignore_ascii_case(r.value.trim())) => Some(format!("{name} has {} = {}", r.field.trim(), r.value.trim())),
                 Test::NeedsLabel if s.text.trim().is_empty() => Some(format!("A {} has no label", s.kind.label().to_lowercase())),
-                Test::UniqueLabel if !s.text.trim().is_empty() && page.shapes.iter().any(|o| o.id != s.id && matches_rule(&r.applies, o) && o.text.trim().eq_ignore_ascii_case(s.text.trim())) => Some(format!("More than one shape is labelled \"{}\"", s.text.trim().lines().next().unwrap_or(""))),
+                Test::UniqueLabel if !s.text.trim().is_empty() && page.shapes.iter().any(|o| o.id != s.id && matches_rule(&r.applies, o) && o.text.trim().eq_ignore_ascii_case(s.text.trim())) => Some(format!("More than one shape is labeled \"{}\"", s.text.trim().lines().next().unwrap_or(""))),
                 _ => None,
             };
             if let Some(p) = problem {
@@ -298,7 +298,7 @@ impl App {
             let mut again = false;
             crate::app::window("Check Diagram").open(&mut open).resizable(true).default_width(460.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
                 if self.validate.issues.is_empty() {
-                    ui.label(RichText::new("\u{2713} No problems found.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
+                    ui.label(RichText::new(&*crate::locale::t("\u{2713} No problems found.")).color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
                 }
                 egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                     for i in &self.validate.issues {
@@ -311,10 +311,10 @@ impl App {
                     }
                 });
                 ui.horizontal(|ui| {
-                    if ui.add(crate::app::primary_button("Check again")).clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Check again"))).clicked() {
                         again = true;
                     }
-                    if ui.button("Rules...").clicked() {
+                    if ui.button(&*crate::locale::t("Rules...")).clicked() {
                         self.validate.rules_open = true;
                     }
                 });
@@ -339,7 +339,7 @@ impl App {
         let before = rules.clone();
         let mut check_now = false;
         crate::app::window("Diagram Rules").open(&mut open).resizable(true).default_width(620.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Rules for this page. Check Diagram lists every shape that breaks one and outlines it in red.").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(&*crate::locale::t("Rules for this page. Check Diagram lists every shape that breaks one and outlines it in red.")).size(11.0).color(Color32::from_gray(110)));
             let mut remove = None;
             for (i, r) in rules.iter_mut().enumerate() {
                 ui.horizontal_wrapped(|ui| {
@@ -350,7 +350,7 @@ impl App {
                         Applies::Text(_) => "shapes with text".into(),
                     };
                     egui::ComboBox::from_id_salt(("ruleapplies", i)).selected_text(who).width(130.0).show_ui(ui, |ui| {
-                        if ui.selectable_label(matches!(r.applies, Applies::Any), "any shape").clicked() {
+                        if ui.selectable_label(matches!(r.applies, Applies::Any), &*crate::locale::t("any shape")).clicked() {
                             r.applies = Applies::Any;
                         }
                         for k in [ShapeKind::Decision, ShapeKind::Process, ShapeKind::Terminator, ShapeKind::Switch, ShapeKind::Router, ShapeKind::Firewall, ShapeKind::Server, ShapeKind::Database, ShapeKind::Rectangle] {
@@ -358,21 +358,21 @@ impl App {
                                 r.applies = Applies::Kind(k);
                             }
                         }
-                        if ui.selectable_label(matches!(r.applies, Applies::Data { .. }), "shapes with data...").clicked() {
+                        if ui.selectable_label(matches!(r.applies, Applies::Data { .. }), &*crate::locale::t("shapes with data...")).clicked() {
                             r.applies = Applies::Data { field: labels.first().cloned().unwrap_or_default(), value: String::new() };
                         }
-                        if ui.selectable_label(matches!(r.applies, Applies::Text(_)), "shapes with text...").clicked() {
+                        if ui.selectable_label(matches!(r.applies, Applies::Text(_)), &*crate::locale::t("shapes with text...")).clicked() {
                             r.applies = Applies::Text(String::new());
                         }
                     });
                     match &mut r.applies {
                         Applies::Data { field, value } => {
-                            ui.add(egui::TextEdit::singleline(field).desired_width(80.0).hint_text("field"));
-                            ui.label("=");
-                            ui.add(egui::TextEdit::singleline(value).desired_width(80.0).hint_text("value"));
+                            ui.add(egui::TextEdit::singleline(field).desired_width(80.0).hint_text(&*crate::locale::t("field")));
+                            ui.label(&*crate::locale::t("="));
+                            ui.add(egui::TextEdit::singleline(value).desired_width(80.0).hint_text(&*crate::locale::t("value")));
                         }
                         Applies::Text(t) => {
-                            ui.add(egui::TextEdit::singleline(t).desired_width(110.0).hint_text("words"));
+                            ui.add(egui::TextEdit::singleline(t).desired_width(110.0).hint_text(&*crate::locale::t("words")));
                         }
                         _ => {}
                     }
@@ -385,10 +385,10 @@ impl App {
                         ui.add(egui::DragValue::new(&mut r.n).range(0..=99));
                     }
                     if matches!(r.test, Test::NeedsField | Test::ForbidsValue) {
-                        ui.add(egui::TextEdit::singleline(&mut r.field).desired_width(90.0).hint_text("field"));
+                        ui.add(egui::TextEdit::singleline(&mut r.field).desired_width(90.0).hint_text(&*crate::locale::t("field")));
                     }
                     if r.test == Test::ForbidsValue {
-                        ui.add(egui::TextEdit::singleline(&mut r.value).desired_width(90.0).hint_text("value"));
+                        ui.add(egui::TextEdit::singleline(&mut r.value).desired_width(90.0).hint_text(&*crate::locale::t("value")));
                     }
                     if ui.small_button(SYM_CLOSE).on_hover_text("Remove this rule").clicked() {
                         remove = Some(i);
@@ -401,10 +401,10 @@ impl App {
             }
             ui.separator();
             ui.horizontal(|ui| {
-                if ui.add_enabled(rules.len() < MAX_RULES, crate::app::primary_button("+ Add rule")).clicked() {
+                if ui.add_enabled(rules.len() < MAX_RULES, crate::app::primary_button(&*crate::locale::t("+ Add rule"))).clicked() {
                     rules.push(Rule::new(Applies::Any, Test::MinLines));
                 }
-                ui.menu_button("Start from a preset", |ui| {
+                ui.menu_button(&*crate::locale::t("Start from a preset"), |ui| {
                     for (name, set) in presets() {
                         if ui.button(name).clicked() {
                             for r in set {
@@ -416,7 +416,7 @@ impl App {
                         }
                     }
                 });
-                if ui.button("Check Diagram").clicked() {
+                if ui.button(&*crate::locale::t("Check Diagram")).clicked() {
                     check_now = true;
                 }
             });
@@ -602,7 +602,7 @@ mod uml_tests {
         let (issues, _) = check(&p, &rules());
         let texts: Vec<String> = issues.iter().map(|i| i.text.clone()).collect();
         assert!(texts.iter().any(|t| t.contains("label")), "{texts:?}");
-        assert!(texts.iter().any(|t| t.contains("More than one shape is labelled")), "a repeated name: {texts:?}");
+        assert!(texts.iter().any(|t| t.contains("More than one shape is labeled")), "a repeated name: {texts:?}");
         assert!(texts.iter().any(|t| t.contains("needs at least 1")), "a floating class: {texts:?}");
         assert!(texts.iter().any(|t| t.contains("going out") || t.contains("at most 0")), "an end state that leads on: {texts:?}");
     }

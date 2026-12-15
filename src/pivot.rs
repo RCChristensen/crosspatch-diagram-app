@@ -196,9 +196,9 @@ impl App {
             self.pivot.fields = labels.iter().find(|l| l.eq_ignore_ascii_case("Site")).or(labels.first()).cloned().into_iter().collect();
         }
         crate::app::window("Pivot Diagram").open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Break the devices on this page down by their data, level by level, as a tree with a count in every box.").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(&*crate::locale::t("Break the devices on this page down by their data, level by level, as a tree with a count in every box.")).size(11.0).color(Color32::from_gray(110)));
             if labels.is_empty() {
-                ui.label("No shape data on this page yet: add some (right-click > Edit Data) or link a spreadsheet.");
+                ui.label(&*crate::locale::t("No shape data on this page yet: add some (right-click > Edit Data) or link a spreadsheet."));
             }
             let mut remove = None;
             for i in 0..self.pivot.fields.len() {
@@ -217,11 +217,11 @@ impl App {
             if let Some(i) = remove {
                 self.pivot.fields.remove(i);
             }
-            if self.pivot.fields.len() < MAX_LEVELS && !labels.is_empty() && ui.button("+ Another level").clicked() {
+            if self.pivot.fields.len() < MAX_LEVELS && !labels.is_empty() && ui.button(&*crate::locale::t("+ Another level")).clicked() {
                 self.pivot.fields.push(labels.first().cloned().unwrap_or_default());
             }
-            ui.checkbox(&mut self.pivot.show_devices, "List the devices at the bottom");
-            if ui.add(crate::app::primary_button("Draw the pivot")).clicked() {
+            ui.checkbox(&mut self.pivot.show_devices, &*crate::locale::t("List the devices at the bottom"));
+            if ui.add(crate::app::primary_button(&*crate::locale::t("Draw the pivot"))).clicked() {
                 go = true;
             }
         });

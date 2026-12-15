@@ -1,4 +1,4 @@
-//! Tests of the neighbour layouts of each vendor (see `vendors.rs`). The text is made up, in the layouts the vendors use.
+//! Tests of the neighbor layouts of each vendor (see `vendors.rs`). The text is made up, in the layouts the vendors use.
 
 type Want = Vec<(&'static str, &'static str, &'static str, &'static str)>;
 
@@ -46,7 +46,7 @@ fn samples() -> Vec<(&'static str, &'static str, Want)> {
         ),
         (
             "Juniper LLDP detail",
-            "admin@edge1> show lldp neighbors interface ge-0/0/0\nLLDP Neighbor Information:\nLocal Information:\nIndex: 1  Time to live: 120\nLocal Interface    : ge-0/0/0\nParent Interface   : -\nLocal Port ID      : 505\n\nNeighbour Information:\nChassis type       : Mac address\nChassis ID         : 00:11:22:33:44:55\nPort type          : Interface name\nPort ID            : ge-0/0/1\nPort description   : ge-0/0/1\nSystem name        : sw2.example.net\n",
+            "admin@edge1> show lldp neighbors interface ge-0/0/0\nLLDP Neighbor Information:\nLocal Information:\nIndex: 1  Time to live: 120\nLocal Interface    : ge-0/0/0\nParent Interface   : -\nLocal Port ID      : 505\n\nNeighbor Information:\nChassis type       : Mac address\nChassis ID         : 00:11:22:33:44:55\nPort type          : Interface name\nPort ID            : ge-0/0/1\nPort description   : ge-0/0/1\nSystem name        : sw2.example.net\n",
             vec![("edge1", "ge-0/0/0", "sw2", "ge-0/0/1")],
         ),
         (
@@ -73,7 +73,7 @@ fn samples() -> Vec<(&'static str, &'static str, Want)> {
 }
 
 #[test]
-fn neighbour_output_is_read_in_the_layouts_of_each_supported_vendor() {
+fn neighbor_output_is_read_in_the_layouts_of_each_supported_vendor() {
     let mut wrong = Vec::new();
     for (name, text, want) in samples() {
         let t = super::parse(text, "local-sw");
@@ -87,7 +87,7 @@ fn neighbour_output_is_read_in_the_layouts_of_each_supported_vendor() {
 }
 
 #[test]
-fn vendor_details_keep_the_neighbours_address_and_a_table_pasted_twice_is_still_one_link_each() {
+fn vendor_details_keep_the_neighbors_address_and_a_table_pasted_twice_is_still_one_link_each() {
     let arista = samples().into_iter().find(|s| s.0 == "Arista LLDP detail").unwrap().1;
     let t = super::parse(arista, "x");
     assert_eq!(t.devices.iter().find(|d| d.name == "spine1").map(|d| d.ip.as_str()), Some("10.0.0.1"));

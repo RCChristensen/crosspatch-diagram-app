@@ -1,9 +1,9 @@
-//! Rich text in labels: bold, italic, underline, strike-through, typewriter lettering, colour and size on
+//! Rich text in labels: bold, italic, underline, strike-through, typewriter lettering, color and size on
 //! any part of a label, plus bullets and line spacing for the whole label. Each shape keeps one `CharStyle`
 //! per character of its text. Editing keeps them lined up (characters typed take the look of the one before
 //! them), and the screen, the picture exports (PNG, SVG), PDF, draw.io and the .diagram file show them (the PDF draws each styled piece in the
-//! Helvetica family or Courier, with its colour, size, underline and strike-through). Visio files get the runs as Character rows (bold, italic, underline,
-//! strike-through, colour, size, script, typewriter lettering), line spacing, bullets and indent; numbered lists
+//! Helvetica family or Courier, with its color, size, underline and strike-through). Visio files get the runs as Character rows (bold, italic, underline,
+//! strike-through, color, size, script, typewriter lettering), line spacing, bullets and indent; numbered lists
 //! stay plain there. The exact formatting is also kept hidden so Diagram++ restores it when the file is reopened here.
 
 use crate::model::*;
@@ -29,11 +29,11 @@ pub fn reconcile(old: &str, new: &str, rich: &[CharStyle]) -> Vec<CharStyle> {
     let mut out: Vec<CharStyle> = styles[..p].to_vec();
     out.extend(std::iter::repeat_n(inherit, n.len() - p - s));
     out.extend_from_slice(&styles[o.len() - s..]);
-    normalise(out)
+    normalize(out)
 }
 
 /// Plain labels keep no styles at all.
-pub fn normalise(v: Vec<CharStyle>) -> Vec<CharStyle> {
+pub fn normalize(v: Vec<CharStyle>) -> Vec<CharStyle> {
     if v.iter().all(CharStyle::is_plain) { Vec::new() } else { v }
 }
 
@@ -48,7 +48,7 @@ pub fn apply(rich: &mut Vec<CharStyle>, text_len: usize, from: usize, to: usize,
     for st in rich.iter_mut().take(to.min(text_len)).skip(from.min(text_len)) {
         f(st);
     }
-    *rich = normalise(std::mem::take(rich));
+    *rich = normalize(std::mem::take(rich));
 }
 
 /// Is every character in `from..to` styled so that `get` is true? (For showing a button as pressed.)
@@ -289,7 +289,7 @@ pub fn wrap_lines(text: &str, rich: &[CharStyle], base: &Style, marks: Marks, wi
         .collect()
 }
 
-/// The label as HTML for draw.io: bold, italic, underline, strike-through, super/subscript, colour, size and typewriter font in spans.
+/// The label as HTML for draw.io: bold, italic, underline, strike-through, super/subscript, color, size and typewriter font in spans.
 pub fn html(text: &str, rich: &[CharStyle], marks: Marks) -> String {
     let esc = |t: &str| crate::limits::xml_clean(t).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;");
     let mut out = String::new();
@@ -454,7 +454,7 @@ mod tests {
     }
 
     #[test]
-    fn runs_group_equal_neighbours_and_mismatched_styles_mean_plain() {
+    fn runs_group_equal_neighbors_and_mismatched_styles_mean_plain() {
         let r = vec![bold(), bold(), CharStyle::default()];
         assert_eq!(runs("abc", &r), vec![("ab".to_string(), bold()), ("c".to_string(), CharStyle::default())]);
         assert_eq!(runs("abcd", &r), vec![("abcd".to_string(), CharStyle::default())], "the text changed elsewhere: shown plain");
@@ -501,7 +501,7 @@ mod tests {
         assert_eq!(bulleted.text.matches('\u{2022}').count(), 2);
     }
 
-    fn labelled() -> Shape {
+    fn labeled() -> Shape {
         let mut s = Shape::new(1, ShapeKind::Rectangle, eframe::egui::pos2(300.0, 200.0));
         s.text = "Core router".into();
         s.rich = vec![CharStyle::default(); 11];
@@ -518,7 +518,7 @@ mod tests {
     #[test]
     fn rich_labels_reach_svg_png_drawio_and_survive_every_save_format() {
         let mut doc = Document::blank();
-        doc.pages[0].shapes.push(labelled());
+        doc.pages[0].shapes.push(labeled());
         let svg = crate::export::page_to_svg(&doc.pages[0], &Default::default());
         assert!(svg.contains("font-weight=\"bold\"") && svg.contains("fill=\"#ff0000\"") && svg.contains("text-decoration=\"underline\""), "{svg}");
         assert!(svg.contains(">Core<") && svg.contains(">router<"));

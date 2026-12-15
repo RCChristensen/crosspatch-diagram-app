@@ -1,0 +1,2 @@
+# English (United States): the language every message in the program is written in, so there is nothing to translate.
+# This is the default. (Another language or spelling is one more file like en-GB.txt, one more line in `Locale::ALL` in mod.rs, and nothing else.)

@@ -1,7 +1,7 @@
 Diagram++ example servers
 ============================
 
-A made-up small data centre for trying the Servers tab without real servers.
+A made-up small data center for trying the Servers tab without real servers.
 
 Files in this folder
   example-servers.vsdx / .diagram   the drawing (two pages): open it from the File tab, or use File > From Template > Example servers.

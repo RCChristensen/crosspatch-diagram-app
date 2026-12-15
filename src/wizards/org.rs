@@ -42,7 +42,7 @@ pub fn org_chart(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>;
         let title = cell(r, cols[2]);
         let text = if title.is_empty() { cell(r, Some(name_col)).to_string() } else { format!("{}\n{}", cell(r, Some(name_col)), title) };
         let dept = cell(r, cols[3]);
-        let fill = if cols[3].is_some() && !dept.is_empty() { colour_for(dept, &mut seen) } else { Color32::from_rgb(0x2B, 0x7C, 0xE0) };
+        let fill = if cols[3].is_some() && !dept.is_empty() { color_for(dept, &mut seen) } else { Color32::from_rgb(0x2B, 0x7C, 0xE0) };
         let mut s = box_shape(ids[i], &text, spots[&ids[i]] + vec2(60.0, 130.0), size, fill);
         if !dept.is_empty() {
             s.data.push(DataField { label: "Department".into(), value: dept.to_string() });

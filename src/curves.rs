@@ -22,10 +22,10 @@ pub fn arc_points(a: Pos2, b: Pos2, flip: bool) -> Vec<Pos2> {
         .map(|i| {
             let t = i as f32 / ARC_STEPS as f32 * std::f32::consts::FRAC_PI_2;
             if flip {
-                // Centre at (b.x, a.y): leaves `a` sideways and arrives at `b` vertically.
+                // Center at (b.x, a.y): leaves `a` sideways and arrives at `b` vertically.
                 pos2(b.x - sx * rx * t.cos(), a.y + sy * ry * t.sin())
             } else {
-                // Centre at (a.x, b.y): leaves `a` vertically and arrives at `b` sideways.
+                // Center at (a.x, b.y): leaves `a` vertically and arrives at `b` sideways.
                 pos2(a.x + sx * rx * t.sin(), b.y - sy * ry * t.cos())
             }
         })
@@ -62,7 +62,7 @@ pub fn curve_points(pts: &[Pos2], closed: bool) -> Vec<Pos2> {
     out
 }
 
-/// A polyline on the page as an outline normalised to its box: (outline, middle, size).
+/// A polyline on the page as an outline normalized to its box: (outline, middle, size).
 fn outline_of(line: &[Pos2]) -> Option<(Vec<Pos2>, Pos2, Vec2)> {
     let line: Vec<Pos2> = line.iter().copied().filter(|p| p.x.is_finite() && p.y.is_finite()).collect();
     if line.len() < 2 {

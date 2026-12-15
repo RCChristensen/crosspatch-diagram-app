@@ -1,5 +1,5 @@
-//! A ready-made example for trying the Servers tab without real servers: File > From Template > Example servers. A small made-up data centre on two pages:
-//! three virtualisation hosts in one cluster (with their virtual machines inside their boxes), a few physical servers, and a disaster-recovery host. It has
+//! A ready-made example for trying the Servers tab without real servers: File > From Template > Example servers. A small made-up data center on two pages:
+//! three virtualization hosts in one cluster (with their virtual machines inside their boxes), a few physical servers, and a disaster-recovery host. It has
 //! deliberate problems for the checks to find: a host whose virtual machines want more memory than it has, a cluster that could not lose one particular host,
 //! a cluster of one, a machine that runs nowhere, a circle of needs, a need that names nothing, and an inventory export that disagrees with the drawing in
 //! four ways. `examples/` in the source folder also holds the same drawing as files, two host printouts for Read a Host and the inventory for Server Drift.
@@ -21,7 +21,7 @@ impl Builder<'_> {
         id
     }
 
-    /// A virtualisation host: a box that its virtual machines sit inside.
+    /// A virtualization host: a box that its virtual machines sit inside.
     #[allow(clippy::too_many_arguments)] // the plain facts about one host
     fn host(&mut self, name: &str, cluster: &str, cores: &str, ram: &str, disk: &str, ip: &str, at: Pos2, size: (f32, f32)) {
         let mut s = Shape::new(0, ShapeKind::Container, at);
@@ -158,7 +158,7 @@ pub fn example_windows_printout() -> String {
 pub const README: &str = "Diagram++ example servers
 ============================
 
-A made-up small data centre for trying the Servers tab without real servers.
+A made-up small data center for trying the Servers tab without real servers.
 
 Files in this folder
   example-servers.vsdx / .diagram   the drawing (two pages): open it from the File tab, or use File > From Template > Example servers.
@@ -190,7 +190,7 @@ mod tests {
         let doc = example_servers();
         assert_eq!(doc.pages.len(), 2);
         // Capacity: esx2 is over-committed on memory, the prod cluster cannot lose esx2, the DR host has no spare, orphan01 is on no host, tools01 is on esx3.
-        let cap = analyse(&doc);
+        let cap = analyze(&doc);
         let esx2 = cap.hosts.iter().find(|h| h.name == "esx2").unwrap();
         assert!(esx2.warnings().iter().any(|w| w.contains("memory over-committed")), "{:?}", esx2.warnings());
         assert_eq!(esx2.vms.len(), 3);

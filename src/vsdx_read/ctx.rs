@@ -72,7 +72,7 @@ impl Ctx {
             st.fill = Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), ((1.0 - tr) * 255.0) as u8);
         }
         st.no_fill = n("FillPattern").map(|p| p == 0.0).unwrap_or(false);
-        // Visio's linear gradient patterns: the background colour is the gradient's second colour.
+        // Visio's linear gradient patterns: the background color is the gradient's second color.
         if let Some(p) = n("FillPattern").filter(|p| (25.0..=40.0).contains(p))
             && let Some(c2) = col("FillBkgnd") {
                 st.fill2 = Some(c2);

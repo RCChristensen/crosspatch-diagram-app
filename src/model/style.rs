@@ -105,7 +105,7 @@ pub struct Style {
     pub shadow: bool,
     pub no_fill: bool,
     pub no_line: bool,
-    /// Second colour of a gradient fill (the fill colour is the first); None is a plain fill.
+    /// Second color of a gradient fill (the fill color is the first); None is a plain fill.
     #[serde(default)]
     pub fill2: Option<Color32>,
     /// Gradient runs top to bottom (otherwise left to right).
@@ -114,10 +114,10 @@ pub struct Style {
     /// How far the shadow falls: 0 small, 1 medium, 2 large.
     #[serde(default)]
     pub shadow_size: u8,
-    /// Hatch pattern over the fill (0 none; see `FILL_PATTERNS`). Its ink is `fill2`, or the line colour.
+    /// Hatch pattern over the fill (0 none; see `FILL_PATTERNS`). Its ink is `fill2`, or the line color.
     #[serde(default)]
     pub fill_pattern: u8,
-    /// Which font (see `fonts::CATALOGUE`); 0 is the default.
+    /// Which font (see `fonts::CATALOG`); 0 is the default.
     #[serde(default)]
     pub font: u8,
     /// Effects (0 none, 1 small, 2 medium, 3 large): a halo, a faded edge, a raised edge, a block behind.
@@ -144,7 +144,7 @@ pub struct Style {
     pub cap: LineCap,
     #[serde(default, skip_serializing_if = "is_default")]
     pub join: LineJoin,
-    /// A middle colour for the gradient (halfway between the fill colour and `fill2`); None is a two-colour gradient.
+    /// A middle color for the gradient (halfway between the fill color and `fill2`); None is a two-color gradient.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fill_mid: Option<Color32>,
 }

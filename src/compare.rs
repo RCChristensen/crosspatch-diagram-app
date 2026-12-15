@@ -65,7 +65,7 @@ fn shape_changes(a: &Shape, b: &Shape) -> Vec<String> {
     }
     let (x, y) = (&a.style, &b.style);
     if x.fill != y.fill || x.line != y.line || x.line_width != y.line_width || x.pattern != y.pattern || x.no_fill != y.no_fill || x.no_line != y.no_line {
-        v.push("colours or line changed".into());
+        v.push("colors or line changed".into());
     }
     if a.data != b.data {
         v.push("shape data changed".into());
@@ -296,13 +296,13 @@ impl App {
         }
         let here = &self.cur().name;
         for i in self.compare.items.iter().filter(|i| &i.page == here) {
-            let colour = match i.change {
+            let color = match i.change {
                 Change::Added => Color32::from_rgb(0x2E, 0x9E, 0x5B),
                 Change::Changed => Color32::from_rgb(0xE0, 0x9A, 0x1B),
                 Change::Removed => continue,
             };
             if let Some(s) = i.shape.and_then(|id| self.cur().shape(id)) {
-                painter.rect_stroke(view.rect_to_screen(s.bounds()).expand(4.0), 4.0, Stroke::new(2.5, colour), egui::StrokeKind::Outside);
+                painter.rect_stroke(view.rect_to_screen(s.bounds()).expand(4.0), 4.0, Stroke::new(2.5, color), egui::StrokeKind::Outside);
             }
         }
     }
@@ -317,10 +317,10 @@ impl App {
         let mut take_all = false;
         crate::app::window("Compare Drawings").open(&mut open).resizable(true).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(format!("This drawing compared with {}", self.compare.other)).size(11.5).color(Color32::from_gray(90)));
-            ui.label(RichText::new("Green outline: added here. Amber: changed. Click an entry to go to it.").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(&*crate::locale::t("Green outline: added here. Amber: changed. Click an entry to go to it.")).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             if self.compare.items.is_empty() {
-                ui.label(RichText::new("\u{2713} No differences found.").color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
+                ui.label(RichText::new(&*crate::locale::t("\u{2713} No differences found.")).color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
             }
             let mergeable = self.compare.items.iter().filter(|i| i.theirs.is_some()).count();
             if mergeable > 0 {
@@ -328,12 +328,12 @@ impl App {
                     if ui.button(format!("Take all ({mergeable})")).on_hover_text("Copy every changed shape from the other file, and bring in every shape only it has. One Undo takes them all back").clicked() {
                         take_all = true;
                     }
-                    ui.label(RichText::new("or choose one below").size(11.0).color(Color32::from_gray(110)));
+                    ui.label(RichText::new(&*crate::locale::t("or choose one below")).size(11.0).color(Color32::from_gray(110)));
                 });
             }
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
                 for (n, i) in self.compare.items.iter().enumerate() {
-                    let (mark, colour) = match i.change {
+                    let (mark, color) = match i.change {
                         Change::Added => ("+", Color32::from_rgb(0x2E, 0x7D, 0x32)),
                         Change::Removed => ("\u{2212}", Color32::from_rgb(0xC6, 0x28, 0x28)),
                         Change::Changed => ("~", Color32::from_rgb(0xB2, 0x6A, 0x00)),
@@ -346,7 +346,7 @@ impl App {
                                 take = Some(n);
                             }
                         }
-                        let resp = ui.add(egui::Button::new(RichText::new(text).color(colour)).frame(false));
+                        let resp = ui.add(egui::Button::new(RichText::new(text).color(color)).frame(false));
                         if resp.clicked()
                             && let Some(id) = i.shape
                         {

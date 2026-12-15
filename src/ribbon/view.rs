@@ -17,39 +17,39 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
     });
     group(ui, "Show", |ui| {
         column(ui, |ui| {
-            ui.checkbox(&mut app.show_rulers, "Ruler");
-            ui.checkbox(&mut app.show_grid, "Grid");
-            ui.checkbox(&mut app.show_page_breaks, "Page breaks").on_hover_text("Show where the printed sheets end, using the paper and size chosen in the Print window");
-            ui.checkbox(&mut app.show_guides, "Alignment guides").on_hover_text("While dragging or resizing, snap to other shapes' edges and middles, and to equal gaps between shapes");
+            ui.checkbox(&mut app.show_rulers, &*crate::locale::t("Ruler"));
+            ui.checkbox(&mut app.show_grid, &*crate::locale::t("Grid"));
+            ui.checkbox(&mut app.show_page_breaks, &*crate::locale::t("Page breaks")).on_hover_text("Show where the printed sheets end, using the paper and size chosen in the Print window");
+            ui.checkbox(&mut app.show_guides, &*crate::locale::t("Alignment guides")).on_hover_text("While dragging or resizing, snap to other shapes' edges and middles, and to equal gaps between shapes");
         });
     });
     group(ui, "Appearance", |ui| {
         column(ui, |ui| {
             let mut dark = app.privacy.dark;
-            if ui.checkbox(&mut dark, "Dark appearance").on_hover_text("Dark window, ribbon and panels. The drawing's own colours do not change").changed() {
+            if ui.checkbox(&mut dark, &*crate::locale::t("Dark appearance")).on_hover_text("Dark window, ribbon and panels. The drawing's own colors do not change").changed() {
                 app.toggle_dark();
             }
             let mut follow = app.privacy.follow_system;
-            if ui.checkbox(&mut follow, "Match system").on_hover_text("Follow the Mac's own light or dark setting (System Settings > Appearance)").changed() {
+            if ui.checkbox(&mut follow, &*crate::locale::t("Match system")).on_hover_text("Follow the Mac's own light or dark setting (System Settings > Appearance)").changed() {
                 app.set_appearance(follow, app.privacy.dark);
             }
         });
     });
     group(ui, "Visual Aids", |ui| {
         column(ui, |ui| {
-            ui.checkbox(&mut app.snap, "Snap to grid");
-            if ui.button("Grid and Snap...").on_hover_text("Grid spacing, how finely things snap, and the switches for the grid, rulers and guides").clicked() {
+            ui.checkbox(&mut app.snap, &*crate::locale::t("Snap to grid"));
+            if ui.button(&*crate::locale::t("Grid and Snap...")).on_hover_text("Grid spacing, how finely things snap, and the switches for the grid, rulers and guides").clicked() {
                 app.feat.grid_open = true;
             }
-            if ui.checkbox(&mut app.privacy.metric_rulers, "Centimetre ruler").on_hover_text("Number the rulers in centimetres instead of inches").changed() {
+            if ui.checkbox(&mut app.privacy.metric_rulers, &*crate::locale::t("Centimeter ruler")).on_hover_text("Number the rulers in centimeters instead of inches").changed() {
                 app.privacy.save();
             }
         });
     });
     group(ui, "Task Panes", |ui| {
         column(ui, |ui| {
-            ui.checkbox(&mut app.show_shapes, "Shapes");
-            ui.checkbox(&mut app.show_format, "Format Shape");
+            ui.checkbox(&mut app.show_shapes, &*crate::locale::t("Shapes"));
+            ui.checkbox(&mut app.show_format, &*crate::locale::t("Format Shape"));
         });
     });
     group(ui, "Views", |ui| {

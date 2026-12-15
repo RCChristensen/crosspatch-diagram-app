@@ -224,7 +224,7 @@ mod tests {
         a.cur_mut().shapes.push(Shape::new(b, ShapeKind::Rectangle, pos2(500.0, 300.0)));
         let c = Connector::new(a.doc.alloc_id(), End::Point { shape: ids[0], idx: 1 }, End::Shape { shape: b }, Routing::Straight);
         a.cur_mut().connectors.push(c);
-        let (size, centre, fill) = {
+        let (size, center, fill) = {
             let s = a.cur().shape(ids[0]).unwrap();
             (s.size, s.center, s.style.fill)
         };
@@ -235,7 +235,7 @@ mod tests {
         }
         assert_eq!(a.cur().shape(ids[2]).unwrap().kind, ShapeKind::Rectangle, "unselected shapes stay");
         let s = a.cur().shape(ids[0]).unwrap();
-        assert_eq!((s.size, s.center, s.style.fill, s.text.as_str()), (size, centre, fill, "S0"));
+        assert_eq!((s.size, s.center, s.style.fill, s.text.as_str()), (size, center, fill, "S0"));
         assert_eq!(a.cur().connectors.len(), 1, "the line is still there, still glued");
         assert!(matches!(a.cur().connectors[0].from, End::Point { shape, .. } if shape == ids[0]));
         // A stencil shape loses its own outline for the new kind's.

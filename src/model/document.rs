@@ -102,7 +102,7 @@ impl Document {
         let start = add(&mut d, ShapeKind::Terminator, 216.0, 144.0, "Start");
         let req = add(&mut d, ShapeKind::Process, 216.0, 264.0, "Receive request");
         let ok = add(&mut d, ShapeKind::Decision, 216.0, 396.0, "Approved?");
-        let done = add(&mut d, ShapeKind::Process, 216.0, 540.0, "Fulfil order");
+        let done = add(&mut d, ShapeKind::Process, 216.0, 540.0, "Fulfills order");
         let end = add(&mut d, ShapeKind::Terminator, 216.0, 660.0, "End");
         let rev = add(&mut d, ShapeKind::Document, 456.0, 396.0, "Send revision");
         let db = add(&mut d, ShapeKind::Database, 456.0, 540.0, "Orders");

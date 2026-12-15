@@ -1,5 +1,5 @@
 //! The freehand (pencil) tool: drag to draw a line by hand. The stroke is tidied (extra points taken
-//! out, corners rounded off) and becomes an ordinary shape you can select, move, resize, recolour and
+//! out, corners rounded off) and becomes an ordinary shape you can select, move, resize, recolor and
 //! save. Finish a stroke near where it began and it closes into a loop.
 
 use crate::app::*;
@@ -7,7 +7,7 @@ use crate::limits::MAX_FREEHAND_POINTS;
 use crate::model::*;
 use eframe::egui::{Color32, Pos2, pos2, vec2};
 
-/// Points closer than this (page pixels) to the line between their neighbours are dropped.
+/// Points closer than this (page pixels) to the line between their neighbors are dropped.
 const TOLERANCE: f32 = 1.4;
 /// A stroke that ends this close to where it began is closed.
 const CLOSE_WITHIN: f32 = 14.0;
@@ -76,7 +76,7 @@ pub fn smooth(pts: &[Pos2], rounds: usize, closed: bool) -> Vec<Pos2> {
     v
 }
 
-/// What a stroke becomes: its outline (normalised to the box), the box's middle and size, and whether it closed.
+/// What a stroke becomes: its outline (normalized to the box), the box's middle and size, and whether it closed.
 pub fn stroke_to_outline(points: &[Pos2]) -> Option<(Vec<Pos2>, Pos2, eframe::egui::Vec2, bool)> {
     let pts: Vec<Pos2> = points.iter().copied().filter(|p| p.x.is_finite() && p.y.is_finite()).take(MAX_FREEHAND_POINTS).collect();
     let length: f32 = pts.windows(2).map(|w| w[0].distance(w[1])).sum();

@@ -91,9 +91,9 @@ impl App {
         crate::app::window("Set a data field on the selected shapes").open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(format!("Gives one field the same value on all {} selected shapes. A shape that already has the field gets the new value; the others get the field added.", e.ids.len())).size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
-                ui.label("Field");
-                ui.add(egui::TextEdit::singleline(&mut e.label).desired_width(160.0).hint_text("VLAN, Location, Owner..."));
-                ui.menu_button("Common fields", |ui| {
+                ui.label(&*crate::locale::t("Field"));
+                ui.add(egui::TextEdit::singleline(&mut e.label).desired_width(160.0).hint_text(&*crate::locale::t("VLAN, Location, Owner...")));
+                ui.menu_button(&*crate::locale::t("Common fields"), |ui| {
                     for p in DATA_PRESETS {
                         if ui.button(p).clicked() {
                             e.label = p.to_string();
@@ -103,8 +103,8 @@ impl App {
                 });
             });
             ui.horizontal(|ui| {
-                ui.label("Value");
-                let r = ui.add(egui::TextEdit::singleline(&mut e.value).desired_width(f32::INFINITY).hint_text("leave empty to clear the field"));
+                ui.label(&*crate::locale::t("Value"));
+                let r = ui.add(egui::TextEdit::singleline(&mut e.value).desired_width(f32::INFINITY).hint_text(&*crate::locale::t("leave empty to clear the field")));
                 if !e.focused {
                     r.request_focus();
                     e.focused = true;
@@ -120,7 +120,7 @@ impl App {
                 if ui.add(primary_button(format!("Set on {} shapes", e.ids.len()))).clicked() {
                     apply = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(&*crate::locale::t("Cancel")).clicked() {
                     cancel = true;
                 }
             });

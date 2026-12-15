@@ -32,7 +32,7 @@ pub(super) fn review_tab(app: &mut App, ui: &mut Ui) {
             app.feat.comments_open = !app.feat.comments_open;
         }
         column(ui, |ui| {
-            ui.checkbox(&mut app.feat.show_comments, "Show markers");
+            ui.checkbox(&mut app.feat.show_comments, &*crate::locale::t("Show markers"));
         });
     });
     group(ui, "Editing", |ui| {

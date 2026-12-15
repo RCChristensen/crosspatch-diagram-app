@@ -143,9 +143,9 @@ impl App {
         let redo = self.redo.len();
         let saved_at = self.saved_depth;
         crate::app::window("Undo List").open(&mut open).default_width(340.0).default_height(380.0).default_pos(pos2(940.0, 160.0)).show(ctx, |ui| {
-            ui.label("Click a step to go back to just before it.");
+            ui.label(&*crate::locale::t("Click a step to go back to just before it."));
             ui.horizontal(|ui| {
-                if ui.add_enabled(self.steps_from_saved().is_some_and(|n| n != 0), egui::Button::new("Back to Saved")).on_hover_text("Return to the drawing as it was when you last saved or opened it").clicked() {
+                if ui.add_enabled(self.steps_from_saved().is_some_and(|n| n != 0), egui::Button::new(&*crate::locale::t("Back to Saved"))).on_hover_text("Return to the drawing as it was when you last saved or opened it").clicked() {
                     saved = true;
                 }
                 if ui.add_enabled(redo > 0, egui::Button::new(format!("Redo all ({redo})"))).clicked() {
@@ -155,7 +155,7 @@ impl App {
             ui.separator();
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                 if descs.is_empty() {
-                    ui.label(RichText::new("Nothing to undo yet.").weak());
+                    ui.label(RichText::new(&*crate::locale::t("Nothing to undo yet.")).weak());
                 }
                 for (k, d) in descs.iter().enumerate() {
                     // k = 0 is the newest step; it sits at index total - 1 - k in the undo stack.

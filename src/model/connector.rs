@@ -1,4 +1,4 @@
-//! Lines between shapes: their ends, routing, arrowheads, link types, colour rules and the title block.
+//! Lines between shapes: their ends, routing, arrowheads, link types, color rules and the title block.
 
 use super::*;
 
@@ -10,7 +10,7 @@ pub enum End {
     /// Glued to the shape as a whole; picks the nearest side each time (dynamic glue).
     Shape { shape: u64 },
     /// Glued to any spot on the shape's outline. (fx, fy) is that spot as a fraction of the
-    /// shape's width and height measured from its centre, so it follows moves, turns and resizes.
+    /// shape's width and height measured from its center, so it follows moves, turns and resizes.
     Edge { shape: u64, fx: f32, fy: f32 },
     /// Joined to another line (a junction): the spot `t` of the way along that line's route (0 to 1, by length), so it follows the line when the line moves.
     Line { conn: u64, t: f32 },
@@ -51,7 +51,7 @@ pub enum ArrowHead {
     Diamond,
     Dot,
     Bar,
-    /// UML generalisation: a hollow triangle.
+    /// UML generalization: a hollow triangle.
     Triangle,
     /// UML aggregation: a hollow diamond.
     DiamondOpen,
@@ -145,7 +145,9 @@ pub struct Connector {
 /// Standard network link styles.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum LinkType {
-    Fibre,
+    /// (Saved as "Fibre", the older spelling, so earlier drawings still open.)
+    #[serde(rename = "Fibre")]
+    Fiber,
     Copper,
     Trunk,
     Access,
@@ -154,10 +156,10 @@ pub enum LinkType {
 }
 
 impl LinkType {
-    pub const ALL: [LinkType; 6] = [LinkType::Fibre, LinkType::Copper, LinkType::Trunk, LinkType::Access, LinkType::Wan, LinkType::Vpn];
+    pub const ALL: [LinkType; 6] = [LinkType::Fiber, LinkType::Copper, LinkType::Trunk, LinkType::Access, LinkType::Wan, LinkType::Vpn];
     pub fn label(self) -> &'static str {
         match self {
-            LinkType::Fibre => "Fibre",
+            LinkType::Fiber => "Fiber",
             LinkType::Copper => "Copper",
             LinkType::Trunk => "Trunk",
             LinkType::Access => "Access",
@@ -165,10 +167,10 @@ impl LinkType {
             LinkType::Vpn => "VPN",
         }
     }
-    /// (colour, width in pt, pattern)
+    /// (color, width in pt, pattern)
     pub fn look(self) -> (Color32, f32, LinePattern) {
         match self {
-            LinkType::Fibre => (Color32::from_rgb(0xF2, 0x8C, 0x28), 2.0, LinePattern::Solid),
+            LinkType::Fiber => (Color32::from_rgb(0xF2, 0x8C, 0x28), 2.0, LinePattern::Solid),
             LinkType::Copper => (Color32::from_rgb(0x2F, 0x6F, 0xD6), 1.5, LinePattern::Solid),
             LinkType::Trunk => (Color32::from_rgb(0x1E, 0x7B, 0x3A), 3.0, LinePattern::Solid),
             LinkType::Access => (Color32::from_gray(110), 1.0, LinePattern::Solid),
@@ -178,7 +180,7 @@ impl LinkType {
     }
 }
 
-/// Colour shapes whose data field matches a value (e.g. Status = Down -> red).
+/// Color shapes whose data field matches a value (e.g. Status = Down -> red).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ColorRule {
     pub field: String,

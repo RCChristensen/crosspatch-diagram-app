@@ -111,7 +111,7 @@ fn the_check_catches_what_visio_rejects() {
 }
 
 #[test]
-fn comments_title_block_legend_and_colour_rules_survive_a_visio_save() {
+fn comments_title_block_legend_and_color_rules_survive_a_visio_save() {
     let mut doc = crate::tests::ui::network_demo();
     let p = &mut doc.pages[0];
     p.show_legend = true;
@@ -119,7 +119,7 @@ fn comments_title_block_legend_and_colour_rules_survive_a_visio_save() {
     p.comments.push(Comment { id: 900, pos: pos2(100.0, 100.0), text: "Check the uplink".into(), author: "R. C.".into(), date: "2026-11-03".into(), resolved: false });
     p.data_graphics = vec!["Model".into()];
     let rules = p.color_rules.len();
-    assert!(rules > 0, "the demo has a colour rule");
+    assert!(rules > 0, "the demo has a color rule");
     let shapes = p.shapes.len();
     let fill_before: Vec<_> = p.shapes.iter().map(|s| s.style.fill).collect();
     let down = p.shapes.iter().position(|s| crate::netdocs::rule_color(p, s).is_some()).unwrap();
@@ -128,14 +128,14 @@ fn comments_title_block_legend_and_colour_rules_survive_a_visio_save() {
     write(&doc, &path).unwrap();
     assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
 
-    // Visio shows them: ordinary shapes with the text, and the rule's colour on the Down switch.
+    // Visio shows them: ordinary shapes with the text, and the rule's color on the Down switch.
     let mut z = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();
     let page = part(&mut z, "visio/pages/page1.xml");
     for needle in ["Title block", "HQ network", "Legend", "Check the uplink"] {
         assert!(page.contains(needle), "{needle} is drawn in the file");
     }
     let rule_hex = crate::netdocs::rule_color(&doc.pages[0], &doc.pages[0].shapes[down]).map(|c| format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b())).unwrap();
-    assert!(page.contains(&rule_hex), "colour rule drawn into the file");
+    assert!(page.contains(&rule_hex), "color rule drawn into the file");
 
     // Reading it back restores the real settings and doesn't duplicate the drawn copies.
     let back = crate::vsdx_read::read(&path).unwrap().doc;

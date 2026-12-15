@@ -89,8 +89,8 @@ impl Layout {
 pub fn draw_page_breaks(painter: &egui::Painter, view: &crate::render::View, page_rect: egui::Rect, page_px: egui::Vec2, setup: &PrintSetup) {
     use egui::{Stroke, pos2};
     let l = layout(page_px, setup);
-    let colour = egui::Color32::from_rgb(0x2B, 0x7C, 0xE0);
-    let stroke = Stroke::new(1.0, colour);
+    let color = egui::Color32::from_rgb(0x2B, 0x7C, 0xE0);
+    let stroke = Stroke::new(1.0, color);
     // Points on the sheet to page pixels (a point is 4/3 of a pixel), at the printing scale.
     let px = |pts: f32| pts / l.scale / 0.75;
     let (aw, ah) = (px(l.area.0), px(l.area.1));
@@ -179,53 +179,53 @@ impl App {
             ui.horizontal_top(|ui| {
                 ui.vertical(|ui| {
                     ui.set_width(250.0);
-                    ui.label(RichText::new("Paper").strong());
+                    ui.label(RichText::new(&*crate::locale::t("Paper")).strong());
                     egui::ComboBox::from_id_salt("print-paper").selected_text(setup.paper.label()).width(230.0).show_ui(ui, |ui| {
                         for p in PaperSize::ALL {
                             ui.selectable_value(&mut setup.paper, p, p.label());
                         }
                     });
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Margins").strong());
+                    ui.label(RichText::new(&*crate::locale::t("Margins")).strong());
                     ui.add(egui::Slider::new(&mut setup.margin_in, 0.0..=1.5).suffix(" in").fixed_decimals(2));
                     ui.add_space(4.0);
-                    ui.label(RichText::new("Scale").strong());
+                    ui.label(RichText::new(&*crate::locale::t("Scale")).strong());
                     let mut by_sheets = setup.sheets.is_some();
-                    if ui.checkbox(&mut by_sheets, "Fit each page to a number of sheets").on_hover_text("The biggest size at which the page fills this many sheets across and down").changed() {
+                    if ui.checkbox(&mut by_sheets, &*crate::locale::t("Fit each page to a number of sheets")).on_hover_text("The biggest size at which the page fills this many sheets across and down").changed() {
                         setup.sheets = by_sheets.then_some((2, 1));
                     }
                     if let Some((c, r)) = &mut setup.sheets {
                         ui.horizontal(|ui| {
                             ui.add(egui::DragValue::new(c).range(1..=20));
-                            ui.label("across by");
+                            ui.label(&*crate::locale::t("across by"));
                             ui.add(egui::DragValue::new(r).range(1..=20));
-                            ui.label("down");
+                            ui.label(&*crate::locale::t("down"));
                         });
                     }
                     ui.add_enabled_ui(setup.sheets.is_none(), |ui| {
-                        ui.radio_value(&mut setup.fit, true, "Fit each page on one sheet");
-                        ui.radio_value(&mut setup.fit, false, "Set the size");
+                        ui.radio_value(&mut setup.fit, true, &*crate::locale::t("Fit each page on one sheet"));
+                        ui.radio_value(&mut setup.fit, false, &*crate::locale::t("Set the size"));
                     });
                     ui.add_enabled_ui(!setup.fit && setup.sheets.is_none(), |ui| {
                         ui.add(egui::Slider::new(&mut setup.percent, 10.0..=400.0).suffix(" %").logarithmic(true));
-                        ui.checkbox(&mut setup.tile, "Tile a big page across several sheets");
+                        ui.checkbox(&mut setup.tile, &*crate::locale::t("Tile a big page across several sheets"));
                     });
-                    ui.checkbox(&mut setup.labels, "Mark tiles (\"Sheet 1-2 of 6\")");
-                    ui.add_enabled(has_selection, egui::Checkbox::new(&mut setup.selection_only, "Only the selected shapes")).on_hover_text("Print just what is selected on this page, on a sheet cut to fit it");
+                    ui.checkbox(&mut setup.labels, &*crate::locale::t("Mark tiles (\"Sheet 1-2 of 6\")"));
+                    ui.add_enabled(has_selection, egui::Checkbox::new(&mut setup.selection_only, &*crate::locale::t("Only the selected shapes"))).on_hover_text("Print just what is selected on this page, on a sheet cut to fit it");
                     ui.add_space(6.0);
                     let l = layout(page_px, &setup);
                     ui.label(format!("This page: {} sheet{} at {:.0}%. {} page{} in the drawing.", l.sheets(), if l.sheets() == 1 { "" } else { "s" }, l.scale * 100.0, pages, if pages == 1 { "" } else { "s" }));
                     if !setup.fit && !setup.tile && (page_px.x * 0.75 * l.scale > l.area.0 + 1.0 || page_px.y * 0.75 * l.scale > l.area.1 + 1.0) {
-                        ui.label(RichText::new("Bigger than one sheet: the edges are cut off. Turn on tiling to use several sheets.").size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
+                        ui.label(RichText::new(&*crate::locale::t("Bigger than one sheet: the edges are cut off. Turn on tiling to use several sheets.")).size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
                     }
                     ui.add_space(6.0);
-                    if ui.add(crate::app::primary_button("Print\u{2026}")).on_hover_text("Opens the pages, laid out like this, in Preview to print").clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Print\u{2026}"))).on_hover_text("Opens the pages, laid out like this, in Preview to print").clicked() {
                         print = true;
                     }
                 });
                 ui.separator();
                 ui.vertical(|ui| {
-                    ui.label(RichText::new("Preview of the page on screen").strong());
+                    ui.label(RichText::new(&*crate::locale::t("Preview of the page on screen")).strong());
                     draw_preview(ui, tex.as_ref(), page_px, &setup);
                 });
             });

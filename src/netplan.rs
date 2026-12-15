@@ -183,7 +183,7 @@ pub fn plan_lines(doc: &Document, parent_text: &str, len: u8) -> Result<Vec<Stri
     if free.is_empty() {
         out.push(format!("No free /{len} block is left inside {}.", text_of(parent)));
     } else {
-        out.push(format!("Next free /{len} blocks ({} addresses each):", size_of(len)));
+        out.push(crate::locale::tf("Next free /{} blocks ({} addresses each):", &[&len, &size_of(len)]));
         out.extend(free.iter().map(|b| format!("   {}", text_of(*b))));
     }
     Ok(out)
@@ -240,7 +240,7 @@ pub fn norm_device(n: &str) -> String {
     if t.parse::<Ipv4Addr>().is_ok() { t } else { t.split('.').next().unwrap_or("").to_string() }
 }
 
-/// The differences between the drawing and what the network said, as (where to go in the drawing, text, colour).
+/// The differences between the drawing and what the network said, as (where to go in the drawing, text, color).
 pub fn drift(net: &Net, topo: &crate::topology::Topology) -> Vec<(Option<Spot>, String, Color32)> {
     use std::collections::{BTreeMap, BTreeSet};
     let red = Color32::from_rgb(0xC6, 0x28, 0x28);
@@ -350,9 +350,9 @@ impl App {
                 lines = crate::reachability::check(&devs, a, b);
                 lines.push(String::new());
             }
-            _ => self.plan.note = "Type two IPv4 addresses (the source and the destination) and press Check.".into(),
+            _ => self.plan.note = crate::locale::t("Type two IPv4 addresses (the source and the destination) and press Check.").into_owned(),
         }
-        lines.push("Devices read from the pasted configs:".into());
+        lines.push(crate::locale::t("Devices read from the pasted configs:").into_owned());
         lines.extend(crate::reachability::summary(&devs).into_iter().map(|l| format!("   {l}")));
         self.plan.reach_lines = lines;
         if self.plan.reach_from.trim().parse::<std::net::Ipv4Addr>().is_ok() && self.plan.reach_to.trim().parse::<std::net::Ipv4Addr>().is_ok() {
@@ -365,7 +365,7 @@ impl App {
         let neighbors = if self.net.topo.text.trim().is_empty() { self.net.cfg.extra_text.clone() } else { self.net.topo.text.clone() };
         if neighbors.trim().is_empty() && config.trim().is_empty() {
             self.plan.drift.clear();
-            self.plan.note = "Paste show cdp / lldp neighbors output into From Neighbors, or a running config into From Config, then check again: the drawing is compared with what you pasted.".into();
+            self.plan.note = crate::locale::t("Paste show cdp / lldp neighbors output into From Neighbors, or a running config into From Config, then check again: the drawing is compared with what you pasted.").into_owned();
             return;
         }
         let topo = crate::topology::parse_both(&neighbors, &config, "");
@@ -385,7 +385,7 @@ impl App {
         crate::app::window("Network Planner").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 for (t, name) in TABS {
-                    if ui.selectable_value(&mut self.plan.tab, t, name).changed() {
+                    if ui.selectable_value(&mut self.plan.tab, t, &*crate::locale::t(name)).changed() {
                         match t {
                             Tab::Ip => run_ip = true,
                             Tab::Config => refresh = true,
@@ -398,13 +398,13 @@ impl App {
             ui.separator();
             match self.plan.tab {
                 Tab::Ip => {
-                    ui.label(RichText::new("Where is the next free block? Give a range and a block size.").size(11.0).color(Color32::from_gray(100)));
+                    ui.label(RichText::new(&*crate::locale::t("Where is the next free block? Give a range and a block size.")).size(11.0).color(Color32::from_gray(100)));
                     ui.horizontal(|ui| {
-                        ui.label("Range");
+                        ui.label(&*crate::locale::t("Range"));
                         run_ip |= ui.add(egui::TextEdit::singleline(&mut self.plan.parent).desired_width(150.0)).lost_focus();
-                        ui.label("Block size /");
+                        ui.label(&*crate::locale::t("Block size /"));
                         run_ip |= ui.add(egui::DragValue::new(&mut self.plan.size).range(1..=32)).changed();
-                        if ui.button("Find").clicked() {
+                        if ui.button(&*crate::locale::t("Find")).clicked() {
                             run_ip = true;
                         }
                     });
@@ -415,7 +415,7 @@ impl App {
                     });
                 }
                 Tab::Config => {
-                    ui.label(RichText::new("interface and description lines for a device, written from the port names on its lines (Cisco IOS style). Paste them into the device so it says what the drawing says.").size(11.0).color(Color32::from_gray(100)));
+                    ui.label(RichText::new(&*crate::locale::t("interface and description lines for a device, written from the port names on its lines (Cisco IOS style). Paste them into the device so it says what the drawing says.")).size(11.0).color(Color32::from_gray(100)));
                     let net = self.plan_net();
                     let names: Vec<String> = (0..net.device_count()).map(|d| net.device_name(d).to_string()).collect();
                     let before = self.plan.device.clone();
@@ -430,36 +430,36 @@ impl App {
                     egui::ScrollArea::vertical().max_height(300.0).show(ui, |ui| {
                         ui.add(egui::TextEdit::multiline(&mut self.plan.config_text.as_str()).code_editor().desired_width(f32::INFINITY).desired_rows(12));
                     });
-                    if ui.add_enabled(!self.plan.config_text.is_empty(), egui::Button::new("Copy")).clicked() {
+                    if ui.add_enabled(!self.plan.config_text.is_empty(), egui::Button::new(&*crate::locale::t("Copy"))).clicked() {
                         copy = Some(self.plan.config_text.clone());
                     }
                 }
                 Tab::Reach => {
-                    ui.label(RichText::new("Can one address reach another? Uses the running configs pasted in From Config. It needs the config of every router and layer-3 switch on the way (layer-2 switches in between need none); where a config is missing it says so and stops, rather than guessing.").size(11.0).color(Color32::from_gray(100)));
+                    ui.label(RichText::new(&*crate::locale::t("Can one address reach another? Uses the running configs pasted in From Config. It needs the config of every router and layer-3 switch on the way (layer-2 switches in between need none); where a config is missing it says so and stops, rather than guessing.")).size(11.0).color(Color32::from_gray(100)));
                     ui.horizontal(|ui| {
-                        ui.label("From");
-                        ui.add(egui::TextEdit::singleline(&mut self.plan.reach_from).desired_width(110.0).hint_text("10.1.1.10"));
-                        ui.label("to");
-                        ui.add(egui::TextEdit::singleline(&mut self.plan.reach_to).desired_width(110.0).hint_text("10.2.2.20"));
-                        if ui.button("Check").clicked() {
+                        ui.label(&*crate::locale::t("From"));
+                        ui.add(egui::TextEdit::singleline(&mut self.plan.reach_from).desired_width(110.0).hint_text(&*crate::locale::t("10.1.1.10")));
+                        ui.label(&*crate::locale::t("to"));
+                        ui.add(egui::TextEdit::singleline(&mut self.plan.reach_to).desired_width(110.0).hint_text(&*crate::locale::t("10.2.2.20")));
+                        if ui.button(&*crate::locale::t("Check")).clicked() {
                             run_reach = true;
                         }
                     });
                     egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
                         for l in &self.plan.reach_lines {
-                            let colour = if l.starts_with("Verdict: reachable") { Color32::from_rgb(0x2E, 0x7D, 0x32) } else if l.starts_with("Verdict: NOT") { Color32::from_rgb(0xC6, 0x28, 0x28) } else if l.starts_with("Verdict") { Color32::from_rgb(0xB2, 0x6A, 0x00) } else { Color32::from_gray(40) };
-                            ui.label(RichText::new(l).monospace().size(11.5).color(colour));
+                            let color = if l.starts_with("Verdict: reachable") { Color32::from_rgb(0x2E, 0x7D, 0x32) } else if l.starts_with("Verdict: NOT") { Color32::from_rgb(0xC6, 0x28, 0x28) } else if l.starts_with("Verdict") { Color32::from_rgb(0xB2, 0x6A, 0x00) } else { Color32::from_gray(40) };
+                            ui.label(RichText::new(l).monospace().size(11.5).color(color));
                         }
                     });
                 }
                 Tab::Drift => {
-                    ui.label(RichText::new("Compares the drawing with the output pasted in From Neighbors and From Config. Click a line to go to it in the drawing.").size(11.0).color(Color32::from_gray(100)));
-                    if ui.button("Check again").clicked() {
+                    ui.label(RichText::new(&*crate::locale::t("Compares the drawing with the output pasted in From Neighbors and From Config. Click a line to go to it in the drawing.")).size(11.0).color(Color32::from_gray(100)));
+                    if ui.button(&*crate::locale::t("Check again")).clicked() {
                         run_drift = true;
                     }
                     egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
-                        for (spot, text, colour) in &self.plan.drift {
-                            if ui.add(egui::Button::new(RichText::new(text).color(*colour)).frame(false)).clicked() {
+                        for (spot, text, color) in &self.plan.drift {
+                            if ui.add(egui::Button::new(RichText::new(text).color(*color)).frame(false)).clicked() {
                                 go = *spot;
                             }
                         }

@@ -1,5 +1,5 @@
 //! Sizing and layout for a selection: Make Same Width / Height / Size, Fit to Text, Auto-size to Text,
-//! Lock Aspect Ratio (in the shape; the resize handles honour it), and layout styles that place the selected
+//! Lock Aspect Ratio (in the shape; the resize handles honor it), and layout styles that place the selected
 //! shapes by how their lines connect them: tree (down or right), radial, circle and grid.
 
 use crate::app::*;
@@ -76,7 +76,7 @@ pub fn crossings(rows: &[Vec<u64>], layer: &HashMap<u64, usize>, edges: &[(u64, 
 }
 
 /// Reorder the shapes inside each row of a layered layout to cut down crossing lines: sweeps down and up, placing each shape at the average place of the
-/// shapes it is joined to in the neighbouring rows. The best order found is kept (never worse than the one given). Left alone above 2,000 lines.
+/// shapes it is joined to in the neighboring rows. The best order found is kept (never worse than the one given). Left alone above 2,000 lines.
 pub fn reduce_crossings(rows: &mut [Vec<u64>], layer: &HashMap<u64, usize>, edges: &[(u64, u64)]) {
     if edges.len() > 2000 || rows.len() < 2 {
         return;
@@ -448,7 +448,7 @@ mod tests {
         let mut app = world(6, &[(0, 1), (0, 2), (1, 3), (1, 4), (2, 5)]);
         app.apply_layout(Layout::TreeDown);
         assert!(c(&app, 0).y < c(&app, 1).y && (c(&app, 1).y - c(&app, 2).y).abs() < 0.1 && c(&app, 1).y < c(&app, 3).y);
-        assert!(((c(&app, 1).x + c(&app, 2).x) / 2.0 - c(&app, 0).x).abs() < 0.1, "a parent is centred over its children");
+        assert!(((c(&app, 1).x + c(&app, 2).x) / 2.0 - c(&app, 0).x).abs() < 0.1, "a parent is centered over its children");
         assert!(c(&app, 3).x < c(&app, 4).x && c(&app, 1).x < c(&app, 2).x);
         let b: Vec<Rect> = app.cur().shapes.iter().map(|s| s.bounds()).collect();
         for i in 0..b.len() {

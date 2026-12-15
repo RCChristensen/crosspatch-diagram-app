@@ -1,0 +1,943 @@
+# Italiano (Italian). A language file: every line is  English message = Italian message, and a message with no line stays in English.
+# {} stands for a number or name filled in by the program; keep it in the answer. Written by Claude, not yet read by a native speaker:
+# corrections are welcome (edit the line, nothing else changes). Terms follow the Italian Office and Visio wording where there is one.
+@whole
+# Tabs
+File = File
+Home = Home
+Insert = Inserisci
+Design = Progettazione
+View = Visualizza
+Review = Revisione
+Network = Rete
+Servers = Server
+Data = Dati
+# Ribbon
+Link Data = Collega dati
+Refresh Data = Aggiorna dati
+Macros = Macro
+Data Visuals = Visualizzazioni dati
+Shape Data Report = Report dati forma
+Excel Workbook = Cartella di lavoro Excel
+Generate View = Genera vista
+Data Graphics = Grafica dati
+External Data = Dati esterni
+Display Data = Mostra dati
+Reports = Report
+Drawing Scale = Scala del disegno
+Dimension Line = Linea di quota
+Orientation = Orientamento
+Size = Dimensioni
+Custom Size = Dimensioni personalizzate
+Watermark = Filigrana
+Background = Sfondo
+Re-Layout Page = Riorganizza pagina
+Themes = Temi
+Page Setup = Imposta pagina
+Layout = Layout
+New = Nuovo
+From Template = Da modello
+Open = Apri
+Save = Salva
+Save As = Salva con nome
+Print = Stampa
+Version History = Versioni
+Save a Version = Salva versione
+Undo = Annulla
+Redo = Ripeti
+Undo List = Elenco azioni
+Back to Saved = Torna al salvato
+Import Stencil = Importa stencil
+Import Folder = Importa cartella
+Export Calendar = Esporta calendario
+Add to Calendar = Aggiungi a calendario
+Saved Copies = Copie salvate
+Properties = Proprietà
+Help & Privacy = Guida e privacy
+Welcome Tour = Tour iniziale
+Export = Esporta
+Drawing = Disegno
+History = Cronologia
+Stencils = Stencil
+Calendar = Calendario
+Privacy = Privacy
+Info = Info
+Help = Guida
+About = Informazioni
+Paste = Incolla
+Format Painter = Copia formato
+Copy as Picture = Copia come immagine
+Pointer Tool = Puntatore
+Connector = Connettore
+Text = Testo
+Bring to Front = Porta in primo piano
+Send to Back = Porta in secondo piano
+Cut = Taglia
+Copy = Copia
+Duplicate = Duplica
+Line = Linea
+Rotate = Ruota
+Select All = Seleziona tutto
+Delete = Elimina
+Fill = Riempimento
+Effects = Effetti
+Operations = Operazioni
+Align = Allinea
+Position = Posizione
+Lock = Blocca
+Group = Raggruppa
+Clipboard = Appunti
+Font = Carattere
+Tools = Strumenti
+Shape Styles = Stili forma
+Arrange = Disponi
+Editing = Modifica
+Blank Page = Pagina vuota
+Delete Page = Elimina pagina
+Wall = Parete
+Room Areas = Aree stanze
+Dimension Walls = Quota pareti
+Container = Contenitore
+Swimlane = Corsia
+Callout = Callout
+Header & Footer = Intestazione e piè di pagina
+Title Block = Cartiglio
+Note = Nota
+Text Box = Casella di testo
+Rectangle = Rettangolo
+Ellipse = Ellisse
+Picture = Immagine
+SVG as Shapes = SVG come forme
+Crop Picture = Ritaglia immagine
+Adjust Picture = Regola immagine
+Number Shapes = Numera forme
+Line Roles = Ruoli linee
+Pages = Pagine
+Floor Plan = Planimetria
+Diagram Parts = Parti diagramma
+Illustrations = Illustrazioni
+Pictures = Immagini
+Styles = Stili
+Replace Shape = Sostituisci forma
+From Neighbors = Da vicini
+From Config = Da config
+Link Speeds = Velocità
+Find Weak Points = Trova punti deboli
+Trace Path = Traccia percorso
+Failure Test = Test guasto
+IP Planner = Pianificatore IP
+Config Lines = Righe config
+Reachability = Raggiungibilità
+Drift Check = Deviazioni
+Color by Data = Colore per dati
+Legend = Legenda
+Check IPs = Controlla IP
+Cable List = Elenco cavi
+Inventory = Inventario
+Rack Report = Report rack
+More Checks = Altri controlli
+Network Views = Viste di rete
+Link Type = Tipo di link
+Rack Size = Dimensioni rack
+Topology = Topologia
+Analyze = Analizza
+Plan and Compare = Pianifica e confronta
+Links and Colors = Link e colori
+Network Reports = Report di rete
+Accessibility = Accessibilità
+Compare Tabs = Confronta schede
+Compare Drawings = Confronta disegni
+Check Diagram = Controlla diagramma
+Rules = Regole
+New Comment = Nuovo commento
+Comments = Commenti
+Find & Replace = Trova e sostituisci
+Spelling = Controllo ortografia
+Layers = Livelli
+Proofing = Strumenti di correzione
+Compare = Confronta
+Diagram Rules = Regole diagramma
+Organize = Organizza
+Add Server = Aggiungi server
+Read a Host = Leggi un host
+Server Drift = Deriva server
+Dependencies = Dipendenze
+Depends On Line = Linea di dipendenza
+Host Capacity = Capacità host
+Depends On Selected = Dipende dalla selezione
+Hosts = Host
+Plan = Piano
+Full Screen = Schermo intero
+Present = Presenta
+Overview = Panoramica
+Zoom to Selection = Zoom sulla selezione
+Fit to Window = Adatta alla finestra
+100% = 100%
+Zoom In = Ingrandisci
+Zoom Out = Riduci
+Window = Finestra
+Show = Mostra
+Appearance = Aspetto
+Visual Aids = Guide visive
+Task Panes = Riquadri attività
+Views = Viste
+Zoom = Zoom
+# Window titles
+Open this link? = Aprire questo link?
+Web or SSH link = Link web o SSH
+Accessibility check = Controllo accessibilità
+Network Planner = Pianificatore di rete
+IP check = Controllo IP
+Header and footer = Intestazione e piè di pagina
+Grid and Snap = Griglia e aggancio
+Name this port = Assegna un nome a questa porta
+Find and Replace = Trova e sostituisci
+Document Properties = Proprietà del documento
+Drawing scale = Scala del disegno
+Set a data field on the selected shapes = Imposta un campo dati sulle forme selezionate
+Resilience Map = Mappa di resilienza
+Array = Matrice
+What do you want to do? = Che cosa vuoi fare?
+Pivot Diagram = Diagramma pivot
+Version history = Cronologia versioni
+Saved copies on this Mac = Copie salvate su questo Mac
+Link Data to Shapes = Collega dati alle forme
+Overview and Views = Panoramica e viste
+Welcome = Benvenuto
+New from template = Nuovo da modello
+Diagram from Text = Diagramma da testo
+Service Dependencies = Dipendenze dei servizi
+Server Inventory = Inventario server
+# Menu items
+Weight = Spessore
+Web page, all pages (.html) = Pagina web, tutte le pagine (.html)
+Visio copy (.vsdx) = Copia Visio (.vsdx)
+VLAN view = Vista VLAN
+Use this size = Usa queste dimensioni
+Use these words = Usa queste parole
+Uplink Load = Carico uplink
+Trunk Check = Controllo trunk
+Timeline from a table = Sequenza temporale da una tabella
+Snap to grid = Aggancia alla griglia
+Show markers = Mostra indicatori
+Shapes = Forme
+Save the selected shape's look = Salva l'aspetto della forma selezionata
+SVG vector (.svg) = Vettoriale SVG (.svg)
+Ruler = Righello
+Route around shapes = Aggira le forme
+Rotate Right 90° = Ruota di 90° a destra
+Rotate Left 90° = Ruota di 90° a sinistra
+Remove watermark = Rimuovi filigrana
+Pivot diagram = Diagramma pivot
+Per-area views = Viste per area
+Page breaks = Interruzioni di pagina
+PNG quality = Qualità PNG
+PNG picture (.png) = Immagine PNG (.png)
+PDF, this page only = PDF, solo questa pagina
+PDF, every page (.pdf) = PDF, tutte le pagine (.pdf)
+Org chart from a table = Organigramma da una tabella
+Offset Outline = Sposta contorno
+No Line = Nessuna linea
+No Fill = Nessun riempimento
+Match system = Segui il sistema
+Make Same Size = Stesse dimensioni
+Lock Aspect Ratio = Blocca proporzioni
+Line jumps = Salti di linea
+IP / subnet view = Vista IP / sottoreti
+Hide all = Nascondi tutto
+Gantt chart from a table = Diagramma di Gantt da una tabella
+Freehand = A mano libera
+Format Shape = Formato forma
+Flowchart: Top to Bottom = Diagramma di flusso: dall'alto in basso
+Flowchart: Left to Right = Diagramma di flusso: da sinistra a destra
+Flip Vertical = Capovolgi verticalmente
+Flip Horizontal = Capovolgi orizzontalmente
+Fit to Text = Adatta al testo
+Fit Page to Drawing = Adatta pagina al disegno
+ERD from a database file = Diagramma ER da un file di database
+Distribute Vertically = Distribuisci verticalmente
+Distribute Horizontally = Distribuisci orizzontalmente
+Diagram from text = Diagramma da testo
+Dashes = Tratteggi
+Dark appearance = Aspetto scuro
+Curve = Curva
+Check BPMN Flows = Controlla flussi BPMN
+Centimeter ruler = Righello in centimetri
+Auto-size to Text = Dimensiona automaticamente al testo
+Arc = Arco
+All pages = Tutte le pagine
+Alignment guides = Guide di allineamento
+Active Directory diagram from a table = Diagramma Active Directory da una tabella
+# Shapes panel: stencil names and panel text
+Basic Shapes = Forme di base
+Basic Flowchart = Diagramma di flusso di base
+Arrow Shapes = Forme freccia
+Cross-Functional Flowchart = Diagramma di flusso interfunzionale
+Org Chart & People = Organigramma e persone
+Callouts & Containers = Callout e contenitori
+Cabling & Telecom = Cablaggio e telecomunicazioni
+Cloud Services = Servizi cloud
+Data Center = Data center
+Generic = Generico
+Generic icons = Icone generiche
+Labeling = Etichettatura
+Office & Floor Plan = Ufficio e planimetrie
+Power & Facilities = Alimentazione e impianti
+Project & Timeline = Progetto e sequenza temporale
+Security Tools = Strumenti di sicurezza
+Voice & Video = Voce e video
+Wireless & IoT = Wireless e IoT
+Floor Plan Parts = Elementi di planimetria
+Entity Relationship = Entità-relazione
+My Shapes = Le mie forme
+Hidden = Nascosti
+Results = Risultati
+Search shapes = Cerca forme
+Loading = Caricamento
+Loading vendor stencils = Caricamento degli stencil dei produttori
+Pin = Fissa
+Unpin = Sblocca
+pinned = fissato
+Hide = Nascondi
+# Format panel
+Format Page = Formato pagina
+Format Connector = Formato connettore
+{} shapes, {} connectors = {} forme, {} connettori
+{} page(s) in this drawing = {} pagina/e in questo disegno
+Tip: select a shape to change its fill, line, text and size here. = Suggerimento: seleziona una forma per modificare qui riempimento, linea, testo e dimensioni.
+Portrait = Verticale
+Landscape = Orizzontale
+Color = Colore
+No fill = Nessun riempimento
+Solid fill = Riempimento pieno
+Gradient = Sfumatura
+Two colors = Due colori
+Second color = Secondo colore
+Middle color = Colore intermedio
+Add = Aggiungi
+Direction = Direzione
+Top to bottom = Dall'alto in basso
+Left to right = Da sinistra a destra
+Pattern = Motivo
+Horizontal lines = Linee orizzontali
+Vertical lines = Linee verticali
+Diagonal lines / = Linee diagonali /
+Diagonal lines \ = Linee diagonali \
+Cross-hatch = Tratteggio incrociato
+Dots = Punti
+Transparency = Trasparenza
+Shadow = Ombra
+Shadow size = Dimensioni ombra
+None = Nessuno
+Small = Piccolo
+Medium = Medio
+Large = Grande
+Extra large = Molto grande
+Glow = Alone
+Soft edges = Bordi sfumati
+Bevel = Smusso
+3-D depth = Profondità 3D
+Reflection = Riflesso
+No line = Nessuna linea
+Solid line = Linea continua
+Dash type = Tipo di tratteggio
+Line ends = Estremità
+Flat = Piatta
+Round = Arrotondata
+Square = Quadrata
+Square (sticks out half a line width) = Quadrata (sporge di mezza larghezza di linea)
+Corners = Angoli
+Sharp = Vivo
+Cut off = Troncato
+Cut off (shown sharp on screen, exact in PDF and pictures) = Troncato (a schermo appare vivo, esatto in PDF e immagini)
+Routing = Instradamento
+Right-angle = Ad angolo retto
+Straight = Diritto
+Curved = Curvo
+Rounded = Arrotondato
+Begin arrow = Freccia iniziale
+End arrow = Freccia finale
+Arrow size = Dimensioni freccia
+Filled arrow = Freccia piena
+Open arrow = Freccia aperta
+Diamond = Rombo
+Bar (T) = Barra (T)
+Hollow triangle (inheritance) = Triangolo vuoto (ereditarietà)
+Hollow diamond (aggregation) = Rombo vuoto (aggregazione)
+Many (crow's foot) = Molti (zampa di gallina)
+Exactly one = Esattamente uno
+Zero or many = Zero o molti
+Zero or one = Zero o uno
+Solid = Continuo
+Dash = Tratteggio
+Dot = Puntinato
+Long dash = Tratto lungo
+Dash-dot = Tratto-punto
+Style = Stile
+Left = Sinistra
+Center = Centro
+Right = Destra
+Up and down = Verticale
+Top = In alto
+Middle = Al centro
+Bottom = In basso
+Across = Orizzontale
+Down = Verso il basso
+Up = Verso l'alto
+Down (turned a quarter, clockwise) = Verso il basso (ruotato di un quarto, in senso orario)
+Up (turned a quarter, anticlockwise) = Verso l'alto (ruotato di un quarto, in senso antiorario)
+Margin = Margine
+Shape Data = Dati forma
+Size & Position = Dimensioni e posizione
+Link = Link
+# Windows: buttons, labels and short messages
++ Add link field = + Aggiungi campo link
++ Add rule = + Aggiungi regola
++ Add visual = + Aggiungi visualizzazione
++ New Comment = + Nuovo commento
+Add Layer = Aggiungi livello
+Add to drawn devices = Aggiungi ai dispositivi disegnati
+Also add neighbors = Aggiungi anche i vicini
+Apply to every page = Applica a tutte le pagine
+Author = Autore
+Cancel = Annulla
+Check = Controlla
+Check Again = Ricontrolla
+Check again = Ricontrolla
+Clear = Cancella
+Columns = Colonne
+Commands = Comandi
+Comment = Commento
+Company = Società
+Config lines = Righe di configurazione
+Connect = Connetti
+Date = Data
+Default = Predefinito
+Description = Descrizione
+Draw = Disegna
+Draw the network = Disegna la rete
+Drift check = Controllo deviazioni
+Find = Trova
+Find Next = Trova successivo
+Find what: = Trova:
+Fit = Adatta
+Footer = Piè di pagina
+From = Da
+Gap across (pt) = Spazio orizzontale (pt)
+Gap down (pt) = Spazio verticale (pt)
+Getting started = Per iniziare
+Grid lines every = Linee della griglia ogni
+Header = Intestazione
+IP planner = Pianificatore IP
+Keyboard shortcuts = Scorciatoie da tastiera
+Keywords = Parole chiave
+Link type = Tipo di link
+Load a file... = Carica un file...
+Load files… = Carica file…
+Look = Aspetto
+Make the copies = Crea le copie
+Margins = Margini
+Match case = Maiuscole/minuscole
+Name = Nome
+Next = Avanti
+Nothing to fix. = Niente da correggere.
+Nothing to undo yet. = Ancora niente da annullare.
+Number the selected shapes = Numera le forme selezionate
+Only the selected shapes = Solo le forme selezionate
+Paper = Carta
+Port at end = Porta all'estremità finale
+Port at start = Porta all'estremità iniziale
+Prefix = Prefisso
+Range = Intervallo
+Remove selection from layers = Rimuovi la selezione dai livelli
+Remove the scale = Rimuovi la scala
+Replace = Sostituisci
+Replace All = Sostituisci tutto
+Replace with: = Sostituisci con:
+Reset = Reimposta
+Resolved = Risolto
+Revision = Revisione
+Rows = Righe
+Save properties = Salva proprietà
+Save this view = Salva questa vista
+Scale = Scala
+Select a shape first = Seleziona prima una forma
+Set link speeds = Imposta le velocità dei link
+Set the size = Imposta le dimensioni
+Show on page = Mostra nella pagina
+Show the grid = Mostra la griglia
+Show the rulers = Mostra i righelli
+Show title block = Mostra cartiglio
+Site = Sede
+Snap to = Aggancia a
+Speed = Velocità
+Start at = Inizia da
+Start from a preset = Parti da un preset
+Start from something = Parti da qualcosa
+Status presets = Preset di stato
+Title = Titolo
+Try the example inventory = Prova l'inventario di esempio
+Try the example network = Prova la rete di esempio
+No problems found. = Nessun problema trovato.
+No spelling mistakes found. = Nessun errore di ortografia trovato.
+Nothing recognized yet. = Ancora niente di riconosciuto.
+Nothing to paste? = Niente da incollare?
+Draw topology from neighbors = Disegna la topologia dai vicini
+Draw topology from running configs = Disegna la topologia dalle configurazioni attive
+New drawing = Nuovo disegno
+(no macros yet) = (nessuna macro)
+(not used) = (non usato)
+Ungrouped = Non raggruppati
+Use = Usa
+Use this = Usa questo
+Visible = Visibile
+Welcome to Diagram++ = Benvenuto in Diagram++
+Write a comment… = Scrivi un commento…
+Network Checks — Weak Points = Controlli di rete — punti deboli
+No comments on this page yet. = Ancora nessun commento in questa pagina.
+Named views of this page = Viste con nome di questa pagina
+Preview of the page on screen = Anteprima della pagina a schermo
+Snap to the grid while dragging = Aggancia alla griglia durante il trascinamento
+Tile a big page across several sheets = Dividi una pagina grande su più fogli
+Fit each page on one sheet = Adatta ogni pagina a un foglio
+Fit each page to a number of sheets = Adatta ogni pagina a un numero di fogli
+Hidden layers aren't drawn; locked layers can't be selected. = I livelli nascosti non vengono disegnati; i livelli bloccati non possono essere selezionati.
+No data leaves this Mac = Nessun dato lascia questo Mac
+Nothing has changed since the last save = Non è cambiato nulla dall'ultimo salvataggio
+# Welcome tour
+{} of {} = {} di {}
+Done = Fine
+Back = Indietro
+A diagramming app for networks and everything else. Nothing you draw or paste leaves this Mac: the app has no network access at all. = Un'app di diagrammi per le reti e per tutto il resto. Niente di ciò che disegni o incolli lascia questo Mac: l'app non ha alcun accesso alla rete.
+Build a network from text = Crea una rete dal testo
+Check it = Controllala
+Find your way = Orientati
+Make it yours = Personalizzala
+Drag shapes from the Shapes panel on the left onto the page, or press Cmd-K and type what you want (try "rectangle"). Draw lines with the Connector tool and glue them to shapes. = Trascina le forme dal pannello Forme a sinistra sulla pagina, oppure premi Cmd-K e scrivi quello che vuoi (prova "rettangolo"). Disegna linee con lo strumento Connettore e incollale alle forme.
+On the Network tab, From Neighbors and From Config read pasted show cdp or running-config text and draw the topology for you. File > From Template > Example network has a ready-made one to try. = Nella scheda Rete, Da vicini e Da config leggono il testo incollato di show cdp o running-config e disegnano la topologia per te. File > Da modello > Rete di esempio ne contiene una già pronta da provare.
+Find Weak Points, Trace Path, Failure Test, IP Planner and the other checks on the Network tab read the drawing as a network. Review > Check Diagram applies your own rules. = Trova punti deboli, Traccia percorso, Test guasto, Pianificatore IP e gli altri controlli della scheda Rete leggono il disegno come una rete. Revisione > Controlla diagramma applica le tue regole.
+Cmd-K searches every command. View > Overview shows a map of the page and remembers named views. The Undo List (File tab) shows every step in words. = Cmd-K cerca in tutti i comandi. Visualizza > Panoramica mostra una mappa della pagina e ricorda le viste con nome. L'Elenco azioni (scheda File) mostra ogni passaggio a parole.
+View > Dark appearance (or the Dark/Light button at the bottom right) switches the look. File > Help & Privacy lists every shortcut and exactly what the app keeps on this Mac. = Visualizza > Aspetto scuro (o il pulsante Scuro/Chiaro in basso a destra) cambia l'aspetto. File > Guida e privacy elenca tutte le scorciatoie e che cosa conserva esattamente l'app su questo Mac.
+# Window descriptions (a tab separates the message from its answer, because some contain =)
+A macro is a list of commands, one per line, run on the current page. Example:	Una macro è un elenco di comandi, uno per riga, eseguiti sulla pagina corrente. Esempio:
+A shape's data draws a bar, icon or badge on it: a number is judged by the limits below, words like Up / Down / Maintenance by their meaning.	I dati di una forma vi disegnano una barra, un'icona o un badge: un numero viene valutato in base ai limiti qui sotto, parole come Up / Down / Maintenance in base al loro significato.
+A small circuit: battery, switch, resistor, lamp and ground, wired with lines that end on the symbols' leads. The Electrical shapes (resistor, capacitor, inductor, diode, transformer, meters...) are in the Shapes panel.	Un piccolo circuito: batteria, interruttore, resistenza, lampada e massa, collegati da linee che terminano sui contatti dei simboli. Le forme elettriche (resistenza, condensatore, induttore, diodo, trasformatore, strumenti...) si trovano nel pannello Forme.
+A small process flowchart and org chart to start from.	Un piccolo diagramma di flusso di processo e un organigramma da cui partire.
+Accessibility check: nothing to fix	Controllo accessibilità: niente da correggere
+Actual:	Effettivo:
+Add Message: select the two lifelines first	Aggiungi messaggio: seleziona prima le due linee di vita
+Add as a new host	Aggiungi come nuovo host
+Added callout	Callout aggiunto
+Added container	Contenitore aggiunto
+Added ellipse	Ellisse aggiunta
+Added note	Nota aggiunta
+Added rectangle	Rettangolo aggiunto
+Added swimlane	Corsia aggiunta
+Adjust Picture: select one picture first	Regola immagine: seleziona prima un'immagine
+Align to Page: select the shapes to place first	Allinea alla pagina: seleziona prima le forme da posizionare
+Alignment guides (snap to other shapes' edges, middles and equal gaps)	Guide di allineamento (aggancia a bordi, centri e spaziature uguali di altre forme)
+Also add the root device's running config	Aggiungi anche la configurazione attiva del dispositivo radice
+Also write the number in front of each label	Scrivi anche il numero davanti a ogni etichetta
+An abstract class with two subclasses (hollow-triangle inheritance) and an association with its counts. The UML shapes (class, interface, actor, use case, state, lifeline...) are in the Shapes panel.	Una classe astratta con due sottoclassi (ereditarietà con triangolo vuoto) e un'associazione con le sue molteplicità. Le forme UML (classe, interfaccia, attore, caso d'uso, stato, linea di vita...) si trovano nel pannello Forme.
+Appearance: matches the Mac's light or dark setting	Aspetto: segue l'impostazione chiara o scura del Mac
+As-built:	Come costruito:
+BPMN flows: no problems (lines set with Line Roles are checked against the pools)	Flussi BPMN: nessun problema (le linee impostate con Ruoli linee vengono verificate rispetto ai pool)
+BPMN message flow: select one or more lines first	Flusso di messaggi BPMN: seleziona prima una o più linee
+BPMN sequence flow: select one or more lines first	Flusso di sequenza BPMN: seleziona prima una o più linee
+Bates numbers: prefix	Numeri Bates: prefisso
+Block size /	Dimensione blocco /
+Centimeter ruler (inches when off)	Righello in centimetri (pollici se disattivato)
+Choose at least two tabs. Open a drawing in another tab first (File > Open opens each file in its own tab).	Scegli almeno due schede. Apri prima un disegno in un'altra scheda (File > Apri apre ogni file nella propria scheda).
+Click a step to go back to just before it.	Fai clic su un passaggio per tornare a subito prima.
+Click or drag in the map to move there.	Fai clic o trascina nella mappa per spostarti lì.
+Compares the drawing with the output pasted in From Neighbors and From Config. Click a line to go to it in the drawing.	Confronta il disegno con l'output incollato in Da vicini e Da config. Fai clic su una riga per andare alla relativa voce nel disegno.
+Connect Shapes: select two or more shapes first, one after the other in the order to join them	Connetti forme: seleziona prima due o più forme, una dopo l'altra nell'ordine in cui verranno unite
+Copy the selected shapes into a grid. The selection is the first cell; the other cells are copies, with the lines between selected shapes.	Copia le forme selezionate in una griglia. La selezione è la prima cella; le altre celle sono copie, con le linee tra le forme selezionate.
+Crop Picture: select one picture first	Ritaglia immagine: seleziona prima un'immagine
+Customers, orders, order lines and products as tables, joined with crow's-foot lines (exactly one, zero or many). The Entity Relationship shapes are in the Shapes panel.	Clienti, ordini, righe d'ordine e prodotti come tabelle, uniti da linee a zampa di gallina (esattamente uno, zero o molti). Le forme Entità-relazione si trovano nel pannello Forme.
+Delete all saved copies now...	Elimina ora tutte le copie salvate...
+Delete saved versions of this drawing	Elimina le versioni salvate di questo disegno
+Depends On: drag from the thing that needs, to the thing it needs (as many as you like; Esc or the button again when done)	Dipende da: trascina da ciò che ha bisogno a ciò di cui ha bisogno (quanti vuoi; Esc o di nuovo il pulsante al termine)
+Depends On: select the shapes in order first (click one, then Shift-click the others)	Dipende da: seleziona prima le forme in ordine (fai clic su una, poi Maiusc-clic sulle altre)
+Devices read from the pasted configs:	Dispositivi letti dalle configurazioni incollate:
+Dimension line added — drag its ends to measure; it reads in the page's drawing scale	Linea di quota aggiunta: trascina le estremità per misurare; legge nella scala del disegno della pagina
+Edit Points: select one shape first	Modifica punti: seleziona prima una forma
+Electrical circuit	Circuito elettrico
+Entity relationship diagram	Diagramma entità-relazione
+Failure Test: click the device that fails	Test guasto: fai clic sul dispositivo che si guasta
+File > From Template has a network diagram, rack layout, floor plan, flowchart, UML, ER, BPMN, electrical, P&ID, HVAC, calendar, Venn, SWOT and brainstorm. Data > Generate View builds pages from tables or plain text, and the Network tab builds them from pasted network output and checks them.	File > Da modello contiene diagramma di rete, disposizione rack, planimetria, diagramma di flusso, UML, ER, BPMN, elettrico, P&ID, HVAC, calendario, Venn, SWOT e brainstorming. Dati > Genera vista crea pagine da tabelle o testo semplice, e la scheda Rete le crea da output di rete incollato e le controlla.
+Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors.	Firewall, core, distribuzione e switch di accesso a livelli, con nomi delle porte su ogni link, indirizzi IP, tipi di link, una legenda e un cartiglio. Sostituisci nomi e indirizzi, oppure ridisegnalo da Vicini.
+Floor plan	Planimetria
+Flowchart	Diagramma di flusso
+Home > Connector, then drag from one shape to another. Drag a bend of a line to reshape it; Format panel > Corners > Rounded rounds the bends.	Home > Connettore, poi trascina da una forma all'altra. Trascina una piega di una linea per rimodellarla; Pannello Formato > Angoli > Arrotondato arrotonda le pieghe.
+Home > Shapes: pick a shape from the drop-down, then drag on the page to draw it. Drag a shape from the Shapes panel on the left to place a ready-made one. Double-click a shape to type in it.	Home > Forme: scegli una forma dall'elenco, poi trascina sulla pagina per disegnarla. Trascina una forma dal pannello Forme a sinistra per posizionarne una già pronta. Fai doppio clic su una forma per scriverci dentro.
+How much real distance one inch of the printed page stands for. Dimension lines and {scale} follow it.	Quanta distanza reale rappresenta un pollice della pagina stampata. Le linee di quota e {scale} la seguono.
+IP check: no problems found	Controllo IP: nessun problema trovato
+Keep the planned design, the as-built drawing and the current network each in a tab, choose which tab is which, and a new tab is made that shows what differs. Shapes are matched by hostname or label, lines by the two shapes and the end labels (ports) they join, and every data field is compared. It works for any kind of drawing. The tabs are only read.	Tieni il progetto pianificato, il disegno come costruito e la rete attuale ciascuno in una scheda, scegli quale scheda è quale e verrà creata una nuova scheda che mostra le differenze. Le forme vengono abbinate per nome host o etichetta, le linee per le due forme e le etichette di estremità (porte) che uniscono, e ogni campo dati viene confrontato. Funziona per qualsiasi tipo di disegno. Le schede vengono solo lette.
+Lists: select a container first (Insert > Container)	Elenchi: seleziona prima un contenitore (Inserisci > Contenitore)
+Look across all pages (a device on two pages is the same device)	Guarda tutte le pagine (un dispositivo su due pagine è lo stesso dispositivo)
+Looks for pictures with no label or alt text, text that is hard to read against its background, and very small text. Right-click a shape > Alt text... to describe it.	Cerca immagini senza etichetta o testo alternativo, testo difficile da leggere sullo sfondo e testo molto piccolo. Clic destro su una forma > Testo alternativo... per descriverla.
+Make the delta tab	Crea la scheda delle differenze
+Network diagram	Diagramma di rete
+New layer name	Nome del nuovo livello
+No hosts found. Give a host shape CPU cores, RAM GB and Disk GB data fields (paste a host's output with Servers > Read a Host), and give each VM a vCPU, RAM GB and Disk GB and either a Host field or a place inside the host's box.	Nessun host trovato. Assegna a una forma host i campi dati CPU cores, RAM GB e Disk GB (incolla l'output di un host con Server > Leggi un host), e assegna a ogni VM vCPU, RAM GB e Disk GB e un campo Host oppure un posto all'interno del riquadro dell'host.
+No needs are written yet. Three ways: click shapes in order and use Depends On Selected (Servers tab) so the first ones need the last one selected; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,).	Non è ancora stata scritta alcuna dipendenza. Tre modi: fai clic sulle forme in ordine e usa Dipende dalla selezione (scheda Server) in modo che le prime abbiano bisogno dell'ultima selezionata; fai clic su Linea di dipendenza e trascina da ciò che ha bisogno a ciò di cui ha bisogno; oppure digita un campo dati Depends on (nomi separati da ; o ,).
+No ports recognized yet. Paste the output of show interfaces status.	Nessuna porta riconosciuta. Incolla l'output di show interfaces status.
+None yet. Move to a spot, name it and press Save this view.	Nessuna per ora. Vai in un punto, dagli un nome e premi Salva questa vista.
+Numbers the selected shapes in reading order: the top row first, each row left to right.	Numera le forme selezionate in ordine di lettura: prima la riga in alto, ogni riga da sinistra a destra.
+Offset: select a shape first	Sposta: seleziona prima una forma
+Only the names, addresses, sizes and counts are kept; the rest of the paste is thrown away, and the paste is cleared when this window closes.	Vengono conservati solo nomi, indirizzi, dimensioni e conteggi; il resto di ciò che è stato incollato viene scartato e il testo incollato viene cancellato alla chiusura di questa finestra.
+Options: what to draw and include, stencils	Opzioni: cosa disegnare e includere, stencil
+Paste an inventory export (CSV, or cells copied from a spreadsheet, with its header row) or load a file. It needs a host name column; address, CPU and memory columns are compared when they are there.	Incolla un'esportazione di inventario (CSV, o celle copiate da un foglio di calcolo, con la riga di intestazione) oppure carica un file. Serve una colonna con il nome host; le colonne di indirizzo, CPU e memoria vengono confrontate quando presenti.
+Paste in Place: nothing has been copied yet	Incolla sul posto: non è stato ancora copiato nulla
+Paste show cdp / lldp neighbors from one or several devices, or a CSV of device and port pairs.	Incolla show cdp / lldp neighbors da uno o più dispositivi, oppure un CSV di coppie dispositivo-porta.
+Paste show cdp / lldp neighbors output into From Neighbors, or a running config into From Config, then check again: the drawing is compared with what you pasted.	Incolla l'output di show cdp / lldp neighbors in Da vicini, o una configurazione attiva in Da config, poi ricontrolla: il disegno viene confrontato con ciò che hai incollato.
+Paste show running-config from one or several devices (or load several files at once).	Incolla show running-config da uno o più dispositivi (o carica più file contemporaneamente).
+Paste what the host printed: ip a, df -h, free, lscpu, hostnamectl, systemctl list-units --type=service, docker ps (Linux); ipconfig, systeminfo, Get-Service, Get-PSDrive (Windows). Any mixture, in any order.	Incolla ciò che l'host ha stampato: ip a, df -h, free, lscpu, hostnamectl, systemctl list-units --type=service, docker ps (Linux); ipconfig, systeminfo, Get-Service, Get-PSDrive (Windows). Qualsiasi miscela, in qualsiasi ordine.
+Pick a starting point. It opens as a new drawing you can change however you like.	Scegli un punto di partenza. Si apre come nuovo disegno che puoi modificare come preferisci.
+Planned:	Pianificato:
+Printed at the top and bottom of every page, on screen, in PDF and in every export.	Stampato in alto e in basso su ogni pagina, a schermo, in PDF e in ogni esportazione.
+Rack layout	Disposizione rack
+Reverse direction: select one or more lines first	Inverti direzione: seleziona prima una o più linee
+Review > Check Diagram tests the page against rules you write (there are presets for flowcharts, BPMN and network devices). Compare Drawings lists what changed against another file.	Revisione > Controlla diagramma verifica la pagina rispetto alle regole che scrivi (ci sono preset per diagrammi di flusso, BPMN e dispositivi di rete). Confronta disegni elenca ciò che è cambiato rispetto a un altro file.
+Rules for this page. Check Diagram lists every shape that breaks one and outlines it in red.	Regole per questa pagina. Controlla diagramma elenca ogni forma che ne viola una e la evidenzia in rosso.
+Save the drawing first: version history is kept for saved drawings	Salva prima il disegno: la cronologia versioni viene conservata per i disegni salvati
+Search by keyword: network, database, plan, process...	Cerca per parola chiave: rete, database, piano, processo...
+Searches shape text, connector labels and shape data on every page.	Cerca nel testo delle forme, nelle etichette dei connettori e nei dati delle forme di tutte le pagine.
+Select Similar: select a shape first	Seleziona simili: seleziona prima una forma
+Select the shapes to copy first.	Seleziona prima le forme da copiare.
+Select two or more shapes to align	Seleziona due o più forme da allineare
+Set link speeds from interface status	Imposta le velocità dei link dallo stato delle interfacce
+Shapes whose data matches a rule are colored (pictures get a colored outline).	Le forme i cui dati corrispondono a una regola vengono colorate (le immagini ricevono un contorno colorato).
+The Format panel on the right changes fill, line, text and effects. Home > Shape Styles has quick looks and Named Styles you can reuse. Design has page size, background, watermark and themes.	Il pannello Formato a destra modifica riempimento, linea, testo ed effetti. Home > Stili forma offre aspetti rapidi e stili con nome riutilizzabili. Progettazione contiene dimensioni pagina, sfondo, filigrana e temi.
+The same fields work inside any shape's text.	Gli stessi campi funzionano nel testo di qualsiasi forma.
+There are no guide lines on this page (drag from a ruler to make one)	In questa pagina non ci sono guide (trascina da un righello per crearne una)
+This page has no rules yet: add some (or start from a preset), then check again	Questa pagina non ha ancora regole: aggiungine alcune (o parti da un preset), poi ricontrolla
+This page: no scale (dimensions read in inches on the page)	Questa pagina: nessuna scala (le dimensioni si leggono in pollici sulla pagina)
+Trace Path: click the first device	Traccia percorso: fai clic sul primo dispositivo
+Try the example (Linux web server)	Prova l'esempio (server web Linux)
+Try the example (Windows server)	Prova l'esempio (server Windows)
+UML class diagram	Diagramma delle classi UML
+Where is the next free block? Give a range and a block size.	Dov'è il prossimo blocco libero? Indica un intervallo e una dimensione di blocco.
+Zoom to Area: drag a box around what to zoom into (Esc to cancel)	Zoom su area: trascina un riquadro attorno a ciò che vuoi ingrandire (Esc per annullare)
+every half grid step	ogni mezzo passo di griglia
+1 inch on the page =	1 pollice sulla pagina =
+A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place.	Un ufficio di 15 per 9 metri (50 per 30 piedi) in scala 1/4 di pollice = 1 piede, con stanze, linee di quota che si misurano da sole e prese di rete e access point da posizionare.
+Can one address reach another? Uses the running configs pasted in From Config. It needs the config of every router and layer-3 switch on the way (layer-2 switches in between need none); where a config is missing it says so and stops, rather than guessing.	Un indirizzo può raggiungerne un altro? Usa le configurazioni attive incollate in Da config. Serve la configurazione di ogni router e switch di livello 3 lungo il percorso (gli switch di livello 2 intermedi non ne hanno bisogno); dove manca una configurazione lo dice e si ferma, invece di indovinare.
+Crash recovery: copy unsaved work every 30 seconds	Ripristino dopo arresto anomalo: copia il lavoro non salvato ogni 30 secondi
+Diagram++ can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.	Diagram++ può conservare copie per poter recuperare il lavoro. Sono file normali leggibili solo dal tuo account e contengono il contenuto dei tuoi disegni (nomi dei dispositivi, indirizzi, VLAN, descrizioni delle porte). Eliminarle rimuove i file propri dell'app; non può cancellare copie che un backup o il sistema potrebbero conservare.
+Looks at the IP, Management IP and Address fields of every shape. A container (zone, VLAN box) is checked against its Subnet field, or a prefix like 10.1.0.0/24 in its label.	Esamina i campi IP, IP di gestione e Indirizzo di ogni forma. Un contenitore (zona, riquadro VLAN) viene controllato rispetto al suo campo Sottorete, o a un prefisso come 10.1.0.0/24 nella sua etichetta.
+Mark tiles ("Sheet 1-2 of 6")	Segna i riquadri ("Foglio 1-2 di 6")
+Paste show interfaces status from one or several switches, each starting with its prompt line (core1#show interfaces status). Every drawn line on a connected port gets the speed it is running at.	Incolla show interfaces status da uno o più switch, ciascuno che inizia con la propria riga di prompt (core1#show interfaces status). Ogni linea disegnata su una porta connessa riceve la velocità con cui funziona.
+Trim: select 2 or more shapes first	Ritaglia: seleziona prima 2 o più forme
+Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Network > Rack Report lists what is in every U.	Due rack per apparecchiature (24U e 12U) con unità rack numerate e apparecchiature che si agganciano a unità intere. Clic destro sull'apparecchiatura > Altezza in unità rack, poi trascinala in un rack. Rete > Report rack elenca cosa c'è in ogni U.
+Type two IPv4 addresses (the source and the destination) and press Check.	Digita due indirizzi IPv4 (origine e destinazione) e premi Controlla.
+Version History: keep a copy each time I save	Versioni: conserva una copia a ogni salvataggio
+interface and description lines for a device, written from the port names on its lines (Cisco IOS style). Paste them into the device so it says what the drawing says.	righe interface e description per un dispositivo, scritte a partire dai nomi delle porte delle sue linee (stile Cisco IOS). Incollale nel dispositivo perché dica ciò che dice il disegno.
+# More window text: descriptions, hints and short labels (a tab separates the message from its answer)
+Empty — right-click a stencil below and choose Move to folder.	Vuota — fai clic con il tasto destro su uno stencil qui sotto e scegli Sposta in cartella.
+Past its 14 days, so this is the last chance: press Recover to keep it, or it is deleted.	Dopo i 14 giorni questa è l'ultima possibilità: premi Recupera per conservarla, altrimenti verrà eliminata.
+No folders yet — press New folder.	Ancora nessuna cartella — premi Nuova cartella.
+Not in a folder	Non in una cartella
+(a number: lines written not to carry it are not used, and if that cuts the path, the lines that block it are listed)	(un numero: le linee scritte per non portarlo non vengono usate e, se questo interrompe il percorso, vengono elencate le linee che lo bloccano)
+(none)	(nessuno)
++ Add field	+ Aggiungi campo
++ Another level	+ Un altro livello
+A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic.	Un argomento centrale con cinque rami, ciascuno con due caselle per le idee. Rinomina l'argomento, scrivi le tue idee e aggiungi rami copiandone uno (Duplica) e tracciando una linea dall'argomento.
+A copy is kept every time you save. Pick a version to see what changed since it, bring it back, or open it as its own drawing.	A ogni salvataggio viene conservata una copia. Scegli una versione per vedere cosa è cambiato da allora, ripristinarla o aprirla come disegno a sé stante.
+A made-up data center on two pages to try the Servers tab with: three virtualization hosts with their virtual machines inside, physical servers, and a disaster-recovery host, with planted problems (a host with more virtual machine memory than it has, a cluster that cannot lose two of its three hosts, a cluster of one, a machine on no host, a circle of needs, a need that names nothing) for Host Capacity and Dependencies to find. The matching inventory export for Server Drift and two host printouts for Read a Host are in the examples folder of the source, and the Read a Host and Server Drift windows have a Try the example button.	Un data center inventato su due pagine per provare la scheda Server: tre host di virtualizzazione con le loro macchine virtuali all'interno, server fisici e un host di disaster recovery, con problemi inseriti apposta (un host con più memoria di macchine virtuali di quella che ha, un cluster che non può perdere due dei suoi tre host, un cluster di uno, una macchina su nessun host, un cerchio di esigenze, un'esigenza che non nomina nulla) che Capacità host e Dipendenze devono trovare. L'esportazione di inventario corrispondente per Deriva server e due stampe host per Leggi un host si trovano nella cartella examples del codice sorgente, e le finestre Leggi un host e Deriva server hanno un pulsante Prova l'esempio.
+A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbor text are in the examples folder of the source.	Una rete inventata su quattro pagine per provare la scheda Rete: core e distribuzione, due edifici di accesso e una WAN hub-and-spoke, con nomi di porta, velocità, ruoli e indirizzi, e alcuni errori inseriti apposta (uplink singoli, link non aggregati, una porta usata due volte, un'isola) che i controlli devono trovare. Lo stesso disegno, le configurazioni da incollare in Da config e il testo dei vicini si trovano nella cartella examples del codice sorgente.
+A month planner for the current month: a title, the days of the week, and one box per day with its date in the corner. Type plans, deadlines or notes into the day boxes; color a box to mark a day. Weekend boxes are shaded.	Un planner mensile per il mese corrente: un titolo, i giorni della settimana e una casella per giorno con la data nell'angolo. Scrivi piani, scadenze o note nelle caselle dei giorni; colora una casella per segnare un giorno. Le caselle del fine settimana sono ombreggiate.
+A pattern is matched against the port's numbers (1/1/* is the uplink module of a switch: Gi1/1/1, Te1/1/2...) or its whole name (Te*); * is any run of characters, ? is one; separate several with commas. Empty draws every port.	Un criterio viene confrontato con i numeri della porta (1/1/* è il modulo uplink di uno switch: Gi1/1/1, Te1/1/2...) o con il suo nome intero (Te*); * è una sequenza qualsiasi di caratteri, ? ne è uno; separa più criteri con virgole. Vuoto disegna ogni porta.
+A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel.	Un piccolo processo aziendale: evento iniziale, attività, un gateway esclusivo con due esiti ed eventi finali. Le forme BPMN (eventi, attività, gateway, dati) si trovano nel pannello Forme.
+A tank, valves, a pump, a heat exchanger and a control valve with its instrument bubble, piped together. The Process & Instrumentation shapes are in the Shapes panel.	Un serbatoio, valvole, una pompa, uno scambiatore di calore e una valvola di controllo con la sua bolla strumento, collegati da tubazioni. Le forme Processo e strumentazione si trovano nel pannello Forme.
+Add Message Between Lifelines	Aggiungi messaggio tra linee di vita
+Add Return Between Lifelines	Aggiungi risposta tra linee di vita
+Add VLAN table...	Aggiungi tabella VLAN...
+Add a shape for every row that matches no shape yet	Aggiungi una forma per ogni riga che non corrisponde ancora a nessuna forma
+Add another link...	Aggiungi un altro link...
+Add connection point here	Aggiungi punto di connessione qui
+Add interface status...	Aggiungi stato interfacce...
+Add neighbors...	Aggiungi vicini...
+Add numbered ports...	Aggiungi porte numerate...
+Add routing table...	Aggiungi tabella di routing...
+Add running config...	Aggiungi configurazione attiva...
+Add stencils named like this folder	Aggiungi stencil con nome simile a questa cartella
+Add the ports	Aggiungi le porte
+Add to Dictionary	Aggiungi al dizionario
+Add to the device	Aggiungi al dispositivo
+Alt text...	Testo alternativo...
+Apply	Applica
+Ask me next time	Chiedimelo la prossima volta
+Assign	Assegna
+BPMN process	Processo BPMN
+Background page	Pagina di sfondo
+Bigger than one sheet: the edges are cut off. Turn on tiling to use several sheets.	Più grande di un foglio: i bordi vengono tagliati. Attiva la suddivisione per usare più fogli.
+Brainstorm (mind map)	Brainstorming (mappa mentale)
+Break the devices on this page down by their data, level by level, as a tree with a count in every box.	Suddivide i dispositivi di questa pagina in base ai loro dati, livello per livello, come un albero con un conteggio in ogni casella.
+Brightness	Luminosità
+Bring Forward	Porta avanti
+Build the chart	Crea il grafico
+Build the diagram	Crea il diagramma
+Built into this copy of the app	Incluso in questa copia dell'app
+Calendar (this month)	Calendario (questo mese)
+Cell	Cella
+Change	Cambia
+Change All	Cambia tutto
+Change Shape	Cambia forma
+Changed since that version:	Cambiato da quella versione:
+Choose a file...	Scegli un file...
+Clear spanning tree priority	Cancella priorità spanning tree
+Clear the speed	Cancella la velocità
+Clear what the selected shapes need	Cancella ciò di cui hanno bisogno le forme selezionate
+Clicking the green badge on this shape (or Ctrl+click in Visio) opens it. Use https://, http://, ssh://, sftp:// or mailto: (telnet:// and anything else is refused).	Un clic sul badge verde di questa forma (o Ctrl+clic in Visio) la apre. Usa https://, http://, ssh://, sftp:// o mailto: (telnet:// e tutto il resto vengono rifiutati).
+Common fields	Campi comuni
+Connect Shapes	Connetti forme
+Contrast	Contrasto
+Copy the order	Copia l'ordine
+Count each switch's undrawn access ports too	Conta anche le porte di accesso non disegnate di ogni switch
+Crop	Ritaglia
+Custom field	Campo personalizzato
+Cut this much off each side (percent of the picture):	Taglia questa quantità da ogni lato (percentuale dell'immagine):
+Database table:	Tabella del database:
+Delete folder (stencils are kept)	Elimina cartella (gli stencil vengono conservati)
+Delete them for good? Your own saved drawings are not touched.	Eliminarli definitivamente? I tuoi disegni salvati non vengono toccati.
+Delete this version	Elimina questa versione
+Depends on	Dipende da
+Device tools	Strumenti dispositivo
+Diagram++ closed before some drawings were saved	Diagram++ è stato chiuso prima che alcuni disegni fossero salvati
+Did you mean:	Intendevi:
+Discard	Scarta
+Documents	Documenti
+Don't Save	Non salvare
+Draw the pivot	Disegna la pivot
+Draw this path on a new page	Disegna questo percorso su una nuova pagina
+Drawing files	File di disegno
+Edit Points	Modifica punti
+Edit Text	Modifica testo
+Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).	Ogni colonna di una riga corrispondente diventa un dato della forma. Usa Aggiorna dati in seguito per recuperare le modifiche (le nuove righe vengono aggiunte di nuovo quando la casella sopra è spuntata).
+Example network (27 devices)	Rete di esempio (27 dispositivi)
+Example servers (a small data center)	Server di esempio (un piccolo data center)
+Field	Campo
+First number	Primo numero
+Flag when down : up is more than	Segnala quando down : up è più di
+Formula	Formula
+Four overlapping, see-through circles in a square, with a title for each, labels for the overlaps of neighbors and a label where all four meet. Rename the sets and move or resize the circles to change the overlaps.	Quattro cerchi sovrapposti e trasparenti in un quadrato, con un titolo per ciascuno, etichette per le sovrapposizioni dei vicini e un'etichetta dove si incontrano tutti e quattro. Rinomina gli insiemi e sposta o ridimensiona i cerchi per cambiare le sovrapposizioni.
+Give devices a data field such as Site or Area with two or more different values first.	Assegna prima ai dispositivi un campo dati come Sede o Area con due o più valori diversi.
+Green outline: added here. Amber: changed. Click an entry to go to it.	Contorno verde: aggiunto qui. Ambra: modificato. Fai clic su una voce per andarci.
+HVAC air path	Percorso dell'aria HVAC
+Hide folder	Nascondi cartella
+How many ports	Quante porte
+If this fails:	Se questo si guasta:
+Ignore	Ignora
+Ignore All	Ignora tutto
+Import files…	Importa file…
+Import folder…	Importa cartella…
+Include IP addresses and subnets	Includi indirizzi IP e sottoreti
+Include VLAN numbers and names	Includi numeri e nomi VLAN
+Include interface descriptions	Includi descrizioni delle interfacce
+Include on the drawing	Includi nel disegno
+Include port information	Includi informazioni sulle porte
+Keep reaching:	Continua a raggiungere:
+Leave out access ports (printers, phones, PCs)	Escludi le porte di accesso (stampanti, telefoni, PC)
+Link to an existing page:	Link a una pagina esistente:
+List the devices at the bottom	Elenca i dispositivi in fondo
+MY SHAPES	LE MIE FORME
+Made-up drawings with planted problems, to try the Network and Servers tabs on without real equipment.	Disegni inventati con problemi inseriti apposta, per provare le schede Rete e Server senza apparecchiature reali.
+Make this a rack	Trasforma in rack
+Make this a stack	Trasforma in stack
+Model names only appear in the detail form (show cdp neighbors detail), so generic icons are used.	I nomi dei modelli compaiono solo nella forma dettagliata (show cdp neighbors detail), quindi vengono usate icone generiche.
+Month	Mese
+Move down	Sposta giù
+Move left	Sposta a sinistra
+Move right	Sposta a destra
+Move to folder	Sposta in cartella
+Move up	Sposta su
+Name for the selected shape's look	Nome per l'aspetto della forma selezionata
+Name it	Assegna un nome
+Name starts with	Il nome inizia con
+Names of the tasks that must finish first, separated by ; or ,	Nomi delle attività che devono finire prima, separati da ; o ,
+Network devices	Dispositivi di rete
+New folder	Nuova cartella
+New folder…	Nuova cartella…
+New page for what's below this	Nuova pagina per ciò che sta sotto questo
+No background pages yet: right-click a page and choose Use as a background page.	Ancora nessuna pagina di sfondo: fai clic con il tasto destro su una pagina e scegli Usa come pagina di sfondo.
+No connected devices to build a spanning tree from.	Nessun dispositivo connesso da cui costruire uno spanning tree.
+No links could be worked out. Name the device at the far end in each interface description (for example "to core-sw1 Te1/0/1"), or paste show cdp neighbors too; the devices will be drawn without links.	Non è stato possibile ricavare alcun link. Dai un nome al dispositivo all'altra estremità in ogni descrizione di interfaccia (per esempio "to core-sw1 Te1/0/1"), oppure incolla anche show cdp neighbors; i dispositivi verranno disegnati senza link.
+No named styles yet. Format a shape, then save its look below.	Ancora nessuno stile con nome. Formatta una forma e poi salva il suo aspetto qui sotto.
+No second path: losing any link on this one cuts the two devices apart.	Nessun secondo percorso: se un qualsiasi link di questo si guasta, i due dispositivi vengono separati.
+No shape data on this page yet.	Ancora nessun dato di forma in questa pagina.
+No shape data on this page yet: add some (right-click > Edit Data) or link a spreadsheet.	Ancora nessun dato di forma in questa pagina: aggiungine (clic destro > Modifica dati) o collega un foglio di calcolo.
+No shape data on this page yet: add some with right-click > Edit Data, or link a spreadsheet.	Ancora nessun dato di forma in questa pagina: aggiungine con clic destro > Modifica dati, o collega un foglio di calcolo.
+No stencil has a similar name, so the root keeps the generic icon.	Nessuno stencil ha un nome simile, quindi la radice mantiene l'icona generica.
+No template matches that. Try fewer or different words (network, rack, database, calendar, process, planning...).	Nessun modello corrisponde. Prova con meno parole o parole diverse (rete, rack, database, calendario, processo, pianificazione...).
+No versions yet: save the drawing and the first one appears here.	Ancora nessuna versione: salva il disegno e la prima apparirà qui.
+No — use generic icons (default)	No — usa icone generiche (predefinito)
+Note for this version (optional)	Nota per questa versione (facoltativa)
+Nothing matches. Try fewer or different words.	Nessuna corrispondenza. Prova con meno parole o parole diverse.
+Off: the stack is one device. On: each member is its own box inside a stack frame.	Disattivato: lo stack è un solo dispositivo. Attivato: ogni membro è una casella a sé dentro una cornice di stack.
+On the page: green is good, amber could be better, red is weak; the number is how many separate devices lead to the top (★).	Nella pagina: il verde è buono, l'ambra potrebbe essere migliore, il rosso è debole; il numero indica quanti dispositivi separati portano in cima (★).
+Only VLAN	Solo VLAN
+Only open it if you expect it. After you agree, it opens without asking again until you quit the app.	Aprilo solo se te lo aspetti. Dopo il tuo consenso si apre senza chiedere di nuovo finché non esci dall'app.
+Only ports like:	Solo porte come:
+Open as a new drawing	Apri come nuovo disegno
+Open the link	Apri il link
+Order	Ordine
+Order One Step	Ordina di un passo
+Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel.	Aria esterna attraverso una serranda, un filtro, batterie di riscaldamento e raffreddamento e un ventilatore fino a una cassa VAV e un diffusore, con un termostato. Le forme HVAC si trovano nel pannello Forme.
+Page link	Link di pagina
+Paste in Place	Incolla sul posto
+Path logic:	Logica del percorso:
+Places the selected shapes (all if fewer than two) by how their lines connect them	Dispone le forme selezionate (tutte se meno di due) in base a come le collegano le loro linee
+Position (can't be moved)	Posizione (non può essere spostato)
+Press Enter to run the first one, the arrow keys to choose, Esc to close.	Premi Invio per eseguire il primo, i tasti freccia per scegliere, Esc per chiudere.
+Process and instrumentation (P&ID)	Processo e strumentazione (P&ID)
+Puts connection points named like the device's ports along its edges, so a line can end on one specific port. A line that ends on a port takes its name as its port label.	Inserisce punti di connessione con i nomi delle porte del dispositivo lungo i suoi bordi, così una linea può terminare su una porta specifica. Una linea che termina su una porta ne prende il nome come etichetta di porta.
+Quick picks:	Scelte rapide:
+Rack equipment	Apparecchiature rack
+Rack size (U)	Dimensione rack (U)
+Rack unit height	Altezza in unità rack
+Recover	Recupera
+Relative to the page (the selection moves as one block)	Relativo alla pagina (la selezione si sposta come un blocco)
+Remove all	Rimuovi tutto
+Remove all my connection points	Rimuovi tutti i miei punti di connessione
+Remove link	Rimuovi link
+Remove the page link	Rimuovi il link di pagina
+Remove this connection point	Rimuovi questo punto di connessione
+Remove this stencil	Rimuovi questo stencil
+Rename	Rinomina
+Rename folder	Rinomina cartella
+Replace masks the addresses already have	Sostituisci maschera gli indirizzi già presenti
+Replace the connection points already on this device	Sostituisci i punti di connessione già presenti su questo dispositivo
+Reset label position	Reimposta posizione etichetta
+Reset line path	Reimposta tracciato linea
+Restore into this drawing	Ripristina in questo disegno
+Reverse direction	Inverti direzione
+Routed (routing tables)	Instradato (tabelle di routing)
+Run	Esegui
+STENCIL FOLDERS	CARTELLE DI STENCIL
+SWOT analysis	Analisi SWOT
+Save a version now	Salva una versione ora
+Save link	Salva link
+Select	Seleziona
+Select Similar	Seleziona simili
+Select a rack first (a container made into a rack).	Seleziona prima un rack (un contenitore trasformato in rack).
+Select a shape to lock it	Seleziona una forma per bloccarla
+Select downstream	Seleziona a valle
+Select one or more connectors first.	Seleziona prima uno o più connettori.
+Select two or more shapes first.	Seleziona prima due o più forme.
+Select what stops	Seleziona ciò che si ferma
+Select within N hops	Seleziona entro N hop
+Send Backward	Porta indietro
+Set a data field on all selected...	Imposta un campo dati su tutte le selezionate...
+Set as spanning tree root	Imposta come radice dello spanning tree
+Set link speed	Imposta velocità del link
+Set subnet	Imposta sottorete
+ShapeSheet (formulas)...	ShapeSheet (formule)...
+Shortest (fewest links)	Più breve (meno link)
+Show again	Mostra di nuovo
+Show on every page	Mostra in ogni pagina
+Size (can't be resized or turned)	Dimensioni (non può essere ridimensionato o ruotato)
+Some of the paste has no prompt line, so it can't be given to a device. Right-click a device > Device tools > Network devices > Add interface status for that.	Parte di ciò che hai incollato non ha una riga di prompt, quindi non può essere assegnata a un dispositivo. Clic destro su un dispositivo > Strumenti dispositivo > Dispositivi di rete > Aggiungi stato interfacce per farlo.
+Spanning Tree	Spanning Tree
+Spanning tree (flat VLAN)	Spanning tree (VLAN piatta)
+Spreadsheet column:	Colonna del foglio di calcolo:
+Standard Colors	Colori standard
+Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organization, opportunities and threats about the outside.	Punti di forza, debolezze, opportunità e minacce in una griglia di quattro caselle, con elenchi puntati da compilare: punti di forza e debolezze riguardano l'interno dell'organizzazione, opportunità e minacce l'esterno.
+Suggestions:	Suggerimenti:
+Swap the selected shapes for:	Sostituisci le forme selezionate con:
+Switch stack	Stack di switch
+Take out of its folder	Togli dalla cartella
+Text (can't be edited)	Testo (non modificabile)
+Text (label)	Testo (etichetta)
+The first one needs all the others	Il primo ha bisogno di tutti gli altri
+The first ones need the last one selected	I primi hanno bisogno dell'ultimo selezionato
+The root device isn't known from this text; add a prompt line like core1#show cdp neighbors, or fill in "This device is called" above.	Il dispositivo radice non si ricava da questo testo; aggiungi una riga di prompt come core1#show cdp neighbors, oppure compila "Questo dispositivo si chiama" qui sopra.
+The same tab is chosen twice: that part will show no difference.	La stessa scheda è scelta due volte: quella parte non mostrerà differenze.
+Theme Colors	Colori del tema
+These unsaved drawings were kept safe. Bring them back? Copies are kept for 14 days after they were last written, in the app's own private folder (File > Saved Copies shows where), readable by your account only.	Questi disegni non salvati sono stati messi al sicuro. Vuoi recuperarli? Le copie vengono conservate per 14 giorni dall'ultima scrittura, nella cartella privata dell'app (File > Copie salvate mostra dove), leggibili solo dal tuo account.
+This device is called	Questo dispositivo si chiama
+This link is stored in the drawing, not typed in just now. It will open in another program:	Questo link è memorizzato nel disegno, non digitato adesso. Si aprirà in un altro programma:
+This network is a	Questa rete è una
+Three overlapping, see-through circles with a title for each and a label where they all meet. Rename the sets, resize or move a circle to change the overlaps, and type items into the text boxes.	Tre cerchi sovrapposti e trasparenti con un titolo per ciascuno e un'etichetta dove si incontrano tutti. Rinomina gli insiemi, ridimensiona o sposta un cerchio per cambiare le sovrapposizioni e scrivi elementi nelle caselle di testo.
+Treat the root as a switch stack	Tratta la radice come uno stack di switch
+Trim	Rifila
+Two overlapping, see-through circles with a title for each and a label for the overlap. Rename the sets, resize or move a circle to change the overlap, and type items into the text boxes.	Due cerchi sovrapposti e trasparenti con un titolo per ciascuno e un'etichetta per la sovrapposizione. Rinomina gli insiemi, ridimensiona o sposta un cerchio per cambiare la sovrapposizione e scrivi elementi nelle caselle di testo.
+Type a few words, like  grid  or  export pdf  or  align	Scrivi alcune parole, come  griglia  o  esporta pdf  o  allinea
+Type a formula beginning with = in any row (empty it to take it away). Formulas are worked out again whenever anything they use changes. Functions: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF. A data field is written [Field name].	Scrivi una formula che inizia con = in una riga qualsiasi (svuotala per rimuoverla). Le formule vengono ricalcolate ogni volta che cambia qualcosa che usano. Funzioni: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF. Un campo dati si scrive [Nome campo].
+Type a subnet (10.1.0.0/24) or just a mask (/24 or 255.255.255.0). A mask is added to each device's address (10.1.0.5 becomes 10.1.0.5/24); the Subnet field is filled in either way, and the IP view groups devices by it.	Scrivi una sottorete (10.1.0.0/24) o solo una maschera (/24 o 255.255.255.0). Una maschera viene aggiunta all'indirizzo di ogni dispositivo (10.1.0.5 diventa 10.1.0.5/24); il campo Sottorete viene compilato in entrambi i casi e la vista IP raggruppa i dispositivi in base a esso.
+Typed exactly as the stencil names it (front/back views are handled for you).	Scritto esattamente come lo chiama lo stencil (le viste frontale e posteriore sono gestite per te).
+Undo line snap	Annulla aggancio linea
+Ungroup	Separa
+Unlock everything	Sblocca tutto
+Value	Valore
+Vendor icon packs (Cisco, Palo Alto, Fortinet...) can be imported here.	I pacchetti di icone dei produttori (Cisco, Palo Alto, Fortinet...) possono essere importati qui.
+Venn diagram	Diagramma di Venn
+Venn diagram (four sets)	Diagramma di Venn (quattro insiemi)
+Venn diagram (two sets)	Diagramma di Venn (due insiemi)
+What the drawing and its exports will contain	Ciò che conterranno il disegno e le sue esportazioni
+What the link really runs at (the optic in use), not what the port can do	A cosa funziona realmente il link (l'ottica in uso), non ciò che la porta può fare
+What you turn off is not stored in the drawing, its saved versions or its exports (not just hidden). Turn them off for a quick, clean view of the topology; leave them on for documentation.	Ciò che disattivi non viene memorizzato nel disegno, nelle sue versioni salvate o nelle sue esportazioni (non solo nascosto). Disattivalo per una vista rapida e pulita della topologia; lascialo attivo per la documentazione.
+Where	Dove
+Which ports to draw	Quali porte disegnare
+Year	Anno
+Yes — use the vendor stencil where the model name matches exactly	Sì — usa lo stencil del produttore quando il nome del modello corrisponde esattamente
+Your changes will be lost if you don't save them.	Le modifiche andranno perse se non le salvi.
+Your own words	Parole tue
+across by	in larghezza per
+any	qualsiasi
+any shape	qualsiasi forma
+down	down
+empty at	vuoto a
+field	campo
+first page is	la prima pagina è
+full at	pieno a
+high is bad	alto è un problema
+if there's no prompt	se non c'è prompt
+leave empty to clear the field	lascia vuoto per cancellare il campo
+matches shape's:	corrisponde a quello della forma:
+or choose one below	oppure scegline uno qui sotto
+shapes with data...	forme con dati...
+shapes with text...	forme con testo...
+to	a
+value	valore
+words	parole
+✓ A second path exists that shares no link with this one.	✓ Esiste un secondo percorso che non condivide alcun link con questo.
+✓ Everything still reaches the root.	✓ Tutto raggiunge ancora la radice.
+✓ No device has uplinks that fall that far short of the links below it.	✓ Nessun dispositivo ha uplink tanto inferiori ai link sottostanti.
+✓ No differences found.	✓ Nessuna differenza trovata.
+✓ No problems found.	✓ Nessun problema trovato.
+✓ No weak points found.	✓ Nessun punto debole trovato.
+✓ Nothing wrong is written on any line.	✓ Non c'è scritto nulla di sbagliato su nessuna linea.
+Demo Templates	Modelli dimostrativi
+This page:	Questa pagina:
+Planned	Pianificato
+As-built	Come costruito
+Actual	Effettivo
+Fields	Campi
+running page number with the prefix and start you set, ABC000001	numero di pagina progressivo con il prefisso e l'inizio impostati, ABC000001
+page number	numero di pagina
+number of pages	numero di pagine
+today's date	data di oggi
+file name	nome del file
+page name	nome della pagina
+drawing scale	scala del disegno
+names	nomi
+links	link
+IPs	IP
+ports	porte
+descriptions	descrizioni
+VLANs	VLAN
+Keeps: {}. Passwords and keys are never read.	Mantiene: {}. Password e chiavi non vengono mai lette.
+Next free /{} blocks ({} addresses each):	Prossimi blocchi /{} liberi ({} indirizzi ciascuno):
+# Status bar
+Page {} of {} = Pagina {} di {}
+{} items selected = {} elementi selezionati
+Width = Larghezza
+Height = Altezza
+Angle = Angolo
+Ready = Pronto
+System = Sistema
+Dark = Scuro
+Light = Chiaro
+Grid = Griglia

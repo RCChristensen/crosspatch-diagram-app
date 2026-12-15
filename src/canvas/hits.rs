@@ -28,7 +28,7 @@ pub(super) fn handle_positions(s: &Shape) -> Vec<Pos2> {
 }
 
 /// The rotate handle sits diagonally outside the top-right corner, clear of the
-/// top-centre connection point and the upward AutoConnect arrow.
+/// top-center connection point and the upward AutoConnect arrow.
 pub(super) fn rotate_handle(s: &Shape, zoom: f32) -> Pos2 {
     let off = 16.0 / zoom;
     let sx = if s.flip_x { -1.0 } else { 1.0 };
@@ -146,7 +146,7 @@ pub(super) fn glue_at(page: &Page, p: Pos2, zoom: f32, exclude: Option<u64>) -> 
         }
     }
     // Anywhere along a side works too: near the outline the end sticks to that exact spot
-    // (the side centres above win first, so coming close to a middle snaps into it).
+    // (the side centers above win first, so coming close to a middle snaps into it).
     let edge_tol = 9.0 / zoom;
     for s in page.shapes.iter().rev() {
         if Some(s.id) == exclude || s.kind.is_container() || !s.bounds().expand(edge_tol).contains(p) {

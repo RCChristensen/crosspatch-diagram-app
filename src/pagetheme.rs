@@ -1,5 +1,5 @@
-//! Themes: a background, a set of four accent colours and matching text and line colours that
-//! restyle a whole page at once. Each theme has four colour variants (which accent shapes use),
+//! Themes: a background, a set of four accent colors and matching text and line colors that
+//! restyle a whole page at once. Each theme has four color variants (which accent shapes use),
 //! and shapes added afterwards pick the theme up too.
 
 use crate::app::*;
@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 pub struct PageTheme {
     pub name: &'static str,
     pub background: Color32,
-    /// The four colour variants.
+    /// The four color variants.
     pub accents: [Color32; 4],
     /// Text and lines that sit directly on the page.
     pub text_on_bg: Color32,
@@ -30,7 +30,7 @@ pub const THEMES: [PageTheme; 6] = [
     PageTheme { name: "Print", background: rgb(255, 255, 255), accents: [rgb(0xD9, 0xD9, 0xD9), rgb(0xBF, 0xBF, 0xBF), rgb(0x99, 0x99, 0x99), rgb(0xF2, 0xF2, 0xF2)], text_on_bg: rgb(0, 0, 0), connector: rgb(0x40, 0x40, 0x40) },
 ];
 
-/// Which theme and colour variant a page uses.
+/// Which theme and color variant a page uses.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ThemeChoice {
     pub name: String,
@@ -82,7 +82,7 @@ pub fn restyle_shape(t: &PageTheme, variant: usize, s: &mut Shape) {
 }
 
 impl App {
-    /// Restyle the current page (or every page) with a theme and colour variant.
+    /// Restyle the current page (or every page) with a theme and color variant.
     pub fn apply_page_theme(&mut self, theme: usize, variant: usize, all_pages: bool) {
         let Some(t) = THEMES.get(theme) else { return };
         self.checkpoint();
@@ -100,7 +100,7 @@ impl App {
             }
             p.theme = Some(ThemeChoice { name: t.name.to_string(), variant: variant as u8 });
         }
-        self.status = format!("{} theme, colour {}", t.name, variant + 1);
+        self.status = format!("{} theme, color {}", t.name, variant + 1);
     }
 
     /// A new shape takes the page's theme, if it has one.
@@ -182,6 +182,6 @@ mod tests {
         }
         assert!(major.r() > minor.r(), "the major lines are a little brighter");
         let (minor, major) = grid_colors(eframe::egui::Color32::WHITE);
-        assert!(minor.r() > 0xE0 && major.r() > 0xD0 && minor.r() < 0xFF, "a white page keeps its light grey grid");
+        assert!(minor.r() > 0xE0 && major.r() > 0xD0 && minor.r() < 0xFF, "a white page keeps its light gray grid");
     }
 }

@@ -30,7 +30,7 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Container, "Container", false, "Insert a container to group shapes visually").clicked() {
             app.add_shape(ShapeKind::Container, center);
         }
-        if big_button(ui, Icon::Layout, "Swimlane", false, "Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbour, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab").clicked() {
+        if big_button(ui, Icon::Layout, "Swimlane", false, "Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbor, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab").clicked() {
             app.add_shape(ShapeKind::Swimlane, center);
         }
         if big_button(ui, Icon::Callout, "Callout", false, "Insert a callout").clicked() {
@@ -80,16 +80,16 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
                 }
                 ui.separator();
                 let two = app.selected_shapes().len() == 2;
-                if ui.add_enabled(two, egui::Button::new("Add Message Between Lifelines")).on_hover_text("Select two lifelines: a level message is drawn between them at the next free height").clicked() {
+                if ui.add_enabled(two, egui::Button::new(&*crate::locale::t("Add Message Between Lifelines"))).on_hover_text("Select two lifelines: a level message is drawn between them at the next free height").clicked() {
                     app.add_sequence_message(false);
                     ui.close();
                 }
-                if ui.add_enabled(two, egui::Button::new("Add Return Between Lifelines")).on_hover_text("Select two lifelines: a dashed return is drawn back at the next free height").clicked() {
+                if ui.add_enabled(two, egui::Button::new(&*crate::locale::t("Add Return Between Lifelines"))).on_hover_text("Select two lifelines: a dashed return is drawn back at the next free height").clicked() {
                     app.add_sequence_message(true);
                     ui.close();
                 }
                 ui.separator();
-                if ui.button("Check BPMN Flows").on_hover_text("Report a message flow inside one pool and a sequence flow that crosses pools").clicked() {
+                if ui.button(&*crate::locale::t("Check BPMN Flows")).on_hover_text("Report a message flow inside one pool and a sequence flow that crosses pools").clicked() {
                     app.check_bpmn_flows();
                     ui.close();
                 }
@@ -100,13 +100,13 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Open, "Picture", false, "Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture").clicked() {
             app.insert_picture_dialog();
         }
-        if big_button(ui, Icon::Group, "SVG as Shapes", false, "Insert an SVG drawing as one editable shape made of outlines (recolour it, pull its corners with Edit Points), instead of a flat picture").clicked() {
+        if big_button(ui, Icon::Group, "SVG as Shapes", false, "Insert an SVG drawing as one editable shape made of outlines (recolor it, pull its corners with Edit Points), instead of a flat picture").clicked() {
             app.insert_svg_shapes_dialog();
         }
         if big_button(ui, Icon::Fit, "Crop Picture", app.feat.crop_open, "Cut the edges off the selected picture").clicked() {
             app.open_crop();
         }
-        if big_button(ui, Icon::Size, "Adjust Picture", app.feat.adj_open, "Brightness, contrast, black and white, sepia, inverted colours and transparency for the selected picture").clicked() {
+        if big_button(ui, Icon::Size, "Adjust Picture", app.feat.adj_open, "Brightness, contrast, black and white, sepia, inverted colors and transparency for the selected picture").clicked() {
             app.open_adjust();
         }
     });

@@ -69,7 +69,7 @@ pub struct Page {
     /// Rules Check Diagram tests the page against.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub rules: Vec<crate::validate::Rule>,
-    /// Show a legend of the link types and colour rules used on the page.
+    /// Show a legend of the link types and color rules used on the page.
     #[serde(default)]
     pub show_legend: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]

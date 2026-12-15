@@ -80,7 +80,7 @@ fn a_resized_edge_snaps_to_another_shape_and_a_moved_selection_snaps_as_one_box(
     a.selection = vec![Sel::Shape(p), Sel::Shape(q)];
     let orig = vec![(p, pos2(100.0, 500.0)), (q, pos2(260.0, 540.0))];
     a.drag = Drag::Move { start: pos2(100.0, 500.0), orig, conn_orig: Vec::new(), wp_orig: Vec::new(), moved: false, primary: p, copy: false };
-    // The box is 480..560 high (centres 500 and 540, heights 40): moving it up by 205 puts its top at 275, 5 below 270.
+    // The box is 480..560 high (centers 500 and 540, heights 40): moving it up by 205 puts its top at 275, 5 below 270.
     update_drag(&mut a, pos2(100.0, 295.0), &view(), false, false);
     let top = a.cur().shape(p).unwrap().bounds().min.y;
     assert!((top - 270.0).abs() < 0.01, "the box's top snapped to 270, got {top}");
@@ -361,7 +361,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             "drag shapes"
         }
         2 => {
-            // Resize one shape by a handle (a lane's neighbours follow it).
+            // Resize one shape by a handle (a lane's neighbors follow it).
             let Some(id) = shape else { return "nothing to resize" };
             let orig = a.cur().shape(id).unwrap().clone();
             let lanes = if orig.kind == ShapeKind::Swimlane && orig.angle == 0.0 { a.cur().shapes.iter().filter(|s| s.kind == ShapeKind::Swimlane && s.id != id && s.angle == 0.0 && !s.lock.size && !s.lock.pos).map(|s| (s.id, s.bounds())).collect() } else { Vec::new() };

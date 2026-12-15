@@ -277,7 +277,7 @@ pub fn reshape(routing: Routing, ends: (Pos2, Pos2), orig: &[Pos2], handle: Hand
             let new = pos2(snap(old.x + delta.x, snap_on), snap(old.y + delta.y, snap_on));
             route[i] = new;
             if ortho {
-                // Neighbours that shared a line with this corner stay on that line (the devices' ends can't move).
+                // Neighbors that shared a line with this corner stay on that line (the devices' ends can't move).
                 for j in [i - 1, i + 1] {
                     if j >= 1 && j <= n - 2 {
                         if (before[j].x - old.x).abs() < 0.5 {

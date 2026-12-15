@@ -1,6 +1,6 @@
 //! Number Shapes: number the selected shapes in reading order (top row first, each row left to right) as 1, 2, 3 or A, B, C or a, b, c, with a prefix and a
 //! first number you choose ("SW-", from 1: SW-1, SW-2...). The number goes in a "Number" shape data field and, if you want, in front of the label.
-//! Used for labelling network devices, floor-plan rooms and anything else that needs a running number.
+//! Used for labeling network devices, floor-plan rooms and anything else that needs a running number.
 
 use crate::app::*;
 use crate::model::*;
@@ -126,15 +126,15 @@ impl App {
         let mut open = self.feat.num_open;
         let mut go = false;
         crate::app::window("Number Shapes").open(&mut open).resizable(false).default_width(300.0).default_pos(pos2(500.0, 200.0)).show(ctx, |ui| {
-            ui.label(RichText::new("Numbers the selected shapes in reading order: the top row first, each row left to right.").size(11.0).weak());
+            ui.label(RichText::new(&*crate::locale::t("Numbers the selected shapes in reading order: the top row first, each row left to right.")).size(11.0).weak());
             egui::Grid::new("num_grid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Prefix");
-                ui.add(egui::TextEdit::singleline(&mut self.feat.num_prefix).desired_width(120.0).hint_text("SW-"));
+                ui.label(&*crate::locale::t("Prefix"));
+                ui.add(egui::TextEdit::singleline(&mut self.feat.num_prefix).desired_width(120.0).hint_text(&*crate::locale::t("SW-")));
                 ui.end_row();
-                ui.label("Start at");
+                ui.label(&*crate::locale::t("Start at"));
                 ui.add(egui::DragValue::new(&mut self.feat.num_start).range(0..=999_999));
                 ui.end_row();
-                ui.label("Style");
+                ui.label(&*crate::locale::t("Style"));
                 egui::ComboBox::from_id_salt("num_style").selected_text(Style::ALL[self.feat.num_style.min(2) as usize].label()).show_ui(ui, |ui| {
                     for (i, st) in Style::ALL.iter().enumerate() {
                         ui.selectable_value(&mut self.feat.num_style, i as u8, st.label());
@@ -142,8 +142,8 @@ impl App {
                 });
                 ui.end_row();
             });
-            ui.checkbox(&mut self.feat.num_in_label, "Also write the number in front of each label");
-            if ui.add(crate::app::primary_button("Number the selected shapes")).clicked() {
+            ui.checkbox(&mut self.feat.num_in_label, &*crate::locale::t("Also write the number in front of each label"));
+            if ui.add(crate::app::primary_button(&*crate::locale::t("Number the selected shapes"))).clicked() {
                 go = true;
             }
         });

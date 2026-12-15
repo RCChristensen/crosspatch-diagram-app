@@ -40,7 +40,7 @@ impl Bates {
     }
 }
 
-/// Text printed at the top and bottom of every page: left, centre and right.
+/// Text printed at the top and bottom of every page: left, center and right.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct HeaderFooter {
     pub header: [String; 3],
@@ -186,30 +186,30 @@ impl App {
         let (mut apply, mut clear) = (false, false);
         let mut bates = self.doc.bates.clone();
         crate::app::window("Header and footer").open(&mut open).collapsible(false).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Printed at the top and bottom of every page, on screen, in PDF and in every export.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Printed at the top and bottom of every page, on screen, in PDF and in every export.")).size(11.0).color(Color32::from_gray(100)));
             egui::Grid::new("hf").num_columns(4).spacing([6.0, 6.0]).show(ui, |ui| {
-                ui.label("");
-                for h in ["Left", "Centre", "Right"] {
-                    ui.label(RichText::new(h).strong());
+                ui.label(&*crate::locale::t(""));
+                for h in ["Left", "Center", "Right"] {
+                    ui.label(RichText::new(&*crate::locale::t(h)).strong());
                 }
                 ui.end_row();
-                ui.label("Header");
+                ui.label(&*crate::locale::t("Header"));
                 for t in &mut draft.header {
                     ui.add(egui::TextEdit::singleline(t).desired_width(150.0));
                 }
                 ui.end_row();
-                ui.label("Footer");
+                ui.label(&*crate::locale::t("Footer"));
                 for t in &mut draft.footer {
                     ui.add(egui::TextEdit::singleline(t).desired_width(150.0));
                 }
                 ui.end_row();
             });
-            ui.label(RichText::new(format!("Fields: {}", TOKENS.iter().map(|(t, d)| format!("{t} = {d}")).collect::<Vec<_>>().join(",  "))).size(11.0).color(Color32::from_gray(100)));
-            ui.label(RichText::new("The same fields work inside any shape's text.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(format!("{}: {}", crate::locale::t("Fields"), TOKENS.iter().map(|(t, d)| format!("{t} = {}", crate::locale::t(d))).collect::<Vec<_>>().join(",  "))).size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("The same fields work inside any shape's text.")).size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
-                ui.label("Bates numbers: prefix");
-                ui.add(egui::TextEdit::singleline(&mut bates.prefix).desired_width(90.0).hint_text("ACME-"));
-                ui.label("first page is");
+                ui.label(&*crate::locale::t("Bates numbers: prefix"));
+                ui.add(egui::TextEdit::singleline(&mut bates.prefix).desired_width(90.0).hint_text(&*crate::locale::t("ACME-")));
+                ui.label(&*crate::locale::t("first page is"));
                 let mut start = bates.start;
                 if ui.add(egui::DragValue::new(&mut start).range(0..=999_999_999)).on_hover_text("The number the first page gets, so a second file can carry on from the first").changed() {
                     bates.start = start;
@@ -217,10 +217,10 @@ impl App {
                 ui.label(RichText::new(format!("e.g. {}", bates.number(1))).size(11.0).color(Color32::from_gray(100)));
             });
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("Apply to every page")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Apply to every page"))).clicked() {
                     apply = true;
                 }
-                if ui.button("Clear").clicked() {
+                if ui.button(&*crate::locale::t("Clear")).clicked() {
                     clear = true;
                 }
             });

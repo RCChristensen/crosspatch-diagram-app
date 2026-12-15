@@ -10,7 +10,7 @@ pub struct TopoState {
     pub note: String,
     /// Draw matching devices with their vendor stencil instead of the generic icon.
     pub use_stencils: bool,
-    /// Model of the root device, typed in (neighbour output never says what the device itself is).
+    /// Model of the root device, typed in (neighbor output never says what the device itself is).
     pub root_model: String,
     /// Address of the root device, typed in.
     pub root_ip: String,
@@ -171,7 +171,7 @@ pub fn apply_configs_to_existing(doc: &mut Document, topo: &Topology, include: I
 }
 
 impl App {
-    /// Right-click > Add neighbors: the neighbours window opens for this device.
+    /// Right-click > Add neighbors: the neighbors window opens for this device.
     pub fn open_neighbors_for(&mut self, id: u64) {
         let Some(name) = self.cur().shape(id).map(shape_host) else { return };
         self.net.topo.reset_paste();
@@ -189,7 +189,7 @@ impl App {
         self.net.cfg.open = true;
     }
 
-    /// The neighbours builder and the running-config builder: one dialog, two separate sets of settings.
+    /// The neighbors builder and the running-config builder: one dialog, two separate sets of settings.
     pub fn topology_window(&mut self, ctx: &egui::Context) {
         self.topology_dialog(ctx, false);
         std::mem::swap(&mut self.net.topo, &mut self.net.cfg);
@@ -266,12 +266,12 @@ impl App {
           // The grip is drawn last, in the window's bottom-right corner (see below); the content leaves room for it.
           let scroll_h = if user_size.is_some() { (ui.available_height() - 16.0).max(80.0) } else { room - 32.0 };
           egui::ScrollArea::vertical().max_height(scroll_h).auto_shrink([false, user_size.is_none()]).show(ui, |ui| {
-            ui.label(RichText::new(if config { "Paste show running-config from one or several devices (or load several files at once)." } else { "Paste show cdp / lldp neighbors from one or several devices, or a CSV of device and port pairs." }).size(11.0).color(Color32::from_gray(100)))
-                .on_hover_text(if config { "IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate and FortiSwitch. Best for edge devices and for VLAN and address data. Links are only as good as the interface descriptions (\"to core-sw1 Te1/0/1\") and shared point-to-point subnets they come from; for switch-to-switch links use From Neighbors, whose data is live." } else { "Output of show cdp neighbors or show lldp neighbors (or their detail versions) on Cisco IOS, IOS-XE and NX-OS; show lldp neighbors (table or detail) on Arista, Juniper, Aruba CX and ArubaOS-Switch; /ip neighbor print on MikroTik (its table has no neighbour port, so those links show none); or a table of Device, Port, Neighbor, Neighbor port as CSV. Use the detail form to get model names. FortiGate and FortiSwitch neighbour output is not read yet (their configs are: use From Config)." });
+            ui.label(RichText::new(&*crate::locale::t(if config { "Paste show running-config from one or several devices (or load several files at once)." } else { "Paste show cdp / lldp neighbors from one or several devices, or a CSV of device and port pairs." })).size(11.0).color(Color32::from_gray(100)))
+                .on_hover_text(if config { "IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate and FortiSwitch. Best for edge devices and for VLAN and address data. Links are only as good as the interface descriptions (\"to core-sw1 Te1/0/1\") and shared point-to-point subnets they come from; for switch-to-switch links use From Neighbors, whose data is live." } else { "Output of show cdp neighbors or show lldp neighbors (or their detail versions) on Cisco IOS, IOS-XE and NX-OS; show lldp neighbors (table or detail) on Arista, Juniper, Aruba CX and ArubaOS-Switch; /ip neighbor print on MikroTik (its table has no neighbor port, so those links show none); or a table of Device, Port, Neighbor, Neighbor port as CSV. Use the detail form to get model names. FortiGate and FortiSwitch neighbor output is not read yet (their configs are: use From Config)." });
             ui.add_space(4.0);
             // Nothing to paste yet? Fill the box with the made-up example network (28 devices) to try the Network tab with.
             if self.net.topo.text.trim().is_empty() && self.net.topo.attach_to.is_none() {
-                if ui.button("Try the example network").on_hover_text("Fills the box with made-up text for the example network (File > From Template > Demo Templates > Example network is the matching drawing)").clicked() {
+                if ui.button(&*crate::locale::t("Try the example network")).on_hover_text("Fills the box with made-up text for the example network (File > From Template > Demo Templates > Example network is the matching drawing)").clicked() {
                     self.net.topo.text = if config { crate::examples::example_configs() } else { crate::examples::example_neighbors() };
                     // The other kind of output goes in the second box, so one click gives a complete picture.
                     self.net.topo.extra_text = if config { crate::examples::example_neighbors() } else { crate::examples::example_configs() };
@@ -284,10 +284,10 @@ impl App {
                 ui.add(egui::TextEdit::multiline(&mut self.net.topo.text).id(paste_box_ids(config)[0]).desired_rows(10).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace).hint_text(if config { "core-sw1#show running-config\nhostname core-sw1\ninterface GigabitEthernet1/0/1\n description to ap-lobby\n switchport access vlan 10\n..." } else { "core-sw1#show cdp neighbors\nDevice ID  Local Intrfce  Holdtme  Capability  Platform  Port ID\n..." }));
             });
             ui.horizontal(|ui| {
-                if ui.button("Load files\u{2026}").on_hover_text("Choose one or several text files; each is added to the box").clicked() {
+                if ui.button(&*crate::locale::t("Load files\u{2026}")).on_hover_text("Choose one or several text files; each is added to the box").clicked() {
                     load = true;
                 }
-                if !self.net.topo.text.is_empty() && ui.button("Clear").clicked() {
+                if !self.net.topo.text.is_empty() && ui.button(&*crate::locale::t("Clear")).clicked() {
                     crate::privacy::wipe(&mut self.net.topo.text);
                 }
             });
@@ -296,7 +296,7 @@ impl App {
                 let configured = found.devices.iter().filter(|d| d.cfg.is_some()).count();
                 let summary = if found.devices.is_empty() {
                     // Only once something has been pasted, and only to say it wasn't found.
-                    if self.net.topo.text.trim().is_empty() { "Nothing recognised yet.".to_string() } else { nothing_found_message(config).to_string() }
+                    if self.net.topo.text.trim().is_empty() { crate::locale::t("Nothing recognized yet.").into_owned() } else { nothing_found_message(config).to_string() }
                 } else if configured > 0 {
                     format!("Found {} devices and {} links; read the running-config of {configured}.", found.devices.len(), found.links.len())
                 } else {
@@ -307,7 +307,7 @@ impl App {
             }
             ui.horizontal(|ui| {
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add_enabled(!found.devices.is_empty(), egui::Button::new(RichText::new(if attached_name.is_some() { "Add to the diagram" } else { "Draw the network" }).color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
+                    if ui.add_enabled(!found.devices.is_empty(), egui::Button::new(RichText::new(&*crate::locale::t(if attached_name.is_some() { "Add to the diagram" } else { "Draw the network" })).color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
                         build = true;
                     }
                     // Configs only: put them on the devices that are already drawn instead of making a new page.
@@ -316,7 +316,7 @@ impl App {
                             Some(m) if m.configs > 0 => format!("Puts each pasted config's addresses, subnets, VLANs and described ports into the data of the matching device already in the drawing (matched by hostname); nothing is drawn. {} of {} configs match.", m.configs - m.unmatched.len(), m.configs),
                             _ => "Puts each pasted config's data on the matching device already in the drawing (matched by hostname); nothing is drawn.".to_string(),
                         };
-                        if ui.add_enabled(existing.as_ref().is_some_and(|m| m.configs > m.unmatched.len()), egui::Button::new("Add to drawn devices")).on_hover_text(hover).clicked() {
+                        if ui.add_enabled(existing.as_ref().is_some_and(|m| m.configs > m.unmatched.len()), egui::Button::new(&*crate::locale::t("Add to drawn devices"))).on_hover_text(hover).clicked() {
                             add_existing = true;
                         }
                     }
@@ -337,7 +337,7 @@ impl App {
                 });
             }
             if found.links.is_empty() && found.devices.iter().any(|d| d.cfg.is_some()) {
-                ui.label(RichText::new("No links could be worked out. Name the device at the far end in each interface description (for example \"to core-sw1 Te1/0/1\"), or paste show cdp neighbors too; the devices will be drawn without links.").size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
+                ui.label(RichText::new(&*crate::locale::t("No links could be worked out. Name the device at the far end in each interface description (for example \"to core-sw1 Te1/0/1\"), or paste show cdp neighbors too; the devices will be drawn without links.")).size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
             }
             {
                 let inc = self.net.topo.include;
@@ -347,7 +347,7 @@ impl App {
                         kept.push(what);
                     }
                 }
-                ui.label(RichText::new(format!("Keeps: {}. Passwords and keys are never read.", kept.join(", "))).size(11.0).color(Color32::from_gray(110)));
+                ui.label(RichText::new(crate::locale::tf("Keeps: {}. Passwords and keys are never read.", &[&kept.iter().map(|w| crate::locale::t(w).into_owned()).collect::<Vec<_>>().join(", ")])).size(11.0).color(Color32::from_gray(110)));
             }
             if attached_name.is_none() {
                 let (title, hint, sample) = if config {
@@ -355,7 +355,7 @@ impl App {
                 } else {
                     ("Also add the root device's running config", "Optional: paste the show running-config of the device these neighbors came from (or of any of them). Its VLANs, addresses and described ports are added; the neighbors decide the links, and where an interface description says something different, the neighbor wins.", "core-sw1#show running-config\nhostname core-sw1\ninterface GigabitEthernet1/0/1\n description to ap-lobby\n...")
                 };
-                egui::CollapsingHeader::new(title).id_salt(("topo-extra", config)).default_open(!self.net.topo.extra_text.trim().is_empty()).show(ui, |ui| {
+                egui::CollapsingHeader::new(&*crate::locale::t(title)).id_salt(("topo-extra", config)).default_open(!self.net.topo.extra_text.trim().is_empty()).show(ui, |ui| {
                     ui.label(RichText::new(hint).size(11.0).color(Color32::from_gray(100)));
                     let extra_overflows = self.net.topo.extra_text.lines().count() > 5;
                     egui::ScrollArea::vertical().id_salt("topo-extra-text").min_scrolled_height(90.0).max_height(90.0).auto_shrink([false, false]).scroll([false, extra_overflows]).show(ui, |ui| {
@@ -363,11 +363,11 @@ impl App {
                     });
                 });
             }
-            egui::CollapsingHeader::new("Options: what to draw and include, stencils").id_salt(("topo-options", config)).default_open(false).show(ui, |ui| {
+            egui::CollapsingHeader::new(&*crate::locale::t("Options: what to draw and include, stencils")).id_salt(("topo-options", config)).default_open(false).show(ui, |ui| {
             if attached_name.is_none() {
                 ui.horizontal(|ui| {
-                    ui.label("This device is called");
-                    ui.add(egui::TextEdit::singleline(&mut self.net.topo.local).desired_width(140.0).hint_text("if there's no prompt"));
+                    ui.label(&*crate::locale::t("This device is called"));
+                    ui.add(egui::TextEdit::singleline(&mut self.net.topo.local).desired_width(140.0).hint_text(&*crate::locale::t("if there's no prompt")));
                 });
             }
             if !found.devices.is_empty() {
@@ -375,15 +375,15 @@ impl App {
                 let with_model = found.devices.iter().filter(|d| !d.platform.is_empty()).count();
                 if n_matched > 0 || with_model > 0 {
                     ui.label(format!("{n_matched} of {} entries match a vendor stencil. Would you like to use the vendor stencil?", found.devices.len()));
-                    ui.radio_value(&mut self.net.topo.use_stencils, false, "No \u{2014} use generic icons (default)");
-                    ui.radio_value(&mut self.net.topo.use_stencils, true, "Yes \u{2014} use the vendor stencil where the model name matches exactly");
-                    // The device the output came from is never listed as its own neighbour, so say what it is.
+                    ui.radio_value(&mut self.net.topo.use_stencils, false, &*crate::locale::t("No \u{2014} use generic icons (default)"));
+                    ui.radio_value(&mut self.net.topo.use_stencils, true, &*crate::locale::t("Yes \u{2014} use the vendor stencil where the model name matches exactly"));
+                    // The device the output came from is never listed as its own neighbor, so say what it is.
                     if self.net.topo.use_stencils {
                         ui.horizontal(|ui| {
                             ui.add_space(18.0);
                             let who = root_name.as_deref().unwrap_or("the root device");
                             ui.label(format!("Model of {who}:"));
-                            ui.add(egui::TextEdit::singleline(&mut self.net.topo.root_model).desired_width(170.0).hint_text("e.g. C9606R"));
+                            ui.add(egui::TextEdit::singleline(&mut self.net.topo.root_model).desired_width(170.0).hint_text(&*crate::locale::t("e.g. C9606R")));
                         });
                         // A typed model with no stencil of that name: say so and offer names that would match.
                         let typed = self.net.topo.root_model.trim().to_string();
@@ -394,9 +394,9 @@ impl App {
                                 ui.label(RichText::new(format!("\"{typed}\" didn't match a stencil.")).strong().size(11.5));
                                 let hints = suggest_models(&typed, &self.custom_stencils);
                                 if hints.is_empty() {
-                                    ui.label(RichText::new("No stencil has a similar name, so the root keeps the generic icon.").size(11.0));
+                                    ui.label(RichText::new(&*crate::locale::t("No stencil has a similar name, so the root keeps the generic icon.")).size(11.0));
                                 } else {
-                                    ui.label(RichText::new("Did you mean:").size(11.0));
+                                    ui.label(RichText::new(&*crate::locale::t("Did you mean:")).size(11.0));
                                     ui.horizontal_wrapped(|ui| {
                                         for h in hints {
                                             if ui.small_button(&h).clicked() {
@@ -411,25 +411,25 @@ impl App {
                             }
                         }
                         if root_name.is_none() {
-                            ui.label(RichText::new("The root device isn't known from this text; add a prompt line like core1#show cdp neighbors, or fill in \"This device is called\" above.").size(11.0).color(Color32::from_gray(100)));
+                            ui.label(RichText::new(&*crate::locale::t("The root device isn't known from this text; add a prompt line like core1#show cdp neighbors, or fill in \"This device is called\" above.")).size(11.0).color(Color32::from_gray(100)));
                         } else {
-                            ui.label(RichText::new("Typed exactly as the stencil names it (front/back views are handled for you).").size(11.0).color(Color32::from_gray(100)));
+                            ui.label(RichText::new(&*crate::locale::t("Typed exactly as the stencil names it (front/back views are handled for you).")).size(11.0).color(Color32::from_gray(100)));
                         }
                     }
                 } else if !config {
-                    ui.label(RichText::new("Model names only appear in the detail form (show cdp neighbors detail), so generic icons are used.").size(11.0).color(Color32::from_gray(100)));
+                    ui.label(RichText::new(&*crate::locale::t("Model names only appear in the detail form (show cdp neighbors detail), so generic icons are used.")).size(11.0).color(Color32::from_gray(100)));
                 }
             }
             // Which ports to look at: a quick way to see the topology without every printer and phone.
             if config || !self.net.topo.extra_text.trim().is_empty() {
                 ui.add_space(2.0);
-                ui.label(RichText::new("Which ports to draw").strong().size(12.0));
-                ui.checkbox(&mut self.net.topo.skip_access, "Leave out access ports (printers, phones, PCs)").on_hover_text("Links on ports a pasted config says are access ports are not drawn, nor are devices only reached through them");
+                ui.label(RichText::new(&*crate::locale::t("Which ports to draw")).strong().size(12.0));
+                ui.checkbox(&mut self.net.topo.skip_access, &*crate::locale::t("Leave out access ports (printers, phones, PCs)")).on_hover_text("Links on ports a pasted config says are access ports are not drawn, nor are devices only reached through them");
                 ui.horizontal(|ui| {
-                    ui.label("Only ports like:");
-                    ui.add(egui::TextEdit::singleline(&mut self.net.topo.only_ports).desired_width(150.0).hint_text("e.g. 1/1/*  or  Te*"));
+                    ui.label(&*crate::locale::t("Only ports like:"));
+                    ui.add(egui::TextEdit::singleline(&mut self.net.topo.only_ports).desired_width(150.0).hint_text(&*crate::locale::t("e.g. 1/1/*  or  Te*")));
                 });
-                ui.label(RichText::new("A pattern is matched against the port's numbers (1/1/* is the uplink module of a switch: Gi1/1/1, Te1/1/2...) or its whole name (Te*); * is any run of characters, ? is one; separate several with commas. Empty draws every port.").size(11.0).color(Color32::from_gray(100)));
+                ui.label(RichText::new(&*crate::locale::t("A pattern is matched against the port's numbers (1/1/* is the uplink module of a switch: Gi1/1/1, Te1/1/2...) or its whole name (Te*); * is any run of characters, ? is one; separate several with commas. Empty draws every port.")).size(11.0).color(Color32::from_gray(100)));
             }
             // What to include depends on what the pasted text contains.
             let any_ip = found.devices.iter().any(|d| !d.ip.is_empty());
@@ -440,27 +440,27 @@ impl App {
             let any_vlan = found.devices.iter().any(|d| d.cfg.as_ref().is_some_and(|c| !c.vlans.is_empty() || !c.vlans_in_use().is_empty())) || found.links.iter().any(|l| l.data.iter().any(|d| d.label.contains("VLAN")));
             if any_ip || any_ports || any_desc || any_vlan || root_members.is_some() || root_name.is_some() {
                 ui.add_space(2.0);
-                ui.label(RichText::new("Include on the drawing").strong().size(12.0));
+                ui.label(RichText::new(&*crate::locale::t("Include on the drawing")).strong().size(12.0));
                 if any_ip {
-                    ui.checkbox(&mut self.net.topo.include.ips, "Include IP addresses and subnets");
+                    ui.checkbox(&mut self.net.topo.include.ips, &*crate::locale::t("Include IP addresses and subnets"));
                 }
                 if any_desc {
-                    ui.checkbox(&mut self.net.topo.include.descriptions, "Include interface descriptions");
+                    ui.checkbox(&mut self.net.topo.include.descriptions, &*crate::locale::t("Include interface descriptions"));
                 }
                 if any_vlan {
-                    ui.checkbox(&mut self.net.topo.include.vlans, "Include VLAN numbers and names");
+                    ui.checkbox(&mut self.net.topo.include.vlans, &*crate::locale::t("Include VLAN numbers and names"));
                 }
                 if let Some(r) = &root_name {
                     ui.horizontal(|ui| {
                         ui.label(format!("IP address of {r}:"));
-                        ui.add(egui::TextEdit::singleline(&mut self.net.topo.root_ip).desired_width(130.0).hint_text("e.g. 10.1.0.1"));
+                        ui.add(egui::TextEdit::singleline(&mut self.net.topo.root_ip).desired_width(130.0).hint_text(&*crate::locale::t("e.g. 10.1.0.1")));
                     });
                 }
                 if any_ports {
-                    ui.checkbox(&mut self.net.topo.include.ports, "Include port information");
+                    ui.checkbox(&mut self.net.topo.include.ports, &*crate::locale::t("Include port information"));
                 }
                 if any_ip || any_ports || any_desc || any_vlan {
-                    ui.label(RichText::new("What you turn off is not stored in the drawing, its saved versions or its exports (not just hidden). Turn them off for a quick, clean view of the topology; leave them on for documentation.").size(11.0).color(Color32::from_gray(100)));
+                    ui.label(RichText::new(&*crate::locale::t("What you turn off is not stored in the drawing, its saved versions or its exports (not just hidden). Turn them off for a quick, clean view of the topology; leave them on for documentation.")).size(11.0).color(Color32::from_gray(100)));
                 }
                 // Say exactly what will be kept before anything is drawn.
                 let inc = self.net.topo.include;
@@ -481,7 +481,7 @@ impl App {
                 lines.push("Trunk or access, shown by how a link is drawn, is kept either way. Nothing else from the paste (passwords, keys, SNMP communities) is read or kept.".to_string());
                 lines.push("The pasted text itself is cleared when this window closes. The app can't clear copies the system or the clipboard may hold.".to_string());
                 egui::Frame::new().fill(Color32::from_rgb(0xF1, 0xF5, 0xFB)).inner_margin(egui::Margin::same(6)).corner_radius(3.0).show(ui, |ui| {
-                    ui.label(RichText::new("What the drawing and its exports will contain").strong().size(11.5));
+                    ui.label(RichText::new(&*crate::locale::t("What the drawing and its exports will contain")).strong().size(11.5));
                     for l in &lines {
                         ui.label(RichText::new(l).size(11.0));
                     }
@@ -489,9 +489,9 @@ impl App {
                 // The stack question is its own group, after the addresses and ports.
                 if root_members.is_some() {
                     ui.add_space(6.0);
-                    ui.label(RichText::new("Switch stack").strong().size(12.0));
-                    ui.checkbox(&mut self.net.topo.include.stack, "Treat the root as a switch stack");
-                    ui.label(RichText::new("Off: the stack is one device. On: each member is its own box inside a stack frame.").size(11.0).color(Color32::from_gray(100)));
+                    ui.label(RichText::new(&*crate::locale::t("Switch stack")).strong().size(12.0));
+                    ui.checkbox(&mut self.net.topo.include.stack, &*crate::locale::t("Treat the root as a switch stack"));
+                    ui.label(RichText::new(&*crate::locale::t("Off: the stack is one device. On: each member is its own box inside a stack frame.")).size(11.0).color(Color32::from_gray(100)));
                 }
             }
             });

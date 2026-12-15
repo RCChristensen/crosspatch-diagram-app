@@ -4,11 +4,11 @@ Written 2026-11-15 as a working checklist. It describes what the project does ab
 the starred items (*) are for you or your legal team to decide.
 
 ## 1. Open-source packages the program is built from
-* 256 packages (see `Cargo.lock`), under permissive licences: MIT, Apache-2.0, BSD-2/3-Clause, ISC, Zlib, 0BSD, Unicode-3.0,
-  Unlicense, plus the fonts' own licences (OFL-1.1, Ubuntu Font Licence 1.0). None is GPL/LGPL/AGPL: where a package offers a
+* 256 packages (see `Cargo.lock`), under permissive licenses: MIT, Apache-2.0, BSD-2/3-Clause, ISC, Zlib, 0BSD, Unicode-3.0,
+  Unlicense, plus the fonts' own licenses (OFL-1.1, Ubuntu Font Licence 1.0). None is GPL/LGPL/AGPL: where a package offers a
   choice that includes the GPL, the permissive choice is used. `cargo deny` (run by the installer script) enforces this list.
-* **What these licences require when you hand someone the program:** keep each package's copyright and licence text with it.
-  `installer/THIRD-PARTY-NOTICES.txt` lists every package with its licence and holds the licence texts; the installer puts it
+* **What these licenses require when you hand someone the program:** keep each package's copyright and license text with it.
+  `installer/THIRD-PARTY-NOTICES.txt` lists every package with its license and holds the license texts; the installer puts it
   in the disk image as "Third-party notices.txt" and `Read me first.txt` points to it. Regenerate it when `Cargo.lock` changes
   with `python3 installer/make_third_party_notices.py`.
 * Apache-2.0 packages: their NOTICE files, where they have one, are included in the same file.
@@ -21,7 +21,7 @@ into the app, drawings or exports.
 ## 3. Vendor stencils (Cisco, Fortinet, Palo Alto)
 * Not part of the source repository; pinned by hash in `installer/bundled-stencils.sha256` and built into the disk image.
 * **Whether those vendors let you redistribute their stencil files is yours to confirm** (already in `REMAINING-ISSUES.md`).
-  Use them inside your own organisation until confirmed, or ship the app without them.
+  Use them inside your own organization until confirmed, or ship the app without them.
 * Pictures drawn by Diagram++ (generic, cloud, cabling, power, UML, entity-relationship, BPMN, electrical, P&ID, HVAC,
   floor-plan parts...) are original line drawings made for this project. **No cloud provider's own artwork is used or
   imitated** (AWS, Azure and Google Cloud icons are their owners' trademarks and artwork); the Cloud Services set uses neutral names.
@@ -44,8 +44,8 @@ into the app, drawings or exports.
 
 ## 5. The app's own code and icon
 * The code and the app icon are the project's own work, owned by Richard Christensen (written in free time, on the owner's account).
-  The licence chosen on 2026-11-15 is **private, all rights reserved**: the `LICENSE` file says so, `Cargo.toml` points at it (and
-  marks the crate private), the app's Info.plist carries the copyright line, and the disk image has "Licence.txt" and a licence
+  The license chosen on 2026-11-15 is **private, all rights reserved**: the `LICENSE` file says so, `Cargo.toml` points at it (and
+  marks the crate private), the app's Info.plist carries the copyright line, and the disk image has "License.txt" and a license
   paragraph in its read-me. Anyone given a copy may run it; nobody may copy, change or share it without written permission. To
   open it up later, replace `LICENSE` with MIT or Apache-2.0 (every package it contains allows that) and say so in the read-me.
   This is a practical checklist, not legal advice.
@@ -75,7 +75,7 @@ into the app, drawings or exports.
   There is no encryption beyond what macOS provides, so no export-control filing is expected. *
 
 ## 7. Keeping this true
-* When a dependency is added or updated: run `cargo deny check`, regenerate the third-party notices, and look at the licence.
-* When a stencil, icon or font is added: record where it came from and its licence here or in `FONT-LICENSING.md`.
-* Each release's disk image carries "Licence.txt" (this app's own terms), a software bill of materials (every package, version, licence and source) next to the licence
+* When a dependency is added or updated: run `cargo deny check`, regenerate the third-party notices, and look at the license.
+* When a stencil, icon or font is added: record where it came from and its license here or in `FONT-LICENSING.md`.
+* Each release's disk image carries "License.txt" (this app's own terms), a software bill of materials (every package, version, license and source) next to the license
   texts; the release script writes it from the locked dependency tree.

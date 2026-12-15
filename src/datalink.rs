@@ -85,7 +85,7 @@ impl Page {
         let mut changed = self.respace_lists();
         let boxes: Vec<(u64, Rect, ShapeKind)> = self.shapes.iter().filter(|s| s.kind.is_container() && s.angle.abs() < 0.01).map(|s| (s.id, s.bounds(), s.kind)).collect();
         for (id, b, kind) in boxes {
-            // Members: shapes whose centre lies inside the container.
+            // Members: shapes whose center lies inside the container.
             let mut need = b;
             for s in self.shapes.iter().filter(|s| s.id != id && !s.kind.is_container() && b.contains(s.center)) {
                 let sb = s.bounds();
@@ -279,17 +279,17 @@ impl App {
             ui.label(RichText::new(format!("{} rows, {} columns", self.link.rows.len(), self.link.headers.len())).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(6.0);
             egui::Grid::new("linkgrid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Spreadsheet column:");
+                ui.label(&*crate::locale::t("Spreadsheet column:"));
                 egui::ComboBox::from_id_salt("keycol").selected_text(&link.key_column).show_ui(ui, |ui| {
                     for h in &self.link.headers {
                         ui.selectable_value(&mut link.key_column, h.clone(), h);
                     }
                 });
                 ui.end_row();
-                ui.label("matches shape's:");
+                ui.label(&*crate::locale::t("matches shape's:"));
                 let shown = if link.match_field.is_empty() { "Text (label)".to_string() } else { link.match_field.clone() };
                 egui::ComboBox::from_id_salt("matchfield").selected_text(shown).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut link.match_field, String::new(), "Text (label)");
+                    ui.selectable_value(&mut link.match_field, String::new(), &*crate::locale::t("Text (label)"));
                     for l in &labels {
                         ui.selectable_value(&mut link.match_field, l.clone(), l);
                     }
@@ -299,7 +299,7 @@ impl App {
             if self.link.tables.len() > 1 {
                 let before = link.table.clone();
                 ui.horizontal(|ui| {
-                    ui.label("Database table:");
+                    ui.label(&*crate::locale::t("Database table:"));
                     egui::ComboBox::from_id_salt("dbtable").selected_text(&link.table).show_ui(ui, |ui| {
                         for t in &self.link.tables {
                             ui.selectable_value(&mut link.table, t.clone(), t);
@@ -313,10 +313,10 @@ impl App {
                         self.link.rows = r;
                     }
             }
-            ui.checkbox(&mut link.add_missing, "Add a shape for every row that matches no shape yet").on_hover_text("Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page.");
-            ui.label(RichText::new("Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).").size(11.0).color(Color32::from_gray(110)));
+            ui.checkbox(&mut link.add_missing, &*crate::locale::t("Add a shape for every row that matches no shape yet")).on_hover_text("Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page.");
+            ui.label(RichText::new(&*crate::locale::t("Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).")).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(6.0);
-            if ui.add(crate::app::primary_button("Link Data")).clicked() {
+            if ui.add(crate::app::primary_button(&*crate::locale::t("Link Data"))).clicked() {
                 apply = true;
             }
         });
@@ -599,7 +599,7 @@ mod tests {
         let mut c = Shape::new(1, ShapeKind::Container, pos2(300.0, 300.0));
         c.size = vec2(200.0, 150.0);
         p.shapes.push(c);
-        // A shape centred inside but sticking out past the right edge.
+        // A shape centered inside but sticking out past the right edge.
         p.shapes.push(Shape::new(2, ShapeKind::Rectangle, pos2(380.0, 320.0)));
         assert!(p.fit_containers());
         let cb = p.shape(1).unwrap().bounds();
@@ -614,7 +614,7 @@ mod tests {
         c.size = vec2(200.0, 300.0);
         c.data.push(DataField { label: LIST_FIELD.into(), value: "Vertical".into() });
         p.shapes.push(c);
-        // Three boxes dropped untidily: out of order, off centre, unequal gaps.
+        // Three boxes dropped untidily: out of order, off center, unequal gaps.
         for (id, x, y) in [(2u64, 320.0f32, 330.0f32), (3, 270.0, 250.0), (4, 300.0, 400.0)] {
             let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(x, y));
             s.size = vec2(80.0, 40.0);
@@ -626,7 +626,7 @@ mod tests {
         assert_eq!(order.iter().map(|s| s.id).collect::<Vec<_>>(), vec![3, 2, 4], "ordered by where they sat");
         let gap = |a: &Shape, b: &Shape| b.bounds().min.y - a.bounds().max.y;
         assert!((gap(order[0], order[1]) - LIST_GAP).abs() < 0.01 && (gap(order[1], order[2]) - LIST_GAP).abs() < 0.01);
-        assert!(order.iter().all(|s| (s.center.x - p.shape(1).unwrap().center.x).abs() < 0.01), "centred in the list");
+        assert!(order.iter().all(|s| (s.center.x - p.shape(1).unwrap().center.x).abs() < 0.01), "centered in the list");
         assert!(p.shape(1).unwrap().bounds().contains_rect(order[2].bounds()), "the container fits them");
         let (y0, y1) = (order[0].center.y, order[1].center.y);
         assert!(!p.fit_containers(), "tidy stays tidy");

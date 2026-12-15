@@ -134,7 +134,7 @@ pub fn parse(text: &str) -> Vec<RouteLine> {
 /// Plain-words counts of what was read, for the window.
 pub fn summary(routes: &[RouteLine]) -> String {
     if routes.is_empty() {
-        return "No routes recognised yet. Paste the output of show ip route.".into();
+        return "No routes recognized yet. Paste the output of show ip route.".into();
     }
     let n = |c: char| routes.iter().filter(|r| r.code == c).count();
     let mut parts = Vec::new();
@@ -256,7 +256,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.label(if kind == PasteKind::Routes { summary(&routes) } else { crate::vlantable::summary(&vlans) });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add_enabled(found > 0, egui::Button::new(RichText::new("Add to the device").color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
+                    if ui.add_enabled(found > 0, egui::Button::new(RichText::new(&*crate::locale::t("Add to the device")).color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
                         add = true;
                     }
                 });

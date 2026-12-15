@@ -1,0 +1,943 @@
+# Dansk (Danish). A language file: every line is  English message = Danish message, and a message with no line stays in English.
+# {} stands for a number or name filled in by the program; keep it in the answer. Written by Claude, not yet read by a native speaker:
+# corrections are welcome (edit the line, nothing else changes). Terms follow the Danish Office and Visio wording where there is one.
+@whole
+# Tabs
+File = Filer
+Home = Hjem
+Insert = Indsæt
+Design = Design
+View = Vis
+Review = Gennemse
+Network = Netværk
+Servers = Servere
+Data = Data
+# Ribbon
+Link Data = Sammenkæd data
+Refresh Data = Opdater data
+Macros = Makroer
+Data Visuals = Datavisualiseringer
+Shape Data Report = Rapport over figurdata
+Excel Workbook = Excel-projektmappe
+Generate View = Opret visning
+Data Graphics = Datagrafik
+External Data = Eksterne data
+Display Data = Vis data
+Reports = Rapporter
+Drawing Scale = Tegningsmålestok
+Dimension Line = Målelinje
+Orientation = Retning
+Size = Størrelse
+Custom Size = Brugerdefineret størrelse
+Watermark = Vandmærke
+Background = Baggrund
+Re-Layout Page = Omarranger side
+Themes = Temaer
+Page Setup = Sideopsætning
+Layout = Layout
+New = Ny
+From Template = Fra skabelon
+Open = Åbn
+Save = Gem
+Save As = Gem som
+Print = Udskriv
+Version History = Versioner
+Save a Version = Gem version
+Undo = Fortryd
+Redo = Gentag
+Undo List = Fortrydliste
+Back to Saved = Sidst gemt
+Import Stencil = Importér stencil
+Import Folder = Importér mappe
+Export Calendar = Eksportér kalender
+Add to Calendar = Til kalender
+Saved Copies = Gemte kopier
+Properties = Egenskaber
+Help & Privacy = Hjælp og privatliv
+Welcome Tour = Rundvisning
+Export = Eksportér
+Drawing = Tegning
+History = Historik
+Stencils = Stencils
+Calendar = Kalender
+Privacy = Privatliv
+Info = Info
+Help = Hjælp
+About = Om
+Paste = Sæt ind
+Format Painter = Overfør format
+Copy as Picture = Kopiér som billede
+Pointer Tool = Markørværktøj
+Connector = Forbindelse
+Text = Tekst
+Bring to Front = Placér forrest
+Send to Back = Placér bagest
+Cut = Klip
+Copy = Kopiér
+Duplicate = Duplikér
+Line = Linje
+Rotate = Roter
+Select All = Markér alle
+Delete = Slet
+Fill = Udfyldning
+Effects = Effekter
+Operations = Handlinger
+Align = Justér
+Position = Placering
+Lock = Lås
+Group = Gruppér
+Clipboard = Udklipsholder
+Font = Skrifttype
+Tools = Værktøjer
+Shape Styles = Figurtypografier
+Arrange = Arrangér
+Editing = Redigering
+Blank Page = Tom side
+Delete Page = Slet side
+Wall = Væg
+Room Areas = Rumarealer
+Dimension Walls = Mål vægge
+Container = Beholder
+Swimlane = Svømmebane
+Callout = Billedforklaring
+Header & Footer = Sidehoved og sidefod
+Title Block = Titelfelt
+Note = Note
+Text Box = Tekstboks
+Rectangle = Rektangel
+Ellipse = Ellipse
+Picture = Billede
+SVG as Shapes = SVG som figurer
+Crop Picture = Beskær billede
+Adjust Picture = Justér billede
+Number Shapes = Nummerér figurer
+Line Roles = Linjeroller
+Pages = Sider
+Floor Plan = Plantegning
+Diagram Parts = Diagramdele
+Illustrations = Illustrationer
+Pictures = Billeder
+Styles = Typografier
+Replace Shape = Erstat figur
+From Neighbors = Fra naboer
+From Config = Fra konfiguration
+Link Speeds = Hastigheder
+Find Weak Points = Find svage punkter
+Trace Path = Spor sti
+Failure Test = Fejltest
+IP Planner = IP-planlægger
+Config Lines = Konfig.linjer
+Reachability = Nåbarhed
+Drift Check = Afvigelser
+Color by Data = Farv efter data
+Legend = Signatur
+Check IPs = Kontrollér IP-adresser
+Cable List = Kabelliste
+Inventory = Inventar
+Rack Report = Rackrapport
+More Checks = Flere kontroller
+Network Views = Visninger
+Link Type = Linktype
+Rack Size = Rackstørrelse
+Topology = Topologi
+Analyze = Analysér
+Plan and Compare = Planlæg og sammenlign
+Links and Colors = Links og farver
+Network Reports = Netværksrapporter
+Accessibility = Tilgængelighed
+Compare Tabs = Sammenlign faner
+Compare Drawings = Sammenlign tegninger
+Check Diagram = Kontrollér diagram
+Rules = Regler
+New Comment = Ny kommentar
+Comments = Kommentarer
+Find & Replace = Søg og erstat
+Spelling = Stavekontrol
+Layers = Lag
+Proofing = Korrektur
+Compare = Sammenlign
+Diagram Rules = Diagramregler
+Organize = Organisér
+Add Server = Tilføj server
+Read a Host = Aflæs en vært
+Server Drift = Serverafvigelse
+Dependencies = Afhængigheder
+Depends On Line = Afhængighedslinje
+Host Capacity = Værtskapacitet
+Depends On Selected = Afhænger af markerede
+Hosts = Værter
+Plan = Plan
+Full Screen = Fuld skærm
+Present = Præsentér
+Overview = Oversigt
+Zoom to Selection = Zoom til markering
+Fit to Window = Tilpas til vindue
+100% = 100 %
+Zoom In = Zoom ind
+Zoom Out = Zoom ud
+Window = Vindue
+Show = Vis
+Appearance = Udseende
+Visual Aids = Visuelle hjælpemidler
+Task Panes = Opgaveruder
+Views = Visninger
+Zoom = Zoom
+# Window titles
+Open this link? = Åbn dette link?
+Web or SSH link = Web- eller SSH-link
+Accessibility check = Tilgængelighedstjek
+Network Planner = Netværksplanlægger
+IP check = IP-kontrol
+Header and footer = Sidehoved og sidefod
+Grid and Snap = Gitter og fastgør
+Name this port = Navngiv denne port
+Find and Replace = Søg og erstat
+Document Properties = Dokumentegenskaber
+Drawing scale = Tegningsmålestok
+Set a data field on the selected shapes = Angiv et datafelt på de markerede figurer
+Resilience Map = Robusthedskort
+Array = Mønster
+What do you want to do? = Hvad vil du gøre?
+Pivot Diagram = Pivotdiagram
+Version history = Versionshistorik
+Saved copies on this Mac = Gemte kopier på denne Mac
+Link Data to Shapes = Sammenkæd data med figurer
+Overview and Views = Oversigt og visninger
+Welcome = Velkommen
+New from template = Ny fra skabelon
+Diagram from Text = Diagram fra tekst
+Service Dependencies = Tjenesteafhængigheder
+Server Inventory = Serverinventar
+# Menu items
+Weight = Tykkelse
+Web page, all pages (.html) = Webside, alle sider (.html)
+Visio copy (.vsdx) = Visio-kopi (.vsdx)
+VLAN view = VLAN-visning
+Use this size = Brug denne størrelse
+Use these words = Brug disse ord
+Uplink Load = Uplink-belastning
+Trunk Check = Trunk-kontrol
+Timeline from a table = Tidslinje fra en tabel
+Snap to grid = Fastgør til gitter
+Show markers = Vis markører
+Shapes = Figurer
+Save the selected shape's look = Gem den markerede figurs udseende
+SVG vector (.svg) = SVG-vektor (.svg)
+Ruler = Lineal
+Route around shapes = Led uden om figurer
+Rotate Right 90° = Roter 90° til højre
+Rotate Left 90° = Roter 90° til venstre
+Remove watermark = Fjern vandmærke
+Pivot diagram = Pivotdiagram
+Per-area views = Visninger pr. område
+Page breaks = Sideskift
+PNG quality = PNG-kvalitet
+PNG picture (.png) = PNG-billede (.png)
+PDF, this page only = PDF, kun denne side
+PDF, every page (.pdf) = PDF, alle sider (.pdf)
+Org chart from a table = Organisationsdiagram fra en tabel
+Offset Outline = Forskyd kontur
+No Line = Ingen linje
+No Fill = Ingen udfyldning
+Match system = Følg systemet
+Make Same Size = Gør lige store
+Lock Aspect Ratio = Lås proportioner
+Line jumps = Linjespring
+IP / subnet view = IP-/undernetvisning
+Hide all = Skjul alle
+Gantt chart from a table = Gantt-diagram fra en tabel
+Freehand = Frihånd
+Format Shape = Formatér figur
+Flowchart: Top to Bottom = Rutediagram: oppefra og ned
+Flowchart: Left to Right = Rutediagram: fra venstre mod højre
+Flip Vertical = Vend lodret
+Flip Horizontal = Vend vandret
+Fit to Text = Tilpas til tekst
+Fit Page to Drawing = Tilpas side til tegning
+ERD from a database file = ER-diagram fra en databasefil
+Distribute Vertically = Fordel lodret
+Distribute Horizontally = Fordel vandret
+Diagram from text = Diagram fra tekst
+Dashes = Streger
+Dark appearance = Mørkt udseende
+Curve = Kurve
+Check BPMN Flows = Kontrollér BPMN-flows
+Centimeter ruler = Centimeterlineal
+Auto-size to Text = Tilpas automatisk til tekst
+Arc = Bue
+All pages = Alle sider
+Alignment guides = Justeringshjælpelinjer
+Active Directory diagram from a table = Active Directory-diagram fra en tabel
+# Shapes panel: stencil names and panel text
+Basic Shapes = Grundfigurer
+Basic Flowchart = Grundlæggende rutediagram
+Arrow Shapes = Pilefigurer
+Cross-Functional Flowchart = Tværfunktionelt rutediagram
+Org Chart & People = Organisation og personer
+Callouts & Containers = Billedforklaringer og beholdere
+Cabling & Telecom = Kabling og telekom
+Cloud Services = Cloudtjenester
+Data Center = Datacenter
+Generic = Generelt
+Generic icons = Generelle ikoner
+Labeling = Mærkning
+Office & Floor Plan = Kontor og plantegning
+Power & Facilities = Strøm og faciliteter
+Project & Timeline = Projekt og tidslinje
+Security Tools = Sikkerhedsværktøjer
+Voice & Video = Tale og video
+Wireless & IoT = Trådløst og IoT
+Floor Plan Parts = Plantegningsdele
+Entity Relationship = Entitetsrelation
+My Shapes = Mine figurer
+Hidden = Skjulte
+Results = Resultater
+Search shapes = Søg figurer
+Loading = Indlæser
+Loading vendor stencils = Indlæser leverandørernes stencils
+Pin = Fastgør
+Unpin = Frigør
+pinned = fastgjort
+Hide = Skjul
+# Format panel
+Format Page = Formatér side
+Format Connector = Formatér forbindelse
+{} shapes, {} connectors = {} figurer, {} forbindelser
+{} page(s) in this drawing = {} side(r) i denne tegning
+Tip: select a shape to change its fill, line, text and size here. = Tip: markér en figur for at ændre dens udfyldning, linje, tekst og størrelse her.
+Portrait = Stående
+Landscape = Liggende
+Color = Farve
+No fill = Ingen udfyldning
+Solid fill = Ensfarvet udfyldning
+Gradient = Farveovergang
+Two colors = To farver
+Second color = Anden farve
+Middle color = Mellemfarve
+Add = Tilføj
+Direction = Retning
+Top to bottom = Oppefra og ned
+Left to right = Fra venstre mod højre
+Pattern = Mønster
+Horizontal lines = Vandrette linjer
+Vertical lines = Lodrette linjer
+Diagonal lines / = Diagonale linjer /
+Diagonal lines \ = Diagonale linjer \
+Cross-hatch = Krydsskravering
+Dots = Prikker
+Transparency = Gennemsigtighed
+Shadow = Skygge
+Shadow size = Skyggestørrelse
+None = Ingen
+Small = Lille
+Medium = Mellem
+Large = Stor
+Extra large = Ekstra stor
+Glow = Glød
+Soft edges = Bløde kanter
+Bevel = Affasning
+3-D depth = 3D-dybde
+Reflection = Refleksion
+No line = Ingen linje
+Solid line = Optrukket linje
+Dash type = Stregtype
+Line ends = Linjeender
+Flat = Flad
+Round = Rund
+Square = Firkantet
+Square (sticks out half a line width) = Firkantet (stikker en halv linjebredde ud)
+Corners = Hjørner
+Sharp = Skarp
+Cut off = Afskåret
+Cut off (shown sharp on screen, exact in PDF and pictures) = Afskåret (vises skarpt på skærmen, præcist i PDF og billeder)
+Routing = Føring
+Right-angle = Retvinklet
+Straight = Ret
+Curved = Buet
+Rounded = Afrundet
+Begin arrow = Startpil
+End arrow = Slutpil
+Arrow size = Pilestørrelse
+Filled arrow = Udfyldt pil
+Open arrow = Åben pil
+Diamond = Rombe
+Bar (T) = Tværstreg (T)
+Hollow triangle (inheritance) = Hul trekant (nedarvning)
+Hollow diamond (aggregation) = Hul rombe (aggregering)
+Many (crow's foot) = Mange (kragefod)
+Exactly one = Præcis én
+Zero or many = Nul eller flere
+Zero or one = Nul eller én
+Solid = Optrukket
+Dash = Stiplet
+Dot = Prik
+Long dash = Lang streg
+Dash-dot = Streg-prik
+Style = Stil
+Left = Venstre
+Center = Centreret
+Right = Højre
+Up and down = Lodret
+Top = Top
+Middle = Midten
+Bottom = Bund
+Across = Vandret
+Down = Nedad
+Up = Opad
+Down (turned a quarter, clockwise) = Nedad (drejet en kvart omgang med uret)
+Up (turned a quarter, anticlockwise) = Opad (drejet en kvart omgang mod uret)
+Margin = Margen
+Shape Data = Figurdata
+Size & Position = Størrelse og placering
+Link = Link
+# Windows: buttons, labels and short messages
++ Add link field = + Tilføj linkfelt
++ Add rule = + Tilføj regel
++ Add visual = + Tilføj visualisering
++ New Comment = + Ny kommentar
+Add Layer = Tilføj lag
+Add to drawn devices = Føj til tegnede enheder
+Also add neighbors = Tilføj også naboer
+Apply to every page = Anvend på alle sider
+Author = Forfatter
+Cancel = Annuller
+Check = Kontrollér
+Check Again = Kontrollér igen
+Check again = Kontrollér igen
+Clear = Ryd
+Columns = Kolonner
+Commands = Kommandoer
+Comment = Kommentar
+Company = Firma
+Config lines = Konfigurationslinjer
+Connect = Forbind
+Date = Dato
+Default = Standard
+Description = Beskrivelse
+Draw = Tegn
+Draw the network = Tegn netværket
+Drift check = Afvigelsestjek
+Find = Find
+Find Next = Find næste
+Find what: = Find hvad:
+Fit = Tilpas
+Footer = Sidefod
+From = Fra
+Gap across (pt) = Mellemrum på tværs (pt)
+Gap down (pt) = Mellemrum nedad (pt)
+Getting started = Kom godt i gang
+Grid lines every = Gitterlinjer hver
+Header = Sidehoved
+IP planner = IP-planlægger
+Keyboard shortcuts = Tastaturgenveje
+Keywords = Nøgleord
+Link type = Linktype
+Load a file... = Indlæs en fil...
+Load files… = Indlæs filer…
+Look = Udseende
+Make the copies = Opret kopierne
+Margins = Margener
+Match case = Forskel på store og små bogstaver
+Name = Navn
+Next = Næste
+Nothing to fix. = Intet at rette.
+Nothing to undo yet. = Intet at fortryde endnu.
+Number the selected shapes = Nummerér de markerede figurer
+Only the selected shapes = Kun de markerede figurer
+Paper = Papir
+Port at end = Port i enden
+Port at start = Port i starten
+Prefix = Præfiks
+Range = Område
+Remove selection from layers = Fjern markeringen fra lag
+Remove the scale = Fjern målestokken
+Replace = Erstat
+Replace All = Erstat alle
+Replace with: = Erstat med:
+Reset = Nulstil
+Resolved = Løst
+Revision = Revision
+Rows = Rækker
+Save properties = Gem egenskaber
+Save this view = Gem denne visning
+Scale = Målestok
+Select a shape first = Markér en figur først
+Set link speeds = Angiv linkhastigheder
+Set the size = Angiv størrelsen
+Show on page = Vis på siden
+Show the grid = Vis gitteret
+Show the rulers = Vis linealerne
+Show title block = Vis titelfelt
+Site = Lokation
+Snap to = Fastgør til
+Speed = Hastighed
+Start at = Start ved
+Start from a preset = Start fra en forudindstilling
+Start from something = Start med noget
+Status presets = Statusforudindstillinger
+Title = Titel
+Try the example inventory = Prøv eksempelinventaret
+Try the example network = Prøv eksempelnetværket
+No problems found. = Ingen problemer fundet.
+No spelling mistakes found. = Ingen stavefejl fundet.
+Nothing recognized yet. = Intet genkendt endnu.
+Nothing to paste? = Intet at sætte ind?
+Draw topology from neighbors = Tegn topologi fra naboer
+Draw topology from running configs = Tegn topologi fra kørende konfigurationer
+New drawing = Ny tegning
+(no macros yet) = (ingen makroer endnu)
+(not used) = (bruges ikke)
+Ungrouped = Ugrupperede
+Use = Brug
+Use this = Brug denne
+Visible = Synlig
+Welcome to Diagram++ = Velkommen til Diagram++
+Write a comment… = Skriv en kommentar…
+Network Checks — Weak Points = Netværkskontroller — svage punkter
+No comments on this page yet. = Ingen kommentarer på denne side endnu.
+Named views of this page = Navngivne visninger af denne side
+Preview of the page on screen = Forhåndsvisning af siden på skærmen
+Snap to the grid while dragging = Fastgør til gitteret under trækning
+Tile a big page across several sheets = Opdel en stor side på flere ark
+Fit each page on one sheet = Tilpas hver side til ét ark
+Fit each page to a number of sheets = Tilpas hver side til et antal ark
+Hidden layers aren't drawn; locked layers can't be selected. = Skjulte lag tegnes ikke; låste lag kan ikke markeres.
+No data leaves this Mac = Ingen data forlader denne Mac
+Nothing has changed since the last save = Intet er ændret siden sidste gemning
+# Welcome tour
+{} of {} = {} af {}
+Done = Færdig
+Back = Tilbage
+A diagramming app for networks and everything else. Nothing you draw or paste leaves this Mac: the app has no network access at all. = Et tegneprogram til netværk og alt muligt andet. Intet, du tegner eller sætter ind, forlader denne Mac: appen har slet ingen netværksadgang.
+Build a network from text = Byg et netværk ud fra tekst
+Check it = Kontrollér det
+Find your way = Find vej
+Make it yours = Gør det til dit eget
+Drag shapes from the Shapes panel on the left onto the page, or press Cmd-K and type what you want (try "rectangle"). Draw lines with the Connector tool and glue them to shapes. = Træk figurer fra panelet Figurer til venstre over på siden, eller tryk Cmd-K og skriv, hvad du vil have (prøv "rektangel"). Tegn linjer med forbindelsesværktøjet og fastgør dem til figurerne.
+On the Network tab, From Neighbors and From Config read pasted show cdp or running-config text and draw the topology for you. File > From Template > Example network has a ready-made one to try. = På fanen Netværk læser Fra naboer og Fra konfiguration indsat tekst fra show cdp eller running-config og tegner topologien for dig. Filer > Fra skabelon > Eksempelnetværk har et færdigt, du kan prøve.
+Find Weak Points, Trace Path, Failure Test, IP Planner and the other checks on the Network tab read the drawing as a network. Review > Check Diagram applies your own rules. = Find svage punkter, Spor sti, Fejltest, IP-planlægger og de andre kontroller på fanen Netværk læser tegningen som et netværk. Gennemse > Kontrollér diagram anvender dine egne regler.
+Cmd-K searches every command. View > Overview shows a map of the page and remembers named views. The Undo List (File tab) shows every step in words. = Cmd-K søger i alle kommandoer. Vis > Oversigt viser et kort over siden og husker navngivne visninger. Fortrydliste (fanen Filer) viser hvert trin i ord.
+View > Dark appearance (or the Dark/Light button at the bottom right) switches the look. File > Help & Privacy lists every shortcut and exactly what the app keeps on this Mac. = Vis > Mørkt udseende (eller knappen Mørk/Lys nederst til højre) skifter udseende. Filer > Hjælp og privatliv viser alle genveje og præcis, hvad appen gemmer på denne Mac.
+# Window descriptions (a tab separates the message from its answer, because some contain =)
+A macro is a list of commands, one per line, run on the current page. Example:	En makro er en liste af kommandoer, én pr. linje, som køres på den aktuelle side. Eksempel:
+A shape's data draws a bar, icon or badge on it: a number is judged by the limits below, words like Up / Down / Maintenance by their meaning.	En figurs data tegner en søjle, et ikon eller et mærke på den: et tal vurderes efter grænserne herunder, ord som Op / Ned / Vedligeholdelse efter deres betydning.
+A small circuit: battery, switch, resistor, lamp and ground, wired with lines that end on the symbols' leads. The Electrical shapes (resistor, capacitor, inductor, diode, transformer, meters...) are in the Shapes panel.	Et lille kredsløb: batteri, kontakt, modstand, lampe og jord, forbundet med linjer, der ender på symbolernes ben. Elfigurerne (modstand, kondensator, spole, diode, transformer, målere...) findes i panelet Figurer.
+A small process flowchart and org chart to start from.	Et lille procesdiagram og organisationsdiagram at starte fra.
+Accessibility check: nothing to fix	Tilgængelighedstjek: intet at rette
+Actual:	Faktisk:
+Add Message: select the two lifelines first	Tilføj meddelelse: markér først de to livslinjer
+Add as a new host	Tilføj som ny vært
+Added callout	Billedforklaring tilføjet
+Added container	Beholder tilføjet
+Added ellipse	Ellipse tilføjet
+Added note	Note tilføjet
+Added rectangle	Rektangel tilføjet
+Added swimlane	Svømmebane tilføjet
+Adjust Picture: select one picture first	Justér billede: markér først ét billede
+Align to Page: select the shapes to place first	Justér til side: markér først de figurer, der skal placeres
+Alignment guides (snap to other shapes' edges, middles and equal gaps)	Justeringshjælpelinjer (fastgør til andre figurers kanter, midter og lige afstande)
+Also add the root device's running config	Tilføj også rodenhedens kørende konfiguration
+Also write the number in front of each label	Skriv også nummeret foran hver etiket
+An abstract class with two subclasses (hollow-triangle inheritance) and an association with its counts. The UML shapes (class, interface, actor, use case, state, lifeline...) are in the Shapes panel.	En abstrakt klasse med to underklasser (nedarvning med hul trekant) og en association med dens antal. UML-figurerne (klasse, grænseflade, aktør, brugstilfælde, tilstand, livslinje...) findes i panelet Figurer.
+Appearance: matches the Mac's light or dark setting	Udseende: følger Macens lyse eller mørke indstilling
+As-built:	Som bygget:
+BPMN flows: no problems (lines set with Line Roles are checked against the pools)	BPMN-flows: ingen problemer (linjer sat med Linjeroller kontrolleres mod poolerne)
+BPMN message flow: select one or more lines first	BPMN-meddelelsesflow: markér først én eller flere linjer
+BPMN sequence flow: select one or more lines first	BPMN-sekvensflow: markér først én eller flere linjer
+Bates numbers: prefix	Bates-numre: præfiks
+Block size /	Blokstørrelse /
+Centimeter ruler (inches when off)	Centimeterlineal (tommer når slået fra)
+Choose at least two tabs. Open a drawing in another tab first (File > Open opens each file in its own tab).	Vælg mindst to faner. Åbn først en tegning i en anden fane (Filer > Åbn åbner hver fil i sin egen fane).
+Click a step to go back to just before it.	Klik på et trin for at gå tilbage til lige før det.
+Click or drag in the map to move there.	Klik eller træk i kortet for at flytte derhen.
+Compares the drawing with the output pasted in From Neighbors and From Config. Click a line to go to it in the drawing.	Sammenligner tegningen med det output, der er indsat i Fra naboer og Fra konfiguration. Klik på en linje for at gå til den i tegningen.
+Connect Shapes: select two or more shapes first, one after the other in the order to join them	Forbind figurer: markér først to eller flere figurer, én efter én i den rækkefølge, de skal forbindes
+Copy the selected shapes into a grid. The selection is the first cell; the other cells are copies, with the lines between selected shapes.	Kopiér de markerede figurer til et gitter. Markeringen er den første celle; de andre celler er kopier, med linjerne mellem de markerede figurer.
+Crop Picture: select one picture first	Beskær billede: markér først ét billede
+Customers, orders, order lines and products as tables, joined with crow's-foot lines (exactly one, zero or many). The Entity Relationship shapes are in the Shapes panel.	Kunder, ordrer, ordrelinjer og produkter som tabeller, forbundet med kragefodslinjer (præcis én, nul eller mange). Entitetsrelationsfigurerne findes i panelet Figurer.
+Delete all saved copies now...	Slet alle gemte kopier nu...
+Delete saved versions of this drawing	Slet gemte versioner af denne tegning
+Depends On: drag from the thing that needs, to the thing it needs (as many as you like; Esc or the button again when done)	Afhænger af: træk fra det, der har brug for, til det, det har brug for (så mange du vil; Esc eller knappen igen, når du er færdig)
+Depends On: select the shapes in order first (click one, then Shift-click the others)	Afhænger af: markér først figurerne i rækkefølge (klik på én, derefter Skift-klik på de andre)
+Devices read from the pasted configs:	Enheder læst fra de indsatte konfigurationer:
+Dimension line added — drag its ends to measure; it reads in the page's drawing scale	Målelinje tilføjet — træk i enderne for at måle; den vises i sidens tegningsmålestok
+Edit Points: select one shape first	Redigér punkter: markér først én figur
+Electrical circuit	Elektrisk kredsløb
+Entity relationship diagram	Entitetsrelationsdiagram
+Failure Test: click the device that fails	Fejltest: klik på den enhed, der svigter
+File > From Template has a network diagram, rack layout, floor plan, flowchart, UML, ER, BPMN, electrical, P&ID, HVAC, calendar, Venn, SWOT and brainstorm. Data > Generate View builds pages from tables or plain text, and the Network tab builds them from pasted network output and checks them.	Filer > Fra skabelon har et netværksdiagram, rackopsætning, plantegning, rutediagram, UML, ER, BPMN, elskema, P&ID, HVAC, kalender, Venn, SWOT og brainstorm. Data > Opret visning bygger sider ud fra tabeller eller almindelig tekst, og fanen Netværk bygger dem ud fra indsat netværksoutput og kontrollerer dem.
+Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors.	Firewall, kerne, distribution og adgangsswitche i lag, med portnavne på hvert link, IP-adresser, linktyper, en signaturforklaring og et titelfelt. Udskift navne og adresser, eller tegn det om fra Naboer.
+Floor plan	Plantegning
+Flowchart	Rutediagram
+Home > Connector, then drag from one shape to another. Drag a bend of a line to reshape it; Format panel > Corners > Rounded rounds the bends.	Hjem > Forbindelse, træk derefter fra én figur til en anden. Træk i et knæk på en linje for at ændre formen; Formatpanelet > Hjørner > Afrundet afrunder knækkene.
+Home > Shapes: pick a shape from the drop-down, then drag on the page to draw it. Drag a shape from the Shapes panel on the left to place a ready-made one. Double-click a shape to type in it.	Hjem > Figurer: vælg en figur på listen, og træk derefter på siden for at tegne den. Træk en figur fra panelet Figurer til venstre for at placere en færdig. Dobbeltklik på en figur for at skrive i den.
+How much real distance one inch of the printed page stands for. Dimension lines and {scale} follow it.	Hvor stor en virkelig afstand én tomme på den udskrevne side svarer til. Målelinjer og {scale} følger den.
+IP check: no problems found	IP-kontrol: ingen problemer fundet
+Keep the planned design, the as-built drawing and the current network each in a tab, choose which tab is which, and a new tab is made that shows what differs. Shapes are matched by hostname or label, lines by the two shapes and the end labels (ports) they join, and every data field is compared. It works for any kind of drawing. The tabs are only read.	Behold det planlagte design, det som bygget og det nuværende netværk hver i en fane, vælg hvilken fane der er hvilken, og der oprettes en ny fane, der viser forskellene. Figurer matches på værtsnavn eller etiket, linjer på de to figurer og de endeetiketter (porte), de forbinder, og hvert datafelt sammenlignes. Det virker for alle slags tegninger. Fanerne bliver kun læst.
+Lists: select a container first (Insert > Container)	Lister: markér først en beholder (Indsæt > Beholder)
+Look across all pages (a device on two pages is the same device)	Se på tværs af alle sider (en enhed på to sider er den samme enhed)
+Looks for pictures with no label or alt text, text that is hard to read against its background, and very small text. Right-click a shape > Alt text... to describe it.	Leder efter billeder uden etiket eller alternativ tekst, tekst der er svær at læse mod baggrunden, og meget lille tekst. Højreklik på en figur > Alternativ tekst... for at beskrive den.
+Make the delta tab	Opret deltafane
+Network diagram	Netværksdiagram
+New layer name	Nyt lagnavn
+No hosts found. Give a host shape CPU cores, RAM GB and Disk GB data fields (paste a host's output with Servers > Read a Host), and give each VM a vCPU, RAM GB and Disk GB and either a Host field or a place inside the host's box.	Ingen værter fundet. Giv en værtsfigur datafelterne CPU-kerner, RAM GB og Disk GB (sæt en værts output ind med Servere > Aflæs en vært), og giv hver virtuel maskine vCPU, RAM GB og Disk GB samt enten et Vært-felt eller en plads inde i værtens boks.
+No needs are written yet. Three ways: click shapes in order and use Depends On Selected (Servers tab) so the first ones need the last one selected; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,).	Ingen afhængigheder er skrevet endnu. Tre måder: klik på figurer i rækkefølge og brug Afhænger af markerede (fanen Servere), så de første har brug for den sidst markerede; klik på Afhængighedslinje og træk fra det, der har brug for, til det, det har brug for; eller skriv et datafelt Afhænger af (navne adskilt med ; eller ,).
+No ports recognized yet. Paste the output of show interfaces status.	Ingen porte genkendt endnu. Sæt output fra show interfaces status ind.
+None yet. Move to a spot, name it and press Save this view.	Ingen endnu. Gå til et sted, giv det et navn, og tryk på Gem denne visning.
+Numbers the selected shapes in reading order: the top row first, each row left to right.	Nummererer de markerede figurer i læserækkefølge: øverste række først, hver række fra venstre mod højre.
+Offset: select a shape first	Forskyd: markér først en figur
+Only the names, addresses, sizes and counts are kept; the rest of the paste is thrown away, and the paste is cleared when this window closes.	Kun navne, adresser, størrelser og antal beholdes; resten af det indsatte kasseres, og det indsatte ryddes, når vinduet lukkes.
+Options: what to draw and include, stencils	Indstillinger: hvad der skal tegnes og medtages, stencils
+Paste an inventory export (CSV, or cells copied from a spreadsheet, with its header row) or load a file. It needs a host name column; address, CPU and memory columns are compared when they are there.	Sæt en inventareksport ind (CSV, eller celler kopieret fra et regneark, med overskriftsrække) eller indlæs en fil. Den skal bruge en kolonne med værtsnavn; adresse-, CPU- og hukommelseskolonner sammenlignes, når de findes.
+Paste in Place: nothing has been copied yet	Sæt ind på plads: intet er kopieret endnu
+Paste show cdp / lldp neighbors from one or several devices, or a CSV of device and port pairs.	Sæt show cdp / lldp neighbors ind fra en eller flere enheder, eller en CSV med enheds- og portpar.
+Paste show cdp / lldp neighbors output into From Neighbors, or a running config into From Config, then check again: the drawing is compared with what you pasted.	Sæt show cdp / lldp neighbors-output ind i Fra naboer, eller en kørende konfiguration i Fra konfiguration, og kontrollér derefter igen: tegningen sammenlignes med det, du satte ind.
+Paste show running-config from one or several devices (or load several files at once).	Sæt show running-config ind fra en eller flere enheder (eller indlæs flere filer på én gang).
+Paste what the host printed: ip a, df -h, free, lscpu, hostnamectl, systemctl list-units --type=service, docker ps (Linux); ipconfig, systeminfo, Get-Service, Get-PSDrive (Windows). Any mixture, in any order.	Sæt det ind, værten udskrev: ip a, df -h, free, lscpu, hostnamectl, systemctl list-units --type=service, docker ps (Linux); ipconfig, systeminfo, Get-Service, Get-PSDrive (Windows). Enhver blanding, i enhver rækkefølge.
+Pick a starting point. It opens as a new drawing you can change however you like.	Vælg et udgangspunkt. Den åbnes som en ny tegning, du kan ændre, som du vil.
+Planned:	Planlagt:
+Printed at the top and bottom of every page, on screen, in PDF and in every export.	Trykkes øverst og nederst på hver side, på skærmen, i PDF og i alle eksporter.
+Rack layout	Rackopsætning
+Reverse direction: select one or more lines first	Vend retning: markér først én eller flere linjer
+Review > Check Diagram tests the page against rules you write (there are presets for flowcharts, BPMN and network devices). Compare Drawings lists what changed against another file.	Gennemse > Kontrollér diagram tester siden mod regler, du skriver (der er forudindstillinger til rutediagrammer, BPMN og netværksenheder). Sammenlign tegninger viser, hvad der er ændret i forhold til en anden fil.
+Rules for this page. Check Diagram lists every shape that breaks one and outlines it in red.	Regler for denne side. Kontrollér diagram viser hver figur, der bryder en regel, og omrids den med rødt.
+Save the drawing first: version history is kept for saved drawings	Gem først tegningen: versionshistorik gemmes for gemte tegninger
+Search by keyword: network, database, plan, process...	Søg efter nøgleord: netværk, database, plan, proces...
+Searches shape text, connector labels and shape data on every page.	Søger i figurtekst, forbindelsesetiketter og figurdata på alle sider.
+Select Similar: select a shape first	Markér lignende: markér først en figur
+Select the shapes to copy first.	Markér først de figurer, der skal kopieres.
+Select two or more shapes to align	Markér to eller flere figurer, der skal justeres
+Set link speeds from interface status	Angiv linkhastigheder ud fra grænsefladestatus
+Shapes whose data matches a rule are colored (pictures get a colored outline).	Figurer, hvis data matcher en regel, farves (billeder får en farvet kontur).
+The Format panel on the right changes fill, line, text and effects. Home > Shape Styles has quick looks and Named Styles you can reuse. Design has page size, background, watermark and themes.	Formatpanelet til højre ændrer udfyldning, linje, tekst og effekter. Hjem > Figurtypografier har hurtige udseender og navngivne typografier, du kan genbruge. Design har sidestørrelse, baggrund, vandmærke og temaer.
+The same fields work inside any shape's text.	De samme felter virker inde i enhver figurs tekst.
+There are no guide lines on this page (drag from a ruler to make one)	Der er ingen hjælpelinjer på denne side (træk fra en lineal for at lave en)
+This page has no rules yet: add some (or start from a preset), then check again	Denne side har ingen regler endnu: tilføj nogle (eller start fra en forudindstilling), og kontrollér derefter igen
+This page: no scale (dimensions read in inches on the page)	Denne side: ingen målestok (mål aflæses i tommer på siden)
+Trace Path: click the first device	Spor sti: klik på den første enhed
+Try the example (Linux web server)	Prøv eksemplet (Linux-webserver)
+Try the example (Windows server)	Prøv eksemplet (Windows-server)
+UML class diagram	UML-klassediagram
+Where is the next free block? Give a range and a block size.	Hvor er den næste ledige blok? Angiv et område og en blokstørrelse.
+Zoom to Area: drag a box around what to zoom into (Esc to cancel)	Zoom til område: træk en boks rundt om det, du vil zoome ind på (Esc for at annullere)
+every half grid step	hvert halve gittertrin
+1 inch on the page =	1 tomme på siden =
+A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place.	Et kontor på 15 gange 9 meter (50 gange 30 fod) i målestokken 1/4 tomme = 1 fod, med rum, målelinjer der måler sig selv, og netværksstik og adgangspunkter at placere.
+Can one address reach another? Uses the running configs pasted in From Config. It needs the config of every router and layer-3 switch on the way (layer-2 switches in between need none); where a config is missing it says so and stops, rather than guessing.	Kan én adresse nå en anden? Bruger de kørende konfigurationer, der er indsat i Fra konfiguration. Den har brug for konfigurationen for hver router og lag 3-switch undervejs (lag 2-switche imellem behøver ingen); hvor en konfiguration mangler, siger den det og stopper i stedet for at gætte.
+Crash recovery: copy unsaved work every 30 seconds	Nedbrudsgendannelse: kopiér ugemt arbejde hvert 30. sekund
+Diagram++ can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.	Diagram++ kan gemme kopier, så arbejde kan gendannes. De er almindelige filer, som kun din konto kan læse, og de indeholder dine tegningers indhold (enhedsnavne, adresser, VLAN, portbeskrivelser). Sletning af dem fjerner appens egne filer; det kan ikke slette kopier, som en sikkerhedskopi eller systemet måtte have.
+Looks at the IP, Management IP and Address fields of every shape. A container (zone, VLAN box) is checked against its Subnet field, or a prefix like 10.1.0.0/24 in its label.	Ser på felterne IP, Administrations-IP og Adresse på hver figur. En beholder (zone, VLAN-boks) kontrolleres mod sit felt Undernet, eller et præfiks som 10.1.0.0/24 i sin etiket.
+Mark tiles ("Sheet 1-2 of 6")	Markér fliser ("Ark 1-2 af 6")
+Paste show interfaces status from one or several switches, each starting with its prompt line (core1#show interfaces status). Every drawn line on a connected port gets the speed it is running at.	Sæt show interfaces status ind fra en eller flere switche, hver med sin promptlinje (core1#show interfaces status). Hver tegnet linje på en tilsluttet port får den hastighed, den kører med.
+Trim: select 2 or more shapes first	Trim: markér først 2 eller flere figurer
+Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Network > Rack Report lists what is in every U.	To udstyrsracks (24U og 12U) med nummererede rackenheder og udstyr, der klikker fast i hele enheder. Højreklik på udstyr > Rackenhedshøjde, og træk det derefter ind i et rack. Netværk > Rackrapport viser, hvad der er i hver U.
+Type two IPv4 addresses (the source and the destination) and press Check.	Skriv to IPv4-adresser (kilden og målet), og tryk på Kontrollér.
+Version History: keep a copy each time I save	Versionshistorik: gem en kopi hver gang jeg gemmer
+interface and description lines for a device, written from the port names on its lines (Cisco IOS style). Paste them into the device so it says what the drawing says.	interface- og description-linjer for en enhed, skrevet ud fra portnavnene på dens linjer (Cisco IOS-stil). Sæt dem ind i enheden, så den siger det, tegningen siger.
+# More window text: descriptions, hints and short labels (a tab separates the message from its answer)
+Empty — right-click a stencil below and choose Move to folder.	Tom — højreklik på en stencil nedenfor, og vælg Flyt til mappe.
+Past its 14 days, so this is the last chance: press Recover to keep it, or it is deleted.	Efter de 14 dage er dette sidste chance: tryk på Gendan for at beholde den, ellers slettes den.
+No folders yet — press New folder.	Ingen mapper endnu — tryk på Ny mappe.
+Not in a folder	Ikke i en mappe
+(a number: lines written not to carry it are not used, and if that cuts the path, the lines that block it are listed)	(et tal: linjer, der er skrevet til ikke at bære det, bruges ikke, og hvis det afskærer stien, vises de linjer, der blokerer den)
+(none)	(ingen)
++ Add field	+ Tilføj felt
++ Another level	+ Endnu et niveau
+A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic.	Et centralt emne med fem grene, hver med to idébokse. Omdøb emnet, skriv dine idéer, og tilføj grene ved at kopiere én (Dupliker) og tegne en linje fra emnet.
+A copy is kept every time you save. Pick a version to see what changed since it, bring it back, or open it as its own drawing.	Der gemmes en kopi, hver gang du gemmer. Vælg en version for at se, hvad der er ændret siden, bringe den tilbage eller åbne den som sin egen tegning.
+A made-up data center on two pages to try the Servers tab with: three virtualization hosts with their virtual machines inside, physical servers, and a disaster-recovery host, with planted problems (a host with more virtual machine memory than it has, a cluster that cannot lose two of its three hosts, a cluster of one, a machine on no host, a circle of needs, a need that names nothing) for Host Capacity and Dependencies to find. The matching inventory export for Server Drift and two host printouts for Read a Host are in the examples folder of the source, and the Read a Host and Server Drift windows have a Try the example button.	Et opdigtet datacenter på to sider til at prøve fanen Servere med: tre virtualiseringsværter med deres virtuelle maskiner indeni, fysiske servere og en katastrofegendannelsesvært, med plantede problemer (en vært med mere virtuel maskinhukommelse, end den har, en klynge der ikke kan miste to af sine tre værter, en klynge med kun én, en maskine uden vært, en cirkel af behov, et behov der ikke nævner noget) som Værtskapacitet og Afhængigheder skal finde. Den tilhørende inventareksport til Serverafvigelse og to værtsudskrifter til Aflæs en vært ligger i mappen examples i kildekoden, og vinduerne Aflæs en vært og Serverafvigelse har en knap Prøv eksemplet.
+A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbor text are in the examples folder of the source.	Et opdigtet netværk på fire sider til at prøve fanen Netværk med: kerne og distribution, to adgangsbygninger og et hub-and-spoke-WAN, med portnavne, hastigheder, roller og adresser, og nogle plantede fejl (enkelte uplinks, ubundtede links, en port brugt to gange, en ø) som kontrollerne skal finde. Den samme tegning, konfigurationer til indsættelse i Fra konfiguration og nabotekst ligger i mappen examples i kildekoden.
+A month planner for the current month: a title, the days of the week, and one box per day with its date in the corner. Type plans, deadlines or notes into the day boxes; color a box to mark a day. Weekend boxes are shaded.	En månedsplanlægger for den aktuelle måned: en titel, ugens dage og én boks pr. dag med datoen i hjørnet. Skriv planer, frister eller noter i dagsboksene; farv en boks for at markere en dag. Weekendbokse er skraverede.
+A pattern is matched against the port's numbers (1/1/* is the uplink module of a switch: Gi1/1/1, Te1/1/2...) or its whole name (Te*); * is any run of characters, ? is one; separate several with commas. Empty draws every port.	Et mønster matches mod portens numre (1/1/* er en switchs uplinkmodul: Gi1/1/1, Te1/1/2...) eller dens fulde navn (Te*); * er en vilkårlig række tegn, ? er ét; adskil flere med kommaer. Tomt tegner alle porte.
+A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel.	En lille forretningsproces: starthændelse, opgaver, en enten-eller-gateway med to udfald og slutningshændelser. BPMN-figurerne (hændelser, opgaver, gateways, data) findes i panelet Figurer.
+A tank, valves, a pump, a heat exchanger and a control valve with its instrument bubble, piped together. The Process & Instrumentation shapes are in the Shapes panel.	En tank, ventiler, en pumpe, en varmeveksler og en reguleringsventil med sin instrumentboble, forbundet med rør. Figurerne til proces og instrumentering findes i panelet Figurer.
+Add Message Between Lifelines	Tilføj meddelelse mellem livslinjer
+Add Return Between Lifelines	Tilføj retur mellem livslinjer
+Add VLAN table...	Tilføj VLAN-tabel...
+Add a shape for every row that matches no shape yet	Tilføj en figur for hver række, der endnu ikke matcher nogen figur
+Add another link...	Tilføj endnu et link...
+Add connection point here	Tilføj forbindelsespunkt her
+Add interface status...	Tilføj grænsefladestatus...
+Add neighbors...	Tilføj naboer...
+Add numbered ports...	Tilføj nummererede porte...
+Add routing table...	Tilføj routingtabel...
+Add running config...	Tilføj kørende konfiguration...
+Add stencils named like this folder	Tilføj stencils med navne som denne mappe
+Add the ports	Tilføj portene
+Add to Dictionary	Føj til ordbog
+Add to the device	Føj til enheden
+Alt text...	Alternativ tekst...
+Apply	Anvend
+Ask me next time	Spørg mig næste gang
+Assign	Tildel
+BPMN process	BPMN-proces
+Background page	Baggrundsside
+Bigger than one sheet: the edges are cut off. Turn on tiling to use several sheets.	Større end ét ark: kanterne skæres af. Slå opdeling til for at bruge flere ark.
+Brainstorm (mind map)	Brainstorm (tankekort)
+Break the devices on this page down by their data, level by level, as a tree with a count in every box.	Opdel enhederne på denne side efter deres data, niveau for niveau, som et træ med et antal i hver boks.
+Brightness	Lysstyrke
+Bring Forward	Flyt fremad
+Build the chart	Byg diagrammet
+Build the diagram	Byg diagrammet
+Built into this copy of the app	Indbygget i denne kopi af appen
+Calendar (this month)	Kalender (denne måned)
+Cell	Celle
+Change	Skift
+Change All	Skift alle
+Change Shape	Skift figur
+Changed since that version:	Ændret siden den version:
+Choose a file...	Vælg en fil...
+Clear spanning tree priority	Ryd spanning tree-prioritet
+Clear the speed	Ryd hastigheden
+Clear what the selected shapes need	Ryd, hvad de markerede figurer har brug for
+Clicking the green badge on this shape (or Ctrl+click in Visio) opens it. Use https://, http://, ssh://, sftp:// or mailto: (telnet:// and anything else is refused).	Et klik på det grønne mærke på denne figur (eller Ctrl+klik i Visio) åbner det. Brug https://, http://, ssh://, sftp:// eller mailto: (telnet:// og alt andet afvises).
+Common fields	Almindelige felter
+Connect Shapes	Forbind figurer
+Contrast	Kontrast
+Copy the order	Kopiér rækkefølgen
+Count each switch's undrawn access ports too	Tæl også hver switchs ikke-tegnede adgangsporte med
+Crop	Beskær
+Custom field	Eget felt
+Cut this much off each side (percent of the picture):	Skær så meget af på hver side (procent af billedet):
+Database table:	Databasetabel:
+Delete folder (stencils are kept)	Slet mappe (stencils beholdes)
+Delete them for good? Your own saved drawings are not touched.	Slet dem for altid? Dine egne gemte tegninger berøres ikke.
+Delete this version	Slet denne version
+Depends on	Afhænger af
+Device tools	Enhedsværktøjer
+Diagram++ closed before some drawings were saved	Diagram++ blev lukket, før nogle tegninger var gemt
+Did you mean:	Mente du:
+Discard	Kassér
+Documents	Dokumenter
+Don't Save	Gem ikke
+Draw the pivot	Tegn pivoten
+Draw this path on a new page	Tegn denne sti på en ny side
+Drawing files	Tegningsfiler
+Edit Points	Redigér punkter
+Edit Text	Redigér tekst
+Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).	Hver kolonne i en matchende række bliver til figurdata. Brug Opdater data senere for at hente ændringer (nye rækker tilføjes igen, når boksen ovenfor er afkrydset).
+Example network (27 devices)	Eksempelnetværk (27 enheder)
+Example servers (a small data center)	Eksempelservere (et lille datacenter)
+Field	Felt
+First number	Første tal
+Flag when down : up is more than	Markér når nede : oppe er mere end
+Formula	Formel
+Four overlapping, see-through circles in a square, with a title for each, labels for the overlaps of neighbors and a label where all four meet. Rename the sets and move or resize the circles to change the overlaps.	Fire overlappende, gennemsigtige cirkler i et kvadrat, med en titel til hver, etiketter til naboernes overlap og en etiket, hvor alle fire mødes. Omdøb mængderne, og flyt eller ændr størrelsen på cirklerne for at ændre overlappene.
+Give devices a data field such as Site or Area with two or more different values first.	Giv først enheder et datafelt som Lokation eller Område med to eller flere forskellige værdier.
+Green outline: added here. Amber: changed. Click an entry to go to it.	Grøn kontur: tilføjet her. Gul: ændret. Klik på en post for at gå til den.
+HVAC air path	HVAC-luftvej
+Hide folder	Skjul mappe
+How many ports	Hvor mange porte
+If this fails:	Hvis dette svigter:
+Ignore	Ignorér
+Ignore All	Ignorér alle
+Import files…	Importér filer…
+Import folder…	Importér mappe…
+Include IP addresses and subnets	Medtag IP-adresser og undernet
+Include VLAN numbers and names	Medtag VLAN-numre og -navne
+Include interface descriptions	Medtag grænsefladebeskrivelser
+Include on the drawing	Medtag på tegningen
+Include port information	Medtag portoplysninger
+Keep reaching:	Bliv ved med at nå:
+Leave out access ports (printers, phones, PCs)	Udelad adgangsporte (printere, telefoner, pc'er)
+Link to an existing page:	Link til en eksisterende side:
+List the devices at the bottom	Vis enhederne nederst
+MY SHAPES	MINE FIGURER
+Made-up drawings with planted problems, to try the Network and Servers tabs on without real equipment.	Opdigtede tegninger med plantede problemer, så du kan prøve fanerne Netværk og Servere uden rigtigt udstyr.
+Make this a rack	Gør dette til et rack
+Make this a stack	Gør dette til en stak
+Model names only appear in the detail form (show cdp neighbors detail), so generic icons are used.	Modelnavne vises kun i detaljeformen (show cdp neighbors detail), så der bruges generiske ikoner.
+Month	Måned
+Move down	Flyt ned
+Move left	Flyt til venstre
+Move right	Flyt til højre
+Move to folder	Flyt til mappe
+Move up	Flyt op
+Name for the selected shape's look	Navn til den markerede figurs udseende
+Name it	Giv det et navn
+Name starts with	Navnet begynder med
+Names of the tasks that must finish first, separated by ; or ,	Navne på de opgaver, der skal være færdige først, adskilt med ; eller ,
+Network devices	Netværksenheder
+New folder	Ny mappe
+New folder…	Ny mappe…
+New page for what's below this	Ny side til det, der er under dette
+No background pages yet: right-click a page and choose Use as a background page.	Ingen baggrundssider endnu: højreklik på en side, og vælg Brug som baggrundsside.
+No connected devices to build a spanning tree from.	Ingen tilsluttede enheder at bygge et spanning tree ud fra.
+No links could be worked out. Name the device at the far end in each interface description (for example "to core-sw1 Te1/0/1"), or paste show cdp neighbors too; the devices will be drawn without links.	Der kunne ikke udledes nogen links. Navngiv enheden i den anden ende i hver grænsefladebeskrivelse (for eksempel "to core-sw1 Te1/0/1"), eller sæt også show cdp neighbors ind; enhederne tegnes uden links.
+No named styles yet. Format a shape, then save its look below.	Ingen navngivne typografier endnu. Formatér en figur, og gem derefter dens udseende nedenfor.
+No second path: losing any link on this one cuts the two devices apart.	Ingen anden sti: hvis et hvilket som helst link på denne svigter, skilles de to enheder ad.
+No shape data on this page yet.	Ingen figurdata på denne side endnu.
+No shape data on this page yet: add some (right-click > Edit Data) or link a spreadsheet.	Ingen figurdata på denne side endnu: tilføj nogle (højreklik > Redigér data) eller link et regneark.
+No shape data on this page yet: add some with right-click > Edit Data, or link a spreadsheet.	Ingen figurdata på denne side endnu: tilføj nogle med højreklik > Redigér data, eller link et regneark.
+No stencil has a similar name, so the root keeps the generic icon.	Ingen stencil har et lignende navn, så roden beholder det generiske ikon.
+No template matches that. Try fewer or different words (network, rack, database, calendar, process, planning...).	Ingen skabelon matcher det. Prøv færre eller andre ord (netværk, rack, database, kalender, proces, planlægning...).
+No versions yet: save the drawing and the first one appears here.	Ingen versioner endnu: gem tegningen, så vises den første her.
+No — use generic icons (default)	Nej — brug generiske ikoner (standard)
+Note for this version (optional)	Note til denne version (valgfri)
+Nothing matches. Try fewer or different words.	Intet matcher. Prøv færre eller andre ord.
+Off: the stack is one device. On: each member is its own box inside a stack frame.	Fra: stakken er én enhed. Til: hvert medlem er sin egen boks inde i en stakramme.
+On the page: green is good, amber could be better, red is weak; the number is how many separate devices lead to the top (★).	På siden: grøn er godt, gul kunne være bedre, rød er svag; tallet er, hvor mange separate enheder der fører til toppen (★).
+Only VLAN	Kun VLAN
+Only open it if you expect it. After you agree, it opens without asking again until you quit the app.	Åbn det kun, hvis du forventer det. Når du har sagt ja, åbnes det uden at spørge igen, indtil du afslutter appen.
+Only ports like:	Kun porte som:
+Open as a new drawing	Åbn som en ny tegning
+Open the link	Åbn linket
+Order	Rækkefølge
+Order One Step	Ordn ét trin
+Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel.	Udeluft gennem en spjæld, filter, varme- og kølebatterier og en ventilator til en VAV-boks og en diffusor, med en termostat. HVAC-figurerne findes i panelet Figurer.
+Page link	Sidelink
+Paste in Place	Sæt ind på plads
+Path logic:	Stilogik:
+Places the selected shapes (all if fewer than two) by how their lines connect them	Placerer de markerede figurer (alle, hvis færre end to) efter hvordan deres linjer forbinder dem
+Position (can't be moved)	Placering (kan ikke flyttes)
+Press Enter to run the first one, the arrow keys to choose, Esc to close.	Tryk på Retur for at køre den første, piletasterne for at vælge, Esc for at lukke.
+Process and instrumentation (P&ID)	Proces og instrumentering (P&ID)
+Puts connection points named like the device's ports along its edges, so a line can end on one specific port. A line that ends on a port takes its name as its port label.	Sætter forbindelsespunkter med enhedens portnavne langs dens kanter, så en linje kan ende på en bestemt port. En linje, der ender på en port, får dens navn som portetiket.
+Quick picks:	Hurtige valg:
+Rack equipment	Rackudstyr
+Rack size (U)	Rackstørrelse (U)
+Rack unit height	Rackenhedshøjde
+Recover	Gendan
+Relative to the page (the selection moves as one block)	Relativt til siden (markeringen flyttes som én blok)
+Remove all	Fjern alle
+Remove all my connection points	Fjern alle mine forbindelsespunkter
+Remove link	Fjern link
+Remove the page link	Fjern sidelinket
+Remove this connection point	Fjern dette forbindelsespunkt
+Remove this stencil	Fjern denne stencil
+Rename	Omdøb
+Rename folder	Omdøb mappe
+Replace masks the addresses already have	Erstat maskerer de adresser, der allerede findes
+Replace the connection points already on this device	Erstat de forbindelsespunkter, der allerede findes på denne enhed
+Reset label position	Nulstil etikettens placering
+Reset line path	Nulstil linjens forløb
+Restore into this drawing	Gendan i denne tegning
+Reverse direction	Vend retning
+Routed (routing tables)	Dirigeret (routingtabeller)
+Run	Kør
+STENCIL FOLDERS	STENCILMAPPER
+SWOT analysis	SWOT-analyse
+Save a version now	Gem en version nu
+Save link	Gem link
+Select	Markér
+Select Similar	Markér lignende
+Select a rack first (a container made into a rack).	Markér først et rack (en beholder gjort til et rack).
+Select a shape to lock it	Markér en figur for at låse den
+Select downstream	Markér nedstrøms
+Select one or more connectors first.	Markér først én eller flere forbindelser.
+Select two or more shapes first.	Markér først to eller flere figurer.
+Select what stops	Markér, hvad der stopper
+Select within N hops	Markér inden for N hop
+Send Backward	Flyt bagud
+Set a data field on all selected...	Angiv et datafelt på alle markerede...
+Set as spanning tree root	Angiv som spanning tree-rod
+Set link speed	Angiv linkhastighed
+Set subnet	Angiv undernet
+ShapeSheet (formulas)...	ShapeSheet (formler)...
+Shortest (fewest links)	Kortest (færrest links)
+Show again	Vis igen
+Show on every page	Vis på hver side
+Size (can't be resized or turned)	Størrelse (kan ikke ændres eller drejes)
+Some of the paste has no prompt line, so it can't be given to a device. Right-click a device > Device tools > Network devices > Add interface status for that.	Dele af det indsatte har ingen promptlinje, så det kan ikke gives til en enhed. Højreklik på en enhed > Enhedsværktøjer > Netværksenheder > Tilføj grænsefladestatus for det.
+Spanning Tree	Spanning Tree
+Spanning tree (flat VLAN)	Spanning tree (fladt VLAN)
+Spreadsheet column:	Regnearkskolonne:
+Standard Colors	Standardfarver
+Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organization, opportunities and threats about the outside.	Styrker, svagheder, muligheder og trusler i et gitter med fire bokse, med punktlister at udfylde: styrker og svagheder handler om organisationens indre, muligheder og trusler om dens ydre.
+Suggestions:	Forslag:
+Swap the selected shapes for:	Byt de markerede figurer ud med:
+Switch stack	Switchstak
+Take out of its folder	Tag ud af sin mappe
+Text (can't be edited)	Tekst (kan ikke redigeres)
+Text (label)	Tekst (etiket)
+The first one needs all the others	Den første har brug for alle de andre
+The first ones need the last one selected	De første har brug for den sidst markerede
+The root device isn't known from this text; add a prompt line like core1#show cdp neighbors, or fill in "This device is called" above.	Rodenheden kan ikke ses af denne tekst; tilføj en promptlinje som core1#show cdp neighbors, eller udfyld "Denne enhed hedder" ovenfor.
+The same tab is chosen twice: that part will show no difference.	Den samme fane er valgt to gange: den del viser ingen forskel.
+Theme Colors	Temafarver
+These unsaved drawings were kept safe. Bring them back? Copies are kept for 14 days after they were last written, in the app's own private folder (File > Saved Copies shows where), readable by your account only.	Disse ugemte tegninger blev gemt i sikkerhed. Vil du have dem tilbage? Kopier beholdes i 14 dage efter, at de sidst blev skrevet, i appens egen private mappe (Filer > Gemte kopier viser hvor), læsbare kun af din konto.
+This device is called	Denne enhed hedder
+This link is stored in the drawing, not typed in just now. It will open in another program:	Dette link er gemt i tegningen, ikke lige skrevet ind. Det åbnes i et andet program:
+This network is a	Dette netværk er et
+Three overlapping, see-through circles with a title for each and a label where they all meet. Rename the sets, resize or move a circle to change the overlaps, and type items into the text boxes.	Tre overlappende, gennemsigtige cirkler med en titel til hver og en etiket, hvor alle mødes. Omdøb mængderne, ændr størrelsen på eller flyt en cirkel for at ændre overlappene, og skriv elementer i tekstboksene.
+Treat the root as a switch stack	Behandl roden som en switchstak
+Trim	Trim
+Two overlapping, see-through circles with a title for each and a label for the overlap. Rename the sets, resize or move a circle to change the overlap, and type items into the text boxes.	To overlappende, gennemsigtige cirkler med en titel til hver og en etiket til overlappet. Omdøb mængderne, ændr størrelsen på eller flyt en cirkel for at ændre overlappet, og skriv elementer i tekstboksene.
+Type a few words, like  grid  or  export pdf  or  align	Skriv et par ord, som  gitter  eller  eksportér pdf  eller  justér
+Type a formula beginning with = in any row (empty it to take it away). Formulas are worked out again whenever anything they use changes. Functions: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF. A data field is written [Field name].	Skriv en formel, der begynder med =, i en vilkårlig række (tøm den for at fjerne den). Formler beregnes igen, hver gang noget, de bruger, ændres. Funktioner: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF. Et datafelt skrives [Feltnavn].
+Type a subnet (10.1.0.0/24) or just a mask (/24 or 255.255.255.0). A mask is added to each device's address (10.1.0.5 becomes 10.1.0.5/24); the Subnet field is filled in either way, and the IP view groups devices by it.	Skriv et undernet (10.1.0.0/24) eller blot en maske (/24 eller 255.255.255.0). En maske føjes til hver enheds adresse (10.1.0.5 bliver til 10.1.0.5/24); feltet Undernet udfyldes under alle omstændigheder, og IP-visningen grupperer enheder efter det.
+Typed exactly as the stencil names it (front/back views are handled for you).	Skrevet nøjagtigt som stencilen navngiver det (for-/bagvisninger håndteres for dig).
+Undo line snap	Fortryd linjefastgørelse
+Ungroup	Opdel gruppe
+Unlock everything	Lås alt op
+Value	Værdi
+Vendor icon packs (Cisco, Palo Alto, Fortinet...) can be imported here.	Leverandørers ikonpakker (Cisco, Palo Alto, Fortinet...) kan importeres her.
+Venn diagram	Venn-diagram
+Venn diagram (four sets)	Venn-diagram (fire mængder)
+Venn diagram (two sets)	Venn-diagram (to mængder)
+What the drawing and its exports will contain	Hvad tegningen og dens eksporter kommer til at indeholde
+What the link really runs at (the optic in use), not what the port can do	Hvad linket i virkeligheden kører med (optikken i brug), ikke hvad porten kan
+What you turn off is not stored in the drawing, its saved versions or its exports (not just hidden). Turn them off for a quick, clean view of the topology; leave them on for documentation.	Det, du slår fra, gemmes ikke i tegningen, dens gemte versioner eller dens eksporter (ikke blot skjult). Slå det fra for et hurtigt, rent overblik over topologien; lad det være slået til til dokumentation.
+Where	Hvor
+Which ports to draw	Hvilke porte der skal tegnes
+Year	År
+Yes — use the vendor stencil where the model name matches exactly	Ja — brug leverandørens stencil, hvor modelnavnet matcher præcist
+Your changes will be lost if you don't save them.	Dine ændringer går tabt, hvis du ikke gemmer dem.
+Your own words	Dine egne ord
+across by	på tværs med
+any	vilkårlig
+any shape	vilkårlig figur
+down	nede
+empty at	tom ved
+field	felt
+first page is	første side er
+full at	fuld ved
+high is bad	højt er dårligt
+if there's no prompt	hvis der ikke er nogen prompt
+leave empty to clear the field	lad stå tomt for at rydde feltet
+matches shape's:	matcher figurens:
+or choose one below	eller vælg en nedenfor
+shapes with data...	figurer med data...
+shapes with text...	figurer med tekst...
+to	til
+value	værdi
+words	ord
+✓ A second path exists that shares no link with this one.	✓ Der findes en anden sti, der ikke deler noget link med denne.
+✓ Everything still reaches the root.	✓ Alt når stadig roden.
+✓ No device has uplinks that fall that far short of the links below it.	✓ Ingen enhed har uplinks, der er så meget for små i forhold til linkene under den.
+✓ No differences found.	✓ Ingen forskelle fundet.
+✓ No problems found.	✓ Ingen problemer fundet.
+✓ No weak points found.	✓ Ingen svage punkter fundet.
+✓ Nothing wrong is written on any line.	✓ Der er ikke skrevet noget forkert på nogen linje.
+Demo Templates	Demoskabeloner
+This page:	Denne side:
+Planned	Planlagt
+As-built	Som bygget
+Actual	Faktisk
+Fields	Felter
+running page number with the prefix and start you set, ABC000001	løbende sidenummer med præfiks og start, du har angivet, ABC000001
+page number	sidenummer
+number of pages	antal sider
+today's date	dags dato
+file name	filnavn
+page name	sidenavn
+drawing scale	tegningsmålestok
+names	navne
+links	links
+IPs	IP-adresser
+ports	porte
+descriptions	beskrivelser
+VLANs	VLAN
+Keeps: {}. Passwords and keys are never read.	Beholder: {}. Adgangskoder og nøgler læses aldrig.
+Next free /{} blocks ({} addresses each):	Næste ledige /{}-blokke ({} adresser hver):
+# Status bar
+Page {} of {} = Side {} af {}
+{} items selected = {} elementer markeret
+Width = Bredde
+Height = Højde
+Angle = Vinkel
+Ready = Klar
+System = System
+Dark = Mørk
+Light = Lys
+Grid = Gitter

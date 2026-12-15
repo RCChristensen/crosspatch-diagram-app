@@ -1,6 +1,6 @@
 //! SVG export of a page, and PNG pictures rendered from it at any resolution.
 //!
-//! The SVG shows everything the app shows: colour-by-data, hidden layers, line jumps,
+//! The SVG shows everything the app shows: color-by-data, hidden layers, line jumps,
 //! port labels, legend, title block and data graphics.
 
 use crate::netdocs as net;
@@ -310,7 +310,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
     out.push_str(&crate::watermark::svg(page));
 
     for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
-        // Colour-by-data rules (pictures get a coloured outline instead).
+        // Color-by-data rules (pictures get a colored outline instead).
         let ruled = net::styled_for_rules(page, s0);
         if let Some((t, Some(c))) = &ruled {
             draw_rect(&mut out, t.bounds().expand(4.0), c.gamma_multiply(0.18), Some((*c, 2.5, LinePattern::Solid)));
@@ -441,7 +441,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         centered_block(&mut out, label, *spot, r.width(), &ls);
     }
 
-    // Legend of link types and colour rules.
+    // Legend of link types and color rules.
     if let Some(r) = net::legend_rect(page) {
         draw_rect(&mut out, r, Color32::WHITE, Some((Color32::from_gray(150), 0.75, LinePattern::Solid)));
         let head = Style { font_size: 11.0, text_color: Color32::from_gray(25), align: HAlign::Left, bold: true, italic: false, ..Style::default() };
@@ -579,7 +579,7 @@ pub fn crop_to(img: &image::RgbaImage, page_rect: Rect, scale: f32) -> image::Rg
     image::imageops::crop_imm(img, x0, y0, x1 - x0, y1 - y0).to_image()
 }
 
-/// Encode a picture as PNG with the right resolution tag (pixels per metre).
+/// Encode a picture as PNG with the right resolution tag (pixels per meter).
 pub fn encode_png(img: &image::RgbaImage, dpi: f32) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     {

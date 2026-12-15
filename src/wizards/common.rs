@@ -1,4 +1,4 @@
-//! What every chart builder shares: reading a cell, guessing columns, boxes and the colour palette.
+//! What every chart builder shares: reading a cell, guessing columns, boxes and the color palette.
 
 use super::*;
 
@@ -37,7 +37,7 @@ pub(super) fn box_shape(id: u64, text: &str, at: eframe::egui::Pos2, size: Vec2,
 
 pub(super) const PALETTE: [(u8, u8, u8); 8] = [(0x2B, 0x7C, 0xE0), (0x2E, 0x9B, 0x4F), (0xF0, 0x8C, 0x00), (0x7B, 0x3F, 0xC4), (0xD9, 0x3B, 0x3B), (0x17, 0xA2, 0xB8), (0xB0, 0x7D, 0x2B), (0x6C, 0x75, 0x7D)];
 
-pub(super) fn colour_for(key: &str, seen: &mut Vec<String>) -> Color32 {
+pub(super) fn color_for(key: &str, seen: &mut Vec<String>) -> Color32 {
     let i = seen.iter().position(|k| k == key).unwrap_or_else(|| {
         seen.push(key.to_string());
         seen.len() - 1

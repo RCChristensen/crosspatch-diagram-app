@@ -1,4 +1,4 @@
-//! Built-in picture sets for the physical side: power and facilities, offices, data centres, cabling and telecom.
+//! Built-in picture sets for the physical side: power and facilities, offices, data centers, cabling and telecom.
 
 use super::*;
 
@@ -190,7 +190,7 @@ fn wall_jack() -> StencilItem {
     )
 }
 
-/// A wall faceplate with sockets at the given centres; each socket is a named connection point.
+/// A wall faceplate with sockets at the given centers; each socket is a named connection point.
 fn wall_plate(name: &str, size: (f32, f32), sockets: &[(f32, f32)], half: (f32, f32)) -> StencilItem {
     let mut parts = vec![body(&rrect(-0.46, -0.44, 0.46, 0.44, 0.07))];
     for (x, y) in sockets {
@@ -220,8 +220,8 @@ fn cable_tray() -> StencilItem {
     item("Cable tray", (96.0, 40.0), parts)
 }
 
-fn fibre_spool() -> StencilItem {
-    item("Fibre spool", (56.0, 56.0), vec![
+fn fiber_spool() -> StencilItem {
+    item("Fiber spool", (56.0, 56.0), vec![
         body(&circle(0.0, 0.0, 0.44)),
         tint(&circle(0.0, 0.0, 0.34), LIGHT),
         tint(&circle(0.0, 0.0, 0.25), AMBER),
@@ -304,7 +304,7 @@ fn cable_tag() -> StencilItem {
 
 /// The "Cabling & Telecom" stencil: the physical side of a network and the links between sites.
 pub fn cabling_icons() -> CustomStencil {
-    CustomStencil { name: "Cabling & Telecom".into(), items: vec![patch_panel(), wall_jack(), wall_plate_2(), wall_plate_4(), cable_tray(), fibre_spool(), splice_enclosure(), media_converter(), transceiver(), cable_tag(), modem(), dish()], bundled: true }
+    CustomStencil { name: "Cabling & Telecom".into(), items: vec![patch_panel(), wall_jack(), wall_plate_2(), wall_plate_4(), cable_tray(), fiber_spool(), splice_enclosure(), media_converter(), transceiver(), cable_tag(), modem(), dish()], bundled: true }
 }
 
 fn kvm() -> StencilItem {
@@ -401,19 +401,19 @@ fn virtual_nic() -> StencilItem {
     item("Virtual NIC", (56.0, 40.0), parts)
 }
 
-/// The "Data Centre" stencil.
-pub fn datacentre_icons() -> CustomStencil {
-    CustomStencil { name: "Data Centre".into(), items: vec![rack_cabinet(), blade_chassis(), hypervisor_host(), virtual_switch(), port_group(), virtual_nic(), tape_library(), kvm(), console_server()], bundled: true }
+/// The "Data Center" stencil.
+pub fn datacenter_icons() -> CustomStencil {
+    CustomStencil { name: "Data Center".into(), items: vec![rack_cabinet(), blade_chassis(), hypervisor_host(), virtual_switch(), port_group(), virtual_nic(), tape_library(), kvm(), console_server()], bundled: true }
 }
 
 #[cfg(test)]
-mod datacentre_tests {
+mod datacenter_tests {
     use super::*;
     use eframe::egui::pos2;
 
     #[test]
-    fn the_data_centre_set_has_the_virtual_switch_port_group_and_virtual_nic_drawn_inside_their_boxes() {
-        let set = datacentre_icons();
+    fn the_data_center_set_has_the_virtual_switch_port_group_and_virtual_nic_drawn_inside_their_boxes() {
+        let set = datacenter_icons();
         for want in ["Hypervisor host", "Virtual switch", "Port group", "Virtual NIC"] {
             assert!(set.items.iter().any(|i| i.name == want), "{want}");
         }

@@ -31,7 +31,7 @@ impl Similar {
     pub fn label(self) -> &'static str {
         match self {
             Similar::Kind => "Same shape type",
-            Similar::Fill => "Same fill colour",
+            Similar::Fill => "Same fill color",
             Similar::Layer => "Same layer",
         }
     }
@@ -342,7 +342,7 @@ pub const PAGE_ALIGNS: [(&str, &str); 8] = [
 ];
 
 impl App {
-    /// Align to page: the selected shapes move together, as one block, so that the block is centred on the page or against one of its edges. (A line between
+    /// Align to page: the selected shapes move together, as one block, so that the block is centered on the page or against one of its edges. (A line between
     /// two moved shapes takes its own bends along; a shape whose position is locked does not move.)
     pub fn align_to_page(&mut self, how: &str) {
         let ids: Vec<u64> = self.expand_groups(&self.selected_shapes());
@@ -406,12 +406,12 @@ impl App {
 /// The drawing tools as menu items (used by the Operations menu and the right-click menu).
 pub fn tools_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
     let shapes = app.selected_shapes().len();
-    if ui.add_enabled(shapes >= 2, eframe::egui::Button::new("Connect Shapes")).on_hover_text("Join the selected shapes with lines in the order you selected them (click the first, then Shift-click the others)").clicked() {
+    if ui.add_enabled(shapes >= 2, eframe::egui::Button::new(&*crate::locale::t("Connect Shapes"))).on_hover_text("Join the selected shapes with lines in the order you selected them (click the first, then Shift-click the others)").clicked() {
         app.connect_shapes();
         ui.close();
     }
     ui.add_enabled_ui(shapes >= 1, |ui| {
-        ui.menu_button("Change Shape", |ui| {
+        ui.menu_button(&*crate::locale::t("Change Shape"), |ui| {
             for (group, kinds) in CHANGE_TO {
                 ui.label(eframe::egui::RichText::new(group).size(11.0).weak());
                 for k in kinds {
@@ -424,7 +424,7 @@ pub fn tools_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
         })
         .response
         .on_hover_text("Turn the selected shapes into another kind and keep their text, data, size and lines");
-        ui.menu_button("Select Similar", |ui| {
+        ui.menu_button(&*crate::locale::t("Select Similar"), |ui| {
             for by in Similar::ALL {
                 if ui.button(by.label()).clicked() {
                     app.select_similar(by);
@@ -436,18 +436,18 @@ pub fn tools_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
         .on_hover_text("Select every shape on the page that matches the selected one");
     });
     ui.add_enabled_ui(shapes >= 1, |ui| {
-        ui.menu_button("Order One Step", |ui| {
-            if ui.button("Bring Forward").on_hover_text("Move the selection one step in front: past the nearest shape it overlaps").clicked() {
+        ui.menu_button(&*crate::locale::t("Order One Step"), |ui| {
+            if ui.button(&*crate::locale::t("Bring Forward")).on_hover_text("Move the selection one step in front: past the nearest shape it overlaps").clicked() {
                 app.step_order(true);
                 ui.close();
             }
-            if ui.button("Send Backward").on_hover_text("Move the selection one step behind: past the nearest shape it overlaps").clicked() {
+            if ui.button(&*crate::locale::t("Send Backward")).on_hover_text("Move the selection one step behind: past the nearest shape it overlaps").clicked() {
                 app.step_order(false);
                 ui.close();
             }
         });
     });
-    if ui.add_enabled(shapes >= 1, eframe::egui::Button::new("Array...")).on_hover_text("Copy the selected shapes into a grid of rows and columns").clicked() {
+    if ui.add_enabled(shapes >= 1, eframe::egui::Button::new(&*crate::locale::t("Array..."))).on_hover_text("Copy the selected shapes into a grid of rows and columns").clicked() {
         app.feat.array.open = true;
         ui.close();
     }

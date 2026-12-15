@@ -726,7 +726,7 @@ fn the_path_page_and_the_trace_window_cope_with_a_two_thousand_hop_path_and_ever
     timed("draw the path on a page", 30.0, || h.app.generate_path_page());
     let made = h.app.cur();
     assert!(made.generated.is_some(), "{}", h.app.status);
-    timed("show, analyse and export it", 60.0, || {
+    timed("show, analyze and export it", 60.0, || {
         h.frame();
         h.frame();
         h.app.find_weak_points();

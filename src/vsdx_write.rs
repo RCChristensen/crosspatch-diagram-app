@@ -1,7 +1,7 @@
 //! Writing Visio .vsdx drawings.
 //!
 //! Every shape is written with its own geometry (formulas relative to Width/Height so it
-//! still resizes in Visio), colours, text, four connection points and a note of its
+//! still resizes in Visio), colors, text, four connection points and a note of its
 //! original type so files round-trip losslessly through this app.
 
 use crate::model::*;
@@ -74,9 +74,9 @@ fn style_cells(out: &mut String, st: &Style, one_d: bool) {
             cell(out, "FillForegnd", hex(st.fill));
         }
         cell(out, "FillForegndTrans", n(1.0 - st.fill.a() as f32 / 255.0));
-        // A gradient is Visio's linear gradient pattern (25 left to right, 27 top to bottom) with the second colour as the background.
+        // A gradient is Visio's linear gradient pattern (25 left to right, 27 top to bottom) with the second color as the background.
         match st.fill2 {
-            // A hatch is Visio's own pattern: the lines are the foreground colour, the space between them the background.
+            // A hatch is Visio's own pattern: the lines are the foreground color, the space between them the background.
             _ if !st.no_fill && visio_hatch(st.fill_pattern).is_some() => {
                 let ink = st.fill2.unwrap_or(st.line);
                 cell(out, "FillForegnd", hex(ink));
@@ -143,7 +143,7 @@ fn runs_xml(runs: &[(String, CharStyle)]) -> String {
 }
 
 /// The Character and Paragraph sections. Row 0 is the shape's own text style; a label with formatted runs adds one row per run
-/// (the runs' own bold, italic, underline, strike-through, colour, size, script and typewriter lettering).
+/// (the runs' own bold, italic, underline, strike-through, color, size, script and typewriter lettering).
 fn text_sections_for(out: &mut String, st: &Style, shape: Option<&Shape>, runs: Option<&[(String, CharStyle)]>) {
     let font = visio_font(st);
     let row = |out: &mut String, ix: usize, font: &str, color: Color32, bold: bool, italic: bool, underline: bool, strike: bool, size: f32, script: i8| {
@@ -486,7 +486,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let c = to_in(s.center);
         let (w, h) = (s.size.x / PX_PER_INCH, s.size.y / PX_PER_INCH);
         let local = |p: Pos2| pos2(p.x + w / 2.0, h / 2.0 - p.y);
-        // A colour rule that applies is drawn into the file; the original fill is kept in a hidden cell.
+        // A color rule that applies is drawn into the file; the original fill is kept in a hidden cell.
         let ruled = crate::netdocs::styled_for_rules(page, s).filter(|(_, halo)| halo.is_none()).filter(|_| s.paths.iter().all(|p| p.fill_color.is_none())).map(|(t, _)| t);
         let sv: &Shape = ruled.as_ref().unwrap_or(s);
         let needs_group = s.kind == ShapeKind::Custom && (!s.images.is_empty() || s.paths.iter().any(|p| p.fill_color.is_some() || p.line_color.is_some()));
@@ -1057,7 +1057,7 @@ mod tests {
         assert_eq!(page.shapes.len(), 2);
         let router = &page.shapes[0];
         assert_eq!(router.kind, ShapeKind::Custom);
-        assert_eq!(router.paths.len(), 2, "group flattened into two coloured paths");
+        assert_eq!(router.paths.len(), 2, "group flattened into two colored paths");
         assert_eq!(router.paths[0].fill_color, Some(Color32::from_rgb(0, 0, 255)));
         assert_eq!(router.text, "Core router");
         assert!((router.size.x - 96.0).abs() < 0.1);
@@ -1066,7 +1066,7 @@ mod tests {
         assert_eq!(sw.kind, ShapeKind::Rectangle, "plain box becomes a rectangle");
         assert_eq!(sw.text, "Switch A");
         assert_eq!(sw.style.fill, Color32::from_rgb(0, 255, 0), "fill from style sheet");
-        assert_eq!(sw.style.line, Color32::from_rgb(255, 0, 0), "palette colour index");
+        assert_eq!(sw.style.line, Color32::from_rgb(255, 0, 0), "palette color index");
         assert_eq!(page.connectors.len(), 1);
         let c = &page.connectors[0];
         assert!(matches!(c.from, End::Shape { .. }) && matches!(c.to, End::Point { idx: 0, .. }), "{:?} {:?}", c.from, c.to);

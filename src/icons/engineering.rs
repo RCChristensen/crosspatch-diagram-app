@@ -2,7 +2,7 @@
 //! switch, lamp, diode, LED, fuse, transformer, meters, motor), **Process & Instrumentation** (valves, pumps,
 //! tanks, heat exchanger, instrument bubble, filter), **HVAC** (fan, air handler, damper, VAV box, diffuser, coils,
 //! chiller, boiler, cooling tower, ducts) and **Floor Plan Parts** (wall, doors, windows, column, stairs, lift,
-//! room). They are drawn here as simple line symbols in the shape's own line colour; wire them up with lines
+//! room). They are drawn here as simple line symbols in the shape's own line color; wire them up with lines
 //! (the left and right side points are where the leads end). Doors and windows carry an "Opening" data field, and
 //! Wall carries "Type = Wall": that is how a door or window dropped near a wall snaps into it.
 
@@ -12,7 +12,7 @@ const INK: Color32 = Color32::from_rgb(0x26, 0x32, 0x38);
 const PALE: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
 const WALL: Color32 = Color32::from_rgb(0x4A, 0x4A, 0x4A);
 
-/// A symbol: line work in the shape's own line colour, a label below (or inside when `inside`).
+/// A symbol: line work in the shape's own line color, a label below (or inside when `inside`).
 fn symbol(name: &str, text: &str, parts: Vec<GeomPath>, inside: bool) -> StencilItem {
     let mut it = item(name, (60.0, 60.0), parts);
     let s = &mut it.shape;
@@ -40,7 +40,7 @@ fn line(v: &[Pt]) -> GeomPath {
     stroke_main(v, 1.6)
 }
 
-/// A filled shape in the line colour.
+/// A filled shape in the line color.
 fn solid(v: &[Pt]) -> GeomPath {
     tint(v, INK)
 }

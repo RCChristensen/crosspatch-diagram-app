@@ -1,9 +1,9 @@
 //! Export to AutoCAD's open DXF format (outlines, lines and text) so a drawing can be opened in AutoCAD,
 //! BricsCAD, LibreCAD, DraftSight and the like. (DWG, AutoCAD's own binary format, is closed and can't be
-//! written without a licence from Autodesk; every CAD program opens DXF and can save it as DWG.)
+//! written without a license from Autodesk; every CAD program opens DXF and can save it as DWG.)
 //!
-//! One page per file. Units are paper inches, or real distance (feet, metres...) when the page has a
-//! drawing scale. Shapes become closed polylines in their line colour on the layer "Shapes", lines on
+//! One page per file. Units are paper inches, or real distance (feet, meters...) when the page has a
+//! drawing scale. Shapes become closed polylines in their line color on the layer "Shapes", lines on
 //! "Connectors" and labels on "Text". Fills, pictures and arrow heads are not exported.
 
 use crate::model::*;
@@ -66,7 +66,7 @@ impl Out {
         }
     }
 
-    /// Text centred on `at` (page position), `size` in page pixels.
+    /// Text centered on `at` (page position), `size` in page pixels.
     fn text(&mut self, text: &str, at: Pos2, size: f32, angle_deg: f32, color: Color32) {
         let text = clean(text);
         if text.trim().is_empty() || !at.x.is_finite() || !at.y.is_finite() {
@@ -102,9 +102,9 @@ fn insunits(scale: Option<&crate::scale::DrawingScale>) -> i32 {
     match scale.map(|s| s.unit) {
         None | Some(Inches) => 1,
         Some(Feet) => 2,
-        Some(Millimetres) => 4,
-        Some(Centimetres) => 5,
-        Some(Metres) => 6,
+        Some(Millimeters) => 4,
+        Some(Centimeters) => 5,
+        Some(Meters) => 6,
     }
 }
 
@@ -159,7 +159,7 @@ pub fn page_to_dxf(page: &Page) -> String {
     o.group(2, "ENTITIES");
 
     for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
-        // A shape with no line is drawn in its fill colour (CAD has no "fill only").
+        // A shape with no line is drawn in its fill color (CAD has no "fill only").
         let col = if s.style.no_line { s.style.fill } else { s.style.line };
         if s.kind == ShapeKind::Custom {
             for p in &s.paths {

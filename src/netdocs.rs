@@ -1,5 +1,5 @@
 //! Network documentation helpers: port labels and link data, link type styles with a legend,
-//! colour by data, cable/inventory reports and a title block.
+//! color by data, cable/inventory reports and a title block.
 
 use crate::app::*;
 use crate::model::*;
@@ -14,7 +14,7 @@ pub struct NetState {
     pub visuals_open: bool,
     pub ip_issues: Option<Vec<crate::ipcheck::Issue>>,
     pub topo: crate::topology::TopoState,
-    /// The running-config builder (its own settings, kept apart from the neighbours builder).
+    /// The running-config builder (its own settings, kept apart from the neighbors builder).
     pub cfg: crate::topology::TopoState,
 }
 
@@ -134,10 +134,10 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
         let (ya, yb) = (path[0].y, path[path.len() - 1].y);
         // Both labels go straight above the lower device, on the side away from where the line arrives.
         let taken_now = taken.clone();
-        let stacked = |end: Pos2, prev: Pos2, centre_x: Option<f32>, own: &str, upstream: &str| -> (Pos2, Pos2, Vec<Rect>) {
+        let stacked = |end: Pos2, prev: Pos2, center_x: Option<f32>, own: &str, upstream: &str| -> (Pos2, Pos2, Vec<Rect>) {
             // A link attached left of the device's middle puts its labels on the left, right of the middle on the right,
             // so two uplinks to the same switch never share a label spot.
-            let side = match centre_x {
+            let side = match center_x {
                 Some(cx) if end.x < cx - 2.0 => -1.0,
                 Some(cx) if end.x > cx + 2.0 => 1.0,
                 _ if prev.x > end.x + 1.0 => -1.0,
@@ -208,12 +208,12 @@ pub fn draw_port_labels(painter: &Painter, view: &View, path: &[Pos2], c: &Conne
     }
 }
 
-/// Fill colour from the page's colour rules (first matching rule wins).
+/// Fill color from the page's color rules (first matching rule wins).
 pub fn rule_color(page: &Page, s: &Shape) -> Option<Color32> {
     page.color_rules.iter().find(|r| s.data.iter().any(|d| d.label == r.field && d.value.trim().eq_ignore_ascii_case(r.equals.trim()))).map(|r| r.color)
 }
 
-/// The shape as it should be drawn after colour rules (pictures get a coloured halo instead).
+/// The shape as it should be drawn after color rules (pictures get a colored halo instead).
 pub fn styled_for_rules(page: &Page, s: &Shape) -> Option<(Shape, Option<Color32>)> {
     let c = rule_color(page, s)?;
     let mut t = s.clone();
@@ -236,7 +236,7 @@ pub fn draw_halo(painter: &Painter, view: &View, s: &Shape, c: Color32) {
     painter.rect(r, 6.0, c.gamma_multiply(0.18), Stroke::new(2.5, c), egui::StrokeKind::Outside);
 }
 
-/// Legend entries: link types used on the page, then colour rules.
+/// Legend entries: link types used on the page, then color rules.
 pub enum LegendItem {
     Link(LinkType),
     Rule(ColorRule),
@@ -389,16 +389,16 @@ impl App {
         let Some(c) = self.cur().connector(id).cloned() else { return };
         let (mut a, mut b, mut data) = (c.start_label.clone(), c.end_label.clone(), c.data.clone());
         egui::Grid::new("ports").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-            ui.label("Port at start").on_hover_text(format!("Shown next to {}", end_device(self.cur(), &c.from)));
-            ui.add(egui::TextEdit::singleline(&mut a).hint_text("e.g. Gi1/0/1").desired_width(130.0));
+            ui.label(&*crate::locale::t("Port at start")).on_hover_text(format!("Shown next to {}", end_device(self.cur(), &c.from)));
+            ui.add(egui::TextEdit::singleline(&mut a).hint_text(&*crate::locale::t("e.g. Gi1/0/1")).desired_width(130.0));
             ui.end_row();
-            ui.label("Port at end").on_hover_text(format!("Shown next to {}", end_device(self.cur(), &c.to)));
-            ui.add(egui::TextEdit::singleline(&mut b).hint_text("e.g. Te1/1/1").desired_width(130.0));
+            ui.label(&*crate::locale::t("Port at end")).on_hover_text(format!("Shown next to {}", end_device(self.cur(), &c.to)));
+            ui.add(egui::TextEdit::singleline(&mut b).hint_text(&*crate::locale::t("e.g. Te1/1/1")).desired_width(130.0));
             ui.end_row();
-            ui.label("Link type");
+            ui.label(&*crate::locale::t("Link type"));
             let mut t = c.link_type;
-            egui::ComboBox::from_id_salt("linktype").selected_text(t.map(|t| t.label()).unwrap_or("None")).show_ui(ui, |ui| {
-                ui.selectable_value(&mut t, None, "None");
+            egui::ComboBox::from_id_salt("linktype").selected_text(&*crate::locale::t(t.map(|t| t.label()).unwrap_or("None"))).show_ui(ui, |ui| {
+                ui.selectable_value(&mut t, None, &*crate::locale::t("None"));
                 for lt in LinkType::ALL {
                     ui.selectable_value(&mut t, Some(lt), lt.label());
                 }
@@ -424,7 +424,7 @@ impl App {
         if let Some(i) = remove {
             data.remove(i);
         }
-        ui.menu_button("+ Add link field", |ui| {
+        ui.menu_button(&*crate::locale::t("+ Add link field"), |ui| {
             for p in LINK_PRESETS {
                 if !data.iter().any(|d| d.label == p) && ui.button(p).clicked() {
                     data.push(DataField { label: p.into(), value: String::new() });
@@ -449,18 +449,18 @@ impl App {
     /// Title block fields for the Format Page panel.
     pub fn title_block_ui(&mut self, ui: &mut egui::Ui) {
         let mut on = self.cur().title_block.is_some();
-        if ui.checkbox(&mut on, "Show title block").changed() {
+        if ui.checkbox(&mut on, &*crate::locale::t("Show title block")).changed() {
             self.toggle_title_block();
         }
         let Some(mut tb) = self.cur().title_block.clone() else { return };
         let before = tb.clone();
         egui::Grid::new("tb").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
             for (label, v, hint) in [("Title", &mut tb.title, "page name"), ("Site", &mut tb.site, ""), ("Author", &mut tb.author, ""), ("Revision", &mut tb.revision, "")] {
-                ui.label(label);
-                ui.add(egui::TextEdit::singleline(v).hint_text(hint).desired_width(150.0));
+                ui.label(&*crate::locale::t(label));
+                ui.add(egui::TextEdit::singleline(v).hint_text(&*crate::locale::t(hint)).desired_width(150.0));
                 ui.end_row();
             }
-            ui.label("Date");
+            ui.label(&*crate::locale::t("Date"));
             ui.label(RichText::new(format!("{}  (updates on save)", tb.date)).color(Color32::from_gray(110)));
             ui.end_row();
         });
@@ -499,12 +499,12 @@ impl App {
         }
     }
 
-    /// Network reports: the cabling as "device, port, should see device, port" for checking against live neighbours.
-    pub fn export_expected_neighbours(&mut self) {
-        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Expected neighbours.csv").save_file() else { return };
-        let (out, n) = expected_neighbours_csv(&self.doc);
+    /// Network reports: the cabling as "device, port, should see device, port" for checking against live neighbors.
+    pub fn export_expected_neighbors(&mut self) {
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name("Expected neighbors.csv").save_file() else { return };
+        let (out, n) = expected_neighbors_csv(&self.doc);
         match std::fs::write(&path, out) {
-            Ok(()) => self.status = format!("Exported {n} expected neighbour row(s)"),
+            Ok(()) => self.status = format!("Exported {n} expected neighbor row(s)"),
             Err(e) => self.status = format!("Couldn't export: {e}"),
         }
     }
@@ -526,8 +526,8 @@ impl App {
         let labels = self.data_labels();
         let mut rules = self.cur().color_rules.clone();
         let before = rules.clone();
-        crate::app::window("Colour by Data").open(&mut open).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Shapes whose data matches a rule are coloured (pictures get a coloured outline).").size(11.0).color(Color32::from_gray(110)));
+        crate::app::window("Color by Data").open(&mut open).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            ui.label(RichText::new(&*crate::locale::t("Shapes whose data matches a rule are colored (pictures get a colored outline).")).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             let mut remove = None;
             egui::Grid::new("rules").num_columns(5).spacing([6.0, 6.0]).show(ui, |ui| {
@@ -537,7 +537,7 @@ impl App {
                             ui.selectable_value(&mut r.field, l.clone(), l);
                         }
                     });
-                    ui.label("=");
+                    ui.label(&*crate::locale::t("="));
                     ui.add(egui::TextEdit::singleline(&mut r.equals).desired_width(90.0));
                     ui.color_edit_button_srgba(&mut r.color);
                     if ui.small_button(SYM_CLOSE).clicked() {
@@ -550,11 +550,11 @@ impl App {
                 rules.remove(i);
             }
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("+ Add rule")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("+ Add rule"))).clicked() {
                     let field = labels.iter().find(|l| l.eq_ignore_ascii_case("Status")).or(labels.first()).cloned().unwrap_or_else(|| "Status".into());
                     rules.push(ColorRule { field, equals: "Down".into(), color: Color32::from_rgb(0xD9, 0x3B, 0x3B) });
                 }
-                if ui.add(crate::app::primary_button("Status presets")).on_hover_text("Up = green, Down = red, Maintenance = amber").clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Status presets"))).on_hover_text("Up = green, Down = red, Maintenance = amber").clicked() {
                     for (v, c) in [("Up", Color32::from_rgb(0x3B, 0xA5, 0x5C)), ("Down", Color32::from_rgb(0xD9, 0x3B, 0x3B)), ("Maintenance", Color32::from_rgb(0xF0, 0xA5, 0x00))] {
                         if !rules.iter().any(|r| r.field == "Status" && r.equals == v) {
                             rules.push(ColorRule { field: "Status".into(), equals: v.into(), color: c });
@@ -605,10 +605,10 @@ pub fn cable_csv(doc: &Document) -> (String, usize) {
     (out, n)
 }
 
-/// The drawing's cabling as what each device should see: one row per device and port, naming the neighbour it should be connected to and that neighbour's
-/// port (every link gives two rows, one from each end). A monitoring or audit script can check these against live neighbour data (LLDP or CDP), so the drawing
+/// The drawing's cabling as what each device should see: one row per device and port, naming the neighbor it should be connected to and that neighbor's
+/// port (every link gives two rows, one from each end). A monitoring or audit script can check these against live neighbor data (LLDP or CDP), so the drawing
 /// becomes the test. Links with no device at one end are left out. Returns the table and the number of rows.
-pub fn expected_neighbours_csv(doc: &Document) -> (String, usize) {
+pub fn expected_neighbors_csv(doc: &Document) -> (String, usize) {
     let mut rows: Vec<[String; 5]> = Vec::new();
     for p in &doc.pages {
         for c in &p.connectors {
@@ -692,7 +692,7 @@ mod expected_tests {
     #[test]
     fn every_link_gives_each_end_a_row_naming_what_it_should_see() {
         let doc = crate::examples::example_network();
-        let (csv, n) = expected_neighbours_csv(&doc);
+        let (csv, n) = expected_neighbors_csv(&doc);
         let rows = crate::datalink::parse_csv(&csv);
         assert_eq!(rows.len(), n + 1, "a header and one row per device port");
         assert!(rows.iter().all(|r| r.len() == 5), "five columns on every row");
@@ -706,9 +706,9 @@ mod expected_tests {
         assert!(checked > 5, "the example network has named ports to check: {checked}");
         // A drawing with no links gives just the header; a line with a loose end is left out.
         let mut blank = Document::blank();
-        assert_eq!(expected_neighbours_csv(&blank).1, 0);
+        assert_eq!(expected_neighbors_csv(&blank).1, 0);
         let id = blank.alloc_id();
         blank.pages[0].connectors.push(Connector::new(id, End::Free(eframe::egui::pos2(1.0, 1.0)), End::Free(eframe::egui::pos2(9.0, 9.0)), Routing::Straight));
-        assert_eq!(expected_neighbours_csv(&blank).1, 0);
+        assert_eq!(expected_neighbors_csv(&blank).1, 0);
     }
 }

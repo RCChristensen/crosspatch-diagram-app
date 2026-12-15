@@ -12,7 +12,7 @@ impl App {
             .show(ui, |ui| {
                 egui::Frame::new().inner_margin(Margin { left: 10, right: 8, top: 8, bottom: 6 }).show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new("Shapes").size(15.0).strong());
+                        ui.label(RichText::new(&*crate::locale::t("Shapes")).size(15.0).strong());
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                             if ui.add(egui::Button::new(RichText::new(SYM_CLOSE).size(18.0)).frame(false)).on_hover_text("Close the Shapes panel").clicked() {
                                 self.show_shapes = false;
@@ -22,7 +22,7 @@ impl App {
                     ui.add_space(4.0);
                     ui.add(
                         egui::TextEdit::singleline(&mut self.stencil_search)
-                            .hint_text(format!("{SYM_SEARCH} Search shapes"))
+                            .hint_text(format!("{SYM_SEARCH} {}", crate::locale::t("Search shapes")))
                             .desired_width(f32::INFINITY),
                     );
                 });
@@ -85,7 +85,7 @@ impl App {
                                             self.custom_grid(ui, &items);
                                         }
                                         None => {
-                                            ui.label(RichText::new("  Loading\u{2026}").size(11.0).color(grey(110)));
+                                            ui.label(RichText::new(format!("  {}", crate::locale::t("Loading\u{2026}"))).size(11.0).color(gray(110)));
                                         }
                                     }
                                 } else {
@@ -129,9 +129,9 @@ impl App {
         egui::Frame::new().fill(tint()).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                ui.label(RichText::new("STENCIL FOLDERS").size(11.0).strong().color(accent_ink()));
+                ui.label(RichText::new(&*crate::locale::t("STENCIL FOLDERS")).size(11.0).strong().color(accent_ink()));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.small_button("New folder").on_hover_text("Make a folder to group stencils, e.g. Cisco or Palo").clicked() {
+                    if ui.small_button(&*crate::locale::t("New folder")).on_hover_text("Make a folder to group stencils, e.g. Cisco or Palo").clicked() {
                         new_folder = true;
                     }
                 });
@@ -143,33 +143,33 @@ impl App {
             self.folders.save();
         }
         if self.bundled_rx.is_some() && self.custom_stencils.iter().all(|s| !s.bundled) {
-            ui.label(RichText::new("  Loading vendor stencils\u{2026}").size(11.0).color(grey(110)));
+            ui.label(RichText::new(format!("  {}", crate::locale::t("Loading vendor stencils\u{2026}"))).size(11.0).color(gray(110)));
         }
         if self.folders.folders.is_empty() && self.bundled_rx.is_none() {
-            ui.label(RichText::new("  No folders yet \u{2014} press New folder.").size(11.0).color(grey(110)));
+            ui.label(RichText::new(&*crate::locale::t("  No folders yet \u{2014} press New folder.")).size(11.0).color(gray(110)));
         }
         self.hidden_section(ui);
         egui::Frame::new().fill(tint()).inner_margin(Margin::symmetric(8, 6)).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.label(RichText::new("MY SHAPES").size(11.0).strong().color(accent_ink()));
+            ui.label(RichText::new(&*crate::locale::t("MY SHAPES")).size(11.0).strong().color(accent_ink()));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                if ui.add(crate::app::primary_button("Import files\u{2026}")).on_hover_text("Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)").clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Import files\u{2026}"))).on_hover_text("Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)").clicked() {
                     self.import_stencil_dialog(false);
                 }
-                if ui.add(crate::app::primary_button("Import folder\u{2026}")).on_hover_text("Add every stencil and icon in a folder, e.g. a vendor icon pack").clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Import folder\u{2026}"))).on_hover_text("Add every stencil and icon in a folder, e.g. a vendor icon pack").clicked() {
                     self.import_stencil_dialog(true);
                 }
             });
             if self.custom_stencils.is_empty() {
                 ui.add_space(2.0);
-                ui.label(RichText::new("Vendor icon packs (Cisco, Palo Alto, Fortinet...) can be imported here.").size(11.0).color(grey(110)));
+                ui.label(RichText::new(&*crate::locale::t("Vendor icon packs (Cisco, Palo Alto, Fortinet...) can be imported here.")).size(11.0).color(gray(110)));
             }
         });
         let loose: Vec<usize> = (0..self.custom_stencils.len()).filter(|i| self.folders.folder_of(&self.custom_stencils[*i].name).is_none() && !self.is_category_stencil(&self.custom_stencils[*i].name)).collect();
         if !loose.is_empty() {
-            ui.label(RichText::new("  Not in a folder").size(10.5).color(grey(110)));
+            ui.label(RichText::new(&*crate::locale::t("  Not in a folder")).size(10.5).color(gray(110)));
         }
         for i in loose {
             if self.custom_stencil_section(ui, i, None) {
@@ -188,7 +188,7 @@ impl App {
         }
         let members: Vec<usize> = self.folders.folders[fi].members.iter().filter_map(|m| self.custom_stencils.iter().position(|s| &s.name == m)).collect();
         if members.is_empty() {
-            ui.label(RichText::new("      Empty \u{2014} right-click a stencil below and choose Move to folder.").size(10.5).color(grey(120)));
+            ui.label(RichText::new(&*crate::locale::t("      Empty \u{2014} right-click a stencil below and choose Move to folder.")).size(10.5).color(gray(120)));
         }
         for i in members {
             if self.custom_stencil_section(ui, i, Some(fi)) {
@@ -223,13 +223,13 @@ impl App {
             let kind = if key.starts_with("cat:") { "category" } else { "folder" };
             let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 24.0), Sense::click());
             if resp.hovered() {
-                ui.painter().rect_filled(rect, 0.0, grey(236));
+                ui.painter().rect_filled(rect, 0.0, gray(236));
             }
-            ui.painter().text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, name, FontId::proportional(12.0), grey(90));
-            ui.painter().text(pos2(rect.max.x - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, kind, FontId::proportional(10.5), grey(130));
+            ui.painter().text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, name, FontId::proportional(12.0), gray(90));
+            ui.painter().text(pos2(rect.max.x - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, kind, FontId::proportional(10.5), gray(130));
             let resp = resp.on_hover_text("Right-click to show it again");
             resp.context_menu(|ui| {
-                if ui.button("Show again").clicked() {
+                if ui.button(&*crate::locale::t("Show again")).clicked() {
                     show = Some(key.clone());
                     ui.close();
                 }
@@ -310,7 +310,7 @@ impl App {
             for (r, is_up, enabled) in [(up, true, can_up), (down, false, can_down)] {
                 let id = ui.scope_id().with(("folder-arrow", fi, is_up));
                 let a = ui.interact(r, id, if enabled { Sense::click() } else { Sense::hover() });
-                let col = if !enabled { grey(190) } else if a.hovered() { accent_ink() } else { grey(90) };
+                let col = if !enabled { gray(190) } else if a.hovered() { accent_ink() } else { gray(90) };
                 if enabled && a.hovered() {
                     ui.painter().rect_filled(r.shrink(1.0), 3.0, Color32::from_rgb(0xD3, 0xDF, 0xF2));
                 }
@@ -336,7 +336,7 @@ impl App {
         p.text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, &name, FontId::proportional(12.5), accent_ink());
         if !hovered {
             let summary = format!("{count} stencil{} {SYM_DOT} {shapes} shapes", if count == 1 { "" } else { "s" });
-            p.text(pos2(text_right, rect.center().y), egui::Align2::RIGHT_CENTER, summary, FontId::proportional(10.5), grey(110));
+            p.text(pos2(text_right, rect.center().y), egui::Align2::RIGHT_CENTER, summary, FontId::proportional(10.5), gray(110));
         }
         if changed {
             return true;
@@ -354,28 +354,28 @@ impl App {
         let mut move_by: Option<isize> = None;
         let mut hide = false;
         resp.context_menu(|ui| {
-            if ui.button("Rename folder").clicked() {
+            if ui.button(&*crate::locale::t("Rename folder")).clicked() {
                 start_rename = true;
                 ui.close();
             }
-            if ui.add_enabled(can_up, egui::Button::new("Move up")).clicked() {
+            if ui.add_enabled(can_up, egui::Button::new(&*crate::locale::t("Move up"))).clicked() {
                 move_by = Some(-1);
                 ui.close();
             }
-            if ui.add_enabled(can_down, egui::Button::new("Move down")).clicked() {
+            if ui.add_enabled(can_down, egui::Button::new(&*crate::locale::t("Move down"))).clicked() {
                 move_by = Some(1);
                 ui.close();
             }
-            if ui.button("Hide folder").on_hover_text("Moves it to the Hidden folder at the bottom; right-click it there to show it again").clicked() {
+            if ui.button(&*crate::locale::t("Hide folder")).on_hover_text("Moves it to the Hidden folder at the bottom; right-click it there to show it again").clicked() {
                 hide = true;
                 ui.close();
             }
-            if ui.button("Add stencils named like this folder").on_hover_text("Moves in every stencil outside a folder whose name starts with the folder's name").clicked() {
+            if ui.button(&*crate::locale::t("Add stencils named like this folder")).on_hover_text("Moves in every stencil outside a folder whose name starts with the folder's name").clicked() {
                 gather = true;
                 ui.close();
             }
             ui.separator();
-            if ui.button("Delete folder (stencils are kept)").clicked() {
+            if ui.button(&*crate::locale::t("Delete folder (stencils are kept)")).clicked() {
                 delete = true;
                 ui.close();
             }
@@ -433,12 +433,12 @@ impl App {
             let folder_names: Vec<String> = self.folders.folders.iter().map(|f| f.name.clone()).collect();
             h.context_menu(|ui| {
                 if bundled {
-                    ui.label("Built into this copy of the app");
-                } else if ui.button("Remove this stencil").clicked() {
+                    ui.label(&*crate::locale::t("Built into this copy of the app"));
+                } else if ui.button(&*crate::locale::t("Remove this stencil")).clicked() {
                     remove = Some(i);
                     ui.close();
                 }
-                ui.menu_button("Move to folder", |ui| {
+                ui.menu_button(&*crate::locale::t("Move to folder"), |ui| {
                     for (fi, n) in folder_names.iter().enumerate() {
                         if ui.add_enabled(in_folder != Some(fi), egui::Button::new(n)).clicked() {
                             move_to = Some(Some(fi));
@@ -448,12 +448,12 @@ impl App {
                     if !folder_names.is_empty() {
                         ui.separator();
                     }
-                    if ui.button("New folder\u{2026}").clicked() {
+                    if ui.button(&*crate::locale::t("New folder\u{2026}")).clicked() {
                         new_folder_with = true;
                         ui.close();
                     }
                 });
-                if in_folder.is_some() && ui.button("Take out of its folder").clicked() {
+                if in_folder.is_some() && ui.button(&*crate::locale::t("Take out of its folder")).clicked() {
                     move_to = Some(None);
                     ui.close();
                 }
@@ -511,9 +511,9 @@ impl App {
                                 let icon = Rect::from_min_size(rect.min + vec2(4.0, 5.0), vec2(34.0, 34.0));
                                 render::draw_shape_preview(ui.painter(), icon, &item.shape);
                                 let text_rect = Rect::from_min_max(pos2(icon.max.x + 6.0, rect.min.y), rect.max - vec2(2.0, 0.0));
-                                let g = ui.painter().layout(name.clone(), FontId::proportional(10.5), grey(40), text_rect.width());
+                                let g = ui.painter().layout(name.clone(), FontId::proportional(10.5), gray(40), text_rect.width());
                                 let y = text_rect.center().y - g.size().y.min(rect.height()) / 2.0;
-                                ui.painter().with_clip_rect(rect).galley(pos2(text_rect.min.x, y), g, grey(40));
+                                ui.painter().with_clip_rect(rect).galley(pos2(text_rect.min.x, y), g, gray(40));
                                 resp
                             })
                             .inner;
@@ -556,9 +556,9 @@ impl App {
                                     Color32::from_rgb(0x41, 0x71, 0x9C),
                                 );
                                 let text_rect = Rect::from_min_max(pos2(icon.max.x + 6.0, rect.min.y), rect.max - vec2(2.0, 0.0));
-                                let g = ui.painter().layout(k.label().to_string(), FontId::proportional(11.0), grey(40), text_rect.width());
+                                let g = ui.painter().layout(k.label().to_string(), FontId::proportional(11.0), gray(40), text_rect.width());
                                 let y = text_rect.center().y - g.size().y / 2.0;
-                                ui.painter().galley(pos2(text_rect.min.x, y), g, grey(40));
+                                ui.painter().galley(pos2(text_rect.min.x, y), g, gray(40));
                                 resp
                             })
                             .inner;
@@ -581,10 +581,10 @@ pub(super) fn category_header(ui: &mut egui::Ui, name: &str, open: bool, pinned:
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
     let hovered = ui.rect_contains_pointer(rect);
     let p = ui.painter();
-    p.rect_filled(rect, 0.0, if hovered { grey(232) } else { grey(240) });
+    p.rect_filled(rect, 0.0, if hovered { gray(232) } else { gray(240) });
     p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, border()));
-    p.text(rect.left_center() + vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, if open { SYM_OPEN } else { SYM_SHUT }, FontId::proportional(10.0), grey(90));
-    p.text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, name, FontId::proportional(12.5), grey(30));
+    p.text(rect.left_center() + vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, if open { SYM_OPEN } else { SYM_SHUT }, FontId::proportional(10.0), gray(90));
+    p.text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, crate::locale::heading(name), FontId::proportional(12.5), gray(30));
     // Right side: a small Pin / Unpin button while hovered, or a "pinned" note otherwise.
     let button = Rect::from_center_size(pos2(rect.max.x - 28.0, rect.center().y), vec2(46.0, 20.0));
     let mut pin = false;
@@ -593,13 +593,13 @@ pub(super) fn category_header(ui: &mut egui::Ui, name: &str, open: bool, pinned:
         if a.hovered() {
             ui.painter().rect_filled(button, 3.0, Color32::from_rgb(0xD3, 0xDF, 0xF2));
         }
-        ui.painter().text(button.center(), egui::Align2::CENTER_CENTER, if pinned { "Unpin" } else { "Pin" }, FontId::proportional(11.0), if a.hovered() { accent_ink() } else { grey(90) });
+        ui.painter().text(button.center(), egui::Align2::CENTER_CENTER, &*crate::locale::t(if pinned { "Unpin" } else { "Pin" }), FontId::proportional(11.0), if a.hovered() { accent_ink() } else { gray(90) });
         if a.clicked() {
             pin = true;
         }
         a.on_hover_text(if pinned { "Let go of this category: it goes back to its alphabetical place" } else { "Keep this category at the top of the list" });
     } else if pinned {
-        ui.painter().text(pos2(rect.max.x - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, "pinned", FontId::proportional(10.5), grey(110));
+        ui.painter().text(pos2(rect.max.x - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, &*crate::locale::t("pinned"), FontId::proportional(10.5), gray(110));
     }
     let on_button = hovered && ui.input(|i| i.pointer.interact_pos()).is_some_and(|pos| button.contains(pos));
     let mut hide = false;
@@ -608,7 +608,7 @@ pub(super) fn category_header(ui: &mut egui::Ui, name: &str, open: bool, pinned:
             pin = true;
             ui.close();
         }
-        if ui.button("Hide").on_hover_text("Moves it to the Hidden folder at the bottom; right-click it there to show it again").clicked() {
+        if ui.button(&*crate::locale::t("Hide")).on_hover_text("Moves it to the Hidden folder at the bottom; right-click it there to show it again").clicked() {
             hide = true;
             ui.close();
         }
@@ -619,10 +619,10 @@ pub(super) fn category_header(ui: &mut egui::Ui, name: &str, open: bool, pinned:
 pub(super) fn stencil_header(ui: &mut egui::Ui, name: &str, open: bool) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
     let p = ui.painter();
-    p.rect_filled(rect, 0.0, if resp.hovered() { grey(232) } else { grey(240) });
+    p.rect_filled(rect, 0.0, if resp.hovered() { gray(232) } else { gray(240) });
     p.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, border()));
     let arrow = if open { SYM_OPEN } else { SYM_SHUT };
-    p.text(rect.left_center() + vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, arrow, FontId::proportional(10.0), grey(90));
-    p.text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, name, FontId::proportional(12.5), grey(30));
+    p.text(rect.left_center() + vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, arrow, FontId::proportional(10.0), gray(90));
+    p.text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, crate::locale::heading(name), FontId::proportional(12.5), gray(30));
     resp
 }

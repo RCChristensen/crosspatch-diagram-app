@@ -454,7 +454,7 @@ Interface: TwentyFiveGigE2/0/4,  Port ID (outgoing port): TwentyFiveGigE1/1/8
 }
 
 
-/// A made-up neighbour table in the shape of a big two-member stack ("DEMOLAND-Core"): 47 links, members 1 and 2.
+/// A made-up neighbor table in the shape of a big two-member stack ("DEMOLAND-Core"): 47 links, members 1 and 2.
 fn demoland_text() -> String {
     // (device, local port, capabilities, platform, remote port)
     let rows: [(&str, &str, &str, &str, &str); 46] = [
@@ -624,10 +624,10 @@ fn a_side_by_side_stack_gets_its_address_in_the_middle_and_port_names_on_the_out
     let m1 = p.shapes.iter().find(|s| s.text == "DEMOLAND-Core (1)").unwrap().clone();
     let m2 = p.shapes.iter().find(|s| s.text == "DEMOLAND-Core (2)").unwrap().clone();
     let holder = [&m1, &m2].into_iter().find(|s| s.data.iter().any(|d| d.label == "IP address" && d.value == "10.9.0.1")).expect("the address is held by one member");
-    // Its block is centred under the whole stack, not under that one member.
+    // Its block is centered under the whole stack, not under that one member.
     let (at, w) = crate::datalink::data_anchor_in(p, holder);
     let middle = (m1.center.x + m2.center.x) / 2.0;
-    assert!((at.x + w / 2.0 - middle).abs() < 1.0, "block centre {} vs stack middle {middle}", at.x + w / 2.0);
+    assert!((at.x + w / 2.0 - middle).abs() < 1.0, "block center {} vs stack middle {middle}", at.x + w / 2.0);
     assert!((at.x + w / 2.0 - holder.center.x).abs() > 50.0, "and so away from the member that holds it");
     assert!(w > m1.bounds().width() * 1.5, "as wide as the stack");
     // A small stack (few links per member), so port names sit beside each line at the stack, not at the far device.

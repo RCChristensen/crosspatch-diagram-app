@@ -1,6 +1,6 @@
 # Test results
 
-Latest build: **0.6.2** (tag `v0.6.2`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **0.7.0** (tag `v0.7.0`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
 
 Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.100.1), synthetic data only.
 
@@ -16,13 +16,14 @@ cargo test
     test result: ok. 671 passed; 0 failed; 10 ignored   [0.6.0, the same command; the ignored ones are the longer random-edit, window and ribbon hunts and developer tools, each run by hand and clean]
     test result: ok. 681 passed; 0 failed; 10 ignored   [0.6.1, the same command]
     test result: ok. 686 passed; 0 failed; 10 ignored   [0.6.2, the same command, on rustc 1.100.1; the four long hunts also clean]
+    test result: ok. 698 passed; 0 failed; 13 ignored   [0.7.0, the same command, which now also runs the three language hunts; the four long hunts also clean]
     fuzz: all 28 readers run against 0.6.0 (60 s to 5 min each, in chunks): nothing found   [REMAINING-ISSUES 69 and 70]
     fuzz: all 29 readers run against 0.6.2 (2 min each, then again 1 min each on the new compilers; `legacy_sheets` 15 min, 1,588,420 inputs): nothing found   [REMAINING-ISSUES 75 to 79]
 
 Fuzzing of 0.3.2: 24 targets (`./fuzz_deep.sh 5`, about 25 target-hours, over 75 million inputs). One find (EMF pen width, CHANGELOG 5.1), fixed; a recheck of that target and of both crash inputs was clean. Final coverage and run counts are in `fuzz/logs/deep.log` (not part of the release).
 
 cargo deny --locked check advisories bans licenses sources
-    advisories ok, bans ok, licenses ok, sources ok   (two licence findings triaged; see CHANGELOG 5.4)
+    advisories ok, bans ok, licenses ok, sources ok   (two license findings triaged; see CHANGELOG 5.4)
 
 REBUILD_CHECK=1 installer/build_installer.sh
     release build (--locked) ok; Cargo.lock unchanged by the build; a second build from scratch gave a byte-identical
@@ -60,7 +61,7 @@ file outside its container; its settings were written into the container.
 | `recovery::dont_save_removes_the_drawings_copy_and_keeps_no_other_and_cancel_keeps_it` | **1.1** Don't Save removes the drawing's recovery copy and writes none; Cancel leaves it; nothing to recover on relaunch; a stopped app still leaves its copy for the next start |
 | `recovery::copies_an_earlier_version_kept_for_dont_save_are_deleted_not_offered` | **1.1** copies the earlier build kept for Don't Save are deleted at start-up |
 | `recovery::an_earlier_runs_drawings_are_offered_and_can_be_recovered_or_discarded` | **1.1** Recover removes the old copy and re-protects the drawing; Discard deletes |
-| `recovery::a_copy_is_kept_for_two_weeks...`, `recovery::a_drawing_past_its_two_weeks_cannot_be_put_off...` | **1.2** 14-day expiry, warning, last-chance behaviour |
+| `recovery::a_copy_is_kept_for_two_weeks...`, `recovery::a_drawing_past_its_two_weeks_cannot_be_put_off...` | **1.2** 14-day expiry, warning, last-chance behavior |
 | `recovery::the_copies_are_readable_by_this_account_only` | **1.3** folder 0700, file 0600 |
 | `privacy::switching_a_kind_off_stops_it_being_written_and_purge_deletes_only_the_apps_copies` | **1.2** off means not written; one drawing's versions can be deleted; delete-all removes only app-made copies and leaves the person's own saved drawing |
 | `privacy::the_choices_are_kept_recovery_defaults_on_and_version_history_off` | **1.2** defaults; settings persist; old or partial settings files still load |
@@ -78,7 +79,7 @@ file outside its container; its settings were written into the container.
 
 ## Not tested here
 
-* **Runtime network behaviour.** Source and symbol inspection only; no capture was made. See TEST-PLAN-APPROVED-MAC.md.
+* **Runtime network behavior.** Source and symbol inspection only; no capture was made. See TEST-PLAN-APPROVED-MAC.md.
 * **The real SSH handler** (Terminal, SecureCRT): only that nothing invalid reaches the system opener.
 * **Sandbox, by hand at the screen:** open and save panels, drag and drop, stencil import, printing to Preview, clicking a link, and the
   migration of earlier settings. The sandbox self-test and the running app's file and socket list passed; the screen interactions need a person.
@@ -86,7 +87,7 @@ file outside its container; its settings were written into the container.
   on the clipboard was not measured; no memory dump was taken.
 * **`cargo audit`** (cargo-deny's advisory check passed, and covers the same database).
 * **Fuzzing** of the importers.
-* **Developer ID signing, notarization, Gatekeeper and SentinelOne behaviour** (separate decisions).
+* **Developer ID signing, notarization, Gatekeeper and SentinelOne behavior** (separate decisions).
 * **Backups:** files the app deletes may still exist in Time Machine or cloud-folder backups.
 
 ## Added for 0.3.0

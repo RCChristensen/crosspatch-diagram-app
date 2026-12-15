@@ -1,4 +1,4 @@
-//! Style sheets, colours and the transform of a shape.
+//! Style sheets, colors and the transform of a shape.
 
 use super::*;
 

@@ -215,7 +215,7 @@ impl App {
         let mut open = self.feat.find_open;
         crate::app::window("Find and Replace").open(&mut open).resizable(false).collapsible(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             egui::Grid::new("findgrid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Find what:");
+                ui.label(&*crate::locale::t("Find what:"));
                 let r = ui.add(egui::TextEdit::singleline(&mut self.feat.find).desired_width(220.0));
                 if r.changed() {
                     self.feat.find_cursor = 0;
@@ -224,21 +224,21 @@ impl App {
                     self.find_next();
                 }
                 ui.end_row();
-                ui.label("Replace with:");
+                ui.label(&*crate::locale::t("Replace with:"));
                 ui.add(egui::TextEdit::singleline(&mut self.feat.replace).desired_width(220.0));
                 ui.end_row();
             });
-            ui.checkbox(&mut self.feat.match_case, "Match case");
-            ui.label(RichText::new("Searches shape text, connector labels and shape data on every page.").size(11.0).color(Color32::from_gray(110)));
+            ui.checkbox(&mut self.feat.match_case, &*crate::locale::t("Match case"));
+            ui.label(RichText::new(&*crate::locale::t("Searches shape text, connector labels and shape data on every page.")).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("Find Next")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Find Next"))).clicked() {
                     self.find_next();
                 }
-                if ui.add(crate::app::primary_button("Replace")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Replace"))).clicked() {
                     self.replace_current();
                 }
-                if ui.add(crate::app::primary_button("Replace All")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Replace All"))).clicked() {
                     self.replace_all();
                 }
             });
@@ -259,8 +259,8 @@ impl App {
         for (i, d) in data.iter_mut().enumerate() {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = DATA_BOX_GAP;
-                ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(label_w).hint_text("Field"));
-                ui.add(egui::TextEdit::singleline(&mut d.value).desired_width(value_w).hint_text("Value"));
+                ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(label_w).hint_text(&*crate::locale::t("Field")));
+                ui.add(egui::TextEdit::singleline(&mut d.value).desired_width(value_w).hint_text(&*crate::locale::t("Value")));
                 if ui.small_button(SYM_CLOSE).on_hover_text("Remove field").clicked() {
                     remove = Some(i);
                 }
@@ -271,7 +271,7 @@ impl App {
         }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
-            ui.menu_button("+ Add field", |ui| {
+            ui.menu_button(&*crate::locale::t("+ Add field"), |ui| {
                 for p in DATA_PRESETS {
                     if !data.iter().any(|d| d.label == p) && ui.button(p).clicked() {
                         data.push(DataField { label: p.into(), value: String::new() });
@@ -279,7 +279,7 @@ impl App {
                     }
                 }
                 ui.separator();
-                if ui.add(crate::app::primary_button("Custom field")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Custom field"))).clicked() {
                     data.push(DataField { label: "Field".into(), value: String::new() });
                     ui.close();
                 }
@@ -336,15 +336,15 @@ impl App {
         let mut changed = false;
         crate::app::window("Comments").open(&mut open).default_width(300.0).default_pos(pos2(1000.0, 180.0)).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("+ New Comment")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("+ New Comment"))).clicked() {
                     self.add_comment();
                 }
-                ui.checkbox(&mut self.feat.show_comments, "Show on page");
+                ui.checkbox(&mut self.feat.show_comments, &*crate::locale::t("Show on page"));
             });
             ui.separator();
             let page = self.page;
             if self.doc.pages[page].comments.is_empty() {
-                ui.label(RichText::new("No comments on this page yet.").color(Color32::from_gray(110)));
+                ui.label(RichText::new(&*crate::locale::t("No comments on this page yet.")).color(Color32::from_gray(110)));
             }
             egui::ScrollArea::vertical().max_height(420.0).show(ui, |ui| {
                 let active = self.feat.active_comment;
@@ -357,17 +357,17 @@ impl App {
                     frame.show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(if c.author.is_empty() { "Comment" } else { &c.author }).strong());
+                            ui.label(RichText::new(if c.author.is_empty() { crate::locale::t("Comment").into_owned() } else { c.author.clone() }).strong());
                             ui.label(RichText::new(&c.date).size(10.5).color(Color32::from_gray(120)));
                         });
-                        let r = ui.add(egui::TextEdit::multiline(&mut c.text).desired_rows(2).desired_width(f32::INFINITY).hint_text("Write a comment\u{2026}"));
+                        let r = ui.add(egui::TextEdit::multiline(&mut c.text).desired_rows(2).desired_width(f32::INFINITY).hint_text(&*crate::locale::t("Write a comment\u{2026}")));
                         if Some(c.id) == active && c.text.is_empty() {
                             r.request_focus();
                         }
                         changed |= r.changed();
                         ui.horizontal(|ui| {
-                            changed |= ui.checkbox(&mut c.resolved, "Resolved").changed();
-                            if ui.small_button("Delete").clicked() {
+                            changed |= ui.checkbox(&mut c.resolved, &*crate::locale::t("Resolved")).changed();
+                            if ui.small_button(&*crate::locale::t("Delete")).clicked() {
                                 remove = Some(c.id);
                             }
                         });
@@ -398,11 +398,11 @@ impl App {
             let page = self.page;
             let counts = |id: u32, p: &Page| p.shapes.iter().filter(|s| s.layer == Some(id)).count() + p.connectors.iter().filter(|c| c.layer == Some(id)).count();
             egui::Grid::new("layers").num_columns(5).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label(RichText::new("Name").strong());
-                ui.label(RichText::new("Visible").strong());
-                ui.label(RichText::new("Lock").strong());
-                ui.label(RichText::new("Shapes").strong());
-                ui.label("");
+                ui.label(RichText::new(&*crate::locale::t("Name")).strong());
+                ui.label(RichText::new(&*crate::locale::t("Visible")).strong());
+                ui.label(RichText::new(&*crate::locale::t("Lock")).strong());
+                ui.label(RichText::new(&*crate::locale::t("Shapes")).strong());
+                ui.label(&*crate::locale::t(""));
                 ui.end_row();
                 let n = self.doc.pages[page].layers.len();
                 for i in 0..n {
@@ -412,18 +412,18 @@ impl App {
                     if ui.add(egui::TextEdit::singleline(&mut l.name).desired_width(110.0)).changed() {
                         action = Some(("dirty", id));
                     }
-                    if ui.checkbox(&mut l.visible, "").changed() {
+                    if ui.checkbox(&mut l.visible, &*crate::locale::t("")).changed() {
                         action = Some(("dirty", id));
                     }
-                    if ui.checkbox(&mut l.locked, "").changed() {
+                    if ui.checkbox(&mut l.locked, &*crate::locale::t("")).changed() {
                         action = Some(("dirty", id));
                     }
                     ui.label(count.to_string());
                     ui.horizontal(|ui| {
-                        if ui.small_button("Assign").on_hover_text("Put the selected shapes on this layer").clicked() {
+                        if ui.small_button(&*crate::locale::t("Assign")).on_hover_text("Put the selected shapes on this layer").clicked() {
                             action = Some(("assign", id));
                         }
-                        if ui.small_button("Select").on_hover_text("Select everything on this layer").clicked() {
+                        if ui.small_button(&*crate::locale::t("Select")).on_hover_text("Select everything on this layer").clicked() {
                             action = Some(("select", id));
                         }
                         if ui.small_button(SYM_CLOSE).on_hover_text("Delete layer (its shapes stay)").clicked() {
@@ -435,15 +435,15 @@ impl App {
             });
             ui.separator();
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.feat.new_layer).hint_text("New layer name").desired_width(160.0));
-                if ui.add(crate::app::primary_button("Add Layer")).clicked() {
+                ui.add(egui::TextEdit::singleline(&mut self.feat.new_layer).hint_text(&*crate::locale::t("New layer name")).desired_width(160.0));
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Add Layer"))).clicked() {
                     action = Some(("add", 0));
                 }
             });
-            if ui.button("Remove selection from layers").clicked() {
+            if ui.button(&*crate::locale::t("Remove selection from layers")).clicked() {
                 action = Some(("unassign", 0));
             }
-            ui.label(RichText::new("Hidden layers aren't drawn; locked layers can't be selected.").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(&*crate::locale::t("Hidden layers aren't drawn; locked layers can't be selected.")).size(11.0).color(Color32::from_gray(110)));
         });
         self.feat.layers_open = open;
         let Some((what, id)) = action else { return };

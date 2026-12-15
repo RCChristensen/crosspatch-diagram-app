@@ -51,7 +51,7 @@ pub struct Privacy {
     pub grid_step: f32,
     #[serde(default = "default_divisions")]
     pub snap_divisions: u8,
-    /// Rulers in centimetres instead of inches (View > Visual Aids).
+    /// Rulers in centimeters instead of inches (View > Visual Aids).
     #[serde(default)]
     pub metric_rulers: bool,
     /// The welcome tour has been shown (it appears by itself only on a first run).
@@ -64,13 +64,20 @@ pub struct Privacy {
     /// The window's dark appearance (View > Dark appearance).
     #[serde(default)]
     pub dark: bool,
+    /// The language and spelling (the code of a `locale::Locale`, such as `en-US`, the default).
+    #[serde(default = "default_language")]
+    pub language: String,
     #[serde(skip)]
     path: Option<PathBuf>,
 }
 
+fn default_language() -> String {
+    crate::locale::Locale::default().code().to_string()
+}
+
 impl Default for Privacy {
     fn default() -> Self {
-        Privacy { autosave: true, keep_history: false, grid_step: default_grid(), snap_divisions: default_divisions(), metric_rulers: false, seen_tour: false, follow_system: true, dark: false, path: None }
+        Privacy { autosave: true, keep_history: false, grid_step: default_grid(), snap_divisions: default_divisions(), metric_rulers: false, seen_tour: false, follow_system: true, dark: false, language: default_language(), path: None }
     }
 }
 
@@ -296,29 +303,29 @@ impl App {
         let mut purge_one = false;
         let mut confirm = self.privacy_confirm;
         crate::app::window("Saved copies on this Mac").open(&mut open).collapsible(false).resizable(false).default_width(480.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Diagram++ can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Diagram++ can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.")).size(11.0).color(Color32::from_gray(100)));
             ui.add_space(4.0);
-            ui.checkbox(&mut self.privacy.autosave, "Crash recovery: copy unsaved work every 30 seconds");
+            ui.checkbox(&mut self.privacy.autosave, &*crate::locale::t("Crash recovery: copy unsaved work every 30 seconds"));
             ui.label(RichText::new(format!("   Kept until you save, choose Don't Save, or quit normally (and removed after 14 days). Folder: {}", self.recov.dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default())).size(10.5).color(Color32::from_gray(110)));
-            ui.checkbox(&mut self.privacy.keep_history, "Version History: keep a copy each time I save");
+            ui.checkbox(&mut self.privacy.keep_history, &*crate::locale::t("Version History: keep a copy each time I save"));
             ui.label(RichText::new(format!("   Off unless you turn it on. Up to {HISTORY_KEEP_COUNT} versions of a drawing, none older than {HISTORY_KEEP_DAYS} days. Folder: {}", self.history_root.display())).size(10.5).color(Color32::from_gray(110)));
             ui.label(RichText::new(format!("Printing: a temporary PDF in {} is removed when the app starts and quits.", print_dir().display())).size(10.5).color(Color32::from_gray(110)));
             ui.add_space(6.0);
             ui.label(format!("Kept now: {files} file{} ({:.1} MB)", if files == 1 { "" } else { "s" }, bytes as f64 / 1_048_576.0));
             ui.horizontal(|ui| {
                 if !confirm {
-                    if ui.add_enabled(files > 0, egui::Button::new("Delete all saved copies now...")).clicked() {
+                    if ui.add_enabled(files > 0, egui::Button::new(&*crate::locale::t("Delete all saved copies now..."))).clicked() {
                         confirm = true;
                     }
-                    if ui.add_enabled(self.file.is_some(), egui::Button::new("Delete saved versions of this drawing")).on_hover_text("Removes the Version History copies of the drawing on screen").clicked() {
+                    if ui.add_enabled(self.file.is_some(), egui::Button::new(&*crate::locale::t("Delete saved versions of this drawing"))).on_hover_text("Removes the Version History copies of the drawing on screen").clicked() {
                         purge_one = true;
                     }
                 } else {
-                    ui.label(RichText::new("Delete them for good? Your own saved drawings are not touched.").color(Color32::from_rgb(0xC6, 0x28, 0x28)));
-                    if ui.add(primary_button("Delete")).clicked() {
+                    ui.label(RichText::new(&*crate::locale::t("Delete them for good? Your own saved drawings are not touched.")).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
+                    if ui.add(primary_button(&*crate::locale::t("Delete"))).clicked() {
                         purge = true;
                     }
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(&*crate::locale::t("Cancel")).clicked() {
                         confirm = false;
                     }
                 }

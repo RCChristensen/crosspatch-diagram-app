@@ -2,7 +2,7 @@
 //! component, node, note, states, lifeline, activation, fork), **Entity Relationship** (entity, weak entity,
 //! relationship, attributes, associative entity, table) and **BPMN** (events, task, sub-process, gateways, data
 //! object, data store, message, annotation). All are drawn here, as outlines in the shape's own line and fill, so
-//! they can be recoloured and resized like any other shape. For the line ends that go with them (hollow triangle,
+//! they can be recolored and resized like any other shape. For the line ends that go with them (hollow triangle,
 //! hollow diamond, crow's feet) use the Format panel's arrow lists.
 
 use super::*;
@@ -339,7 +339,7 @@ fn bpmn_annotation() -> StencilItem {
     it
 }
 
-/// An open line in the shape's own line colour.
+/// An open line in the shape's own line color.
 fn outline_open(v: &[Pt]) -> GeomPath {
     stroke_main(v, 1.2)
 }

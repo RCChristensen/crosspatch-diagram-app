@@ -201,18 +201,18 @@ impl App {
         let (mut apply, mut cancel) = (false, false);
         let name = self.cur().shape(e.id).map(name_of).unwrap_or_default();
         crate::app::window(format!("Add numbered ports to {name}")).open(&mut open).collapsible(false).resizable(false).default_width(440.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Puts connection points named like the device's ports along its edges, so a line can end on one specific port. A line that ends on a port takes its name as its port label.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Puts connection points named like the device's ports along its edges, so a line can end on one specific port. A line that ends on a port takes its name as its port label.")).size(11.0).color(Color32::from_gray(100)));
             egui::Grid::new("ports-grid").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("How many ports");
+                ui.label(&*crate::locale::t("How many ports"));
                 ui.add(egui::TextEdit::singleline(&mut e.count).desired_width(60.0));
                 ui.end_row();
-                ui.label("Name starts with");
-                ui.add(egui::TextEdit::singleline(&mut e.prefix).desired_width(140.0).hint_text("Gi1/0/ or Port "));
+                ui.label(&*crate::locale::t("Name starts with"));
+                ui.add(egui::TextEdit::singleline(&mut e.prefix).desired_width(140.0).hint_text(&*crate::locale::t("Gi1/0/ or Port ")));
                 ui.end_row();
-                ui.label("First number");
+                ui.label(&*crate::locale::t("First number"));
                 ui.add(egui::TextEdit::singleline(&mut e.start).desired_width(60.0));
                 ui.end_row();
-                ui.label("Where");
+                ui.label(&*crate::locale::t("Where"));
                 egui::ComboBox::from_id_salt("ports-layout").selected_text(e.layout.label()).width(300.0).show_ui(ui, |ui| {
                     for l in PortLayout::ALL {
                         ui.selectable_value(&mut e.layout, l, l.label());
@@ -220,15 +220,15 @@ impl App {
                 });
                 ui.end_row();
             });
-            ui.checkbox(&mut e.replace, "Replace the connection points already on this device");
+            ui.checkbox(&mut e.replace, &*crate::locale::t("Replace the connection points already on this device"));
             if !e.error.is_empty() {
                 ui.label(RichText::new(&e.error).color(Color32::from_rgb(0xC6, 0x28, 0x28)).size(11.0));
             }
             ui.horizontal(|ui| {
-                if ui.add(primary_button("Add the ports")).clicked() {
+                if ui.add(primary_button(&*crate::locale::t("Add the ports"))).clicked() {
                     apply = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(&*crate::locale::t("Cancel")).clicked() {
                     cancel = true;
                 }
             });
@@ -280,7 +280,7 @@ impl App {
         let mut open = true;
         let (mut apply, mut cancel) = (false, false);
         crate::app::window("Name this port").open(&mut open).collapsible(false).resizable(false).default_width(320.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text("Gi1/0/12, Port 3, Uplink..."));
+            let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text(&*crate::locale::t("Gi1/0/12, Port 3, Uplink...")));
             if !e.focused {
                 r.request_focus();
                 e.focused = true;
@@ -289,10 +289,10 @@ impl App {
                 apply = true;
             }
             ui.horizontal(|ui| {
-                if ui.add(primary_button("Name it")).clicked() {
+                if ui.add(primary_button(&*crate::locale::t("Name it"))).clicked() {
                     apply = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(&*crate::locale::t("Cancel")).clicked() {
                     cancel = true;
                 }
             });
@@ -372,7 +372,7 @@ mod tests {
         let pts = s.connection_points();
         assert_eq!(pts.len(), 5);
         assert!(pts[4].distance(pos2(270.0, 195.0)) < 0.01);
-        assert_eq!(s.connection_dir(4), vec2(1.0, 0.0), "it leaves towards the nearer side");
+        assert_eq!(s.connection_dir(4), vec2(1.0, 0.0), "it leaves toward the nearer side");
         // The same spot twice adds nothing; far outside is kept on the shape.
         app.add_connection_point(a, pos2(270.0, 195.0));
         app.add_connection_point(a, pos2(900.0, 900.0));

@@ -462,7 +462,7 @@ mod tests {
         let pp = add(&mut h, "patch-1", pos2(b.center().x + 20.0, b.min.y + 90.0), "1");
         let (s1, s2) = (h.cur().shape(sw).unwrap().clone(), h.cur().shape(pp).unwrap().clone());
         let pos = |s: &Shape| s.data.iter().find(|d| d.label == "U position").unwrap().value.parse::<u32>().unwrap();
-        // Heights are whole units, and both sit inside the rack, centred in its slot column.
+        // Heights are whole units, and both sit inside the rack, centered in its slot column.
         assert!((s1.size.y - (2.0 * U_H - 2.0)).abs() < 0.01 && (s2.size.y - (U_H - 2.0)).abs() < 0.01);
         assert!(b.contains(s1.center) && b.contains(s2.center));
         assert_eq!(s1.center.x, s2.center.x);

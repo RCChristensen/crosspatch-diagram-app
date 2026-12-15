@@ -1,5 +1,5 @@
 //! ShapeSheet: formula-driven shapes. Any shape can have formulas for its width, height, position, angle,
-//! text, font size, line weight, colours, or any of its data fields; a formula is worked out again whenever
+//! text, font size, line weight, colors, or any of its data fields; a formula is worked out again whenever
 //! anything it uses changes. Right-click a shape > ShapeSheet...
 //!
 //! Formulas are plain expressions worked out by a small evaluator built into the app (nothing is run or loaded
@@ -197,7 +197,7 @@ fn hex(c: Color32) -> String {
     format!("#{:02X}{:02X}{:02X}", c.r(), c.g(), c.b())
 }
 
-/// A colour from "#RRGGBB" or a plain name.
+/// A color from "#RRGGBB" or a plain name.
 pub fn parse_color(t: &str) -> Option<Color32> {
     let t = t.trim();
     if let Some(h) = t.strip_prefix('#') {
@@ -562,11 +562,11 @@ pub fn apply_value(s: &mut Shape, cell: &str, v: &Val) -> Result<(), String> {
         "fontsize" => s.style.font_size = (v.num()? as f32).clamp(4.0, 200.0),
         "lineweight" => s.style.line_width = (v.num()? as f32).clamp(0.0, 50.0),
         "fill" => {
-            s.style.fill = parse_color(&v.text()).ok_or_else(|| format!("\"{}\" is not a colour (use #RRGGBB or a name like red)", v.text()))?;
+            s.style.fill = parse_color(&v.text()).ok_or_else(|| format!("\"{}\" is not a color (use #RRGGBB or a name like red)", v.text()))?;
             s.style.no_fill = false;
         }
         "line" => {
-            s.style.line = parse_color(&v.text()).ok_or_else(|| format!("\"{}\" is not a colour (use #RRGGBB or a name like red)", v.text()))?;
+            s.style.line = parse_color(&v.text()).ok_or_else(|| format!("\"{}\" is not a color (use #RRGGBB or a name like red)", v.text()))?;
             s.style.no_line = false;
         }
         _ => return Err(format!("there is no cell \"{cell}\"")),
@@ -650,7 +650,7 @@ impl App {
         let mut edited: Option<(String, String)> = None;
         let page = self.cur().clone();
         crate::app::window(format!("ShapeSheet \u{2014} {}", name_of(&shape))).open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Type a formula beginning with = in any row (empty it to take it away). Formulas are worked out again whenever anything they use changes. Functions: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF. A data field is written [Field name].").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(&*crate::locale::t("Type a formula beginning with = in any row (empty it to take it away). Formulas are worked out again whenever anything they use changes. Functions: IF AND OR NOT MIN MAX ABS SQRT ROUND INT LEN UPPER LOWER VALUE RGB COUNT SUM AVG REF. A data field is written [Field name].")).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             let mut rows: Vec<String> = CELLS.iter().map(|c| c.to_string()).collect();
             for d in &shape.data {
@@ -658,9 +658,9 @@ impl App {
             }
             egui::ScrollArea::vertical().max_height(380.0).show(ui, |ui| {
                 egui::Grid::new("sheetgrid").num_columns(3).spacing([8.0, 4.0]).striped(true).show(ui, |ui| {
-                    ui.label(RichText::new("Cell").strong());
-                    ui.label(RichText::new("Value").strong());
-                    ui.label(RichText::new("Formula").strong());
+                    ui.label(RichText::new(&*crate::locale::t("Cell")).strong());
+                    ui.label(RichText::new(&*crate::locale::t("Value")).strong());
+                    ui.label(RichText::new(&*crate::locale::t("Formula")).strong());
                     ui.end_row();
                     for cell in &rows {
                         ui.label(cell);
@@ -674,7 +674,7 @@ impl App {
                                     ui.label(RichText::new(format!("Formula {e}")).size(10.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
                                 }
                         });
-                        ui.add(egui::TextEdit::singleline(&mut f).desired_width(340.0).hint_text("=").font(egui::TextStyle::Monospace));
+                        ui.add(egui::TextEdit::singleline(&mut f).desired_width(340.0).hint_text(&*crate::locale::t("=")).font(egui::TextStyle::Monospace));
                         if f != before {
                             edited = Some((cell.clone(), f));
                         }

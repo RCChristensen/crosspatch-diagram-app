@@ -141,10 +141,10 @@ pub(crate) fn is_device(s: &Shape) -> bool {
 }
 
 /// A copy of a device for a generated page: its picture, name and data, none of its links or place.
-pub(crate) fn copy_device(src: &Shape, id: u64, centre: Pos2) -> Shape {
+pub(crate) fn copy_device(src: &Shape, id: u64, center: Pos2) -> Shape {
     let mut s = src.clone();
     s.id = id;
-    s.center = centre;
+    s.center = center;
     s.group = None;
     s.layer = None;
     s.page_link = None;
@@ -209,7 +209,7 @@ pub(crate) fn grid_for(n: usize) -> (usize, eframe::egui::Vec2) {
     (cols, vec2(cols as f32 * 150.0 + 30.0, rows as f32 * 118.0 + 62.0))
 }
 
-pub(crate) fn cell_centre(rect: eframe::egui::Rect, i: usize, cols: usize) -> Pos2 {
+pub(crate) fn cell_center(rect: eframe::egui::Rect, i: usize, cols: usize) -> Pos2 {
     let (r, c) = (i / cols, i % cols);
     pos2(rect.min.x + 15.0 + c as f32 * 150.0 + 75.0, rect.min.y + 48.0 + r as f32 * 118.0 + 40.0)
 }
@@ -275,7 +275,7 @@ pub fn vlan_view(doc: &mut Document, source: usize) -> Result<Page, String> {
         let mut copy_of: HashMap<u64, u64> = HashMap::new();
         for (i, id) in by_name(ids).into_iter().enumerate() {
             let Some(s) = src.shape(id) else { continue };
-            let copy = copy_device(s, doc.alloc_id(), cell_centre(rect, i, cols));
+            let copy = copy_device(s, doc.alloc_id(), cell_center(rect, i, cols));
             copy_of.insert(id, copy.id);
             devices.push(copy);
         }
@@ -320,11 +320,11 @@ pub fn vlan_view(doc: &mut Document, source: usize) -> Result<Page, String> {
 
 type SubnetKey = (u32, u8);
 
-/// Space between neighbouring router lines in the IP view.
+/// Space between neighboring router lines in the IP view.
 const LANE: f32 = 5.0;
 
-/// One colour per router in the IP view, for its outline and its lines (red is kept for IP problems).
-const ROUTER_COLOURS: [Color32; 8] = [
+/// One color per router in the IP view, for its outline and its lines (red is kept for IP problems).
+const ROUTER_COLORS: [Color32; 8] = [
     Color32::from_rgb(0x2B, 0x7C, 0xE0),
     Color32::from_rgb(0xE6, 0x7E, 0x22),
     Color32::from_rgb(0x27, 0xAE, 0x60),
@@ -459,7 +459,7 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
         let (cols, _) = grid_for(g.2.len());
         for (i, (id, a)) in g.2.iter().enumerate() {
             let Some(s) = src.shape(*id) else { continue };
-            let mut copy = copy_device(s, doc.alloc_id(), cell_centre(rect, i, cols));
+            let mut copy = copy_device(s, doc.alloc_id(), cell_center(rect, i, cols));
             // The address in this subnet, shown under the name.
             if let Some(a) = a {
                 let text = format!("{}{}", a.addr, a.len.map(|l| format!("/{l}")).unwrap_or_default());
@@ -476,14 +476,14 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
         }
     }
     // Routers sit in a row across the top, left to right in the order of the subnets they serve, so their lines cross as little as possible.
-    // Each router has its own colour (on its outline and on all its lines); a line ends on the top edge of a subnet's box, not at its middle,
+    // Each router has its own color (on its outline and on all its lines); a line ends on the top edge of a subnet's box, not at its middle,
     // with the router's address in that subnet written there, and the lines that meet one box are spread along its top edge.
-    let centre_x = |ifs: &[(SubnetKey, Cidr)]| -> f32 {
+    let center_x = |ifs: &[(SubnetKey, Cidr)]| -> f32 {
         let xs: Vec<f32> = ifs.iter().filter_map(|(k, _)| container_of.get(k)).map(|(_, r)| r.center().x).collect();
         if xs.is_empty() { 0.0 } else { xs.iter().sum::<f32>() / xs.len() as f32 }
     };
     let mut order: Vec<usize> = (0..routers.len()).collect();
-    order.sort_by(|a, b| centre_x(&routers[*a].1).total_cmp(&centre_x(&routers[*b].1)));
+    order.sort_by(|a, b| center_x(&routers[*a].1).total_cmp(&center_x(&routers[*b].1)));
     // For each subnet box, the routers that reach it (by their place in the row), to share its top edge out evenly.
     let mut arrivals: HashMap<SubnetKey, Vec<usize>> = HashMap::new();
     for (slot, &ri) in order.iter().enumerate() {
@@ -498,18 +498,18 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
     for (slot, &ri) in order.iter().enumerate() {
         let (id, ifs) = &routers[ri];
         let Some(s) = src.shape(*id) else { continue };
-        let colour = ROUTER_COLOURS[slot % ROUTER_COLOURS.len()];
+        let color = ROUTER_COLORS[slot % ROUTER_COLORS.len()];
         let mut copy = copy_device(s, doc.alloc_id(), pos2(110.0 + slot as f32 * 190.0, 190.0));
         if problems.contains_key(id) {
             flagged += 1;
         }
-        copy.style.line = colour;
+        copy.style.line = color;
         copy.style.line_width = 3.0;
         copy.style.no_line = false;
         flag(&mut copy, *id);
         let rid = copy.id;
         // This router's lines, left to right by where they are going. They leave the router side by side in that order; the line going
-        // furthest takes the level nearest the router, so none of its neighbours has to cross it.
+        // furthest takes the level nearest the router, so none of its neighbors has to cross it.
         let mut mine: Vec<(u64, eframe::egui::Rect, usize, &Cidr, &SubnetKey)> = ifs
             .iter()
             .filter_map(|(k, a)| {
@@ -547,7 +547,7 @@ pub fn ip_view(doc: &mut Document, source: usize) -> Result<Page, String> {
             c.end_label = format!("{}{}", a.addr, a.len.map(|l| format!("/{l}")).unwrap_or_default());
             c.end_arrow = ArrowHead::None;
             c.link_type = None;
-            c.style.line = colour;
+            c.style.line = color;
             c.style.line_width = 2.0;
             conns.push(c);
         }
@@ -702,7 +702,7 @@ mod tests {
         assert_eq!(in_vlan("VLAN 20"), 3);
         assert_eq!(in_vlan("VLAN 10"), 3);
         assert!(g.connectors.iter().any(|c| c.link_type == Some(LinkType::Trunk) && c.start_label.starts_with("Te")));
-        assert!(g.shapes.iter().any(|s| s.text.contains("Generated VLAN view")), "labelled as generated");
+        assert!(g.shapes.iter().any(|s| s.text.contains("Generated VLAN view")), "labeled as generated");
         assert!(g.shapes.iter().any(|s| s.page_link.as_deref() == Some(physical.as_str())), "link back to the physical page");
 
         // Changing the drawing and generating again replaces the page in place.
@@ -874,7 +874,7 @@ interface Vlan20
     }
 
     #[test]
-    fn in_the_ip_view_each_router_has_its_own_colour_and_lines_meeting_one_box_are_spread_out() {
+    fn in_the_ip_view_each_router_has_its_own_color_and_lines_meeting_one_box_are_spread_out() {
         let mut a = app();
         let r1 = dev(&mut a, ShapeKind::Router, "r1", 100.0, 100.0, &[("IP address", "10.1.0.1/24, 10.2.0.1/24, 10.3.0.1/24")]);
         let r2 = dev(&mut a, ShapeKind::Router, "r2", 300.0, 100.0, &[("IP address", "10.1.0.2/24, 10.2.0.2/24")]);
@@ -884,8 +884,8 @@ interface Vlan20
         let _ = (r1, r2);
         let page = ip_view(&mut a.doc, 0).unwrap();
         assert_eq!(page.connectors.len(), 5);
-        let colours: std::collections::BTreeSet<[u8; 4]> = page.connectors.iter().map(|c| c.style.line.to_array()).collect();
-        assert_eq!(colours.len(), 2, "one colour per router");
+        let colors: std::collections::BTreeSet<[u8; 4]> = page.connectors.iter().map(|c| c.style.line.to_array()).collect();
+        assert_eq!(colors.len(), 2, "one color per router");
         // Two lines reach the first subnet's box: they meet it at different places along its top edge.
         let mut ends: std::collections::BTreeMap<u64, Vec<f32>> = std::collections::BTreeMap::new();
         for c in &page.connectors {

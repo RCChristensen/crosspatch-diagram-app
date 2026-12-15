@@ -1,4 +1,4 @@
-//! The ribbon's the Network tab: topology, analysis, planning and comparing, views, links and colours, reports.
+//! The ribbon's the Network tab: topology, analysis, planning and comparing, views, links and colors, reports.
 
 use super::*;
 
@@ -15,7 +15,7 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
             app.open_status_for_all();
         }
     });
-    group(ui, "Analyse", |ui| {
+    group(ui, "Analyze", |ui| {
         if big_button(ui, Icon::SelectAll, "Find Weak Points", app.netcheck.open && app.netcheck.trace.is_none(), "List the devices and links whose failure would cut part of the network off (single points of failure), devices that aren't connected, and a port name used by two links on one device").clicked() {
             app.find_weak_points();
         }
@@ -27,19 +27,19 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
         }
         // The rarer checks live in one menu, so the ribbon stays short: each one reads what is drawn or pasted and answers one question.
         menu_big(ui, Icon::Layout, "More Checks", "Spanning tree, trunk consistency, uplink load and the resilience map", |ui| {
-            if ui.button("Spanning Tree").on_hover_text("Show the spanning tree of the whole drawing: the root bridge of each connected part (blue) and every line the tree blocks (grey), with a warning where there are loops and the root is only a guess").clicked() {
+            if ui.button(&*crate::locale::t("Spanning Tree")).on_hover_text("Show the spanning tree of the whole drawing: the root bridge of each connected part (blue) and every line the tree blocks (gray), with a warning where there are loops and the root is only a guess").clicked() {
                 app.run_stp();
                 ui.close();
             }
-            if ui.button("Trunk Check").on_hover_text("List the lines with something wrong written on them: the two ends disagree (mode, allowed or native VLANs, speed, duplex, from the configs pasted in From Config), a trunk allowed to carry no VLAN, a native VLAN left out of its own allowed list").clicked() {
+            if ui.button(&*crate::locale::t("Trunk Check")).on_hover_text("List the lines with something wrong written on them: the two ends disagree (mode, allowed or native VLANs, speed, duplex, from the configs pasted in From Config), a trunk allowed to carry no VLAN, a native VLAN left out of its own allowed list").clicked() {
                 app.run_trunk_check();
                 ui.close();
             }
-            if ui.button("Uplink Load").on_hover_text("For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit").clicked() {
+            if ui.button(&*crate::locale::t("Uplink Load")).on_hover_text("For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit").clicked() {
                 app.run_oversub(None);
                 ui.close();
             }
-            if ui.button("Resilience Map").on_hover_text("Colour every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device").clicked() {
+            if ui.button(&*crate::locale::t("Resilience Map")).on_hover_text("Color every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device").clicked() {
                 app.open_resilience();
                 ui.close();
             }
@@ -61,11 +61,11 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
     });
     group(ui, "Network Views", |ui| {
         menu_big(ui, Icon::Layout, "Network Views", "Make a VLAN view or an IP / subnet view of this page as a new page, or split it into one page per site; generating again replaces it", |ui| {
-            if ui.button("VLAN view").on_hover_text("One box per VLAN with the devices that carry it and the links between them").clicked() {
+            if ui.button(&*crate::locale::t("VLAN view")).on_hover_text("One box per VLAN with the devices that carry it and the links between them").clicked() {
                 app.generate_view("vlan");
                 ui.close();
             }
-            if ui.button("IP / subnet view").on_hover_text("One box per subnet with each device's address; routers sit where subnets meet; IP problems show in red").clicked() {
+            if ui.button(&*crate::locale::t("IP / subnet view")).on_hover_text("One box per subnet with each device's address; routers sit where subnets meet; IP problems show in red").clicked() {
                 app.generate_view("ip");
                 ui.close();
             }
@@ -73,9 +73,9 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
             // On a generated page the choice is still offered for the page it was made from.
             let from = app.cur().generated.as_ref().and_then(|g| app.page_index(&g.source)).filter(|i| app.doc.pages[*i].generated.is_none()).unwrap_or(app.page);
             let fields = crate::areaview::area_fields(&app.doc.pages[from]);
-            ui.menu_button("Per-area views", |ui| {
+            ui.menu_button(&*crate::locale::t("Per-area views"), |ui| {
                 if fields.is_empty() {
-                    ui.label("Give devices a data field such as Site or Area with two or more different values first.");
+                    ui.label(&*crate::locale::t("Give devices a data field such as Site or Area with two or more different values first."));
                 }
                 for f in &fields {
                     if ui.button(format!("Split by {f}")).on_hover_text("Makes NEW pages (an overview plus one page per area, linked both ways); this page is not changed").clicked() {
@@ -86,11 +86,11 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
             });
         });
     });
-    group(ui, "Links and Colours", |ui| {
+    group(ui, "Links and Colors", |ui| {
         let sel_links = !app.selected_conns().is_empty();
-        menu_big(ui, Icon::Connector, "Link Type", "Style the selected connectors as fibre, copper, trunk, access, WAN or VPN", |ui| {
+        menu_big(ui, Icon::Connector, "Link Type", "Style the selected connectors as fiber, copper, trunk, access, WAN or VPN", |ui| {
             if !sel_links {
-                ui.label("Select one or more connectors first.");
+                ui.label(&*crate::locale::t("Select one or more connectors first."));
             }
             for t in LinkType::ALL {
                 let (c, w, _) = t.look();
@@ -100,16 +100,16 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
                 }
             }
             ui.separator();
-            if ui.add_enabled(sel_links, egui::Button::new("None")).clicked() {
+            if ui.add_enabled(sel_links, egui::Button::new(&*crate::locale::t("None"))).clicked() {
                 app.set_link_type(None);
                 ui.close();
             }
         });
-        if big_button(ui, Icon::Fill, "Colour by Data", app.net.rules_open, "Colour devices by a data field, e.g. Status = Down in red").clicked() {
+        if big_button(ui, Icon::Fill, "Color by Data", app.net.rules_open, "Color devices by a data field, e.g. Status = Down in red").clicked() {
             app.net.rules_open = !app.net.rules_open;
         }
         let legend = app.cur().show_legend;
-        if big_button(ui, Icon::SelectAll, "Legend", legend, "Show a legend of the link types and colours used on this page").clicked() {
+        if big_button(ui, Icon::SelectAll, "Legend", legend, "Show a legend of the link types and colors used on this page").clicked() {
             app.checkpoint();
             app.cur_mut().show_legend = !legend;
         }
@@ -132,7 +132,7 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
             match selected.iter().copied().find(|id| app.cur().shape(*id).is_some_and(|s| crate::rack::rack_units(s).is_some())) {
                 Some(id) => crate::rack::rack_size_menu(app, ui, id),
                 None => {
-                    ui.label("Select a rack first (a container made into a rack).");
+                    ui.label(&*crate::locale::t("Select a rack first (a container made into a rack)."));
                 }
             }
         });

@@ -1,5 +1,5 @@
 //! Writing draw.io / diagrams.net files (.drawio): every page becomes a diagram, shapes become
-//! vertex cells with draw.io styles (colours, fonts, gradients, rotation...), devices keep their data as
+//! vertex cells with draw.io styles (colors, fonts, gradients, rotation...), devices keep their data as
 //! custom properties, lines become edge cells glued to their shapes (with their bends, arrows, port
 //! labels and link data), and pictures and icons travel as embedded SVG. The file is plain (uncompressed)
 //! XML, which draw.io opens directly. `drawio_check::validate` re-reads every file written.

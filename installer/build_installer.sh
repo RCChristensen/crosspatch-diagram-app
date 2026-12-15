@@ -35,7 +35,7 @@ if ! diff <(cd bundled-stencils && find . -type f ! -name '.DS_Store' | LC_ALL=C
     exit 1
 fi
 
-# --- 1. Dependency checks: advisories, sources and licences (deny.toml). A real finding stops the release.
+# --- 1. Dependency checks: advisories, sources and licenses (deny.toml). A real finding stops the release.
 AUDIT_NOTE="not run"
 if [ "${SKIP_AUDIT:-0}" = "1" ]; then
     AUDIT_NOTE="skipped on request (SKIP_AUDIT=1)"
@@ -46,7 +46,7 @@ elif command -v cargo-deny > /dev/null 2>&1; then
 elif command -v cargo-audit > /dev/null 2>&1; then
     echo "Checking dependencies (cargo audit)..."
     cargo audit --deny warnings
-    AUDIT_NOTE="cargo audit: passed (cargo deny is not installed, so sources and licences were NOT checked)"
+    AUDIT_NOTE="cargo audit: passed (cargo deny is not installed, so sources and licenses were NOT checked)"
 else
     echo "WARNING: neither cargo-deny nor cargo-audit is installed; the dependency checks were NOT run." >&2
     echo "         Install one (cargo install cargo-deny --locked) and run this script again before a real release." >&2
@@ -80,13 +80,13 @@ for needle in "$HOME" "$PWD" "$(id -un)" "$(hostname -s 2>/dev/null)" "$(hostnam
 done
 [ "$LEAKS" = "0" ] || { echo "ERROR: personal details are in the built program; not packaging it." >&2; exit 1; }
 
-# --- 2c. Software bill of materials: every package that went into the program, its version, licence and source, from the locked
+# --- 2c. Software bill of materials: every package that went into the program, its version, license and source, from the locked
 #         dependency tree (read offline from Cargo.lock and the local registry copy).
 SBOM_FILE=$(mktemp)
 {
     echo "SOFTWARE BILL OF MATERIALS for $NAME $VERSION"
     echo "Every Rust package built into the program, from the locked dependency tree (Cargo.lock sha256 $(sha Cargo.lock))."
-    echo "Format: package version | licence | source"
+    echo "Format: package version | license | source"
     echo "Built with: $(rustc -V)"
     echo
     cargo tree --locked --edges normal --prefix none --format '{p} | {l} | {r}' | sed 's/ (\*)$//' | LC_ALL=C sort -u
@@ -147,7 +147,7 @@ STAGE=$(mktemp -d)
 cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 sed "s/__VERSION__/$VERSION/g" installer/README-install.txt > "$STAGE/Read me first.txt"
-cp LICENSE "$STAGE/Licence.txt"
+cp LICENSE "$STAGE/License.txt"
 cp installer/THIRD-PARTY-NOTICES.txt "$STAGE/Third-party notices.txt"
 cp "$SBOM_FILE" "$STAGE/Software bill of materials.txt"
 cp FONT-LICENSING.md "$STAGE/Font licensing.txt"

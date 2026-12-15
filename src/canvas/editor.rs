@@ -78,15 +78,15 @@ pub(super) fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
                         ui.add(egui::Button::new(label).selected(pressed).min_size(vec2(22.0, 20.0))).on_hover_text(tip).clicked().then_some(act)
                     };
                     let mut picked: Option<RichAction> = None;
-                    picked = picked.or(btn(ui, egui::RichText::new("B").strong(), "Bold (Cmd-B): select text first", b_on, RichAction::Bold));
-                    btn(ui, egui::RichText::new("I").italics(), "Italic (Cmd-I)", i_on, RichAction::Italic);
-                    picked = picked.or(btn(ui, egui::RichText::new("U").underline(), "Underline (Cmd-U)", u_on, RichAction::Underline));
-                    btn(ui, egui::RichText::new("S").strikethrough(), "Strike-through", s_on, RichAction::Strike);
-                    picked = picked.or(btn(ui, egui::RichText::new("M").monospace(), "Typewriter lettering", m_on, RichAction::Mono));
-                    picked = picked.or(btn(ui, egui::RichText::new("x\u{b2}"), "Superscript (raised and smaller)", sup_on, RichAction::Script(1)));
-                    picked = picked.or(btn(ui, egui::RichText::new("x\u{2082}"), "Subscript (lowered and smaller)", sub_on, RichAction::Script(-1)));
-                    picked = picked.or(btn(ui, egui::RichText::new("A\u{2212}"), "Smaller text", false, RichAction::Size(-2.0)));
-                    picked = picked.or(btn(ui, egui::RichText::new("A+"), "Bigger text", false, RichAction::Size(2.0)));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("B")).strong(), "Bold (Cmd-B): select text first", b_on, RichAction::Bold));
+                    btn(ui, egui::RichText::new(&*crate::locale::t("I")).italics(), "Italic (Cmd-I)", i_on, RichAction::Italic);
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("U")).underline(), "Underline (Cmd-U)", u_on, RichAction::Underline));
+                    btn(ui, egui::RichText::new(&*crate::locale::t("S")).strikethrough(), "Strike-through", s_on, RichAction::Strike);
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("M")).monospace(), "Typewriter lettering", m_on, RichAction::Mono));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("x\u{b2}")), "Superscript (raised and smaller)", sup_on, RichAction::Script(1)));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("x\u{2082}")), "Subscript (lowered and smaller)", sub_on, RichAction::Script(-1)));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("A\u{2212}")), "Smaller text", false, RichAction::Size(-2.0)));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("A+")), "Bigger text", false, RichAction::Size(2.0)));
                     for (c, name) in RICH_COLORS {
                         let (r, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
                         ui.painter().rect_filled(r, 3.0, c);
@@ -94,15 +94,15 @@ pub(super) fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
                             picked = picked.or(Some(RichAction::Color(Some(c))));
                         }
                     }
-                    picked = picked.or(btn(ui, egui::RichText::new("\u{2715}"), "Back to the shape's own colour", false, RichAction::Color(None)));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("\u{2715}")), "Back to the shape's own color", false, RichAction::Color(None)));
                     ui.separator();
-                    picked = picked.or(btn(ui, egui::RichText::new("\u{2022}\u{2261}"), "Bullets on every line", bullets && !numbered, RichAction::Bullets));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("\u{2022}\u{2261}")), "Bullets on every line", bullets && !numbered, RichAction::Bullets));
                     picked = picked.or(btn(ui, egui::RichText::new(crate::richtext::bullet_char(bullet_style).to_string()), "Bullet look: tap to step through a dot, a dash, a chevron and a star", false, RichAction::BulletStyle));
-                    picked = picked.or(btn(ui, egui::RichText::new("1."), "Numbered lines (1. 2. 3.)", numbered, RichAction::Numbered));
-                    picked = picked.or(btn(ui, egui::RichText::new("\u{21e4}"), "Move the label out", false, RichAction::Indent(-1)));
-                    picked = picked.or(btn(ui, egui::RichText::new("\u{21e5}"), "Move the label in (indent)", false, RichAction::Indent(1)));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("1.")), "Numbered lines (1. 2. 3.)", numbered, RichAction::Numbered));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("\u{21e4}")), "Move the label out", false, RichAction::Indent(-1)));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("\u{21e5}")), "Move the label in (indent)", false, RichAction::Indent(1)));
                     btn(ui, egui::RichText::new(if spacing > 0.0 { format!("\u{2195}{spacing}") } else { "\u{2195}".to_string() }), "Line spacing: tap to step through 1, 1.15, 1.5, 2", spacing > 0.0, RichAction::Spacing);
-                    picked = picked.or(btn(ui, egui::RichText::new("Clear"), "Remove all formatting from this label", false, RichAction::Clear));
+                    picked = picked.or(btn(ui, egui::RichText::new(&*crate::locale::t("Clear")), "Remove all formatting from this label", false, RichAction::Clear));
                     toolbar_pick = picked;
                 });
             });
@@ -215,7 +215,7 @@ pub(super) const RICH_COLORS: [(Color32, &str); 7] = [
     (Color32::from_rgb(0x2E, 0x9B, 0x4F), "Green"),
     (Color32::from_rgb(0x1E, 0x6F, 0xD9), "Blue"),
     (Color32::from_rgb(0x7B, 0x3F, 0xC4), "Purple"),
-    (Color32::from_rgb(0x80, 0x80, 0x80), "Grey"),
+    (Color32::from_rgb(0x80, 0x80, 0x80), "Gray"),
 ];
 
 /// Line the styles of the label being edited up with its text.

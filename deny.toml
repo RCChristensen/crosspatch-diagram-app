@@ -1,8 +1,8 @@
 # cargo-deny settings for Diagram++: checked by installer/build_installer.sh before a release.
 #     cargo install cargo-deny --locked
 #     cargo deny check advisories bans licenses sources
-# Triage real findings one by one; do not upgrade packages just to silence them. If the licence list below is missing
-# one that a dependency really carries, read that licence and add it deliberately. (Licences no dependency carries were taken off the list on
+# Triage real findings one by one; do not upgrade packages just to silence them. If the license list below is missing
+# one that a dependency really carries, read that license and add it deliberately. (Licenses no dependency carries were taken off the list on
 # 2026-12-06: Apache-2.0 WITH LLVM-exception, BSL-1.0, MPL-2.0, NCSA and Unicode-DFS-2016.)
 
 [graph]
@@ -30,12 +30,12 @@ allow = [
     "0BSD",
     "OFL-1.1",
     # egui's bundled fonts (embedded in the program) are under OFL-1.1 and the Ubuntu Font Licence 1.0. Both allow use and
-    # redistribution with the licence notice kept; the notice is in installer/README-install.txt. Allowed deliberately.
+    # redistribution with the license notice kept; the notice is in installer/README-install.txt. Allowed deliberately.
     "Ubuntu-font-1.0",
 ]
 confidence-threshold = 0.9
 
-# Diagram++ itself is not published and carries no open-source licence.
+# Diagram++ itself is not published and carries no open-source license.
 [licenses.private]
 ignore = true
 

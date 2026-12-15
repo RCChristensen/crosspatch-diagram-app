@@ -109,7 +109,7 @@ pub fn stencils() -> Vec<Stencil> {
         Stencil { name: "Generic", kinds: vec![], from_stencil: Some("Generic icons") },
         Stencil { name: "Labeling", kinds: vec![], from_stencil: Some("Labeling") },
         Stencil { name: "Office & Floor Plan", kinds: vec![], from_stencil: Some("Office & Floor Plan") },
-        Stencil { name: "Data Centre", kinds: vec![], from_stencil: Some("Data Centre") },
+        Stencil { name: "Data Center", kinds: vec![], from_stencil: Some("Data Center") },
         Stencil { name: "WAN", kinds: vec![], from_stencil: Some("WAN") },
         Stencil { name: "Voice & Video", kinds: vec![], from_stencil: Some("Voice & Video") },
         Stencil { name: "Project & Timeline", kinds: vec![], from_stencil: Some("Project & Timeline") },
@@ -452,7 +452,10 @@ impl App {
         if screenshot_run {
             app.privacy.follow_system = false;
             app.privacy.dark = false;
+            app.privacy.language = crate::locale::Locale::default().code().to_string();
         }
+        // The saved language and spelling (US English unless another was chosen).
+        crate::locale::set_current(crate::locale::Locale::from_code(&app.privacy.language));
         // (--dark on the command line asked for it before the settings were read.)
         if !cfg!(test) && is_dark() {
             app.privacy.dark = true;
@@ -618,7 +621,7 @@ impl App {
             });
             app.bundled_rx = Some(rx);
         }
-        // Test switch: start minimised to check screenshot mode copes with a hidden window.
+        // Test switch: start minimized to check screenshot mode copes with a hidden window.
         if std::env::var_os("DIAGRAMCRAFT_TEST_MINIMIZED").is_some() {
             egui_ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
@@ -792,7 +795,7 @@ impl App {
         // With "Match system" on, the Mac's own light or dark setting (reported with the window) decides.
         let system = ctx.input(|i| i.raw.system_theme);
         self.follow_system_theme(system);
-        // The dark appearance is a setting kept with the others; the window's colours follow it.
+        // The dark appearance is a setting kept with the others; the window's colors follow it.
         if self.privacy.dark != is_dark() {
             set_dark(self.privacy.dark);
             setup_style(&ctx);
@@ -907,18 +910,19 @@ fn edge_tab(ui: &mut egui::Ui, left: bool, label: &str) -> bool {
     panel.exact_size(26.0).resizable(false).frame(egui::Frame::new().fill(panel_bg()).stroke(Stroke::new(1.0, border()))).show(ui, |ui| {
         let rect = ui.max_rect();
         // The part that shows is a tab near the top, tall enough for the name.
-        let galley = ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(13.0), ACCENT_DARK);
+        let shown = crate::locale::t(label).into_owned();
+        let galley = ui.painter().layout_no_wrap(shown.clone(), egui::FontId::proportional(13.0), ACCENT_DARK);
         let tab = egui::Rect::from_min_size(rect.min + vec2(2.0, 8.0), vec2(22.0, galley.size().x + 38.0));
         let resp = ui.interact(tab, ui.scope_id().with("tab"), egui::Sense::click()).on_hover_text(format!("Open the {label} panel"));
         let hot = resp.hovered();
         ui.painter().rect(tab, 6.0, if hot { ACCENT } else { ACCENT_LIGHT }, Stroke::new(1.0, if hot { ACCENT_DARK } else { Color32::from_rgb(0xA8, 0xC0, 0xE6) }), egui::StrokeKind::Inside);
         // The name, turned to read upward, and a small arrow pointing into the window.
-        let colour = if hot { Color32::WHITE } else { ACCENT_DARK };
+        let color = if hot { Color32::WHITE } else { ACCENT_DARK };
         let text_pos = pos2(tab.center().x - galley.size().y / 2.0, tab.max.y - 8.0);
-        ui.painter().add(egui::epaint::TextShape::new(text_pos, ui.painter().layout_no_wrap(label.to_string(), egui::FontId::proportional(13.0), colour), colour).with_angle(-std::f32::consts::FRAC_PI_2));
+        ui.painter().add(egui::epaint::TextShape::new(text_pos, ui.painter().layout_no_wrap(shown.clone(), egui::FontId::proportional(13.0), color), color).with_angle(-std::f32::consts::FRAC_PI_2));
         let c = pos2(tab.center().x, tab.min.y + 12.0);
         let d = if left { 1.0 } else { -1.0 };
-        ui.painter().add(egui::Shape::convex_polygon(vec![pos2(c.x - d * 3.0, c.y - 5.0), pos2(c.x - d * 3.0, c.y + 5.0), pos2(c.x + d * 3.5, c.y)], colour, Stroke::NONE));
+        ui.painter().add(egui::Shape::convex_polygon(vec![pos2(c.x - d * 3.0, c.y - 5.0), pos2(c.x - d * 3.0, c.y + 5.0), pos2(c.x + d * 3.5, c.y)], color, Stroke::NONE));
         clicked = resp.clicked();
     });
     clicked
@@ -975,15 +979,15 @@ pub fn setup_style(ctx: &egui::Context) {
         style.visuals.widgets.hovered.weak_bg_fill = if is_dark() { Color32::from_rgb(0x3C, 0x4A, 0x66) } else { ACCENT_LIGHT };
         style.visuals.widgets.hovered.bg_stroke = Stroke::new(1.0, Color32::from_rgb(0xA8, 0xC0, 0xE6));
         style.visuals.widgets.active.weak_bg_fill = if is_dark() { Color32::from_rgb(0x4A, 0x5C, 0x80) } else { Color32::from_rgb(0xC5, 0xD6, 0xF0) };
-        style.visuals.widgets.inactive.weak_bg_fill = grey(236);
+        style.visuals.widgets.inactive.weak_bg_fill = gray(236);
         // Pop-up windows and menus match the ribbon: a white rounded card with a thin light edge and a soft shadow (as in Visio for the web).
         style.visuals.window_fill = surface();
         style.visuals.window_corner_radius = CornerRadius::same(8);
-        style.visuals.window_stroke = Stroke::new(1.0, grey(222));
+        style.visuals.window_stroke = Stroke::new(1.0, gray(222));
         style.visuals.window_shadow = egui::Shadow { offset: [0, 3], blur: 14, spread: 0, color: Color32::from_black_alpha(34) };
         style.visuals.popup_shadow = egui::Shadow { offset: [0, 2], blur: 10, spread: 0, color: Color32::from_black_alpha(30) };
         style.visuals.menu_corner_radius = CornerRadius::same(8);
-        style.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, grey(228));
+        style.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, gray(228));
         for w in [&mut style.visuals.widgets.inactive, &mut style.visuals.widgets.hovered, &mut style.visuals.widgets.active] {
             w.corner_radius = CornerRadius::same(5);
         }
@@ -1002,8 +1006,15 @@ pub struct CardWindow<'a> {
 
 /// A pop-up window (see `CardWindow`).
 pub fn window<'a>(title: impl Into<egui::WidgetText>) -> CardWindow<'a> {
-    let title = title.into();
-    CardWindow { inner: egui::Window::new(title.clone()), title, open: None }
+    let title: egui::WidgetText = title.into();
+    // The window is known by its English title, whatever the language: switching language must not make an open window forget where it was.
+    let id = egui::Id::unique(title.text());
+    // The title in the language in use (a title that needs no change keeps its own formatting).
+    let title = match crate::locale::t(title.text()) {
+        std::borrow::Cow::Owned(s) => egui::WidgetText::from(s),
+        std::borrow::Cow::Borrowed(_) => title,
+    };
+    CardWindow { inner: egui::Window::new(title.clone()).id(id), title, open: None }
 }
 
 macro_rules! forward {
@@ -1073,10 +1084,10 @@ impl<'a> CardWindow<'a> {
                         if has_close {
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 let (rect, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), egui::Sense::click());
-                                let colour = if resp.hovered() { Color32::from_rgb(0xFF, 0xD0, 0xD0) } else { Color32::WHITE };
+                                let color = if resp.hovered() { Color32::from_rgb(0xFF, 0xD0, 0xD0) } else { Color32::WHITE };
                                 let r = rect.shrink(3.0);
-                                ui.painter().line_segment([r.left_top(), r.right_bottom()], Stroke::new(1.6, colour));
-                                ui.painter().line_segment([r.right_top(), r.left_bottom()], Stroke::new(1.6, colour));
+                                ui.painter().line_segment([r.left_top(), r.right_bottom()], Stroke::new(1.6, color));
+                                ui.painter().line_segment([r.right_top(), r.left_bottom()], Stroke::new(1.6, color));
                                 if resp.on_hover_text("Close").clicked() {
                                     close = true;
                                 }

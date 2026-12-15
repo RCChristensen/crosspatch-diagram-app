@@ -1,4 +1,4 @@
-//! Resilience Map (Network tab > Analyse): how well each device is protected against a failure, judged against the kind of network it is
+//! Resilience Map (Network tab > Analyze): how well each device is protected against a failure, judged against the kind of network it is
 //! meant to be. A hub-and-spoke network, a spine-and-leaf fabric and a three-tier campus are resilient in different ways, so what counts as
 //! good depends on the design you choose (it is kept with the page):
 //!
@@ -7,11 +7,11 @@
 //! * **Spine and leaf**: every leaf should reach every spine, with at least one link to each; the advice names the spines a leaf is missing.
 //!   Leaf-to-leaf links and a single spine are flagged.
 //! * **Three tier** (core, distribution, access): every access and distribution switch needs two different devices above it; cores should be linked.
-//! * **Ring**: every device has exactly two neighbours and the ring is closed.
+//! * **Ring**: every device has exactly two neighbors and the ring is closed.
 //! * **Mesh**: how many of the possible links exist; every device should reach several others.
 //! * **Any design**: how many separate devices lead to the most-connected device(s).
 //!
-//! Each device gets green, amber or red, and the page shows the colours as a heat map while the window is open. Only the drawing is read.
+//! Each device gets green, amber or red, and the page shows the colors as a heat map while the window is open. Only the drawing is read.
 
 use crate::app::App;
 use crate::netcheck::{LinkInfo, Net, Spot};
@@ -66,7 +66,7 @@ impl Design {
             Design::ThreeTier => "Every access and distribution switch should have two different devices above it, and the cores should be linked to each other.",
             Design::HubSpoke => "Every spoke should have two ways to the hub: bundled uplinks (a port-channel of two or more links) or links to two hubs.",
             Design::SpineLeaf => "Every leaf should connect to every spine; more leaf-to-spine links is the way to add capacity and resilience. Leaves should not link to leaves.",
-            Design::Ring => "Every device has exactly two neighbours and the ring is closed, so any one failure leaves a line, not two islands.",
+            Design::Ring => "Every device has exactly two neighbors and the ring is closed, so any one failure leaves a line, not two islands.",
             Design::Mesh => "Every device should link to several others; a full mesh has a link between every pair.",
         }
     }
@@ -80,7 +80,7 @@ pub enum Level {
 }
 
 impl Level {
-    pub fn colour(self) -> Color32 {
+    pub fn color(self) -> Color32 {
         match self {
             Level::Red => Color32::from_rgb(0xD9, 0x3B, 0x3B),
             Level::Amber => Color32::from_rgb(0xE0, 0x9A, 0x1B),
@@ -293,7 +293,7 @@ fn names(net: &Net, ds: &[usize]) -> String {
 }
 
 /// Score every device of the network for a design. `here` is the page on screen (where a device's place is taken from).
-pub fn analyse(net: &Net, design: Design, here: usize) -> Analysis {
+pub fn analyze(net: &Net, design: Design, here: usize) -> Analysis {
     let n = net.device_count();
     let links = net.links();
     let role = roles(net, design);
@@ -306,7 +306,7 @@ pub fn analyse(net: &Net, design: Design, here: usize) -> Analysis {
         e.1 += usize::from(l.channel);
     }
     let between = |a: usize, b: usize| pair.get(&(a.min(b), a.max(b))).copied().unwrap_or((0, 0));
-    let neighbours = |d: usize| -> Vec<usize> {
+    let neighbors = |d: usize| -> Vec<usize> {
         let mut v: Vec<usize> = (0..n).filter(|o| *o != d && between(d, *o).0 > 0).collect();
         v.sort();
         v
@@ -316,7 +316,7 @@ pub fn analyse(net: &Net, design: Design, here: usize) -> Analysis {
     for d in 0..n {
         let (dp, lp) = (separate_paths(&links, n, d, &tops, true, 3), separate_paths(&links, n, d, &tops, false, 3));
         let mut advice: Vec<String> = Vec::new();
-        let me = neighbours(d);
+        let me = neighbors(d);
         let level = match design {
             Design::Generic => {
                 if role[d] == Role::Top || dp >= 2 {
@@ -424,7 +424,7 @@ pub fn analyse(net: &Net, design: Design, here: usize) -> Analysis {
                 if links_here == 2 && deg == 2 {
                     Level::Green
                 } else if links_here < 2 {
-                    advice.push("Fewer than two neighbours: the ring is open here. Link it to both of its neighbours.".into());
+                    advice.push("Fewer than two neighbors: the ring is open here. Link it to both of its neighbors.".into());
                     Level::Red
                 } else {
                     advice.push(format!("{links_here} links: in a ring each device has exactly two."));
@@ -457,7 +457,7 @@ pub fn analyse(net: &Net, design: Design, here: usize) -> Analysis {
         Design::SpineLeaf => summary.push(format!("{} spine{}, {} leaves.", tops.len(), if tops.len() == 1 { "" } else { "s" }, scores.iter().filter(|s| s.role == Role::Edge).count())),
         Design::Ring => {
             let closed = scores.iter().all(|s| s.level == Level::Green) && n >= 3;
-            summary.push(if closed { "The ring is closed.".into() } else { "The ring is not closed, or some device has more or fewer than two neighbours.".into() });
+            summary.push(if closed { "The ring is closed.".into() } else { "The ring is not closed, or some device has more or fewer than two neighbors.".into() });
         }
         Design::Mesh if n > 1 => {
             let possible = n * (n - 1) / 2;
@@ -481,7 +481,7 @@ pub struct ResState {
 }
 
 impl App {
-    /// Network tab > Analyse > Resilience Map.
+    /// Network tab > Analyze > Resilience Map.
     pub fn open_resilience(&mut self) {
         self.res.open = true;
         self.res.all_pages = self.doc.pages.len() > 1;
@@ -491,11 +491,11 @@ impl App {
 
     pub fn run_resilience(&mut self) {
         let net = Net::build(&self.doc, if self.res.all_pages && self.doc.pages.len() > 1 { None } else { Some(self.page) });
-        self.res.analysis = analyse(&net, self.res.design, self.page);
+        self.res.analysis = analyze(&net, self.res.design, self.page);
         self.status = format!("Resilience Map: {}% resilient", self.res.analysis.percent);
     }
 
-    /// A coloured dot on every device of the page on screen with the number of separate devices that lead to the top, while the window is open.
+    /// A colored dot on every device of the page on screen with the number of separate devices that lead to the top, while the window is open.
     pub fn draw_resilience_marks(&self, painter: &egui::Painter, view: &crate::render::View) {
         if !self.res.open {
             return;
@@ -504,9 +504,9 @@ impl App {
         for s in self.res.analysis.scores.iter().filter(|s| s.spot.page == self.page) {
             let Some(shape) = page.shape(s.spot.shape) else { continue };
             let r = view.rect_to_screen(shape.bounds());
-            painter.rect_stroke(r.expand(3.0), 4.0, Stroke::new(2.5, s.level.colour()), egui::StrokeKind::Outside);
+            painter.rect_stroke(r.expand(3.0), 4.0, Stroke::new(2.5, s.level.color()), egui::StrokeKind::Outside);
             let c = r.right_top() + egui::vec2(2.0, -2.0);
-            painter.circle_filled(c, 9.0, s.level.colour());
+            painter.circle_filled(c, 9.0, s.level.color());
             painter.text(c, Align2::CENTER_CENTER, if s.role == Role::Top { "\u{2605}".to_string() } else { s.device_paths.to_string() }, egui::FontId::proportional(11.0), Color32::WHITE);
         }
     }
@@ -520,7 +520,7 @@ impl App {
         let mut pick: Option<Spot> = None;
         crate::app::window("Resilience Map").open(&mut open).resizable(true).default_width(560.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label("This network is a");
+                ui.label(&*crate::locale::t("This network is a"));
                 let before = self.res.design;
                 egui::ComboBox::from_id_salt("resdesign").selected_text(self.res.design.label()).show_ui(ui, |ui| {
                     for d in Design::ALL {
@@ -538,19 +538,19 @@ impl App {
                 }
             });
             ui.label(RichText::new(self.res.design.about()).size(11.0).color(Color32::from_gray(100)));
-            if self.doc.pages.len() > 1 && ui.checkbox(&mut self.res.all_pages, "Look across all pages (a device on two pages is the same device)").changed() {
+            if self.doc.pages.len() > 1 && ui.checkbox(&mut self.res.all_pages, &*crate::locale::t("Look across all pages (a device on two pages is the same device)")).changed() {
                 rerun = true;
             }
             ui.add_space(2.0);
             for l in &self.res.analysis.summary {
                 ui.label(RichText::new(l).strong().size(12.0));
             }
-            ui.label(RichText::new("On the page: green is good, amber could be better, red is weak; the number is how many separate devices lead to the top (\u{2605}).").size(10.5).color(Color32::from_gray(110)));
+            ui.label(RichText::new(&*crate::locale::t("On the page: green is good, amber could be better, red is weak; the number is how many separate devices lead to the top (\u{2605}).")).size(10.5).color(Color32::from_gray(110)));
             egui::ScrollArea::vertical().max_height(330.0).show(ui, |ui| {
                 for s in &self.res.analysis.scores {
                     ui.horizontal(|ui| {
                         let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 12.0), egui::Sense::hover());
-                        ui.painter().circle_filled(r.center(), 5.5, s.level.colour());
+                        ui.painter().circle_filled(r.center(), 5.5, s.level.color());
                         let label = format!("{}  \u{2014} {}{}", s.name, s.level.word(), if s.role == Role::Top { " (top)" } else { "" });
                         let tip = if s.role == Role::Top { "A hub, spine or core: what the others should reach.".to_string() } else { format!("{} separate device{} and {} separate link{} lead to the top (counted up to 3)", s.device_paths, if s.device_paths == 1 { "" } else { "s" }, s.link_paths, if s.link_paths == 1 { "" } else { "s" }) };
                         if ui.add(egui::Button::new(RichText::new(label).color(Color32::from_gray(30))).frame(false)).on_hover_text(tip).clicked() {
@@ -627,7 +627,7 @@ mod tests {
                 ("hub1", "spoke-c", "Gi4", "Gi4"),
             ],
         );
-        let a = analyse(&n, Design::HubSpoke, 0);
+        let a = analyze(&n, Design::HubSpoke, 0);
         assert_eq!(level(&a, "spoke-a"), Level::Red);
         assert!(advice(&a, "spoke-a")[0].contains("One uplink") && advice(&a, "spoke-a")[0].contains("port-channel"));
         assert_eq!(level(&a, "spoke-b"), Level::Green, "a port-channel of two links is good for a hub and spoke");
@@ -636,7 +636,7 @@ mod tests {
         assert_eq!(level(&a, "hub1"), Level::Amber, "a single hub is a single point of failure");
         // Two hubs, a spoke linked to both: good without a bundle.
         let two = net(&["hub1", "hub2", "spoke-a"], &[("hub1", "spoke-a", "", ""), ("hub2", "spoke-a", "", "")]);
-        let a2 = analyse(&two, Design::HubSpoke, 0);
+        let a2 = analyze(&two, Design::HubSpoke, 0);
         assert_eq!(level(&a2, "spoke-a"), Level::Green);
         assert_eq!(level(&a2, "hub1"), Level::Green);
         // The same network is judged differently as a spine and leaf: this one-hub shape is no fabric.
@@ -654,7 +654,7 @@ mod tests {
                 ("leaf2", "leaf3", "", ""),                                                            // and leaves are linked
             ],
         );
-        let a = analyse(&n, Design::SpineLeaf, 0);
+        let a = analyze(&n, Design::SpineLeaf, 0);
         assert_eq!(level(&a, "leaf1"), Level::Green);
         assert_eq!(level(&a, "leaf2"), Level::Amber);
         assert!(advice(&a, "leaf2").iter().any(|t| t.contains("Reaches 2 of 3 spines") && t.contains("spine3")), "{:?}", advice(&a, "leaf2"));
@@ -665,10 +665,10 @@ mod tests {
         assert!(advice(&a, "spine3")[0].contains("leaf2"));
         // One spine only is red.
         let one = net(&["spine1", "leaf1"], &[("spine1", "leaf1", "", "")]);
-        assert_eq!(level(&analyse(&one, Design::SpineLeaf, 0), "spine1"), Level::Red);
+        assert_eq!(level(&analyze(&one, Design::SpineLeaf, 0), "spine1"), Level::Red);
         // A complete fabric is all green and says so.
         let full = net(&["spine1", "spine2", "leaf1", "leaf2"], &[("spine1", "leaf1", "", ""), ("spine1", "leaf2", "", ""), ("spine2", "leaf1", "", ""), ("spine2", "leaf2", "", "")]);
-        let f = analyse(&full, Design::SpineLeaf, 0);
+        let f = analyze(&full, Design::SpineLeaf, 0);
         assert_eq!(f.percent, 100);
         assert!(f.summary.iter().any(|s| s.contains("2 spines, 2 leaves")), "{:?}", f.summary);
     }
@@ -679,7 +679,7 @@ mod tests {
             &["core1", "core2", "dist1", "dist2", "acc1", "acc2", "acc3"],
             &[("core1", "core2", "", ""), ("core1", "dist1", "", ""), ("core2", "dist1", "", ""), ("core1", "dist2", "", ""), ("core2", "dist2", "", ""), ("dist1", "acc1", "", ""), ("dist2", "acc1", "", ""), ("dist1", "acc2", "", ""), ("dist1", "acc2", "", ""), ("dist1", "acc3", "", "")],
         );
-        let a = analyse(&n, Design::ThreeTier, 0);
+        let a = analyze(&n, Design::ThreeTier, 0);
         assert_eq!(level(&a, "acc1"), Level::Green);
         assert_eq!(level(&a, "acc2"), Level::Amber, "two links to the same distribution switch");
         assert!(advice(&a, "acc2")[0].contains("same device above"));
@@ -695,18 +695,18 @@ mod tests {
     #[test]
     fn rings_meshes_and_the_generic_count_of_separate_paths() {
         let ring = net(&["a", "b", "c", "d"], &[("a", "b", "", ""), ("b", "c", "", ""), ("c", "d", "", ""), ("d", "a", "", "")]);
-        let r = analyse(&ring, Design::Ring, 0);
+        let r = analyze(&ring, Design::Ring, 0);
         assert!(r.percent == 100 && r.summary.iter().any(|s| s.contains("closed")), "{:?}", r.summary);
         let open = net(&["a", "b", "c", "d"], &[("a", "b", "", ""), ("b", "c", "", ""), ("c", "d", "", "")]);
-        let o = analyse(&open, Design::Ring, 0);
+        let o = analyze(&open, Design::Ring, 0);
         assert_eq!(level(&o, "a"), Level::Red);
         assert!(o.summary.iter().any(|s| s.contains("not closed")));
         let mesh = net(&["a", "b", "c", "d"], &[("a", "b", "", ""), ("a", "c", "", ""), ("a", "d", "", ""), ("b", "c", "", ""), ("b", "d", "", ""), ("c", "d", "", "")]);
-        let m = analyse(&mesh, Design::Mesh, 0);
+        let m = analyze(&mesh, Design::Mesh, 0);
         assert!(m.percent == 100 && m.summary.iter().any(|s| s.contains("6 of 6")), "{:?}", m.summary);
         // Generic: two links through one device are amber (device-disjoint 1, link-disjoint 2), two devices are green.
         let g = net(&["core", "mid", "x", "y", "z"], &[("core", "mid", "", ""), ("core", "mid", "", ""), ("mid", "x", "", ""), ("mid", "x", "", ""), ("core", "y", "", ""), ("mid", "y", "", ""), ("core", "z", "", "")]);
-        let ga = analyse(&g, Design::Generic, 0);
+        let ga = analyze(&g, Design::Generic, 0);
         assert_eq!(level(&ga, "y"), Level::Green);
         assert_eq!(level(&ga, "x"), Level::Amber);
         assert_eq!(level(&ga, "z"), Level::Red);
@@ -728,7 +728,7 @@ mod tests {
     }
 
     #[test]
-    fn channels_are_recognised_by_port_name_or_data_and_designs_are_kept_with_the_page() {
+    fn channels_are_recognized_by_port_name_or_data_and_designs_are_kept_with_the_page() {
         for p in ["Po1", "Port-channel10", "ae0", "Bundle-Ether5", "bond0", "LAG1"] {
             assert!(crate::netcheck::is_channel(p), "{p}");
         }
@@ -778,8 +778,8 @@ mod tests {
         h.app.zoom = 2.0;
         h.app.pan = eframe::egui::vec2(-50_000.0, -50_000.0);
         h.app.reveal_spot(first);
-        let centre = h.app.cur().shape(first.shape).unwrap().center;
-        let on_screen = h.app.canvas_rect.min + h.app.pan + centre.to_vec2() * h.app.zoom;
+        let center = h.app.cur().shape(first.shape).unwrap().center;
+        let on_screen = h.app.canvas_rect.min + h.app.pan + center.to_vec2() * h.app.zoom;
         assert!((on_screen - h.app.canvas_rect.center()).length() < 2.0, "{on_screen:?} vs {:?}", h.app.canvas_rect.center());
         // A device on another page opens that page.
         let other = h.app.res.analysis.scores.iter().find(|s| s.spot.page != h.app.page).map(|s| s.spot).expect("a device on another page");

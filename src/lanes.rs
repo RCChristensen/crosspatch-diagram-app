@@ -4,7 +4,7 @@
 
 use eframe::egui::Rect;
 
-/// The shortest a lane may be made by dragging the edge it shares with its neighbour.
+/// The shortest a lane may be made by dragging the edge it shares with its neighbor.
 pub const MIN_LANE_HEIGHT: f32 = 40.0;
 
 fn same(a: f32, b: f32) -> bool {
@@ -26,8 +26,8 @@ fn above(old: &Rect, other: &Rect) -> bool {
     share_width(old, other) && same(other.max.y, old.min.y)
 }
 
-/// Keep the neighbours tall enough: the edge shared with a neighbour cannot be dragged into it further than its minimum height. Returns the adjusted `new`.
-pub fn clamp_to_neighbours(old: Rect, mut new: Rect, others: &[(u64, Rect)]) -> Rect {
+/// Keep the neighbors tall enough: the edge shared with a neighbor cannot be dragged into it further than its minimum height. Returns the adjusted `new`.
+pub fn clamp_to_neighbors(old: Rect, mut new: Rect, others: &[(u64, Rect)]) -> Rect {
     for (_, r) in others {
         if below(&old, r) && !same(old.max.y, new.max.y) {
             new.max.y = new.max.y.min(r.max.y - MIN_LANE_HEIGHT);
@@ -107,16 +107,16 @@ mod tests {
     }
 
     #[test]
-    fn a_neighbour_is_never_squeezed_below_its_minimum() {
+    fn a_neighbor_is_never_squeezed_below_its_minimum() {
         let (a, b) = (lane(100.0), lane(200.0));
         let mut new = a;
         new.max.y = 290.0;
-        let c = clamp_to_neighbours(a, new, &[(2, b)]);
+        let c = clamp_to_neighbors(a, new, &[(2, b)]);
         assert_eq!(c.max.y, 300.0 - MIN_LANE_HEIGHT);
         // An edge that did not move is left alone, even beside a thin lane.
         let thin = Rect::from_min_size(pos2(100.0, 200.0), vec2(800.0, 20.0));
         let mut new = a;
         new.max.x = 950.0;
-        assert_eq!(clamp_to_neighbours(a, new, &[(2, thin)]), new);
+        assert_eq!(clamp_to_neighbors(a, new, &[(2, thin)]), new);
     }
 }

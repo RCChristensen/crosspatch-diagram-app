@@ -483,7 +483,7 @@ fn the_approved_stencil_inputs_are_pinned_by_hash_and_the_list_matches_the_folde
 
 #[test]
 fn a_bitmap_cannot_claim_a_palette_bigger_than_its_bit_depth_allows() {
-    // A 1x1, 8-bit bitmap header whose colour count says 4 billion: before the cap this tried to build a 12 GB palette.
+    // A 1x1, 8-bit bitmap header whose color count says 4 billion: before the cap this tried to build a 12 GB palette.
     let mut dib = vec![0u8; 40];
     dib[0..4].copy_from_slice(&40u32.to_le_bytes());
     dib[4..8].copy_from_slice(&1i32.to_le_bytes());
@@ -860,15 +860,15 @@ fn fuzz_find_an_emf_with_a_polygon_far_outside_the_picture_does_not_panic_the_pa
 }
 
 #[test]
-fn fuzz_find_drawio_colours_with_multi_byte_letters_do_not_panic() {
+fn fuzz_find_drawio_colors_with_multi_byte_letters_do_not_panic() {
     // `fillColor=#a€€` has 7 bytes: slicing the first 6 cut the euro sign in half and panicked, outside the reader's panic guard.
-    for colour in ["#a\u{20ac}\u{20ac}", "#\u{20ac}\u{20ac}\u{20ac}", "#+12345", "#12345\u{e9}", "#\u{e9}\u{e9}\u{e9}", "#abc", "#ABCDEF", "#12", "#"] {
-        let text = format!("<mxfile><diagram name=\"d\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"2\" value=\"x\" style=\"fillColor={colour};strokeColor={colour};fontColor={colour};\" vertex=\"1\" parent=\"1\"><mxGeometry width=\"10\" height=\"10\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>");
+    for color in ["#a\u{20ac}\u{20ac}", "#\u{20ac}\u{20ac}\u{20ac}", "#+12345", "#12345\u{e9}", "#\u{e9}\u{e9}\u{e9}", "#abc", "#ABCDEF", "#12", "#"] {
+        let text = format!("<mxfile><diagram name=\"d\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"2\" value=\"x\" style=\"fillColor={color};strokeColor={color};fontColor={color};\" vertex=\"1\" parent=\"1\"><mxGeometry width=\"10\" height=\"10\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>");
         // (called directly, without the panic guard, so a panic here fails the test)
         let doc = crate::drawio::read_text(&text).unwrap();
-        assert_eq!(doc.pages[0].shapes.len(), 1, "{colour}");
+        assert_eq!(doc.pages[0].shapes.len(), 1, "{color}");
     }
-    // Real colours still work, short and long.
+    // Real colors still work, short and long.
     let ok = "<mxfile><diagram name=\"d\"><mxGraphModel><root><mxCell id=\"0\"/><mxCell id=\"1\" parent=\"0\"/><mxCell id=\"2\" style=\"fillColor=#f0c;\" vertex=\"1\" parent=\"1\"><mxGeometry width=\"10\" height=\"10\" as=\"geometry\"/></mxCell></root></mxGraphModel></diagram></mxfile>";
     assert_eq!(crate::drawio::read_text(ok).unwrap().pages[0].shapes[0].style.fill, eframe::egui::Color32::from_rgb(0xff, 0x00, 0xcc));
 }
@@ -1099,7 +1099,7 @@ fn secrets_in_pasted_configs_never_reach_the_drawing_or_any_file() {
         everything += &crate::pictureio::shape_data_csv(&doc);
         everything += &crate::netdocs::cable_csv(&doc).0;
         everything += &crate::netdocs::inventory_csv(&doc);
-        everything += &crate::netdocs::expected_neighbours_csv(&doc).0;
+        everything += &crate::netdocs::expected_neighbors_csv(&doc).0;
         let path = std::env::temp_dir().join(format!("ds_secrets_{vendor}.vsdx"));
         crate::vsdx_write::write(&doc, &path).unwrap();
         let mut z = zip::ZipArchive::new(std::fs::File::open(&path).unwrap()).unwrap();

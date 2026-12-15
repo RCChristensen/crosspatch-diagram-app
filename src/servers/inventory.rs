@@ -1,6 +1,6 @@
 //! Server inventory from pasted output: what a host prints when asked about itself (`ip a`, `df -h`, `free`, `lscpu`, `/proc/meminfo`, `hostnamectl`,
 //! `systemctl list-units`, `docker ps`, and on Windows `ipconfig`, `systeminfo`, `Get-Service`, `Get-PSDrive`), in any mixture, read line by line. Only what
-//! is recognised is kept (names, addresses, sizes, counts, service names); everything else in the paste is dropped, so a paste with other things in it
+//! is recognized is kept (names, addresses, sizes, counts, service names); everything else in the paste is dropped, so a paste with other things in it
 //! (a prompt, a password someone typed, an environment variable) never reaches the drawing. The paste is wiped when the window closes.
 
 use super::*;
@@ -70,7 +70,7 @@ impl Inventory {
         if !self.containers.is_empty() {
             parts.push(format!("{} container{}", self.containers.len(), if self.containers.len() == 1 { "" } else { "s" }));
         }
-        if parts.is_empty() { "Nothing recognised yet.".into() } else { format!("Found: {}.", parts.join(", ")) }
+        if parts.is_empty() { crate::locale::t("Nothing recognized yet.").into_owned() } else { format!("Found: {}.", parts.join(", ")) }
     }
 }
 
@@ -336,7 +336,7 @@ impl App {
     pub fn add_inventory(&mut self, text: &str) -> Option<u64> {
         let inv = parse(text);
         if inv.is_empty() {
-            self.status = "Server inventory: nothing in that text was recognised (paste the output of ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig or systeminfo)".into();
+            self.status = "Server inventory: nothing in that text was recognized (paste the output of ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig or systeminfo)".into();
             return None;
         }
         let ids = self.selected_shapes();
@@ -366,17 +366,17 @@ impl App {
         let summary = parse(&self.feat.servers.inv_text).summary();
         let selected = self.selected_shapes().len() == 1 && self.selection.len() == 1;
         crate::app::window("Server Inventory").open(&mut open).default_width(520.0).default_height(420.0).default_pos(egui::pos2(300.0, 140.0)).show(ctx, |ui| {
-            ui.label(RichText::new("Paste what the host printed: ip a, df -h, free, lscpu, hostnamectl, systemctl list-units --type=service, docker ps (Linux); ipconfig, systeminfo, Get-Service, Get-PSDrive (Windows). Any mixture, in any order.").size(11.0).weak());
+            ui.label(RichText::new(&*crate::locale::t("Paste what the host printed: ip a, df -h, free, lscpu, hostnamectl, systemctl list-units --type=service, docker ps (Linux); ipconfig, systeminfo, Get-Service, Get-PSDrive (Windows). Any mixture, in any order.")).size(11.0).weak());
             egui::ScrollArea::vertical().max_height(240.0).show(ui, |ui| {
                 ui.add(egui::TextEdit::multiline(&mut self.feat.servers.inv_text).font(egui::TextStyle::Monospace).desired_rows(10).desired_width(f32::INFINITY));
             });
             if self.feat.servers.inv_text.trim().is_empty() {
                 ui.horizontal(|ui| {
-                    ui.label("Nothing to paste?");
-                    if ui.button("Try the example (Linux web server)").on_hover_text("Fills the box with what a made-up Linux server printed").clicked() {
+                    ui.label(&*crate::locale::t("Nothing to paste?"));
+                    if ui.button(&*crate::locale::t("Try the example (Linux web server)")).on_hover_text("Fills the box with what a made-up Linux server printed").clicked() {
                         self.feat.servers.inv_text = crate::servers::example_linux_printout();
                     }
-                    if ui.button("Try the example (Windows server)").on_hover_text("Fills the box with what a made-up Windows domain controller printed").clicked() {
+                    if ui.button(&*crate::locale::t("Try the example (Windows server)")).on_hover_text("Fills the box with what a made-up Windows domain controller printed").clicked() {
                         self.feat.servers.inv_text = crate::servers::example_windows_printout();
                     }
                 });
@@ -384,14 +384,14 @@ impl App {
             ui.label(summary);
             ui.horizontal(|ui| {
                 let label = if selected { "Add to the selected host" } else { "Add as a new host" };
-                if ui.add_enabled(!self.feat.servers.inv_text.trim().is_empty(), crate::app::primary_button(label)).clicked() {
+                if ui.add_enabled(!self.feat.servers.inv_text.trim().is_empty(), crate::app::primary_button(crate::locale::t(label))).clicked() {
                     go = true;
                 }
-                if ui.button("Clear").clicked() {
+                if ui.button(&*crate::locale::t("Clear")).clicked() {
                     self.feat.servers.inv_text.clear();
                 }
             });
-            ui.label(RichText::new("Only the names, addresses, sizes and counts are kept; the rest of the paste is thrown away, and the paste is cleared when this window closes.").size(11.0).weak());
+            ui.label(RichText::new(&*crate::locale::t("Only the names, addresses, sizes and counts are kept; the rest of the paste is thrown away, and the paste is cleared when this window closes.")).size(11.0).weak());
         });
         if go {
             let text = std::mem::take(&mut self.feat.servers.inv_text);
@@ -448,7 +448,7 @@ mod tests {
     }
 
     #[test]
-    fn what_is_not_recognised_is_dropped_and_odd_input_is_safe() {
+    fn what_is_not_recognized_is_dropped_and_odd_input_is_safe() {
         let inv = parse("export DB_PASSWORD=hunter2\nAKIAIOSFODNN7EXAMPLE\nsecret_key = abc123\nhostnamectl\n   Static hostname: db01\n");
         assert_eq!(inv.hostname.as_deref(), Some("db01"));
         let mut s = Shape::new(1, ShapeKind::Server, eframe::egui::pos2(0.0, 0.0));
@@ -486,7 +486,7 @@ mod tests {
         assert_eq!(a.cur().shape(new).unwrap().text, "app07");
         a.do_undo();
         assert_eq!(a.cur().shapes.len(), before);
-        // Nothing recognised changes nothing.
+        // Nothing recognized changes nothing.
         let undo = a.undo.len();
         assert!(a.add_inventory("hello world").is_none());
         assert_eq!(a.undo.len(), undo);

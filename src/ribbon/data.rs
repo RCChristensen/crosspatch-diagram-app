@@ -5,31 +5,31 @@ use super::*;
 pub(super) fn data_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "Generate View", |ui| {
         menu_big(ui, Icon::Layout, "Generate View", "Make a new page from a table, from plain text or from the devices' data (an org chart, Gantt chart, timeline, flowchart or pivot tree)", |ui| {
-            if ui.button("Org chart from a table...").on_hover_text("Name and boss columns (CSV, Excel or a database file) become an org chart").clicked() {
+            if ui.button(&*crate::locale::t("Org chart from a table...")).on_hover_text("Name and boss columns (CSV, Excel or a database file) become an org chart").clicked() {
                 app.open_wizard(crate::wizards::Kind::Org);
                 ui.close();
             }
-            if ui.button("Active Directory diagram from a table...").on_hover_text("An Active Directory export with a distinguished name per row becomes a tree of the domain, its OUs and what sits in them").clicked() {
+            if ui.button(&*crate::locale::t("Active Directory diagram from a table...")).on_hover_text("An Active Directory export with a distinguished name per row becomes a tree of the domain, its OUs and what sits in them").clicked() {
                 app.open_wizard(crate::wizards::Kind::Directory);
                 ui.close();
             }
-            if ui.button("ERD from a database file...").on_hover_text("A SQLite database file becomes a box per table listing its columns, with a line (crow's foot at the table that holds the key) for every foreign key").clicked() {
+            if ui.button(&*crate::locale::t("ERD from a database file...")).on_hover_text("A SQLite database file becomes a box per table listing its columns, with a line (crow's foot at the table that holds the key) for every foreign key").clicked() {
                 app.erd_from_database_dialog();
                 ui.close();
             }
-            if ui.button("Gantt chart from a table...").on_hover_text("Task, start and end columns become bars on a month scale, with milestones and a today line").clicked() {
+            if ui.button(&*crate::locale::t("Gantt chart from a table...")).on_hover_text("Task, start and end columns become bars on a month scale, with milestones and a today line").clicked() {
                 app.open_wizard(crate::wizards::Kind::Gantt);
                 ui.close();
             }
-            if ui.button("Diagram from text...").on_hover_text("Type lines like A[Start] --> B{Ready?} and get a flowchart (a small Mermaid-style language, read offline)").clicked() {
+            if ui.button(&*crate::locale::t("Diagram from text...")).on_hover_text("Type lines like A[Start] --> B{Ready?} and get a flowchart (a small Mermaid-style language, read offline)").clicked() {
                 app.open_text_diagram();
                 ui.close();
             }
-            if ui.button("Timeline from a table...").on_hover_text("Event and date columns become markers on one line in date order, with names on stems above and below").clicked() {
+            if ui.button(&*crate::locale::t("Timeline from a table...")).on_hover_text("Event and date columns become markers on one line in date order, with names on stems above and below").clicked() {
                 app.open_wizard(crate::wizards::Kind::Timeline);
                 ui.close();
             }
-            if ui.button("Pivot diagram...").on_hover_text("Break the devices down by their data, level by level, as a tree with counts").clicked() {
+            if ui.button(&*crate::locale::t("Pivot diagram...")).on_hover_text("Break the devices down by their data, level by level, as a tree with counts").clicked() {
                 app.pivot.open = true;
                 ui.close();
             }
@@ -56,7 +56,7 @@ pub(super) fn data_tab(app: &mut App, ui: &mut Ui) {
         let labels = app.data_labels();
         menu_big(ui, Icon::Callout, "Data Graphics", "Show shape data fields under each shape", |ui| {
             if labels.is_empty() {
-                ui.label("No shape data on this page yet.");
+                ui.label(&*crate::locale::t("No shape data on this page yet."));
             }
             for l in &labels {
                 let mut on = app.cur().data_graphics.contains(l);
@@ -72,7 +72,7 @@ pub(super) fn data_tab(app: &mut App, ui: &mut Ui) {
             }
             if !app.cur().data_graphics.is_empty() {
                 ui.separator();
-                if ui.button("Hide all").clicked() {
+                if ui.button(&*crate::locale::t("Hide all")).clicked() {
                     app.checkpoint();
                     app.cur_mut().data_graphics.clear();
                     ui.close();

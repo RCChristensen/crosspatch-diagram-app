@@ -182,7 +182,7 @@ pub fn icon(data: &[u8]) {
     let _ = crate::stencils::import(&[path]);
 }
 
-/// Pasted network output: the first half is read as neighbour output (CDP, LLDP or CSV), the second as a running configuration.
+/// Pasted network output: the first half is read as neighbor output (CDP, LLDP or CSV), the second as a running configuration.
 pub fn config_text(data: &[u8]) {
     let text = String::from_utf8_lossy(data);
     let mid = text.char_indices().nth(text.chars().count() / 2).map_or(0, |(i, _)| i);
@@ -231,7 +231,7 @@ pub fn server_inventory(data: &[u8]) {
     }
     let _ = (map.startup_order(), map.circles());
     let _ = crate::servers::order_text(&map);
-    let _ = crate::servers::analyse(&doc);
+    let _ = crate::servers::analyze(&doc);
 }
 
 /// What a person types into the Set subnet box.
@@ -490,7 +490,7 @@ mod seeds {
                     c.style.cap = crate::model::LineCap::Round;
                     c.style.join = crate::model::LineJoin::Bevel;
                 }
-                // A line joined to another line, and a shape with its label at the bottom, turned and with a margin and a middle gradient colour.
+                // A line joined to another line, and a shape with its label at the bottom, turned and with a margin and a middle gradient color.
                 if let (Some(first), Some(last)) = (p.connectors.first().map(|c| c.id), p.connectors.last_mut()) {
                     last.to = crate::model::End::Line { conn: first, t: 0.4 };
                 }

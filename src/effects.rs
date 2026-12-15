@@ -1,4 +1,4 @@
-//! Shape effects: **glow** (a soft halo in the fill colour), **soft edges** (the fill fades out at the edge),
+//! Shape effects: **glow** (a soft halo in the fill color), **soft edges** (the fill fades out at the edge),
 //! **bevel** (light on the top-left edges, dark on the bottom-right, like a raised button), **reflection**
 //! (a faint upside-down copy under the shape) and **3-D depth** (the shape extruded back and to the right like a
 //! block). Each has three sizes. They are drawn on the page and in picture exports (PNG, SVG and the like); PDF
@@ -19,7 +19,7 @@ fn level(n: u8) -> usize {
     n.min(3) as usize
 }
 
-/// The colour an effect is drawn in: the fill, or the line when there is no fill.
+/// The color an effect is drawn in: the fill, or the line when there is no fill.
 fn base(st: &Style) -> Color32 {
     if st.no_fill { st.line } else { Color32::from_rgb(st.fill.r(), st.fill.g(), st.fill.b()) }
 }
@@ -161,7 +161,7 @@ pub fn bevel(painter: &Painter, pts: &[Pos2], st: &Style, zoom: f32) {
             continue;
         }
         let (a, b) = (pts[i], pts[(i + 1) % n]);
-        // Move the strip a little towards the middle so it sits inside the outline.
+        // Move the strip a little toward the middle so it sits inside the outline.
         let m = (a + b.to_vec2()) / 2.0;
         let inward = (c - m).normalized() * (w / 2.0);
         let col = if lit > 0.0 { Color32::from_rgba_unmultiplied(255, 255, 255, 150) } else { Color32::from_rgba_unmultiplied(0, 0, 0, 100) };

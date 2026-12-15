@@ -145,7 +145,7 @@ pub(crate) fn export_everything(a: &App, tag: &str) -> Result<(), String> {
     let json = serde_json::to_string(&a.doc).map_err(|e| e.to_string())?;
     serde_json::from_str::<Document>(&json).map_err(|e| format!("native file read back: {e}"))?;
     // The analyses read the drawing too.
-    let _ = crate::servers::analyse(&a.doc);
+    let _ = crate::servers::analyze(&a.doc);
     let _ = crate::servers::DepMap::build(&a.doc).startup_order();
     let _ = crate::netcheck::Net::build(&a.doc, None);
     Ok(())
@@ -545,7 +545,7 @@ fn showcase_picture() {
         s.style.text_dir = TextDir::Down;
     });
     put(&mut a, ShapeKind::Decision, 1200.0, 100.0, 130.0, 110.0, "Diamond bottom", &|s| s.style.valign = VAlign::Bottom);
-    // Gradients: two colours, three colours, vertical and across.
+    // Gradients: two colors, three colors, vertical and across.
     for (i, (mid, vert)) in [(None, true), (Some(Color32::YELLOW), true), (Some(Color32::from_rgb(255, 255, 255)), false)].into_iter().enumerate() {
         put(&mut a, ShapeKind::RoundedRect, 100.0 + i as f32 * 200.0, 300.0, 160.0, 90.0, "Gradient", &|s| {
             s.style.fill = Color32::from_rgb(200, 30, 30);
@@ -555,7 +555,7 @@ fn showcase_picture() {
             s.style.text_color = Color32::WHITE;
         });
     }
-    put(&mut a, ShapeKind::Cloud, 780.0, 300.0, 180.0, 100.0, "Three colours", &|s| {
+    put(&mut a, ShapeKind::Cloud, 780.0, 300.0, 180.0, 100.0, "Three colors", &|s| {
         s.style.fill = Color32::from_rgb(200, 30, 30);
         s.style.fill2 = Some(Color32::from_rgb(30, 30, 200));
         s.style.fill_mid = Some(Color32::from_rgb(250, 250, 30));

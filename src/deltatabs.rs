@@ -4,7 +4,7 @@
 //! and every shape data field and line data field is compared, whatever it is called. (To compare something else later, change `identity`
 //! below or the facts compared: `device_facts` and `link_facts`.) So, so a cable moved to another port is a line taken out and a
 //! line put in. The new tab is a copy of the latest version chosen, with what is missing from it put back (a red dashed outline) and each
-//! difference coloured:
+//! difference colored:
 //!
 //! * red dashed: in an earlier version but not in the latest one (planned and not built, or gone since)
 //! * green: in the latest version but not in the earliest (built without being planned, or new)
@@ -181,8 +181,8 @@ impl DeltaReport {
     }
 }
 
-fn mark_shape(s: &mut Shape, colour: Color32, delta: Delta, text: &str) {
-    s.style.line = colour;
+fn mark_shape(s: &mut Shape, color: Color32, delta: Delta, text: &str) {
+    s.style.line = color;
     s.style.line_width = 3.5;
     s.style.no_line = false;
     if matches!(delta, Delta::Gone | Delta::Gap) {
@@ -192,15 +192,15 @@ fn mark_shape(s: &mut Shape, colour: Color32, delta: Delta, text: &str) {
     s.data.push(DataField { label: "Delta".into(), value: text.into() });
 }
 
-fn mark_link(c: &mut Connector, colour: Color32, delta: Delta, text: &str) {
-    c.style.line = colour;
+fn mark_link(c: &mut Connector, color: Color32, delta: Delta, text: &str) {
+    c.style.line = color;
     c.style.line_width = 3.5;
     c.style.pattern = if matches!(delta, Delta::Gone | Delta::Gap) { LinePattern::Dash } else { LinePattern::Solid };
     c.data.retain(|d| d.label != "Delta");
     c.data.push(DataField { label: "Delta".into(), value: text.into() });
 }
 
-fn colour_of(d: Delta) -> Color32 {
+fn color_of(d: Delta) -> Color32 {
     match d {
         Delta::Gone | Delta::Gap => RED,
         Delta::Added => GREEN,
@@ -248,11 +248,11 @@ pub fn make_delta(docs: [Option<&Document>; 3]) -> Result<(Document, DeltaReport
             continue;
         }
         device_lines.push((delta, text.clone()));
-        let colour = colour_of(delta);
+        let color = color_of(delta);
         if let Some(at) = d.at[latest] {
-            // Drawn in the latest version: colour it where it is.
+            // Drawn in the latest version: color it where it is.
             if let Some(s) = out.pages.get_mut(at.0).and_then(|p| p.shapes.iter_mut().find(|s| s.id == at.1)) {
-                mark_shape(s, colour, delta, &text);
+                mark_shape(s, color, delta, &text);
             }
         } else if report.gone + report.gap <= MAX_GHOSTS {
             // Not in the latest: put a copy back where the version that had it drew it.
@@ -264,7 +264,7 @@ pub fn make_delta(docs: [Option<&Document>; 3]) -> Result<(Document, DeltaReport
             ghost.id = out.alloc_id();
             ghost.group = None;
             ghost.page_link = None;
-            mark_shape(&mut ghost, colour, delta, &text);
+            mark_shape(&mut ghost, color, delta, &text);
             placed.insert((target, ident.clone()), ghost.id);
             if let Some(p) = out.pages.get_mut(target) {
                 p.shapes.push(ghost);
@@ -293,10 +293,10 @@ pub fn make_delta(docs: [Option<&Document>; 3]) -> Result<(Document, DeltaReport
             continue;
         }
         link_lines.push((delta, text.clone()));
-        let colour = colour_of(delta);
+        let color = color_of(delta);
         if let Some(at) = l.at[latest] {
             if let Some(c) = out.pages.get_mut(at.0).and_then(|p| p.connectors.iter_mut().find(|c| c.id == at.1)) {
-                mark_link(c, colour, delta, &text);
+                mark_link(c, color, delta, &text);
             }
         } else if report.gone + report.gap <= MAX_GHOSTS {
             let Some((v, (pi, id))) = chosen.iter().rev().find_map(|v| l.at[*v].map(|a| (*v, a))) else { continue };
@@ -314,7 +314,7 @@ pub fn make_delta(docs: [Option<&Document>; 3]) -> Result<(Document, DeltaReport
             ghost.link_type = src.link_type;
             ghost.end_arrow = ArrowHead::None;
             ghost.start_arrow = ArrowHead::None;
-            mark_link(&mut ghost, colour, delta, &text);
+            mark_link(&mut ghost, color, delta, &text);
             if let Some(p) = out.pages.get_mut(target) {
                 p.connectors.push(ghost);
             }
@@ -400,14 +400,14 @@ impl App {
         let mut open = true;
         let mut make = false;
         crate::app::window("Compare Tabs").open(&mut open).collapsible(false).resizable(false).default_width(480.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("Keep the planned design, the as-built drawing and the current network each in a tab, choose which tab is which, and a new tab is made that shows what differs. Shapes are matched by hostname or label, lines by the two shapes and the end labels (ports) they join, and every data field is compared. It works for any kind of drawing. The tabs are only read.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Keep the planned design, the as-built drawing and the current network each in a tab, choose which tab is which, and a new tab is made that shows what differs. Shapes are matched by hostname or label, lines by the two shapes and the end labels (ports) they join, and every data field is compared. It works for any kind of drawing. The tabs are only read.")).size(11.0).color(Color32::from_gray(100)));
             ui.add_space(4.0);
             for (v, role) in ROLES.iter().enumerate() {
                 ui.horizontal(|ui| {
-                    ui.label(format!("{role}:"));
-                    let shown = self.delta.tabs[v].and_then(|i| titles.get(i).cloned()).unwrap_or_else(|| "(not used)".into());
+                    ui.label(format!("{}:", crate::locale::t(role)));
+                    let shown = self.delta.tabs[v].and_then(|i| titles.get(i).cloned()).unwrap_or_else(|| crate::locale::t("(not used)").into_owned());
                     egui::ComboBox::from_id_salt(("delta-role", v)).selected_text(shown).show_ui(ui, |ui| {
-                        ui.selectable_value(&mut self.delta.tabs[v], None, "(not used)");
+                        ui.selectable_value(&mut self.delta.tabs[v], None, &*crate::locale::t("(not used)"));
                         for (i, t) in titles.iter().enumerate() {
                             ui.selectable_value(&mut self.delta.tabs[v], Some(i), t);
                         }
@@ -417,13 +417,13 @@ impl App {
             let used = self.delta.tabs.iter().flatten().count();
             let distinct = self.delta.tabs.iter().flatten().collect::<std::collections::BTreeSet<_>>().len();
             if used < 2 {
-                ui.label(RichText::new("Choose at least two tabs. Open a drawing in another tab first (File > Open opens each file in its own tab).").size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
+                ui.label(RichText::new(&*crate::locale::t("Choose at least two tabs. Open a drawing in another tab first (File > Open opens each file in its own tab).")).size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
             } else if distinct < used {
-                ui.label(RichText::new("The same tab is chosen twice: that part will show no difference.").size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
+                ui.label(RichText::new(&*crate::locale::t("The same tab is chosen twice: that part will show no difference.")).size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
             }
             ui.add_space(4.0);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui.add_enabled(used >= 2, egui::Button::new(RichText::new("Make the delta tab").color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
+                if ui.add_enabled(used >= 2, egui::Button::new(RichText::new(&*crate::locale::t("Make the delta tab")).color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
                     make = true;
                 }
             });

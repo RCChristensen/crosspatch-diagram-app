@@ -117,7 +117,7 @@ pub fn level(v: &DataVisual, value: &str) -> Option<Level> {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Mark {
     Poly { pts: Vec<Pos2>, closed: bool, fill: Option<Color32>, line: Option<(Color32, f32)> },
-    /// Text centred on `at`.
+    /// Text centered on `at`.
     Text { at: Pos2, text: String, size: f32, color: Color32 },
 }
 
@@ -271,7 +271,7 @@ impl App {
         let mut list = self.cur().data_visuals.clone();
         let before = list.clone();
         crate::app::window("Data Visuals").open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("A shape's data draws a bar, icon or badge on it: a number is judged by the limits below, words like Up / Down / Maintenance by their meaning.").size(11.0).color(Color32::from_gray(110)));
+            ui.label(RichText::new(&*crate::locale::t("A shape's data draws a bar, icon or badge on it: a number is judged by the limits below, words like Up / Down / Maintenance by their meaning.")).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(4.0);
             let mut remove = None;
             for (i, v) in list.iter_mut().enumerate() {
@@ -293,16 +293,16 @@ impl App {
                 ui.horizontal(|ui| {
                     ui.add_space(8.0);
                     if v.kind == VisualKind::Bar {
-                        ui.label("empty at");
+                        ui.label(&*crate::locale::t("empty at"));
                         ui.add(egui::DragValue::new(&mut v.min).speed(1.0));
-                        ui.label("full at");
+                        ui.label(&*crate::locale::t("full at"));
                         ui.add(egui::DragValue::new(&mut v.max).speed(1.0));
                     }
                     ui.label(if v.higher_is_worse { "amber from" } else { "amber down to" });
                     ui.add(egui::DragValue::new(&mut v.warn).speed(1.0));
                     ui.label(if v.higher_is_worse { "red from" } else { "red down to" });
                     ui.add(egui::DragValue::new(&mut v.crit).speed(1.0));
-                    ui.checkbox(&mut v.higher_is_worse, "high is bad").on_hover_text("On: a big number is bad (CPU load). Off: a small number is bad (free space, signal).");
+                    ui.checkbox(&mut v.higher_is_worse, &*crate::locale::t("high is bad")).on_hover_text("On: a big number is bad (CPU load). Off: a small number is bad (free space, signal).");
                 });
                 ui.separator();
             }
@@ -310,17 +310,17 @@ impl App {
                 list.remove(i);
             }
             ui.horizontal(|ui| {
-                if ui.add_enabled(list.len() < MAX_VISUALS, crate::app::primary_button("+ Add visual")).clicked() {
+                if ui.add_enabled(list.len() < MAX_VISUALS, crate::app::primary_button(&*crate::locale::t("+ Add visual"))).clicked() {
                     let field = labels.iter().find(|l| l.eq_ignore_ascii_case("Status")).or(labels.first()).cloned().unwrap_or_else(|| "Status".into());
                     let kind = if labels.is_empty() || field.eq_ignore_ascii_case("Status") { VisualKind::StatusMark } else { VisualKind::Bar };
                     list.push(DataVisual::new(&field, kind));
                 }
-                if !list.is_empty() && ui.button("Remove all").clicked() {
+                if !list.is_empty() && ui.button(&*crate::locale::t("Remove all")).clicked() {
                     list.clear();
                 }
             });
             if labels.is_empty() {
-                ui.label(RichText::new("No shape data on this page yet: add some with right-click > Edit Data, or link a spreadsheet.").size(11.0).color(Color32::from_gray(110)));
+                ui.label(RichText::new(&*crate::locale::t("No shape data on this page yet: add some with right-click > Edit Data, or link a spreadsheet.")).size(11.0).color(Color32::from_gray(110)));
             }
         });
         if list != before {
@@ -363,7 +363,7 @@ mod tests {
     }
 
     #[test]
-    fn a_bar_fills_in_proportion_and_takes_the_colour_of_its_level() {
+    fn a_bar_fills_in_proportion_and_takes_the_color_of_its_level() {
         let v = DataVisual::new("CPU", VisualKind::Bar);
         let s = device("CPU", "95");
         let m = marks_for(&v, &s, 0, 0);

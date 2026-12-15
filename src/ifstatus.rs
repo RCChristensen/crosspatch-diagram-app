@@ -104,7 +104,7 @@ pub fn parse(text: &str) -> Vec<DeviceStatus> {
 pub fn summary(devs: &[DeviceStatus]) -> String {
     let ports: usize = devs.iter().map(|d| d.ports.len()).sum();
     if ports == 0 {
-        return "No ports recognised yet. Paste the output of show interfaces status.".into();
+        return crate::locale::t("No ports recognized yet. Paste the output of show interfaces status.").into_owned();
     }
     let with_speed = devs.iter().flat_map(|d| &d.ports).filter(|p| p.speed.is_some()).count();
     format!("Read {ports} port{} on {} device{}; {with_speed} connected with a speed.", if ports == 1 { "" } else { "s" }, devs.len(), if devs.len() == 1 { "" } else { "s" })
@@ -229,25 +229,25 @@ impl App {
         let devs = self.ifstatus.read.as_ref().map(|(_, d)| d.clone()).unwrap_or_default();
         let title = match &one {
             Some((_, name)) => format!("Add the interface status of {name}"),
-            None => "Set link speeds from interface status".to_string(),
+            None => crate::locale::t("Set link speeds from interface status").into_owned(),
         };
         let mut open = true;
         let mut apply_now = false;
         crate::app::window(title).id(egui::Id::unique("ifstatus-window")).open(&mut open).collapsible(false).resizable(false).default_width(560.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new(if one.is_some() { "Paste the output of show interfaces status from this switch. Every drawn line on one of its connected ports gets the speed the port is running at." } else { "Paste show interfaces status from one or several switches, each starting with its prompt line (core1#show interfaces status). Every drawn line on a connected port gets the speed it is running at." }).size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t(if one.is_some() { "Paste the output of show interfaces status from this switch. Every drawn line on one of its connected ports gets the speed the port is running at." } else { "Paste show interfaces status from one or several switches, each starting with its prompt line (core1#show interfaces status). Every drawn line on a connected port gets the speed it is running at." })).size(11.0).color(Color32::from_gray(100)));
             egui::ScrollArea::vertical().id_salt("ifstatus-text").max_height(240.0).auto_shrink([false, false]).scroll([false, self.ifstatus.text.lines().count() > 12]).show(ui, |ui| {
-                ui.add(egui::TextEdit::multiline(&mut self.ifstatus.text).id(paste_id()).desired_rows(12).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace).hint_text("core1#show interfaces status\nPort      Name        Status     Vlan  Duplex Speed Type\nTe1/1/1   to dist1    connected  trunk full   a-10G SFP-10GBase-SR\nGi1/0/1   to acc-a1   connected  trunk a-full a-1000 10/100/1000BaseTX\nGi1/0/2               notconnect 1     auto   auto  10/100/1000BaseTX"));
+                ui.add(egui::TextEdit::multiline(&mut self.ifstatus.text).id(paste_id()).desired_rows(12).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace).hint_text(&*crate::locale::t("core1#show interfaces status\nPort      Name        Status     Vlan  Duplex Speed Type\nTe1/1/1   to dist1    connected  trunk full   a-10G SFP-10GBase-SR\nGi1/0/1   to acc-a1   connected  trunk a-full a-1000 10/100/1000BaseTX\nGi1/0/2               notconnect 1     auto   auto  10/100/1000BaseTX")));
             });
             ui.horizontal(|ui| {
                 ui.label(summary(&devs));
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if ui.add_enabled(!devs.is_empty(), egui::Button::new(RichText::new("Set link speeds").color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
+                    if ui.add_enabled(!devs.is_empty(), egui::Button::new(RichText::new(&*crate::locale::t("Set link speeds")).color(Color32::WHITE).strong()).fill(ACCENT)).clicked() {
                         apply_now = true;
                     }
                 });
             });
             if one.is_none() && devs.iter().any(|d| d.name.is_empty()) {
-                ui.label(RichText::new("Some of the paste has no prompt line, so it can't be given to a device. Right-click a device > Device tools > Network devices > Add interface status for that.").size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
+                ui.label(RichText::new(&*crate::locale::t("Some of the paste has no prompt line, so it can't be given to a device. Right-click a device > Device tools > Network devices > Add interface status for that.")).size(11.0).color(Color32::from_rgb(0xA0, 0x5A, 0x00)));
             }
         });
         if apply_now {

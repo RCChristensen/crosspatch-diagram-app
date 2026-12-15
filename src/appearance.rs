@@ -1,13 +1,13 @@
 //! How the window looks and how it is read: the light and dark appearance (View tab, Cmd-K, or the Light / Dark / System button at the bottom right),
-//! the colours the window's own drawing uses in each, and the names and keyboard outline that hand-drawn buttons give a screen reader. The drawing's own
-//! colours (the page, the shapes) never change with the appearance.
+//! the colors the window's own drawing uses in each, and the names and keyboard outline that hand-drawn buttons give a screen reader. The drawing's own
+//! colors (the page, the shapes) never change with the appearance.
 
 use crate::app::*;
 use eframe::egui::{self, Color32, Stroke};
 
 static DARK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Whether the window is drawn in the dark appearance (View > Dark appearance). The drawing's own colours (the page, the shapes) never change.
+/// Whether the window is drawn in the dark appearance (View > Dark appearance). The drawing's own colors (the page, the shapes) never change.
 pub fn is_dark() -> bool {
     DARK.load(std::sync::atomic::Ordering::Relaxed)
 }
@@ -29,8 +29,8 @@ pub fn a11y_button(ui: &egui::Ui, resp: &egui::Response, label: &str, selected: 
     }
 }
 
-/// A grey for the window's own drawing: the number as written in the light appearance, turned over (dark becomes light) in the dark one.
-pub fn grey(n: u8) -> Color32 {
+/// A gray for the window's own drawing: the number as written in the light appearance, turned over (dark becomes light) in the dark one.
+pub fn gray(n: u8) -> Color32 {
     if is_dark() { Color32::from_gray((10.0 + (255.0 - n as f32) * 0.8) as u8) } else { Color32::from_gray(n) }
 }
 

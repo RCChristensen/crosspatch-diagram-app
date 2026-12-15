@@ -1,4 +1,4 @@
-//! Floor-plan behaviour: the **Wall tool** (drag to draw a wall that snaps to straight lines and to the ends of
+//! Floor-plan behavior: the **Wall tool** (drag to draw a wall that snaps to straight lines and to the ends of
 //! other walls), **doors and windows that snap into walls** (drop or drag one near a wall: it lines itself up
 //! with the wall and, for a door, swings to the side you dropped it on), **Room Areas** (writes each room's
 //! area under its name, in the page's drawing scale) and **Dimension Walls** (a self-measuring dimension line
@@ -26,7 +26,7 @@ fn opening_of(s: &Shape) -> Option<&str> {
     s.data.iter().find(|d| d.label == OPENING).map(|d| d.value.as_str())
 }
 
-/// The two ends of a wall's centre line on the page.
+/// The two ends of a wall's center line on the page.
 pub fn wall_ends(s: &Shape) -> (Pos2, Pos2) {
     let a = s.angle.to_radians();
     let half = vec2(a.cos(), a.sin()) * (s.size.x / 2.0);
@@ -244,9 +244,9 @@ pub fn area_text(scale: Option<&crate::scale::DrawingScale>, size: Vec2) -> Stri
         Some(sc) if sc.real_per_inch.is_finite() && sc.real_per_inch > 0.0 => (sc.real_per_inch, match sc.unit {
             crate::scale::LengthUnit::Feet => "sq ft",
             crate::scale::LengthUnit::Inches => "sq in",
-            crate::scale::LengthUnit::Metres => "m\u{b2}",
-            crate::scale::LengthUnit::Centimetres => "cm\u{b2}",
-            crate::scale::LengthUnit::Millimetres => "mm\u{b2}",
+            crate::scale::LengthUnit::Meters => "m\u{b2}",
+            crate::scale::LengthUnit::Centimeters => "cm\u{b2}",
+            crate::scale::LengthUnit::Millimeters => "mm\u{b2}",
         }),
         _ => (1.0, "sq in on the page"),
     };
@@ -267,7 +267,7 @@ mod tests {
     }
 
     #[test]
-    fn a_wall_is_a_dark_bar_between_two_points_that_straightens_and_meets_its_neighbours() {
+    fn a_wall_is_a_dark_bar_between_two_points_that_straightens_and_meets_its_neighbors() {
         let w = make_wall(1, pos2(100.0, 100.0), pos2(300.0, 102.0)).unwrap();
         assert_eq!(w.angle, 0.0, "nearly straight is made straight");
         assert!((w.size.x - 200.01).abs() < 0.1 && w.size.y == WALL_THICKNESS);
@@ -324,7 +324,7 @@ mod tests {
         let (b, a) = (app.cur().shape(below).unwrap().clone(), app.cur().shape(above).unwrap().clone());
         assert_eq!(b.angle, 0.0);
         assert!((a.angle - 180.0).abs() < 0.01, "{}", a.angle);
-        // Each door's wall line (near its top edge) is on the wall's centre line, so its body is on its own side.
+        // Each door's wall line (near its top edge) is on the wall's center line, so its body is on its own side.
         assert!(b.center.y > 300.0 && a.center.y < 300.0, "{} {}", b.center.y, a.center.y);
         // It can't slide off the end of the wall.
         let end = place(&mut app, "Door", pos2(495.0, 330.0));
@@ -369,7 +369,7 @@ mod tests {
     fn room_areas_use_the_page_scale_and_replace_earlier_ones() {
         // 25 ft by 20 ft at 24 px per foot.
         assert_eq!(area_text(feet_page().cur().scale.as_ref(), vec2(600.0, 480.0)), "500 sq ft");
-        assert_eq!(area_text(Some(&crate::scale::DrawingScale { real_per_inch: 1.0, unit: crate::scale::LengthUnit::Metres }), vec2(96.0, 96.0)), "1.0 m\u{b2}");
+        assert_eq!(area_text(Some(&crate::scale::DrawingScale { real_per_inch: 1.0, unit: crate::scale::LengthUnit::Meters }), vec2(96.0, 96.0)), "1.0 m\u{b2}");
         assert!(area_text(None, vec2(96.0, 96.0)).contains("sq in on the page"));
         let mut app = feet_page();
         let set = crate::icons::floor_plan_icons();

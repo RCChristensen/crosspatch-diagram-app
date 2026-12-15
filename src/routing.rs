@@ -240,7 +240,7 @@ mod tests {
 pub const CORNER_RADIUS: f32 = 12.0;
 
 /// The line with every bend replaced by a smooth corner: each corner starts up to `radius` before the bend (never more than half
-/// of either neighbouring stretch) and curves to the same distance after it. The ends stay where they are.
+/// of either neighboring stretch) and curves to the same distance after it. The ends stay where they are.
 pub fn rounded(pts: &[Pos2], radius: f32) -> Vec<Pos2> {
     if pts.len() < 3 || radius.is_nan() || radius <= 0.0 {
         return pts.to_vec();

@@ -149,7 +149,7 @@ pub fn gantt_with(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>
         label.style.align = HAlign::Left;
         label.style.text_color = Color32::from_gray(30);
         shapes.push(label);
-        let fill = if t.owner.is_empty() { Color32::from_rgb(0x2B, 0x7C, 0xE0) } else { colour_for(&t.owner, &mut seen) };
+        let fill = if t.owner.is_empty() { Color32::from_rgb(0x2B, 0x7C, 0xE0) } else { color_for(&t.owner, &mut seen) };
         let (x0, x1) = (x_of(t.start), x_of(t.end + 1));
         let mut bar = if t.start == t.end {
             // A milestone.

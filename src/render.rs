@@ -165,7 +165,7 @@ pub fn lerp_color(a: Color32, b: Color32, t: f32) -> Color32 {
     Color32::from_rgba_unmultiplied(f(a.r(), b.r()), f(a.g(), b.g()), f(a.b(), b.b()), f(a.a(), b.a()))
 }
 
-/// A polygon filled with a two-colour gradient (top to bottom, or left to right).
+/// A polygon filled with a two-color gradient (top to bottom, or left to right).
 pub fn fill_gradient(painter: &Painter, pts: &[Pos2], c1: Color32, c2: Color32, vertical: bool) {
     if pts.len() < 3 {
         return;
@@ -187,8 +187,8 @@ pub fn fill_gradient(painter: &Painter, pts: &[Pos2], c1: Color32, c2: Color32, 
     painter.add(EShape::mesh(mesh));
 }
 
-/// A gradient with a middle colour: the polygon is cut into triangles, the triangles are cut where the middle stop falls, and every piece then runs
-/// between two colours (so each vertex colour is exact). With no middle colour it is the plain two-colour gradient.
+/// A gradient with a middle color: the polygon is cut into triangles, the triangles are cut where the middle stop falls, and every piece then runs
+/// between two colors (so each vertex color is exact). With no middle color it is the plain two-color gradient.
 pub fn fill_gradient_stops(painter: &Painter, pts: &[Pos2], c1: Color32, mid: Option<Color32>, c2: Color32, vertical: bool) {
     let Some(m) = mid else { return fill_gradient(painter, pts, c1, c2, vertical) };
     if pts.len() < 3 {
@@ -201,14 +201,14 @@ pub fn fill_gradient_stops(painter: &Painter, pts: &[Pos2], c1: Color32, mid: Op
     }
     let span = if vertical { (hi.y - lo.y).max(0.001) } else { (hi.x - lo.x).max(0.001) };
     let t_of = |p: Pos2| if vertical { (p.y - lo.y) / span } else { (p.x - lo.x) / span };
-    let colour = |t: f32| if t < 0.5 { lerp_color(c1, m, (t * 2.0).clamp(0.0, 1.0)) } else { lerp_color(m, c2, ((t - 0.5) * 2.0).clamp(0.0, 1.0)) };
+    let color = |t: f32| if t < 0.5 { lerp_color(c1, m, (t * 2.0).clamp(0.0, 1.0)) } else { lerp_color(m, c2, ((t - 0.5) * 2.0).clamp(0.0, 1.0)) };
     let mut mesh = Mesh::default();
     for tri in triangulate(pts) {
         let v = [pts[tri[0]], pts[tri[1]], pts[tri[2]]].map(|p| (p, t_of(p)));
         for piece in split_at_middle(v) {
             let base = mesh.vertices.len() as u32;
             for (p, t) in piece {
-                mesh.colored_vertex(p, colour(t));
+                mesh.colored_vertex(p, color(t));
             }
             mesh.add_triangle(base, base + 1, base + 2);
         }
@@ -602,7 +602,7 @@ pub fn draw_shape(painter: &Painter, view: &View, s: &Shape, ghost: bool) {
     }
 }
 
-/// Swimlane titles read bottom-to-top, centred in the lane's left band.
+/// Swimlane titles read bottom-to-top, centered in the lane's left band.
 fn draw_lane_title(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
     let r = s.local_rect();
     let color = s.style.text_color.gamma_multiply(alpha);
@@ -972,7 +972,7 @@ mod line_style_tests {
     }
 
     #[test]
-    fn exports_carry_the_line_ends_corners_and_middle_colour() {
+    fn exports_carry_the_line_ends_corners_and_middle_color() {
         let mut page = Page::new("p".into());
         let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(200.0, 200.0));
         s.style.join = LineJoin::Bevel;
@@ -990,11 +990,11 @@ mod line_style_tests {
         assert!(svg.contains("stroke-linejoin=\"bevel\""), "a cut-off corner on the first shape");
         assert!(svg.contains("stroke-linecap=\"square\" stroke-linejoin=\"round\""), "the line's ends and corners");
         assert!(svg.contains("stroke-linejoin=\"miter\""), "a plain shape has sharp corners");
-        assert!(svg.contains("<stop offset=\"0.5\" stop-color=\"#ffff00\"/>"), "the middle colour");
+        assert!(svg.contains("<stop offset=\"0.5\" stop-color=\"#ffff00\"/>"), "the middle color");
     }
 
     #[test]
-    fn old_style_settings_read_as_flat_sharp_and_two_colours() {
+    fn old_style_settings_read_as_flat_sharp_and_two_colors() {
         let plain = serde_json::to_string(&Style::default()).unwrap();
         assert!(!plain.contains("cap") && !plain.contains("join") && !plain.contains("fill_mid"));
         let st = Style { cap: LineCap::Round, join: LineJoin::Bevel, fill_mid: Some(Color32::from_rgb(1, 2, 3)), ..Style::default() };

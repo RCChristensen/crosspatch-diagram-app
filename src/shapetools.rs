@@ -118,22 +118,22 @@ impl App {
 pub fn lock_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
     let ids = app.selected_shapes();
     if ids.is_empty() {
-        ui.label("Select a shape to lock it");
+        ui.label(&*crate::locale::t("Select a shape to lock it"));
         return;
     }
     let all = |app: &App, f: fn(&Lock) -> bool| ids.iter().all(|id| app.cur().shape(*id).is_some_and(|s| f(&s.lock)));
     let (mut pos, mut size, mut text) = (all(app, |l| l.pos), all(app, |l| l.size), all(app, |l| l.text));
-    if ui.checkbox(&mut pos, "Position (can't be moved)").changed() {
+    if ui.checkbox(&mut pos, &*crate::locale::t("Position (can't be moved)")).changed() {
         app.set_lock(&ids, LockPart::Position, pos);
     }
-    if ui.checkbox(&mut size, "Size (can't be resized or turned)").changed() {
+    if ui.checkbox(&mut size, &*crate::locale::t("Size (can't be resized or turned)")).changed() {
         app.set_lock(&ids, LockPart::Size, size);
     }
-    if ui.checkbox(&mut text, "Text (can't be edited)").changed() {
+    if ui.checkbox(&mut text, &*crate::locale::t("Text (can't be edited)")).changed() {
         app.set_lock(&ids, LockPart::Text, text);
     }
     ui.separator();
-    if ui.button("Unlock everything").clicked() {
+    if ui.button(&*crate::locale::t("Unlock everything")).clicked() {
         app.unlock_all(&ids);
         ui.close();
     }

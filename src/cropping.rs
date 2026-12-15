@@ -91,20 +91,20 @@ impl App {
             return;
         }
         crate::app::window("Crop Picture").open(&mut open).default_width(300.0).resizable(false).show(ctx, |ui| {
-            ui.label("Cut this much off each side (percent of the picture):");
+            ui.label(&*crate::locale::t("Cut this much off each side (percent of the picture):"));
             egui::Grid::new("crop_sides").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 for (i, name) in ["Left", "Top", "Right", "Bottom"].iter().enumerate() {
-                    ui.label(*name);
+                    ui.label(&*crate::locale::t(name));
                     ui.add(egui::Slider::new(&mut self.feat.crop[i], 0.0..=MAX_SIDE).suffix("%").fixed_decimals(0));
                     ui.end_row();
                 }
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button("Crop").on_hover_text("Cut the picture (Undo brings it back)").clicked() {
+                if ui.button(&*crate::locale::t("Crop")).on_hover_text("Cut the picture (Undo brings it back)").clicked() {
                     apply = true;
                 }
-                if ui.button("Reset").clicked() {
+                if ui.button(&*crate::locale::t("Reset")).clicked() {
                     self.feat.crop = [0.0; 4];
                 }
             });

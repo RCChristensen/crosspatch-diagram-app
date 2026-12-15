@@ -2,14 +2,14 @@
 //!
 //! **Nothing is copied.** Diagram++ adds no font file of its own to the app, to drawings or to exports:
 //! * *Default* and *Monospace* are the two fonts that come inside the egui toolkit (Ubuntu Light, under the Ubuntu Font
-//!   Licence 1.0, and Hack, under the MIT and Bitstream Vera licences), already covered by the notice in the installer
-//!   read-me. (egui's emoji fonts are under the SIL Open Font Licence 1.1.)
+//!   License 1.0, and Hack, under the MIT and Bitstream Vera licenses), already covered by the notice in the installer
+//!   read-me. (egui's emoji fonts are under the SIL Open Font License 1.1.)
 //! * The others (Arial, Times New Roman, Courier New, Georgia, Verdana, Trebuchet MS, Tahoma, Helvetica, Menlo) are
 //!   **read from your Mac's own system font folders while the app runs**, only when your Mac has them, and only to show
 //!   text on your screen. They are licensed to you with macOS; the app does not bundle, copy, install or embed them.
 //! * Drawings and exports name a font (`Georgia`) and never contain its data: SVG, draw.io and Visio files carry the
 //!   name, and the PDF uses the PDF standard fonts (Helvetica) that every PDF viewer already has, with no font embedded.
-//!   PNG, JPEG and similar pictures are pictures of the text, which the font licences above allow.
+//!   PNG, JPEG and similar pictures are pictures of the text, which the font licenses above allow.
 //!
 //! The list only grows at the end and ids never change, because drawings keep the id.
 
@@ -32,22 +32,22 @@ pub struct Entry {
     pub source: Source,
     /// Where the Mac keeps the font: (path, which face in a collection).
     pub files: &'static [(&'static str, u32)],
-    /// Who the font belongs to and under what licence it is used here.
-    pub licence: &'static str,
+    /// Who the font belongs to and under what license it is used here.
+    pub license: &'static str,
 }
 
-pub const CATALOGUE: [Entry; 11] = [
-    Entry { id: 0, name: "Default", css: "Helvetica, Arial, sans-serif", source: Source::Bundled, files: &[], licence: "Ubuntu Light, inside egui: Ubuntu Font Licence 1.0" },
-    Entry { id: 1, name: "Monospace", css: "Menlo, 'Courier New', monospace", source: Source::Bundled, files: &[], licence: "Hack, inside egui: MIT and Bitstream Vera licences" },
-    Entry { id: 2, name: "Arial", css: "Arial, Helvetica, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Arial.ttf", 0)], licence: "Monotype; supplied with macOS, read from the system, not copied" },
-    Entry { id: 3, name: "Times New Roman", css: "'Times New Roman', Times, serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Times New Roman.ttf", 0)], licence: "Monotype; supplied with macOS, read from the system, not copied" },
-    Entry { id: 4, name: "Courier New", css: "'Courier New', Courier, monospace", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Courier New.ttf", 0)], licence: "Monotype; supplied with macOS, read from the system, not copied" },
-    Entry { id: 5, name: "Georgia", css: "Georgia, 'Times New Roman', serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Georgia.ttf", 0)], licence: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
-    Entry { id: 6, name: "Verdana", css: "Verdana, Geneva, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Verdana.ttf", 0)], licence: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
-    Entry { id: 7, name: "Trebuchet MS", css: "'Trebuchet MS', Helvetica, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Trebuchet MS.ttf", 0)], licence: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
-    Entry { id: 8, name: "Tahoma", css: "Tahoma, Geneva, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Tahoma.ttf", 0)], licence: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
-    Entry { id: 9, name: "Helvetica", css: "Helvetica, Arial, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Helvetica.ttc", 0)], licence: "Linotype/Apple; supplied with macOS, read from the system, not copied" },
-    Entry { id: 10, name: "Menlo", css: "Menlo, Monaco, 'Courier New', monospace", source: Source::System, files: &[("/System/Library/Fonts/Menlo.ttc", 0)], licence: "Apple/Bitstream Vera-based; supplied with macOS, read from the system, not copied" },
+pub const CATALOG: [Entry; 11] = [
+    Entry { id: 0, name: "Default", css: "Helvetica, Arial, sans-serif", source: Source::Bundled, files: &[], license: "Ubuntu Light, inside egui: Ubuntu Font License 1.0" },
+    Entry { id: 1, name: "Monospace", css: "Menlo, 'Courier New', monospace", source: Source::Bundled, files: &[], license: "Hack, inside egui: MIT and Bitstream Vera licenses" },
+    Entry { id: 2, name: "Arial", css: "Arial, Helvetica, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Arial.ttf", 0)], license: "Monotype; supplied with macOS, read from the system, not copied" },
+    Entry { id: 3, name: "Times New Roman", css: "'Times New Roman', Times, serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Times New Roman.ttf", 0)], license: "Monotype; supplied with macOS, read from the system, not copied" },
+    Entry { id: 4, name: "Courier New", css: "'Courier New', Courier, monospace", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Courier New.ttf", 0)], license: "Monotype; supplied with macOS, read from the system, not copied" },
+    Entry { id: 5, name: "Georgia", css: "Georgia, 'Times New Roman', serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Georgia.ttf", 0)], license: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
+    Entry { id: 6, name: "Verdana", css: "Verdana, Geneva, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Verdana.ttf", 0)], license: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
+    Entry { id: 7, name: "Trebuchet MS", css: "'Trebuchet MS', Helvetica, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Trebuchet MS.ttf", 0)], license: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
+    Entry { id: 8, name: "Tahoma", css: "Tahoma, Geneva, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Supplemental/Tahoma.ttf", 0)], license: "Microsoft/Monotype; supplied with macOS, read from the system, not copied" },
+    Entry { id: 9, name: "Helvetica", css: "Helvetica, Arial, sans-serif", source: Source::System, files: &[("/System/Library/Fonts/Helvetica.ttc", 0)], license: "Linotype/Apple; supplied with macOS, read from the system, not copied" },
+    Entry { id: 10, name: "Menlo", css: "Menlo, Monaco, 'Courier New', monospace", source: Source::System, files: &[("/System/Library/Fonts/Menlo.ttc", 0)], license: "Apple/Bitstream Vera-based; supplied with macOS, read from the system, not copied" },
 ];
 
 /// A system font file bigger than this is not loaded.
@@ -57,11 +57,11 @@ const MAX_FONT_BYTES: u64 = 24 * 1024 * 1024;
 static INSTALLED: Mutex<Vec<u8>> = Mutex::new(Vec::new());
 
 pub fn entry(id: u8) -> &'static Entry {
-    CATALOGUE.iter().find(|e| e.id == id).unwrap_or(&CATALOGUE[0])
+    CATALOG.iter().find(|e| e.id == id).unwrap_or(&CATALOG[0])
 }
 
 pub fn id_of(name: &str) -> Option<u8> {
-    CATALOGUE.iter().find(|e| e.name.eq_ignore_ascii_case(name.trim())).map(|e| e.id)
+    CATALOG.iter().find(|e| e.name.eq_ignore_ascii_case(name.trim())).map(|e| e.id)
 }
 
 fn key(e: &Entry) -> String {
@@ -73,7 +73,7 @@ pub fn install(ctx: &egui::Context) {
     let mut defs = egui::FontDefinitions::default();
     let base: Vec<String> = defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default();
     let mut loaded = Vec::new();
-    for e in CATALOGUE.iter().filter(|e| e.source == Source::System) {
+    for e in CATALOG.iter().filter(|e| e.source == Source::System) {
         let Some((path, face)) = e.files.iter().find(|(p, _)| std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.len() <= MAX_FONT_BYTES)) else { continue };
         let Ok(bytes) = std::fs::read(path) else { continue };
         let mut data = egui::FontData::from_owned(bytes);
@@ -93,13 +93,13 @@ pub fn install(ctx: &egui::Context) {
 
 /// Is this font usable on this Mac right now?
 pub fn available(id: u8) -> bool {
-    let Some(e) = CATALOGUE.iter().find(|e| e.id == id) else { return false };
+    let Some(e) = CATALOG.iter().find(|e| e.id == id) else { return false };
     e.source == Source::Bundled || INSTALLED.lock().is_ok_and(|g| g.contains(&id))
 }
 
 /// The fonts to offer: the bundled two and the system ones this Mac has.
 pub fn offered() -> Vec<&'static Entry> {
-    CATALOGUE.iter().filter(|e| available(e.id)).collect()
+    CATALOG.iter().filter(|e| available(e.id)).collect()
 }
 
 /// The toolkit family for a font id. A font this Mac doesn't have (a drawing from another computer) shows in the default.
@@ -131,21 +131,21 @@ mod tests {
     #[test]
     fn ids_are_stable_names_are_unique_and_every_font_says_where_it_comes_from() {
         let _g = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
-        for (i, e) in CATALOGUE.iter().enumerate() {
+        for (i, e) in CATALOG.iter().enumerate() {
             assert_eq!(e.id as usize, i, "ids run in order and never change: drawings keep them");
-            assert!(!e.licence.is_empty() && !e.css.is_empty());
+            assert!(!e.license.is_empty() && !e.css.is_empty());
             // A system font is only ever read from the Mac's own font folders.
             for (p, _) in e.files {
                 assert!(p.starts_with("/System/Library/Fonts/") || p.starts_with("/Library/Fonts/"), "{p}");
             }
             assert_eq!(e.source == Source::Bundled, e.files.is_empty());
         }
-        let names: std::collections::HashSet<&str> = CATALOGUE.iter().map(|e| e.name).collect();
-        assert_eq!(names.len(), CATALOGUE.len());
+        let names: std::collections::HashSet<&str> = CATALOG.iter().map(|e| e.name).collect();
+        assert_eq!(names.len(), CATALOG.len());
         assert_eq!(id_of("georgia"), Some(5));
         assert_eq!(id_of("Wingdings"), None);
         assert_eq!(entry(200).id, 0, "an unknown id is the default");
-        assert!(CATALOGUE.iter().filter(|e| e.source == Source::System).all(|e| e.licence.contains("not copied")));
+        assert!(CATALOG.iter().filter(|e| e.source == Source::System).all(|e| e.license.contains("not copied")));
     }
 
     #[test]
@@ -179,7 +179,7 @@ mod tests {
             assert!(width > 20.0, "{} drew nothing", e.name);
         }
         // The system fonts that exist on this Mac were really loaded (a Mac without one just offers fewer).
-        for e in CATALOGUE.iter().filter(|e| e.source == Source::System) {
+        for e in CATALOG.iter().filter(|e| e.source == Source::System) {
             let there = e.files.iter().any(|(p, _)| std::path::Path::new(p).is_file());
             assert_eq!(have.iter().any(|h| h.id == e.id), there, "{}", e.name);
         }

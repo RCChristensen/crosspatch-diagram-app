@@ -229,14 +229,14 @@ impl App {
         let (mut open_it, mut cancel) = (false, false);
         let mut open = true;
         crate::app::window("Open this link?").open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label("This link is stored in the drawing, not typed in just now. It will open in another program:");
+            ui.label(&*crate::locale::t("This link is stored in the drawing, not typed in just now. It will open in another program:"));
             ui.label(RichText::new(&c.url).monospace().strong());
-            ui.label(RichText::new("Only open it if you expect it. After you agree, it opens without asking again until you quit the app.").size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Only open it if you expect it. After you agree, it opens without asking again until you quit the app.")).size(11.0).color(Color32::from_gray(100)));
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("Open")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Open"))).clicked() {
                     open_it = true;
                 }
-                if ui.button("Cancel").clicked() {
+                if ui.button(&*crate::locale::t("Cancel")).clicked() {
                     cancel = true;
                 }
             });
@@ -339,8 +339,8 @@ impl App {
         let mut open = true;
         let (mut save, mut remove) = (false, false);
         crate::app::window("Web or SSH link").open(&mut open).collapsible(false).resizable(false).default_width(380.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(egui::RichText::new("Clicking the green badge on this shape (or Ctrl+click in Visio) opens it. Use https://, http://, ssh://, sftp:// or mailto: (telnet:// and anything else is refused).").size(11.0).color(Color32::from_gray(100)));
-            let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text("https://10.0.0.1  or  ssh://core-sw1"));
+            ui.label(egui::RichText::new(&*crate::locale::t("Clicking the green badge on this shape (or Ctrl+click in Visio) opens it. Use https://, http://, ssh://, sftp:// or mailto: (telnet:// and anything else is refused).")).size(11.0).color(Color32::from_gray(100)));
+            let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(f32::INFINITY).hint_text(&*crate::locale::t("https://10.0.0.1  or  ssh://core-sw1")));
             if !e.focused {
                 r.request_focus();
                 e.focused = true;
@@ -350,7 +350,7 @@ impl App {
             }
             if !ips.is_empty() || host.is_some() {
                 ui.horizontal_wrapped(|ui| {
-                    ui.label("Quick picks:");
+                    ui.label(&*crate::locale::t("Quick picks:"));
                     for ip in &ips {
                         if ui.small_button(format!("https://{ip}")).clicked() {
                             e.text = format!("https://{ip}");
@@ -369,10 +369,10 @@ impl App {
                 ui.label(egui::RichText::new(&e.error).color(Color32::from_rgb(0xC6, 0x28, 0x28)).size(11.0));
             }
             ui.horizontal(|ui| {
-                if ui.add(crate::app::primary_button("Save link")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Save link"))).clicked() {
                     save = true;
                 }
-                if ui.button("Remove link").clicked() {
+                if ui.button(&*crate::locale::t("Remove link")).clicked() {
                     remove = true;
                 }
             });

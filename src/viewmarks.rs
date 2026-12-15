@@ -78,8 +78,8 @@ impl App {
         self.status = format!("View: {}", m.name);
     }
 
-    /// Centre the screen on a page point, keeping the zoom.
-    pub fn centre_on(&mut self, p: Pos2) {
+    /// Center the screen on a page point, keeping the zoom.
+    pub fn center_on(&mut self, p: Pos2) {
         let area = self.canvas_rect;
         if area.is_positive() && self.zoom > 0.0 {
             self.pan = area.size() * 0.5 - p.to_vec2() * self.zoom;
@@ -120,12 +120,12 @@ impl App {
                 let q = (pt - origin) / k.max(1e-6);
                 jump = Some(pos2(q.x.clamp(0.0, size.x), q.y.clamp(0.0, size.y)));
             }
-            ui.label(RichText::new("Click or drag in the map to move there.").weak().size(11.0));
+            ui.label(RichText::new(&*crate::locale::t("Click or drag in the map to move there.")).weak().size(11.0));
             ui.separator();
-            ui.label(RichText::new("Named views of this page").strong());
+            ui.label(RichText::new(&*crate::locale::t("Named views of this page")).strong());
             let n = self.cur().view_marks.len();
             if n == 0 {
-                ui.label(RichText::new("None yet. Move to a spot, name it and press Save this view.").weak());
+                ui.label(RichText::new(&*crate::locale::t("None yet. Move to a spot, name it and press Save this view.")).weak());
             }
             for i in 0..n {
                 ui.horizontal(|ui| {
@@ -138,15 +138,15 @@ impl App {
                 });
             }
             ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut self.feat.view_name).hint_text("Name").desired_width(150.0));
-                if ui.button("Save this view").on_hover_text("Remember the spot and zoom now on screen").clicked() {
+                ui.add(egui::TextEdit::singleline(&mut self.feat.view_name).hint_text(&*crate::locale::t("Name")).desired_width(150.0));
+                if ui.button(&*crate::locale::t("Save this view")).on_hover_text("Remember the spot and zoom now on screen").clicked() {
                     add = true;
                 }
             });
         });
         self.feat.views_open = open;
         if let Some(pt) = jump {
-            self.centre_on(pt);
+            self.center_on(pt);
         }
         if let Some(i) = go {
             self.go_to_view_mark(i);
@@ -176,21 +176,21 @@ impl App {
         let screen = ctx.content_rect();
         let step = self.feat.tour_step.min(STEPS.len() - 1);
         crate::app::window("Welcome").open(&mut open).default_width(420.0).resizable(false).default_pos(pos2(screen.center().x - 210.0, screen.top() + 110.0)).show(ctx, |ui| {
-            ui.label(RichText::new(STEPS[step].0).strong().size(16.0));
+            ui.label(RichText::new(&*crate::locale::t(STEPS[step].0)).strong().size(16.0));
             ui.add_space(4.0);
-            ui.label(STEPS[step].1);
+            ui.label(&*crate::locale::t(STEPS[step].1));
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                ui.label(RichText::new(format!("{} of {}", step + 1, STEPS.len())).weak());
+                ui.label(RichText::new(crate::locale::tf("{} of {}", &[&(step + 1), &STEPS.len()])).weak());
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if step + 1 < STEPS.len() {
-                        if ui.button("Next").clicked() {
+                        if ui.button(&*crate::locale::t("Next")).clicked() {
                             self.feat.tour_step = step + 1;
                         }
-                    } else if ui.button("Done").clicked() {
+                    } else if ui.button(&*crate::locale::t("Done")).clicked() {
                         done = true;
                     }
-                    if step > 0 && ui.button("Back").clicked() {
+                    if step > 0 && ui.button(&*crate::locale::t("Back")).clicked() {
                         self.feat.tour_step = step - 1;
                     }
                 });
@@ -224,7 +224,7 @@ mod tests {
     #[test]
     fn a_named_view_remembers_the_spot_and_zoom_and_comes_back_to_it() {
         let mut a = app();
-        a.centre_on(pos2(700.0, 500.0));
+        a.center_on(pos2(700.0, 500.0));
         a.zoom_by(2.0);
         assert!(a.add_view_mark("Rack row 3"));
         let mark = a.cur().view_marks[0].clone();
@@ -265,7 +265,7 @@ mod tests {
     }
 
     #[test]
-    fn zoom_to_selection_centres_what_is_selected() {
+    fn zoom_to_selection_centers_what_is_selected() {
         let mut a = App::with_ctx(&egui::Context::default(), None, Vec::new(), false);
         a.canvas_rect = egui::Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(1000.0, 800.0));
         let id = a.cur().shapes[0].id;

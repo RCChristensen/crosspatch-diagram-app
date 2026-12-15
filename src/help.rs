@@ -77,7 +77,7 @@ impl App {
         crate::app::window("Help & Privacy").open(&mut open).resizable(true).default_width(520.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.horizontal(|ui| {
                 for (t, name) in [(HelpTab::Start, "Getting started"), (HelpTab::Keys, "Keyboard shortcuts"), (HelpTab::Privacy, "Privacy")] {
-                    ui.selectable_value(&mut tab, t, name);
+                    ui.selectable_value(&mut tab, t, &*crate::locale::t(name));
                 }
             });
             ui.separator();
@@ -91,8 +91,8 @@ impl App {
                         ("Check", "Review > Check Diagram tests the page against rules you write (there are presets for flowcharts, BPMN and network devices). Compare Drawings lists what changed against another file."),
                         ("Share", "File > Export > Visio copy writes a .vsdx; there are also PDF, PNG, SVG, a web page, draw.io, AutoCAD (DXF) and calendar (.ics) exports."),
                     ] {
-                        ui.label(RichText::new(head).strong());
-                        ui.label(RichText::new(text).size(12.0).color(Color32::from_gray(60)));
+                        ui.label(RichText::new(&*crate::locale::t(head)).strong());
+                        ui.label(RichText::new(&*crate::locale::t(text)).size(12.0).color(Color32::from_gray(60)));
                         ui.add_space(6.0);
                     }
                 }
@@ -111,7 +111,7 @@ impl App {
                         ui.label(RichText::new(text).size(12.0).color(Color32::from_gray(60)));
                         ui.add_space(6.0);
                     }
-                    if ui.button("Saved copies on this Mac...").clicked() {
+                    if ui.button(&*crate::locale::t("Saved copies on this Mac...")).clicked() {
                         self.privacy_open = true;
                     }
                 }

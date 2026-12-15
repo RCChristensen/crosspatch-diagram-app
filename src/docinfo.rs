@@ -30,15 +30,15 @@ impl App {
             egui::Grid::new("docinfo").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 let d = &mut self.feat.info_draft;
                 for (label, text) in [("Title", &mut d.title), ("Author", &mut d.author), ("Company", &mut d.company), ("Keywords", &mut d.keywords)] {
-                    ui.label(label);
+                    ui.label(&*crate::locale::t(label));
                     ui.add(egui::TextEdit::singleline(text).desired_width(260.0));
                     ui.end_row();
                 }
-                ui.label("Description");
+                ui.label(&*crate::locale::t("Description"));
                 ui.add(egui::TextEdit::multiline(&mut d.description).desired_width(260.0).desired_rows(3));
                 ui.end_row();
             });
-            if ui.add(crate::app::primary_button("Save properties")).clicked() {
+            if ui.add(crate::app::primary_button(&*crate::locale::t("Save properties"))).clicked() {
                 apply = true;
             }
         });

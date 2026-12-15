@@ -1,4 +1,4 @@
-//! Draw a network from neighbour data: pasted `show cdp neighbors` / `show lldp neighbors`
+//! Draw a network from neighbor data: pasted `show cdp neighbors` / `show lldp neighbors`
 //! output (table or `detail` form, one device or many), or a CSV of device/port pairs.
 //! Devices are placed in tiers (firewalls/routers on top, then what hangs off them) and every
 //! link is drawn with its port names at both ends. Cisco-style output (IOS, IOS-XE, NX-OS) is read here; the layouts of Arista, Juniper, Aruba and MikroTik are
@@ -49,7 +49,7 @@ pub struct Topology {
     pub devices: Vec<Device>,
     pub links: Vec<Link>,
     /// The device the output was taken from (the one running the show commands), if it's known.
-    /// Neighbour output never describes it, so its model has to be supplied.
+    /// Neighbor output never describes it, so its model has to be supplied.
     pub root: Option<String>,
     /// Things the reader noticed that the person should know (a description that disagrees with a neighbor...).
     pub notes: Vec<String>,
@@ -423,7 +423,7 @@ fn parse_inner(text: &str, local_hint: &str) -> Topology {
     topo
 }
 
-/// Everything that can be learned from pasted running-configs (kept apart from the neighbours builder,
+/// Everything that can be learned from pasted running-configs (kept apart from the neighbors builder,
 /// whose CDP / LLDP data is live where interface descriptions may be out of date).
 pub fn parse_config(text: &str, local_hint: &str) -> Topology {
     std::panic::catch_unwind(|| {
@@ -460,7 +460,7 @@ pub fn apply_root_model(topo: &mut Topology, model: &str) {
     }
 }
 
-/// Give the root device an address (neighbour output never lists the device it came from).
+/// Give the root device an address (neighbor output never lists the device it came from).
 pub fn apply_root_ip(topo: &mut Topology, ip: &str) {
     let ip = ip.trim();
     if ip.is_empty() {
@@ -664,7 +664,7 @@ end
 
     fn found() -> Topology {
         let mut t = parse_config(CONFIG, "");
-        // The neighbours the switch also reports: a printer on an access port and a phone.
+        // The neighbors the switch also reports: a printer on an access port and a phone.
         for (a, ap, b, bp) in [("sw1", "Gi1/0/5", "printer-3", "eth0"), ("sw1", "Gi1/0/6", "phone-lab", "eth0")] {
             t.device(b);
             t.links.push(Link { a: a.into(), a_port: ap.into(), b: b.into(), b_port: bp.into(), ..Default::default() });

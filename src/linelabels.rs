@@ -80,7 +80,7 @@ mod tests {
         assert!(label_hit(a.cur(), &c, mid, 1.0));
         assert!(!label_hit(a.cur(), &c, mid + vec2(0.0, 60.0), 1.0));
         assert!(!label_hit(a.cur(), &c, path[0] + vec2(10.0, 0.0), 1.0));
-        // Slid towards the right end (the pointer need not be on the line).
+        // Slid toward the right end (the pointer need not be on the line).
         move_label(&mut a, cid, pos2(path[1].x - 20.0, 340.0));
         let c = a.cur().connector(cid).unwrap().clone();
         let spot = c.label_spot(&a.cur().connector_path(&c));

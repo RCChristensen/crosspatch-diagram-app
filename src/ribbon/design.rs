@@ -19,24 +19,24 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
             p.rect(b1, 2.0, t.accents[v], Stroke::new(1.0, crate::render::lerp_color(t.accents[v], Color32::BLACK, 0.3)), egui::StrokeKind::Inside);
             p.rect(b2, 2.0, t.accents[v], Stroke::new(1.0, crate::render::lerp_color(t.accents[v], Color32::BLACK, 0.3)), egui::StrokeKind::Inside);
             p.text(pos2(r.center().x, r.max.y - 10.0), Align2::CENTER_CENTER, t.name, FontId::proportional(10.0), t.text_on_bg);
-            if resp.on_hover_text(format!("Restyle the page with the {} theme (page colour, shapes, lines)", t.name)).clicked() {
+            if resp.on_hover_text(format!("Restyle the page with the {} theme (page color, shapes, lines)", t.name)).clicked() {
                 app.apply_page_theme(i, 0, app.theme_all_pages);
             }
         }
         column(ui, |ui| {
-            ui.label(egui::RichText::new("Colour").size(11.0));
+            ui.label(egui::RichText::new(&*crate::locale::t("Color")).size(11.0));
             let (ti, theme) = current.as_ref().and_then(|c| crate::pagetheme::find(&c.name)).unwrap_or((0, &crate::pagetheme::THEMES[0]));
             let vsel = current.as_ref().map(|c| c.variant as usize).unwrap_or(0);
             ui.horizontal(|ui| {
                 for (k, col) in theme.accents.iter().enumerate() {
                     let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
                     ui.painter().rect(r, 3.0, *col, Stroke::new(if k == vsel && current.is_some() { 2.5 } else { 1.0 }, if k == vsel && current.is_some() { Color32::from_rgb(0x1E, 0x6F, 0xD9) } else { border() }), egui::StrokeKind::Inside);
-                    if resp.on_hover_text(format!("Colour {} of the {} theme", k + 1, theme.name)).clicked() {
+                    if resp.on_hover_text(format!("Color {} of the {} theme", k + 1, theme.name)).clicked() {
                         app.apply_page_theme(ti, k, app.theme_all_pages);
                     }
                 }
             });
-            ui.checkbox(&mut app.theme_all_pages, "All pages");
+            ui.checkbox(&mut app.theme_all_pages, &*crate::locale::t("All pages"));
         });
     });
     group(ui, "Drawing Scale", |ui| {
@@ -80,18 +80,18 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
             let id = ui.scope_id().with("custom_page_size");
             let (mut w, mut h) = ui.data_mut(|d| *d.get_temp_mut_or_insert_with(id, || (8.5_f32, 11.0_f32)));
             ui.horizontal(|ui| {
-                ui.label("Width");
+                ui.label(&*crate::locale::t("Width"));
                 ui.add(egui::DragValue::new(&mut w).range(crate::pagesetup::MIN_INCHES..=crate::pagesetup::MAX_INCHES).speed(0.1).suffix(" in"));
-                ui.label("Height");
+                ui.label(&*crate::locale::t("Height"));
                 ui.add(egui::DragValue::new(&mut h).range(crate::pagesetup::MIN_INCHES..=crate::pagesetup::MAX_INCHES).speed(0.1).suffix(" in"));
             });
             ui.data_mut(|d| d.insert_temp(id, (w, h)));
-            if ui.button("Use this size").clicked() {
+            if ui.button(&*crate::locale::t("Use this size")).clicked() {
                 app.set_custom_page_size(w, h);
                 ui.close();
             }
             ui.separator();
-            if ui.button("Fit Page to Drawing").on_hover_text("Move everything to the top-left and make the page just big enough, with a half-inch margin").clicked() {
+            if ui.button(&*crate::locale::t("Fit Page to Drawing")).on_hover_text("Move everything to the top-left and make the page just big enough, with a half-inch margin").clicked() {
                 app.fit_page_to_drawing();
                 ui.close();
             }
@@ -106,18 +106,18 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
             ui.separator();
             let id = ui.scope_id().with("watermark_text");
             let mut text: String = ui.data_mut(|d| d.get_temp_mut_or_insert_with(id, String::new).clone());
-            let resp = ui.add(egui::TextEdit::singleline(&mut text).hint_text("Your own words").desired_width(150.0).char_limit(crate::watermark::MAX_CHARS));
+            let resp = ui.add(egui::TextEdit::singleline(&mut text).hint_text(&*crate::locale::t("Your own words")).desired_width(150.0).char_limit(crate::watermark::MAX_CHARS));
             ui.data_mut(|d| d.insert_temp(id, text.clone()));
-            if (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) || ui.button("Use these words").clicked() {
+            if (resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))) || ui.button(&*crate::locale::t("Use these words")).clicked() {
                 app.set_watermark(&text);
                 ui.close();
             }
-            if ui.button("Remove watermark").clicked() {
+            if ui.button(&*crate::locale::t("Remove watermark")).clicked() {
                 app.set_watermark("");
                 ui.close();
             }
         });
-        menu_big(ui, Icon::Background, "Background", "Page background colour", |ui| {
+        menu_big(ui, Icon::Background, "Background", "Page background color", |ui| {
             color_palette(ui, |c| {
                 app.checkpoint();
                 app.cur_mut().background = c;
@@ -126,11 +126,11 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
     });
     group(ui, "Layout", |ui| {
         menu_big(ui, Icon::Layout, "Re-Layout Page", "Arrange connected shapes automatically, with the shapes in each row ordered so that fewer lines cross and old line bends reset", |ui| {
-            if ui.button("Flowchart: Top to Bottom").clicked() {
+            if ui.button(&*crate::locale::t("Flowchart: Top to Bottom")).clicked() {
                 app.relayout(true);
                 ui.close();
             }
-            if ui.button("Flowchart: Left to Right").clicked() {
+            if ui.button(&*crate::locale::t("Flowchart: Left to Right")).clicked() {
                 app.relayout(false);
                 ui.close();
             }
@@ -138,12 +138,12 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
         // (Two columns: five rows in one were taller than the ribbon and ran out of its bottom edge.)
         column(ui, |ui| {
             let mut avoid = !app.cur().no_smart_routing;
-            if ui.checkbox(&mut avoid, "Route around shapes").on_hover_text("Right-angle connectors find a way around shapes in the way").changed() {
+            if ui.checkbox(&mut avoid, &*crate::locale::t("Route around shapes")).on_hover_text("Right-angle connectors find a way around shapes in the way").changed() {
                 app.checkpoint();
                 app.cur_mut().no_smart_routing = !avoid;
             }
             let mut jumps = !app.cur().no_line_jumps;
-            if ui.checkbox(&mut jumps, "Line jumps").on_hover_text("Draw a small hop where connectors cross").changed() {
+            if ui.checkbox(&mut jumps, &*crate::locale::t("Line jumps")).on_hover_text("Draw a small hop where connectors cross").changed() {
                 app.checkpoint();
                 app.cur_mut().no_line_jumps = !jumps;
             }

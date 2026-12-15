@@ -117,7 +117,7 @@ fn fill_of(d: &[u8]) -> Fill {
     let a = 255 - *d.get(4).unwrap_or(&0);
     let (fg, bg) = (rgb(d, 1), rgb(d, 6));
     let pattern = *d.get(10).unwrap_or(&1);
-    // Hatches (2-24) and gradients (25-40) are shown as a blend of their two colours.
+    // Hatches (2-24) and gradients (25-40) are shown as a blend of their two colors.
     let c = if pattern >= 2 {
         let m = |a: u8, b: u8| ((a as u16 + b as u16) / 2) as u8;
         Color32::from_rgb(m(fg.r(), bg.r()), m(fg.g(), bg.g()), m(fg.b(), bg.b()))

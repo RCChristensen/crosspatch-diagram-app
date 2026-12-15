@@ -10,29 +10,32 @@ use serde::{Deserialize, Serialize};
 pub enum LengthUnit {
     Inches,
     Feet,
-    Millimetres,
-    Centimetres,
-    Metres,
+    #[serde(rename = "Millimetres")]
+    Millimeters,
+    #[serde(rename = "Centimetres")]
+    Centimeters,
+    #[serde(rename = "Metres")]
+    Meters,
 }
 
 impl LengthUnit {
-    pub const ALL: [LengthUnit; 5] = [LengthUnit::Feet, LengthUnit::Inches, LengthUnit::Metres, LengthUnit::Centimetres, LengthUnit::Millimetres];
+    pub const ALL: [LengthUnit; 5] = [LengthUnit::Feet, LengthUnit::Inches, LengthUnit::Meters, LengthUnit::Centimeters, LengthUnit::Millimeters];
     pub fn short(self) -> &'static str {
         match self {
             LengthUnit::Inches => "in",
             LengthUnit::Feet => "ft",
-            LengthUnit::Millimetres => "mm",
-            LengthUnit::Centimetres => "cm",
-            LengthUnit::Metres => "m",
+            LengthUnit::Millimeters => "mm",
+            LengthUnit::Centimeters => "cm",
+            LengthUnit::Meters => "m",
         }
     }
     pub fn long(self) -> &'static str {
         match self {
             LengthUnit::Inches => "inches",
             LengthUnit::Feet => "feet",
-            LengthUnit::Millimetres => "millimetres",
-            LengthUnit::Centimetres => "centimetres",
-            LengthUnit::Metres => "metres",
+            LengthUnit::Millimeters => "millimeters",
+            LengthUnit::Centimeters => "centimeters",
+            LengthUnit::Meters => "meters",
         }
     }
 }
@@ -51,10 +54,10 @@ pub const PRESETS: [(&str, f32, LengthUnit); 10] = [
     ("1/8 in = 1 ft", 8.0, LengthUnit::Feet),
     ("1 in = 10 ft", 10.0, LengthUnit::Feet),
     ("1 in = 20 ft", 20.0, LengthUnit::Feet),
-    ("1 in = 1 m", 1.0, LengthUnit::Metres),
-    ("1 in = 5 m", 5.0, LengthUnit::Metres),
-    ("1 in = 10 m", 10.0, LengthUnit::Metres),
-    ("1 cm = 1 m", 2.54, LengthUnit::Metres),
+    ("1 in = 1 m", 1.0, LengthUnit::Meters),
+    ("1 in = 5 m", 5.0, LengthUnit::Meters),
+    ("1 in = 10 m", 10.0, LengthUnit::Meters),
+    ("1 cm = 1 m", 2.54, LengthUnit::Meters),
 ];
 
 fn trim(v: f32, decimals: usize) -> String {
@@ -83,7 +86,7 @@ impl DrawingScale {
                     (f, i) => format!("{f}' {i}\""),
                 }
             }
-            LengthUnit::Millimetres => format!("{} mm", real.round()),
+            LengthUnit::Millimeters => format!("{} mm", real.round()),
             u => format!("{} {}", trim(real, 2), u.short()),
         }
     }
@@ -166,8 +169,11 @@ impl App {
         let mut custom = self.scale_draft.clone();
         let mut all = self.scale_all_pages;
         crate::app::window("Drawing scale").open(&mut open).collapsible(false).resizable(false).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new("How much real distance one inch of the printed page stands for. Dimension lines and {scale} follow it.").size(11.0).color(Color32::from_gray(100)));
-            ui.label(format!("This page: {}", current.as_ref().map(|s| s.label()).unwrap_or_else(|| "no scale (dimensions read in inches on the page)".into())));
+            ui.label(RichText::new(&*crate::locale::t("How much real distance one inch of the printed page stands for. Dimension lines and {scale} follow it.")).size(11.0).color(Color32::from_gray(100)));
+            ui.label(match current.as_ref() {
+                Some(s) => format!("{} {}", crate::locale::t("This page:"), s.label()),
+                None => crate::locale::t("This page: no scale (dimensions read in inches on the page)").into_owned(),
+            });
             ui.horizontal_wrapped(|ui| {
                 for (name, r, u) in PRESETS {
                     let on = current.as_ref().is_some_and(|c| (c.real_per_inch - r).abs() < 0.001 && c.unit == u);
@@ -178,19 +184,19 @@ impl App {
             });
             ui.separator();
             ui.horizontal(|ui| {
-                ui.label("1 inch on the page =");
+                ui.label(&*crate::locale::t("1 inch on the page ="));
                 ui.add(egui::DragValue::new(&mut custom.real_per_inch).speed(0.1).range(0.01..=100_000.0));
                 egui::ComboBox::from_id_salt("scale-unit").selected_text(custom.unit.long()).show_ui(ui, |ui| {
                     for u in LengthUnit::ALL {
                         ui.selectable_value(&mut custom.unit, u, u.long());
                     }
                 });
-                if ui.add(crate::app::primary_button("Use")).clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Use"))).clicked() {
                     chosen = Some(Some(custom.clone()));
                 }
             });
-            ui.checkbox(&mut all, "Apply to every page");
-            if ui.button("Remove the scale").clicked() {
+            ui.checkbox(&mut all, &*crate::locale::t("Apply to every page"));
+            if ui.button(&*crate::locale::t("Remove the scale")).clicked() {
                 chosen = Some(None);
             }
         });
@@ -217,11 +223,11 @@ mod tests {
         assert_eq!(ft.length_text(3.0 * 96.0), "12'");
         assert_eq!(ft.length_text(3.125 * 96.0), "12' 6\"");
         assert_eq!(ft.length_text(0.125 * 96.0), "6\"");
-        assert_eq!(DrawingScale { real_per_inch: 5.0, unit: LengthUnit::Metres }.length_text(96.0 * 2.5), "12.5 m");
-        assert_eq!(DrawingScale { real_per_inch: 100.0, unit: LengthUnit::Millimetres }.length_text(96.0), "100 mm");
+        assert_eq!(DrawingScale { real_per_inch: 5.0, unit: LengthUnit::Meters }.length_text(96.0 * 2.5), "12.5 m");
+        assert_eq!(DrawingScale { real_per_inch: 100.0, unit: LengthUnit::Millimeters }.length_text(96.0), "100 mm");
         assert_eq!(length_text(None, 192.0), "2 in", "no scale: inches on the page");
         assert_eq!(ft.label(), "1/4 in = 1 ft");
-        assert_eq!(DrawingScale { real_per_inch: 3.0, unit: LengthUnit::Metres }.label(), "1 in = 3 m");
+        assert_eq!(DrawingScale { real_per_inch: 3.0, unit: LengthUnit::Meters }.label(), "1 in = 3 m");
     }
 
     #[test]
@@ -241,7 +247,7 @@ mod tests {
         // A scale applies to the page, or to every page.
         app.doc.pages.push(Page::new("Second".into()));
         assert!(app.doc.pages[1].scale.is_none());
-        app.set_scale(Some(DrawingScale { real_per_inch: 1.0, unit: LengthUnit::Metres }), true);
+        app.set_scale(Some(DrawingScale { real_per_inch: 1.0, unit: LengthUnit::Meters }), true);
         assert!(app.doc.pages[1].scale.is_some());
         // The {scale} field says it.
         assert_eq!(crate::fields::resolve("Scale: {scale}", &app.field_ctx(0)), "Scale: 1 in = 1 m");
@@ -250,7 +256,7 @@ mod tests {
         crate::vsdx_write::write(&app.doc, &path).unwrap();
         assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
         let back = crate::vsdx_read::read(&path).unwrap().doc;
-        assert_eq!(back.pages[0].scale, Some(DrawingScale { real_per_inch: 1.0, unit: LengthUnit::Metres }));
+        assert_eq!(back.pages[0].scale, Some(DrawingScale { real_per_inch: 1.0, unit: LengthUnit::Meters }));
         assert!(back.pages[0].connectors.iter().any(|c| c.dimension));
     }
 }

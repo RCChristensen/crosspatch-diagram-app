@@ -61,15 +61,15 @@ impl App {
     /// Go to a device: its page opens (fitted, when the page changes), it is selected, and if it is out of sight or too near the edge of the
     /// drawing area the view is moved so it sits in the middle (the zoom is kept).
     pub fn reveal_spot(&mut self, s: Spot) {
-        let Some(centre) = self.doc.pages.get(s.page).and_then(|p| p.shape(s.shape)).map(|sh| sh.center) else { return };
+        let Some(center) = self.doc.pages.get(s.page).and_then(|p| p.shape(s.shape)).map(|sh| sh.center) else { return };
         let changed_page = s.page != self.page;
         self.switch_page(s.page);
         self.selection = vec![Sel::Shape(s.shape)];
         let area = self.canvas_rect;
         if !changed_page && area != egui::Rect::NOTHING && area.width() > 0.0 && self.zoom.is_finite() && self.zoom > 0.0 {
-            let on_screen = area.min + self.pan + centre.to_vec2() * self.zoom;
+            let on_screen = area.min + self.pan + center.to_vec2() * self.zoom;
             if !area.shrink(40.0).contains(on_screen) {
-                self.pan = area.size() * 0.5 - centre.to_vec2() * self.zoom;
+                self.pan = area.size() * 0.5 - center.to_vec2() * self.zoom;
             }
         }
     }
@@ -220,7 +220,7 @@ impl App {
         let Some(pick) = self.net_pick else { return };
         if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.net_pick = None;
-            self.status = "Cancelled".into();
+            self.status = "Canceled".into();
             return;
         }
         let first = match pick {
@@ -258,19 +258,19 @@ impl App {
             return;
         }
         let text = match self.net_pick {
-            Some(Pick::TraceFirst) => "Trace Path: click the first device".to_string(),
+            Some(Pick::TraceFirst) => crate::locale::t("Trace Path: click the first device").into_owned(),
             Some(Pick::TraceSecond(a)) => {
                 let name = self.doc.pages.get(a.page).and_then(|p| p.shape(a.shape)).map(name_of).unwrap_or_default();
                 format!("Trace Path: now click the second device (the path starts at {name})")
             }
-            _ => "Failure Test: click the device that fails".to_string(),
+            _ => crate::locale::t("Failure Test: click the device that fails").into_owned(),
         };
         let mut cancel = false;
         egui::Area::new(egui::Id::unique("net-pick-banner")).order(egui::Order::Foreground).anchor(Align2::CENTER_TOP, egui::vec2(0.0, 150.0)).show(ctx, |ui| {
             egui::Frame::popup(ui.style()).fill(Color32::from_rgb(0xE8, 0xF1, 0xFB)).stroke(Stroke::new(1.5, Color32::from_rgb(0x1F, 0x6F, 0xD1))).show(ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.label(RichText::new(text).strong().color(Color32::from_rgb(0x12, 0x3F, 0x7A)));
-                    if ui.button("Cancel").clicked() {
+                    if ui.button(&*crate::locale::t("Cancel")).clicked() {
                         cancel = true;
                     }
                 });
@@ -278,7 +278,7 @@ impl App {
         });
         if cancel {
             self.net_pick = None;
-            self.status = "Cancelled".into();
+            self.status = "Canceled".into();
         }
         ctx.request_repaint();
     }
@@ -356,7 +356,7 @@ impl App {
             return;
         };
         let blocked = findings.iter().filter(|f| f.kind == Kind::StpBlocked).count();
-        let mut note = format!("{} Each connected part elects a root bridge (the lowest STP priority; none written: the device that looks like the core); every other switch keeps its cheapest link to the root and the rest are blocked (grey). Blue is a root.", self.scope_note(&net));
+        let mut note = format!("{} Each connected part elects a root bridge (the lowest STP priority; none written: the device that looks like the core); every other switch keeps its cheapest link to the root and the rest are blocked (gray). Blue is a root.", self.scope_note(&net));
         if guessed > 0 {
             note += &format!(" {guessed} part{} {} a loop but no STP priority is written anywhere in it, so the root is a guess (on real switches the lowest MAC address would win): right-click the device you want and choose Set as spanning tree root.", if guessed == 1 { "" } else { "s" }, if guessed == 1 { "has" } else { "have" });
         }

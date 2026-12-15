@@ -1,6 +1,6 @@
 //! A built-in "Generic icons" stencil: plain, flat pictures of the things that turn up on network
 //! and infrastructure drawings (cloud, internet, people, computers, phones, printers, servers,
-//! storage, security, buildings...). They are ordinary shapes: resize, recolour (the main colour is
+//! storage, security, buildings...). They are ordinary shapes: resize, recolor (the main color is
 //! the shape's fill), label and connect them like any other.
 
 use crate::model::*;
@@ -29,22 +29,22 @@ fn pts(v: &[Pt]) -> Vec<Pos2> {
     v.iter().map(|p| pos2(p.0, p.1)).collect()
 }
 
-/// A filled shape in the icon's main colour.
+/// A filled shape in the icon's main color.
 fn body(v: &[Pt]) -> GeomPath {
     GeomPath { pts: pts(v), closed: true, fill: true, line: false, fill_color: None, line_color: None, line_width: None }
 }
 
-/// A filled shape in its own colour.
+/// A filled shape in its own color.
 fn tint(v: &[Pt], c: Color32) -> GeomPath {
     GeomPath { fill_color: Some(c), ..body(v) }
 }
 
-/// A line (not closed) in its own colour and thickness.
+/// A line (not closed) in its own color and thickness.
 fn stroke(v: &[Pt], c: Color32, width: f32) -> GeomPath {
     GeomPath { pts: pts(v), closed: false, fill: false, line: true, fill_color: None, line_color: Some(c), line_width: Some(width) }
 }
 
-/// A stroke in the icon's main colour.
+/// A stroke in the icon's main color.
 fn stroke_main(v: &[Pt], width: f32) -> GeomPath {
     GeomPath { line_color: None, ..stroke(v, WHITE, width) }
 }
@@ -88,7 +88,7 @@ fn ellipse(cx: f32, cy: f32, rx: f32, ry: f32) -> Vec<Pt> {
 }
 
 fn cube_faces(cx: f32, cy: f32, s: f32) -> Vec<GeomPath> {
-    // An isometric cube: light top, main-colour left face, darker right face.
+    // An isometric cube: light top, main-color left face, darker right face.
     let (top, left, right) = (
         vec![(cx, cy - s), (cx + 0.87 * s, cy - 0.5 * s), (cx, cy), (cx - 0.87 * s, cy - 0.5 * s)],
         vec![(cx - 0.87 * s, cy - 0.5 * s), (cx, cy), (cx, cy + s), (cx - 0.87 * s, cy + 0.5 * s)],
@@ -319,7 +319,7 @@ fn document() -> StencilItem {
     item("Document", (48.0, 64.0), parts)
 }
 
-/// A labelled box for a drawing's title area: its text can hold fields ({date}, {file}, {page}, {pages}), which
+/// A labeled box for a drawing's title area: its text can hold fields ({date}, {file}, {page}, {pages}), which
 /// fill themselves in on every page.
 fn field_box(name: &str, text: &str) -> StencilItem {
     let mut s = Shape::new(0, ShapeKind::Rectangle, pos2(0.0, 0.0));
@@ -361,7 +361,7 @@ pub fn labeling_icons() -> CustomStencil {
 /// Every built-in picture set, for tests.
 #[cfg(test)]
 fn all_sets() -> Vec<CustomStencil> {
-    vec![generic_icons(), labeling_icons(), power_icons(), office_icons(), cloud_icons(), cabling_icons(), wireless_icons(), security_icons(), datacentre_icons(), wan_icons(), voice_icons(), project_icons()]
+    vec![generic_icons(), labeling_icons(), power_icons(), office_icons(), cloud_icons(), cabling_icons(), wireless_icons(), security_icons(), datacenter_icons(), wan_icons(), voice_icons(), project_icons()]
 }
 
 #[cfg(test)]

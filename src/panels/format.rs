@@ -16,7 +16,7 @@ impl App {
                         (0, _) => "Format Connector",
                         _ => "Format Shape",
                     };
-                    ui.label(RichText::new(title).size(15.0).strong());
+                    ui.label(RichText::new(&*crate::locale::t(title)).size(15.0).strong());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui.add(egui::Button::new(RichText::new(SYM_CLOSE).size(18.0)).frame(false)).on_hover_text("Close the Format panel").clicked() {
                             self.show_format = false;
@@ -35,25 +35,25 @@ impl App {
     }
 
     fn page_format(&mut self, ui: &mut egui::Ui) {
-        section(ui, "Page Setup");
+        section(ui, &crate::locale::t("Page Setup"));
         let mut paper = self.cur().paper;
         let mut landscape = self.cur().landscape;
         let mut bg = self.cur().background;
         egui::Grid::new("pg").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-            ui.label("Size");
-            egui::ComboBox::from_id_salt("paper").selected_text(paper.label()).width(150.0).show_ui(ui, |ui| {
+            ui.label(&*crate::locale::t("Size"));
+            egui::ComboBox::from_id_salt("paper").selected_text(&*crate::locale::t(paper.label())).width(150.0).show_ui(ui, |ui| {
                 for p in PaperSize::ALL {
-                    ui.selectable_value(&mut paper, p, p.label());
+                    ui.selectable_value(&mut paper, p, &*crate::locale::t(p.label()));
                 }
             });
             ui.end_row();
-            ui.label("Orientation");
+            ui.label(&*crate::locale::t("Orientation"));
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut landscape, false, "Portrait");
-                ui.selectable_value(&mut landscape, true, "Landscape");
+                ui.selectable_value(&mut landscape, false, &*crate::locale::t("Portrait"));
+                ui.selectable_value(&mut landscape, true, &*crate::locale::t("Landscape"));
             });
             ui.end_row();
-            ui.label("Background");
+            ui.label(&*crate::locale::t("Background"));
             ui.color_edit_button_srgba(&mut bg);
             ui.end_row();
         });
@@ -72,17 +72,17 @@ impl App {
             self.need_fit = true;
         }
         ui.add_space(8.0);
-        section(ui, "Title Block");
+        section(ui, &crate::locale::t("Title Block"));
         self.title_block_ui(ui);
         ui.add_space(8.0);
-        section(ui, "Drawing");
+        section(ui, &crate::locale::t("Drawing"));
         let page = self.cur();
-        ui.label(format!("{} shapes, {} connectors", page.shapes.len(), page.connectors.len()));
-        ui.label(format!("{} page(s) in this drawing", self.doc.pages.len()));
+        ui.label(crate::locale::tf("{} shapes, {} connectors", &[&page.shapes.len(), &page.connectors.len()]));
+        ui.label(crate::locale::tf("{} page(s) in this drawing", &[&self.doc.pages.len()]));
         ui.add_space(8.0);
         ui.label(
-            RichText::new("Tip: select a shape to change its fill, line, text and size here.")
-                .color(grey(110))
+            RichText::new(&*crate::locale::t("Tip: select a shape to change its fill, line, text and size here."))
+                .color(gray(110))
                 .size(11.5),
         );
     }
@@ -103,30 +103,30 @@ impl App {
         let before = st;
 
         if !is_conn {
-            section(ui, "Fill");
+            section(ui, &crate::locale::t("Fill"));
             ui.horizontal(|ui| {
-                ui.radio_value(&mut st.no_fill, true, "No fill");
-                ui.radio_value(&mut st.no_fill, false, "Solid fill");
+                ui.radio_value(&mut st.no_fill, true, &*crate::locale::t("No fill"));
+                ui.radio_value(&mut st.no_fill, false, &*crate::locale::t("Solid fill"));
             });
             if !st.no_fill {
                 egui::Grid::new("fill").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                    ui.label("Color");
+                    ui.label(&*crate::locale::t("Color"));
                     ui.color_edit_button_srgba(&mut st.fill);
                     ui.end_row();
-                    ui.label("Gradient");
+                    ui.label(&*crate::locale::t("Gradient"));
                     let mut grad = st.fill2.is_some();
-                    if ui.checkbox(&mut grad, "Two colours").changed() {
+                    if ui.checkbox(&mut grad, &*crate::locale::t("Two colors")).changed() {
                         st.fill2 = grad.then(|| crate::render::lerp_color(st.fill, Color32::BLACK, 0.35));
                     }
                     ui.end_row();
                     if let Some(c2) = &mut st.fill2 {
-                        ui.label("Second colour");
+                        ui.label(&*crate::locale::t("Second color"));
                         ui.color_edit_button_srgba(c2);
                         ui.end_row();
-                        ui.label("Middle colour");
+                        ui.label(&*crate::locale::t("Middle color"));
                         ui.horizontal(|ui| {
                             let mut on = st.fill_mid.is_some();
-                            if ui.checkbox(&mut on, "Add").on_hover_text("A third colour halfway between the first and the second").changed() {
+                            if ui.checkbox(&mut on, &*crate::locale::t("Add")).on_hover_text("A third color halfway between the first and the second").changed() {
                                 st.fill_mid = on.then(|| crate::render::lerp_color(st.fill, *c2, 0.5));
                             }
                             if let Some(m) = &mut st.fill_mid {
@@ -134,21 +134,21 @@ impl App {
                             }
                         });
                         ui.end_row();
-                        ui.label("Direction");
-                        egui::ComboBox::from_id_salt("graddir").selected_text(if st.grad_vertical { "Top to bottom" } else { "Left to right" }).show_ui(ui, |ui| {
-                            ui.selectable_value(&mut st.grad_vertical, true, "Top to bottom");
-                            ui.selectable_value(&mut st.grad_vertical, false, "Left to right");
+                        ui.label(&*crate::locale::t("Direction"));
+                        egui::ComboBox::from_id_salt("graddir").selected_text(&*crate::locale::t(if st.grad_vertical { "Top to bottom" } else { "Left to right" })).show_ui(ui, |ui| {
+                            ui.selectable_value(&mut st.grad_vertical, true, &*crate::locale::t("Top to bottom"));
+                            ui.selectable_value(&mut st.grad_vertical, false, &*crate::locale::t("Left to right"));
                         });
                         ui.end_row();
                     }
-                    ui.label("Pattern");
-                    egui::ComboBox::from_id_salt("fillpattern").selected_text(FILL_PATTERNS[st.fill_pattern.min(7) as usize]).show_ui(ui, |ui| {
+                    ui.label(&*crate::locale::t("Pattern"));
+                    egui::ComboBox::from_id_salt("fillpattern").selected_text(&*crate::locale::t(FILL_PATTERNS[st.fill_pattern.min(7) as usize])).show_ui(ui, |ui| {
                         for (i, n) in FILL_PATTERNS.iter().enumerate() {
-                            ui.selectable_value(&mut st.fill_pattern, i as u8, *n);
+                            ui.selectable_value(&mut st.fill_pattern, i as u8, crate::locale::t(n).as_ref());
                         }
                     });
                     ui.end_row();
-                    ui.label("Transparency");
+                    ui.label(&*crate::locale::t("Transparency"));
                     let mut tr = (100.0 - st.fill.a() as f32 / 2.55).round();
                     if ui.add(egui::Slider::new(&mut tr, 0.0..=100.0).suffix("%").integer()).changed() {
                         let a = ((100.0 - tr) * 2.55) as u8;
@@ -158,68 +158,68 @@ impl App {
                     ui.end_row();
                 });
             }
-            ui.checkbox(&mut st.shadow, "Shadow");
+            ui.checkbox(&mut st.shadow, &*crate::locale::t("Shadow"));
             if st.shadow {
                 ui.horizontal(|ui| {
-                    ui.label("Shadow size");
-                    egui::ComboBox::from_id_salt("shadowsize").selected_text(["Small", "Medium", "Large"][st.shadow_size.min(2) as usize]).show_ui(ui, |ui| {
+                    ui.label(&*crate::locale::t("Shadow size"));
+                    egui::ComboBox::from_id_salt("shadowsize").selected_text(&*crate::locale::t(["Small", "Medium", "Large"][st.shadow_size.min(2) as usize])).show_ui(ui, |ui| {
                         for (i, n) in ["Small", "Medium", "Large"].iter().enumerate() {
-                            ui.selectable_value(&mut st.shadow_size, i as u8, *n);
+                            ui.selectable_value(&mut st.shadow_size, i as u8, crate::locale::t(n).as_ref());
                         }
                     });
                 });
             }
             // Effects.
             ui.add_space(4.0);
-            ui.label(RichText::new("Effects").size(11.0).color(grey(110)));
+            ui.label(RichText::new(&*crate::locale::t("Effects")).size(11.0).color(gray(110)));
             egui::Grid::new("effects").num_columns(2).spacing([8.0, 4.0]).show(ui, |ui| {
                 for (label, id, value) in [("Glow", "fxglow", &mut st.glow), ("Soft edges", "fxsoft", &mut st.soft_edge), ("Bevel", "fxbevel", &mut st.bevel), ("3-D depth", "fxdepth", &mut st.depth)] {
-                    ui.label(label);
-                    egui::ComboBox::from_id_salt(id).selected_text(crate::effects::SIZES[(*value).min(3) as usize]).width(90.0).show_ui(ui, |ui| {
+                    ui.label(&*crate::locale::t(label));
+                    egui::ComboBox::from_id_salt(id).selected_text(&*crate::locale::t(crate::effects::SIZES[(*value).min(3) as usize])).width(90.0).show_ui(ui, |ui| {
                         for (i, n) in crate::effects::SIZES.iter().enumerate() {
-                            ui.selectable_value(value, i as u8, *n);
+                            ui.selectable_value(value, i as u8, crate::locale::t(n).as_ref());
                         }
                     });
                     ui.end_row();
                 }
             });
-            ui.checkbox(&mut st.reflection, "Reflection");
+            ui.checkbox(&mut st.reflection, &*crate::locale::t("Reflection"));
             ui.add_space(6.0);
         }
 
-        section(ui, "Line");
+        section(ui, &crate::locale::t("Line"));
         if !is_conn {
             ui.horizontal(|ui| {
-                ui.radio_value(&mut st.no_line, true, "No line");
-                ui.radio_value(&mut st.no_line, false, "Solid line");
+                ui.radio_value(&mut st.no_line, true, &*crate::locale::t("No line"));
+                ui.radio_value(&mut st.no_line, false, &*crate::locale::t("Solid line"));
             });
         }
         egui::Grid::new("line").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-            ui.label("Color");
+            ui.label(&*crate::locale::t("Color"));
             ui.color_edit_button_srgba(&mut st.line);
             ui.end_row();
-            ui.label("Width");
+            ui.label(&*crate::locale::t("Width"));
             ui.add(egui::Slider::new(&mut st.line_width, 0.25..=8.0).suffix(" pt").step_by(0.25));
             ui.end_row();
-            ui.label("Dash type");
-            egui::ComboBox::from_id_salt("dash").selected_text(st.pattern.label()).show_ui(ui, |ui| {
+            ui.label(&*crate::locale::t("Dash type"));
+            egui::ComboBox::from_id_salt("dash").selected_text(&*crate::locale::t(st.pattern.label())).show_ui(ui, |ui| {
                 for p in LinePattern::ALL {
-                    ui.selectable_value(&mut st.pattern, p, p.label());
+                    ui.selectable_value(&mut st.pattern, p, &*crate::locale::t(p.label()));
                 }
             });
             ui.end_row();
-            ui.label("Line ends");
-            egui::ComboBox::from_id_salt("linecap").selected_text(match st.cap { LineCap::Flat => "Flat", LineCap::Round => "Round", LineCap::Square => "Square" }).show_ui(ui, |ui| {
-                ui.selectable_value(&mut st.cap, LineCap::Flat, "Flat");
-                ui.selectable_value(&mut st.cap, LineCap::Round, "Round");
-                ui.selectable_value(&mut st.cap, LineCap::Square, "Square (sticks out half a line width)");
+            ui.label(&*crate::locale::t("Line ends"));
+            egui::ComboBox::from_id_salt("linecap").selected_text(&*crate::locale::t(match st.cap { LineCap::Flat => "Flat", LineCap::Round => "Round", LineCap::Square => "Square" })).show_ui(ui, |ui| {
+                ui.selectable_value(&mut st.cap, LineCap::Flat, &*crate::locale::t("Flat"));
+                ui.selectable_value(&mut st.cap, LineCap::Round, &*crate::locale::t("Round"));
+                ui.selectable_value(&mut st.cap, LineCap::Square, &*crate::locale::t("Square (sticks out half a line width)"));
             });
             ui.end_row();
-            ui.label("Corners");
-            egui::ComboBox::from_id_salt("linejoin").selected_text(match st.join { LineJoin::Sharp => "Sharp", LineJoin::Round => "Round", LineJoin::Bevel => "Cut off" }).show_ui(ui, |ui| {
-                ui.selectable_value(&mut st.join, LineJoin::Sharp, "Sharp");
-                ui.selectable_value(&mut st.join, LineJoin::Round, "Round");
-                ui.selectable_value(&mut st.join, LineJoin::Bevel, "Cut off (shown sharp on screen, exact in PDF and pictures)");
+            ui.label(&*crate::locale::t("Corners"));
+            egui::ComboBox::from_id_salt("linejoin").selected_text(&*crate::locale::t(match st.join { LineJoin::Sharp => "Sharp", LineJoin::Round => "Round", LineJoin::Bevel => "Cut off" })).show_ui(ui, |ui| {
+                ui.selectable_value(&mut st.join, LineJoin::Sharp, &*crate::locale::t("Sharp"));
+                ui.selectable_value(&mut st.join, LineJoin::Round, &*crate::locale::t("Round"));
+                ui.selectable_value(&mut st.join, LineJoin::Bevel, &*crate::locale::t("Cut off (shown sharp on screen, exact in PDF and pictures)"));
             });
             ui.end_row();
         });
@@ -232,29 +232,29 @@ impl App {
             let mut rounded = c.rounded;
             let mut arrow_size = c.arrow_size.min(3);
             egui::Grid::new("conn").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-                ui.label("Routing");
-                egui::ComboBox::from_id_salt("route").selected_text(routing_label(routing)).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut routing, Routing::RightAngle, "Right-angle");
-                    ui.selectable_value(&mut routing, Routing::Straight, "Straight");
-                    ui.selectable_value(&mut routing, Routing::Curved, "Curved");
+                ui.label(&*crate::locale::t("Routing"));
+                egui::ComboBox::from_id_salt("route").selected_text(&*crate::locale::t(routing_label(routing))).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut routing, Routing::RightAngle, &*crate::locale::t("Right-angle"));
+                    ui.selectable_value(&mut routing, Routing::Straight, &*crate::locale::t("Straight"));
+                    ui.selectable_value(&mut routing, Routing::Curved, &*crate::locale::t("Curved"));
                 });
                 ui.end_row();
-                ui.label("Corners");
-                ui.checkbox(&mut rounded, "Rounded").on_hover_text("Draw the bends of this line with rounded corners");
+                ui.label(&*crate::locale::t("Corners"));
+                ui.checkbox(&mut rounded, &*crate::locale::t("Rounded")).on_hover_text("Draw the bends of this line with rounded corners");
                 ui.end_row();
                 for (label, v) in [("Begin arrow", &mut sa), ("End arrow", &mut ea)] {
-                    ui.label(label);
-                    egui::ComboBox::from_id_salt(label).selected_text(v.label()).show_ui(ui, |ui| {
+                    ui.label(&*crate::locale::t(label));
+                    egui::ComboBox::from_id_salt(label).selected_text(&*crate::locale::t(v.label())).show_ui(ui, |ui| {
                         for a in ArrowHead::ALL {
-                            ui.selectable_value(v, a, a.label());
+                            ui.selectable_value(v, a, &*crate::locale::t(a.label()));
                         }
                     });
                     ui.end_row();
                 }
-                ui.label("Arrow size");
-                egui::ComboBox::from_id_salt("arrow_size").selected_text(ARROW_SIZE_NAMES[arrow_size as usize]).show_ui(ui, |ui| {
+                ui.label(&*crate::locale::t("Arrow size"));
+                egui::ComboBox::from_id_salt("arrow_size").selected_text(&*crate::locale::t(ARROW_SIZE_NAMES[arrow_size as usize])).show_ui(ui, |ui| {
                     for (i, name) in ARROW_SIZE_NAMES.iter().enumerate() {
-                        ui.selectable_value(&mut arrow_size, i as u8, *name);
+                        ui.selectable_value(&mut arrow_size, i as u8, crate::locale::t(name).as_ref());
                     }
                 });
                 ui.end_row();
@@ -276,48 +276,48 @@ impl App {
         }
         ui.add_space(6.0);
         if let (true, Sel::Conn(id)) = (is_conn, first) {
-            section(ui, "Link");
+            section(ui, &crate::locale::t("Link"));
             self.link_ui(ui, id);
             ui.add_space(6.0);
         }
 
-        section(ui, "Text");
+        section(ui, &crate::locale::t("Text"));
         egui::Grid::new("text").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
-            ui.label("Size");
+            ui.label(&*crate::locale::t("Size"));
             ui.add(egui::DragValue::new(&mut st.font_size).range(6.0..=72.0).suffix(" pt").speed(0.2));
             ui.end_row();
-            ui.label("Color");
+            ui.label(&*crate::locale::t("Color"));
             ui.color_edit_button_srgba(&mut st.text_color);
             ui.end_row();
-            ui.label("Style");
+            ui.label(&*crate::locale::t("Style"));
             ui.horizontal(|ui| {
-                ui.toggle_value(&mut st.bold, RichText::new("B").strong());
-                ui.toggle_value(&mut st.italic, RichText::new("I").italics());
+                ui.toggle_value(&mut st.bold, RichText::new(&*crate::locale::t("B")).strong());
+                ui.toggle_value(&mut st.italic, RichText::new(&*crate::locale::t("I")).italics());
             });
             ui.end_row();
-            ui.label("Align");
+            ui.label(&*crate::locale::t("Align"));
             ui.horizontal(|ui| {
-                ui.selectable_value(&mut st.align, HAlign::Left, "Left");
-                ui.selectable_value(&mut st.align, HAlign::Center, "Center");
-                ui.selectable_value(&mut st.align, HAlign::Right, "Right");
+                ui.selectable_value(&mut st.align, HAlign::Left, &*crate::locale::t("Left"));
+                ui.selectable_value(&mut st.align, HAlign::Center, &*crate::locale::t("Center"));
+                ui.selectable_value(&mut st.align, HAlign::Right, &*crate::locale::t("Right"));
             });
             ui.end_row();
             if !is_conn {
-                ui.label("Up and down");
+                ui.label(&*crate::locale::t("Up and down"));
                 ui.horizontal(|ui| {
-                    ui.selectable_value(&mut st.valign, VAlign::Top, "Top");
-                    ui.selectable_value(&mut st.valign, VAlign::Middle, "Middle");
-                    ui.selectable_value(&mut st.valign, VAlign::Bottom, "Bottom");
+                    ui.selectable_value(&mut st.valign, VAlign::Top, &*crate::locale::t("Top"));
+                    ui.selectable_value(&mut st.valign, VAlign::Middle, &*crate::locale::t("Middle"));
+                    ui.selectable_value(&mut st.valign, VAlign::Bottom, &*crate::locale::t("Bottom"));
                 });
                 ui.end_row();
-                ui.label("Direction");
-                egui::ComboBox::from_id_salt("textdir").selected_text(match st.text_dir { TextDir::Across => "Across", TextDir::Down => "Down", TextDir::Up => "Up" }).show_ui(ui, |ui| {
-                    ui.selectable_value(&mut st.text_dir, TextDir::Across, "Across");
-                    ui.selectable_value(&mut st.text_dir, TextDir::Down, "Down (turned a quarter, clockwise)");
-                    ui.selectable_value(&mut st.text_dir, TextDir::Up, "Up (turned a quarter, anticlockwise)");
+                ui.label(&*crate::locale::t("Direction"));
+                egui::ComboBox::from_id_salt("textdir").selected_text(&*crate::locale::t(match st.text_dir { TextDir::Across => "Across", TextDir::Down => "Down", TextDir::Up => "Up" })).show_ui(ui, |ui| {
+                    ui.selectable_value(&mut st.text_dir, TextDir::Across, &*crate::locale::t("Across"));
+                    ui.selectable_value(&mut st.text_dir, TextDir::Down, &*crate::locale::t("Down (turned a quarter, clockwise)"));
+                    ui.selectable_value(&mut st.text_dir, TextDir::Up, &*crate::locale::t("Up (turned a quarter, anticlockwise)"));
                 });
                 ui.end_row();
-                ui.label("Margin");
+                ui.label(&*crate::locale::t("Margin"));
                 ui.add(egui::DragValue::new(&mut st.margin).range(0..=60).suffix(" pt").speed(0.3)).on_hover_text("Space kept clear between the text and the edge of the shape");
                 ui.end_row();
             }
@@ -336,27 +336,27 @@ impl App {
 
         if let Sel::Shape(id) = first {
             let s = self.cur().shape(id).unwrap().clone();
-            section(ui, "Shape Data");
+            section(ui, &crate::locale::t("Shape Data"));
             self.shape_data_ui(ui, id);
             ui.add_space(6.0);
-            section(ui, "Size & Position");
+            section(ui, &crate::locale::t("Size & Position"));
             let mut x = s.center.x / PX_PER_INCH;
             let mut y = s.center.y / PX_PER_INCH;
             let mut w = s.size.x / PX_PER_INCH;
             let mut h = s.size.y / PX_PER_INCH;
             let mut a = s.angle;
             egui::Grid::new("geom").num_columns(4).spacing([6.0, 6.0]).show(ui, |ui| {
-                ui.label("X");
+                ui.label(&*crate::locale::t("X"));
                 ui.add(egui::DragValue::new(&mut x).speed(0.01).suffix(" in").max_decimals(2));
-                ui.label("Y");
+                ui.label(&*crate::locale::t("Y"));
                 ui.add(egui::DragValue::new(&mut y).speed(0.01).suffix(" in").max_decimals(2));
                 ui.end_row();
-                ui.label("W");
+                ui.label(&*crate::locale::t("W"));
                 ui.add(egui::DragValue::new(&mut w).speed(0.01).range(0.05..=100.0).suffix(" in").max_decimals(2));
-                ui.label("H");
+                ui.label(&*crate::locale::t("H"));
                 ui.add(egui::DragValue::new(&mut h).speed(0.01).range(0.05..=100.0).suffix(" in").max_decimals(2));
                 ui.end_row();
-                ui.label("Angle");
+                ui.label(&*crate::locale::t("Angle"));
                 ui.add(egui::DragValue::new(&mut a).speed(1.0).suffix(SYM_DEG).max_decimals(1));
                 ui.end_row();
             });

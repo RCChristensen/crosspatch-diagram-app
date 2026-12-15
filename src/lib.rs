@@ -65,6 +65,7 @@ mod history;
 mod icons;
 mod ipcheck;
 mod limits;
+mod locale;
 mod macwin;
 mod recovery;
 mod model;
@@ -135,7 +136,7 @@ pub fn run() -> eframe::Result {
         let data = std::fs::read(&args[2]).unwrap_or_default();
         match emf::render(&data, 512) {
             Some(img) => {
-                // Flatten onto dark grey so light artwork is easy to judge.
+                // Flatten onto dark gray so light artwork is easy to judge.
                 let mut bg = image::RgbaImage::from_pixel(img.width(), img.height(), image::Rgba([60, 60, 70, 255]));
                 image::imageops::overlay(&mut bg, &img, 0, 0);
                 let _ = bg.save(&args[3]);

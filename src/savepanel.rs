@@ -81,7 +81,7 @@ mod mac {
     impl FormatTarget {
         fn new(mtm: MainThreadMarker) -> Retained<Self> {
             let this = Self::alloc(mtm).set_ivars(());
-            // SAFETY: `init` is NSObject's initialiser, sent once to the object just allocated with its (empty) ivars set.
+            // SAFETY: `init` is NSObject's initializer, sent once to the object just allocated with its (empty) ivars set.
             unsafe { msg_send![super(this), init] }
         }
     }
@@ -127,7 +127,7 @@ mod mac {
         format!("{before} -> {after}")
     }
 
-    /// Outer None: no main thread (use the fallback). Inner None: the person cancelled.
+    /// Outer None: no main thread (use the fallback). Inner None: the person canceled.
     pub fn save(title: &str, stem: &str, formats: &[Format], default: usize) -> Option<Option<(PathBuf, usize)>> {
         let mtm = MainThreadMarker::new()?;
         let panel = NSSavePanel::savePanel(mtm);

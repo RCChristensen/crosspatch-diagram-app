@@ -223,9 +223,9 @@ impl App {
         let (mut compare_now, mut add_missing, mut load_file) = (false, false, false);
         let mut go: Option<(usize, u64)> = None;
         crate::app::window("Server Drift").open(&mut open).default_width(560.0).default_height(520.0).default_pos(egui::pos2(300.0, 120.0)).show(ctx, |ui| {
-            ui.label(RichText::new("Paste an inventory export (CSV, or cells copied from a spreadsheet, with its header row) or load a file. It needs a host name column; address, CPU and memory columns are compared when they are there.").size(11.0).weak());
+            ui.label(RichText::new(&*crate::locale::t("Paste an inventory export (CSV, or cells copied from a spreadsheet, with its header row) or load a file. It needs a host name column; address, CPU and memory columns are compared when they are there.")).size(11.0).weak());
             if self.feat.servers.drift_text.trim().is_empty()
-                && ui.button("Try the example inventory").on_hover_text("Fills the box with a made-up vCenter export that goes with File > From Template > Demo Templates > Example servers").clicked()
+                && ui.button(&*crate::locale::t("Try the example inventory")).on_hover_text("Fills the box with a made-up vCenter export that goes with File > From Template > Demo Templates > Example servers").clicked()
             {
                 self.feat.servers.drift_text = crate::servers::example_inventory();
             }
@@ -233,10 +233,10 @@ impl App {
                 ui.add(egui::TextEdit::multiline(&mut self.feat.servers.drift_text).font(egui::TextStyle::Monospace).desired_rows(6).desired_width(f32::INFINITY));
             });
             ui.horizontal(|ui| {
-                if ui.add_enabled(!self.feat.servers.drift_text.trim().is_empty(), crate::app::primary_button("Compare")).clicked() {
+                if ui.add_enabled(!self.feat.servers.drift_text.trim().is_empty(), crate::app::primary_button(&*crate::locale::t("Compare"))).clicked() {
                     compare_now = true;
                 }
-                if ui.button("Load a file...").on_hover_text("A .csv or .xlsx inventory file").clicked() {
+                if ui.button(&*crate::locale::t("Load a file...")).on_hover_text("A .csv or .xlsx inventory file").clicked() {
                     load_file = true;
                 }
             });

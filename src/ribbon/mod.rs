@@ -9,7 +9,12 @@ use eframe::egui::{
 };
 
 fn big_button(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> Response {
-    let galley = ui.painter().layout(label.to_string(), FontId::proportional(11.5), grey(40), 64.0);
+    let (label, tip) = (&*crate::locale::t(label), &*crate::locale::t(tip));
+    // The label wraps at 64 points, but never inside a word: a word longer than that (a long word in another language) widens the button instead of
+    // leaving a stray letter on the next row.
+    let font = FontId::proportional(11.5);
+    let longest_word = label.split_whitespace().map(|w| ui.painter().layout_no_wrap(w.to_string(), font.clone(), gray(40)).size().x).fold(0.0f32, f32::max);
+    let galley = ui.painter().layout(label.to_string(), font, gray(40), 64.0f32.max(longest_word + 1.0));
     let w = galley.size().x.max(32.0) + 10.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 68.0), Sense::click());
     a11y_button(ui, &resp, label, Some(active));
@@ -23,7 +28,7 @@ fn big_button(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> 
     draw_icon(p, ir, icon);
     let gpos = pos2(rect.center().x, rect.min.y + 38.0);
     let gw = galley.size().x;
-    p.galley(pos2(gpos.x - gw / 2.0, gpos.y), galley, grey(40));
+    p.galley(pos2(gpos.x - gw / 2.0, gpos.y), galley, gray(40));
     resp.on_hover_text(tip)
 }
 
@@ -33,7 +38,8 @@ fn small_button(ui: &mut Ui, icon: Icon, label: &str, active: bool) -> Response 
 
 /// A small ribbon button whose 16-pixel picture is painted by `draw`.
 fn small_button_drawn(ui: &mut Ui, label: &str, active: bool, draw: impl FnOnce(&Painter, Rect)) -> Response {
-    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(11.5), grey(40));
+    let label = &*crate::locale::t(label);
+    let galley = ui.painter().layout_no_wrap(label.to_string(), FontId::proportional(11.5), gray(40));
     let w = galley.size().x + 28.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 21.0), Sense::click());
     a11y_button(ui, &resp, label, Some(active));
@@ -44,15 +50,16 @@ fn small_button_drawn(ui: &mut Ui, label: &str, active: bool, draw: impl FnOnce(
         p.rect_filled(rect, 3.0, accent_wash());
     }
     draw(p, Rect::from_min_size(rect.min + vec2(4.0, 2.5), vec2(16.0, 16.0)));
-    p.galley(pos2(rect.min.x + 24.0, rect.center().y - galley.size().y / 2.0), galley, grey(40));
+    p.galley(pos2(rect.min.x + 24.0, rect.center().y - galley.size().y / 2.0), galley, gray(40));
     resp
 }
 
 /// The height of the tallest group drawn this frame (as f32 bits), so a test can check that no tab runs out of the ribbon's card.
 static TALLEST_GROUP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
-/// A labelled ribbon group with a separator on its right.
+/// A labeled ribbon group with a separator on its right.
 fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
+    let label = &*crate::locale::t(label);
     let mut row_h = 0.0;
     let resp = ui
         .vertical(|ui| {
@@ -64,7 +71,7 @@ fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
             row_h = inner.response.rect.height();
             let w = inner.response.rect.width().max(40.0);
             let (r, _) = ui.allocate_exact_size(vec2(w, 14.0), Sense::hover());
-            ui.painter().text(r.center(), Align2::CENTER_CENTER, label, FontId::proportional(10.5), grey(110));
+            ui.painter().text(r.center(), Align2::CENTER_CENTER, label, FontId::proportional(10.5), gray(110));
         })
         .response;
     let h = row_h + 14.0;
@@ -73,7 +80,7 @@ fn group(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
     }
     let x = resp.rect.max.x + 5.0;
     ui.add_space(10.0);
-    ui.painter().line_segment([pos2(x, resp.rect.min.y + 6.0), pos2(x, resp.rect.max.y - 4.0)], Stroke::new(1.0, grey(226)));
+    ui.painter().line_segment([pos2(x, resp.rect.min.y + 6.0), pos2(x, resp.rect.max.y - 4.0)], Stroke::new(1.0, gray(226)));
 }
 
 fn column(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
@@ -83,7 +90,7 @@ fn column(ui: &mut Ui, add: impl FnOnce(&mut Ui)) {
     });
 }
 
-/// Palette like the Office colour picker: a row of theme colours with tints/shades.
+/// Palette like the Office color picker: a row of theme colors with tints/shades.
 fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
     let base = [
         Color32::WHITE,
@@ -97,7 +104,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
         Color32::from_rgb(0x5B, 0x9B, 0xD5),
         Color32::from_rgb(0x70, 0xAD, 0x47),
     ];
-    ui.label(RichText::new("Theme Colors").size(11.0).color(grey(90)));
+    ui.label(RichText::new(&*crate::locale::t("Theme Colors")).size(11.0).color(gray(90)));
     for row in 0..6 {
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
@@ -111,7 +118,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
                     _ => darken(b, 0.5),
                 };
                 let (r, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
-                ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { grey(200) }), egui::StrokeKind::Inside);
+                ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { gray(200) }), egui::StrokeKind::Inside);
                 if resp.clicked() {
                     on_pick(c);
                     ui.close();
@@ -123,7 +130,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
         }
     }
     ui.add_space(4.0);
-    ui.label(RichText::new("Standard Colors").size(11.0).color(grey(90)));
+    ui.label(RichText::new(&*crate::locale::t("Standard Colors")).size(11.0).color(gray(90)));
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
         for c in [
@@ -140,7 +147,7 @@ fn color_palette(ui: &mut Ui, mut on_pick: impl FnMut(Color32)) {
         ] {
             let c = Color32::from_rgb(c.0, c.1, c.2);
             let (r, resp) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::click());
-            ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { grey(200) }), egui::StrokeKind::Inside);
+            ui.painter().rect(r, 0.0, c, Stroke::new(1.0, if resp.hovered() { Color32::from_rgb(0xF0, 0x8C, 0x00) } else { gray(200) }), egui::StrokeKind::Inside);
             if resp.clicked() {
                 on_pick(c);
                 ui.close();
@@ -210,7 +217,7 @@ const DRAWABLE_SHAPES: &[(&str, &[ShapeKind])] = &[
 fn shapes_menu(app: &mut App, ui: &mut Ui) {
     let kind = app.draw_kind;
     let label = format!("{} {SYM_OPEN}", kind.label());
-    let resp = small_button_drawn(ui, &label, app.tool == Tool::Shape, |p, r| render::draw_stencil_icon(p, r, kind, Color32::from_rgb(0xDD, 0xE8, 0xF7), grey(70)))
+    let resp = small_button_drawn(ui, &label, app.tool == Tool::Shape, |p, r| render::draw_stencil_icon(p, r, kind, Color32::from_rgb(0xDD, 0xE8, 0xF7), gray(70)))
         .on_hover_text("Pick a shape, then drag on the page to draw it. Esc or the Pointer tool stops.");
     egui::Popup::menu(&resp).show(|ui| {
         if let Some(k) = shape_grid(ui, Some(app.draw_kind)) {
@@ -225,7 +232,7 @@ fn shape_grid(ui: &mut Ui, current: Option<ShapeKind>) -> Option<ShapeKind> {
     ui.set_min_width(200.0);
     let mut picked = None;
     for (title, kinds) in DRAWABLE_SHAPES {
-        ui.label(RichText::new(*title).size(11.0).strong().color(grey(90)));
+        ui.label(RichText::new(*title).size(11.0).strong().color(gray(90)));
         for row in kinds.chunks(6) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
@@ -238,7 +245,7 @@ fn shape_grid(ui: &mut Ui, current: Option<ShapeKind>) -> Option<ShapeKind> {
                     } else if resp.hovered() {
                         p.rect_filled(r, 3.0, accent_wash());
                     }
-                    render::draw_stencil_icon(p, r.shrink(3.0), k, Color32::from_rgb(0xDD, 0xE8, 0xF7), grey(70));
+                    render::draw_stencil_icon(p, r.shrink(3.0), k, Color32::from_rgb(0xDD, 0xE8, 0xF7), gray(70));
                     if resp.on_hover_text(k.label()).clicked() {
                         picked = Some(k);
                     }
@@ -256,7 +263,7 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
         ui.set_min_width(230.0);
         let names: Vec<String> = app.doc.named_styles.iter().map(|n| n.name.clone()).collect();
         if names.is_empty() {
-            ui.label(RichText::new("No named styles yet. Format a shape, then save its look below.").size(11.0).color(grey(110)));
+            ui.label(RichText::new(&*crate::locale::t("No named styles yet. Format a shape, then save its look below.")).size(11.0).color(gray(110)));
         }
         let mut action: Option<(&str, String)> = None;
         for name in &names {
@@ -264,10 +271,10 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
                 if ui.button(name).on_hover_text("Give the selected shapes this look").clicked() {
                     action = Some(("apply", name.clone()));
                 }
-                if ui.small_button("\u{21BB}").on_hover_text("Update this style from the selected shape, and restyle everything that uses it").clicked() {
+                if ui.small_button(&*crate::locale::t("\u{21BB}")).on_hover_text("Update this style from the selected shape, and restyle everything that uses it").clicked() {
                     action = Some(("update", name.clone()));
                 }
-                if ui.small_button("\u{2715}").on_hover_text("Delete this style (shapes keep their look)").clicked() {
+                if ui.small_button(&*crate::locale::t("\u{2715}")).on_hover_text("Delete this style (shapes keep their look)").clicked() {
                     action = Some(("delete", name.clone()));
                 }
             });
@@ -275,9 +282,9 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
         ui.separator();
         let id = ui.scope_id().with("new_style_name");
         let mut text: String = ui.data_mut(|d| d.get_temp_mut_or_insert_with(id, String::new).clone());
-        ui.add(egui::TextEdit::singleline(&mut text).hint_text("Name for the selected shape's look").desired_width(180.0).char_limit(crate::namedstyles::MAX_NAME));
+        ui.add(egui::TextEdit::singleline(&mut text).hint_text(&*crate::locale::t("Name for the selected shape's look")).desired_width(180.0).char_limit(crate::namedstyles::MAX_NAME));
         ui.data_mut(|d| d.insert_temp(id, text.clone()));
-        if ui.button("Save the selected shape's look").clicked() {
+        if ui.button(&*crate::locale::t("Save the selected shape's look")).clicked() {
             action = Some(("save", text.clone()));
         }
         match action {
@@ -296,7 +303,7 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
 /// The Replace Shape menu (a grid of shapes to swap the selected ones for).
 fn replace_shape_menu(app: &mut App, ui: &mut Ui) {
     menu_small(ui, Icon::Rect, "Replace Shape", |ui| {
-        ui.label(RichText::new("Swap the selected shapes for:").size(11.0).color(grey(110)));
+        ui.label(RichText::new(&*crate::locale::t("Swap the selected shapes for:")).size(11.0).color(gray(110)));
         if let Some(k) = shape_grid(ui, None) {
             app.replace_shapes(k);
             ui.close();
@@ -316,7 +323,7 @@ fn menu_big(ui: &mut Ui, icon: Icon, label: &str, tip: &str, add: impl FnOnce(&m
 const HOME_BASE_W: f32 = 1260.0;
 
 /// The ribbon's look. `true` is the flat band of desktop Visio (the tab row and the buttons on one white surface, a thin line under it, no card or
-/// shadow); `false` is the rounded white card on a pale window colour that Visio for the web has. Change this one word to switch back.
+/// shadow); `false` is the rounded white card on a pale window color that Visio for the web has. Change this one word to switch back.
 const FLAT_RIBBON: bool = true;
 
 pub fn ribbon(app: &mut App, ui: &mut Ui) {
@@ -327,16 +334,17 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 0.0;
                 for (tab, name) in [(Tab::File, "File"), (Tab::Home, "Home"), (Tab::Insert, "Insert"), (Tab::Design, "Design"), (Tab::View, "View"), (Tab::Review, "Review"), (Tab::Network, "Network"), (Tab::Servers, "Servers"), (Tab::Data, "Data")] {
+                    let name = &*crate::locale::t(name);
                     let galley = ui.painter().layout_no_wrap(name.to_string(), FontId::proportional(13.0), Color32::BLACK);
                     let (r, resp) = ui.allocate_exact_size(vec2(galley.size().x + 26.0, 28.0), Sense::click());
                     let active = app.tab == tab;
                     a11y_button(ui, &resp, &format!("{name} tab"), Some(active));
                     let p = ui.painter();
-                    // Plain text tabs, the active one in the accent colour with a rounded underline (File included: it opens the File tab like the others).
+                    // Plain text tabs, the active one in the accent color with a rounded underline (File included: it opens the File tab like the others).
                     if resp.hovered() && !active {
-                        p.rect_filled(r.shrink2(vec2(2.0, 3.0)), 4.0, grey(231));
+                        p.rect_filled(r.shrink2(vec2(2.0, 3.0)), 4.0, gray(231));
                     }
-                    let color = if active { accent_ink() } else { grey(45) };
+                    let color = if active { accent_ink() } else { gray(45) };
                     p.text(r.center(), Align2::CENTER_CENTER, name, FontId::proportional(13.5), color);
                     if active {
                         let w = galley.size().x;
@@ -351,7 +359,7 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
             });
         });
 
-    // The ribbon is a white rounded card with a soft shadow, floating on the pale window colour (as in Visio for the web); every button keeps
+    // The ribbon is a white rounded card with a soft shadow, floating on the pale window color (as in Visio for the web); every button keeps
     // its words and its picture.
     egui::Panel::top("ribbon")
         .exact_size(126.0)
@@ -360,7 +368,7 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
             // Desktop Visio: the buttons sit directly on the white band, which ends in a thin line. Visio for the web: a white rounded card with a shadow.
             if FLAT_RIBBON {
                 let r = ui.max_rect();
-                ui.painter().hline(r.x_range().expand(8.0), r.bottom() + 5.5, Stroke::new(1.0, grey(214)));
+                ui.painter().hline(r.x_range().expand(8.0), r.bottom() + 5.5, Stroke::new(1.0, gray(214)));
             }
             let card = if FLAT_RIBBON {
                 egui::Frame::new().inner_margin(egui::Margin { left: 4, right: 4, top: 2, bottom: 2 })
@@ -368,7 +376,7 @@ pub fn ribbon(app: &mut App, ui: &mut Ui) {
                 egui::Frame::new()
                     .fill(surface())
                     .corner_radius(egui::CornerRadius::same(8))
-                    .stroke(Stroke::new(1.0, grey(233)))
+                    .stroke(Stroke::new(1.0, gray(233)))
                     .shadow(egui::Shadow { offset: [0, 1], blur: 6, spread: 0, color: Color32::from_black_alpha(26) })
                     .inner_margin(egui::Margin { left: 8, right: 8, top: 4, bottom: 2 })
             };

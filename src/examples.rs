@@ -65,7 +65,7 @@ fn new_page(doc: &mut Document, name: &str, design: &str, first: bool) -> usize 
 pub fn example_network() -> Document {
     let mut doc = Document::blank();
     let (sw, rt, fw) = (ShapeKind::Switch, ShapeKind::Router, ShapeKind::Firewall);
-    let (fibre, trunk, wan) = (LinkType::Fibre, LinkType::Trunk, LinkType::Wan);
+    let (fiber, trunk, wan) = (LinkType::Fiber, LinkType::Trunk, LinkType::Wan);
 
     // ---- Page 1: the core and distribution layer.
     let p = new_page(&mut doc, "Core and distribution", "three-tier", true);
@@ -80,18 +80,18 @@ pub fn example_network() -> Document {
     b.dev("dc-sw1", sw, pos2(600.0, 740.0), "10.255.0.21/24", "access", "N9K-C93180YC");
     b.dev("dc-sw2", sw, pos2(800.0, 740.0), "10.255.0.22/24", "access", "N9K-C93180YC");
     b.link("isp-edge", "Gi0/0", "fw1", "Gi0/0", "1G", wan, None);
-    b.link("fw1", "Gi0/1", "core1", "Te1/0/10", "10G", fibre, None);
-    b.link("fw1", "Gi0/2", "core2", "Te1/0/10", "10G", fibre, None);
-    b.link("core1", "Hu1/0/1", "core2", "Hu1/0/1", "100G", fibre, Some(1));
-    b.link("core1", "Hu1/0/2", "core2", "Hu1/0/2", "100G", fibre, Some(1));
+    b.link("fw1", "Gi0/1", "core1", "Te1/0/10", "10G", fiber, None);
+    b.link("fw1", "Gi0/2", "core2", "Te1/0/10", "10G", fiber, None);
+    b.link("core1", "Hu1/0/1", "core2", "Hu1/0/1", "100G", fiber, Some(1));
+    b.link("core1", "Hu1/0/2", "core2", "Hu1/0/2", "100G", fiber, Some(1));
     for (d, k) in [("dist1", 1), ("dist2", 2), ("dist3", 3)] {
-        b.link("core1", &format!("Te1/0/{k}"), d, "Te1/0/1", "10G", fibre, None);
-        b.link("core2", &format!("Te1/0/{k}"), d, "Te1/0/2", "10G", fibre, None);
+        b.link("core1", &format!("Te1/0/{k}"), d, "Te1/0/1", "10G", fiber, None);
+        b.link("core2", &format!("Te1/0/{k}"), d, "Te1/0/2", "10G", fiber, None);
     }
-    b.link("core2", "Te1/0/4", "dist4", "Te1/0/1", "10G", fibre, None); // dist4 has only one uplink
-    b.link("dc-sw1", "Te1/0/1", "core1", "Te1/0/20", "10G", fibre, None);
-    b.link("dc-sw1", "Te1/0/2", "core2", "Te1/0/20", "10G", fibre, None);
-    b.link("dc-sw2", "Te1/0/1", "core1", "Te1/0/21", "10G", fibre, None); // dc-sw2 has only one uplink
+    b.link("core2", "Te1/0/4", "dist4", "Te1/0/1", "10G", fiber, None); // dist4 has only one uplink
+    b.link("dc-sw1", "Te1/0/1", "core1", "Te1/0/20", "10G", fiber, None);
+    b.link("dc-sw1", "Te1/0/2", "core2", "Te1/0/20", "10G", fiber, None);
+    b.link("dc-sw2", "Te1/0/1", "core1", "Te1/0/21", "10G", fiber, None); // dc-sw2 has only one uplink
 
     // ---- Pages 2 and 3: the two access buildings (the distribution switches are the same devices as on page 1).
     for (page_name, d1, d2, tag, first_k) in [("Building A access", "dist1", "dist2", "a", 0), ("Building B access", "dist3", "dist4", "b", 0)] {
@@ -197,7 +197,7 @@ fn add_vlans(doc: &mut Document) {
         for c in &mut p.connectors {
             let (Some(a), Some(b)) = (c.from.glued_shape().and_then(|i| have.get(&i)), c.to.glued_shape().and_then(|i| have.get(&i))) else { continue };
             let both: Vec<String> = a.intersection(b).map(|v| v.to_string()).collect();
-            if !both.is_empty() && matches!(c.link_type, Some(LinkType::Trunk | LinkType::Fibre)) {
+            if !both.is_empty() && matches!(c.link_type, Some(LinkType::Trunk | LinkType::Fiber)) {
                 c.data.push(DataField { label: "Mode".into(), value: "trunk".into() });
                 c.data.push(DataField { label: "Allowed VLANs".into(), value: both.join(",") });
             }
@@ -304,7 +304,7 @@ pub fn example_configs() -> String {
             dev(&name, body, &[]);
         }
     }
-    // Data centre and lab switches.
+    // Data center and lab switches.
     dev("dc-sw1", vec![iface("TenGigabitEthernet1/0/1", "to core1 Te1/0/20", &["switchport mode trunk"]), iface("TenGigabitEthernet1/0/2", "to core2 Te1/0/20", &["switchport mode trunk"]), iface("Vlan1", "management", &[&format!("ip address 10.255.0.21 {m24}")])], &[]);
     dev("dc-sw2", vec![iface("TenGigabitEthernet1/0/1", "to core1 Te1/0/21", &["switchport mode trunk"]), iface("Vlan1", "management", &[&format!("ip address 10.255.0.22 {m24}")])], &[]);
     dev("lab-sw1", vec![iface("GigabitEthernet1/0/1", "to lab-sw2 Gi1/0/1", &["switchport mode trunk"]), iface("GigabitEthernet1/0/2", "test-pc-1", &["switchport mode access", "switchport access vlan 10"])], &[]);
@@ -316,7 +316,7 @@ pub fn example_configs() -> String {
     out
 }
 
-/// What `show cdp neighbors detail` on core1 (and on acc-a1) might say today: dist1, dist2 and dist3 are as drawn, dist4 is not a neighbour of core1 (and so is not
+/// What `show cdp neighbors detail` on core1 (and on acc-a1) might say today: dist1, dist2 and dist3 are as drawn, dist4 is not a neighbor of core1 (and so is not
 /// listed), the firewall is on a different port than drawn, and a switch that is not in the drawing is plugged in.
 pub fn example_neighbors() -> String {
     let nb = |dev: &str, local: &str, remote: &str, ip: &str, plat: &str| format!("-------------------------\nDevice ID: {dev}\nIP address: {ip}\nPlatform: cisco {plat},  Capabilities: Switch IGMP\nInterface: {local},  Port ID (outgoing port): {remote}\n\n");
@@ -351,8 +351,8 @@ Files in this folder
 Things to try (Network tab unless said otherwise)
   Find Weak Points        finds dist4 and dc-sw2 (one uplink), acc-a5 and acc-b5 (one uplink), the lab island, a port used twice (dist3 Gi1/0/10).
   Trace Path              select acc-a1 and core1 (they are on different pages: the path goes through dist1 onto the core page).
-                          Choose Path logic: Spanning tree to see the tree path (grey lines are blocked links); right-click a device > Device tools > Network devices > Set as spanning tree root to pick the root bridge.
-  VLAN view               Network > Network Views > VLAN view on the first page: boxes for VLAN 10 Users, 20 Voice, 30 Servers and 40 Storage (the data centre switches are only in 30 and 40).
+                          Choose Path logic: Spanning tree to see the tree path (gray lines are blocked links); right-click a device > Device tools > Network devices > Set as spanning tree root to pick the root bridge.
+  VLAN view               Network > Network Views > VLAN view on the first page: boxes for VLAN 10 Users, 20 Voice, 30 Servers and 40 Storage (the data center switches are only in 30 and 40).
                           To give your own switch its VLANs: right-click it > Device tools > Network devices > Add VLAN table and paste show vlan brief.
   Failure Test            select dist1 or core1 and see who loses the way to the internet.
   Resilience Map          page 1: Three tier; page 2 and 3: Three tier; page 4: Hub and spoke (br1 is bundled, br2 has one link, br3 has two unbundled links).
@@ -387,7 +387,7 @@ mod tests {
         let (a, c) = (net.find_by_name("acc-a1").unwrap(), net.find_by_name("core1").unwrap());
         assert_eq!(crate::netcheck::trace_path(&net, &doc, a, c, true).map(|t| t.hops.len()), Some(2));
         // The hub-and-spoke page and the three-tier pages are judged for their design.
-        let hub = crate::resilience::analyse(&crate::netcheck::Net::build(&doc, Some(3)), crate::resilience::Design::HubSpoke, 3);
+        let hub = crate::resilience::analyze(&crate::netcheck::Net::build(&doc, Some(3)), crate::resilience::Design::HubSpoke, 3);
         let level = |n: &str| hub.scores.iter().find(|s| s.name == n).unwrap().level;
         assert_eq!((level("br1"), level("br2"), level("br3")), (crate::resilience::Level::Green, crate::resilience::Level::Red, crate::resilience::Level::Amber));
         // Saves as Visio and comes back whole.
@@ -412,7 +412,7 @@ mod tests {
     }
 
     #[test]
-    fn the_example_configs_and_neighbours_draw_a_network_and_the_filters_keep_the_switch_links() {
+    fn the_example_configs_and_neighbors_draw_a_network_and_the_filters_keep_the_switch_links() {
         let topo = crate::topology::parse_both(&example_neighbors(), &example_configs(), "core1");
         assert!(topo.devices.len() >= 27, "{} devices", topo.devices.len());
         let mut filtered = crate::topology::parse_both(&example_neighbors(), &example_configs(), "core1");
@@ -426,7 +426,7 @@ mod tests {
         let mut uplinks = crate::topology::parse_both(&example_neighbors(), &example_configs(), "core1");
         crate::topology::apply_port_filter(&mut uplinks, false, "1/1/*");
         assert!(uplinks.links.iter().all(|l| l.a_port.is_empty() || l.a_port.contains("1/1/")), "{:?}", uplinks.links.iter().map(|l| &l.a_port).collect::<Vec<_>>());
-        // The drift check against the neighbour text: rogue-sw is on the network, not in the drawing.
+        // The drift check against the neighbor text: rogue-sw is on the network, not in the drawing.
         let net = crate::netcheck::Net::build(&example_network(), None);
         let drift: Vec<String> = crate::netplan::drift(&net, &topo).into_iter().map(|d| d.1).collect();
         assert!(drift.iter().any(|t| t.contains("rogue-sw is on the network but not in the drawing")), "{drift:?}");
