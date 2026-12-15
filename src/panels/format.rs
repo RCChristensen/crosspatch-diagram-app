@@ -231,6 +231,7 @@ impl App {
             let mut ea = c.end_arrow;
             let mut rounded = c.rounded;
             let mut arrow_size = c.arrow_size.min(3);
+            let mut label_box = c.label_box.min(100);
             egui::Grid::new("conn").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                 ui.label(&*crate::locale::t("Routing"));
                 egui::ComboBox::from_id_salt("route").selected_text(&*crate::locale::t(routing_label(routing))).show_ui(ui, |ui| {
@@ -258,8 +259,11 @@ impl App {
                     }
                 });
                 ui.end_row();
+                ui.label(&*crate::locale::t("Label box"));
+                ui.add(egui::Slider::new(&mut label_box, 0..=100).suffix(" %")).on_hover_text(&*crate::locale::t("How solid the white box behind this line's text and port names is: 100 % hides what is under it, 0 % shows it through"));
+                ui.end_row();
             });
-            if routing != c.routing || sa != c.start_arrow || ea != c.end_arrow || rounded != c.rounded || arrow_size != c.arrow_size.min(3) {
+            if routing != c.routing || sa != c.start_arrow || ea != c.end_arrow || rounded != c.rounded || arrow_size != c.arrow_size.min(3) || label_box != c.label_box.min(100) {
                 self.checkpoint();
                 let conns = self.selected_conns();
                 for c in self.cur_mut().connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
@@ -271,6 +275,7 @@ impl App {
                     c.end_arrow = ea;
                     c.rounded = rounded;
                     c.arrow_size = arrow_size;
+                    c.label_box = label_box;
                 }
             }
         }

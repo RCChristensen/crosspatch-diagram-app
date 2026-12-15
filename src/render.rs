@@ -781,7 +781,7 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
         job.halign = egui::Align::LEFT;
         let galley = painter.layout_job(job);
         let r = Rect::from_center_size(mid, galley.size() + vec2(6.0, 2.0));
-        painter.rect_filled(r, 2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 235));
+        painter.rect_filled(r, 2.0, c.label_box_color());
         painter.galley(r.min + vec2(3.0, 1.0), galley.clone(), c.style.text_color);
         if c.style.bold {
             let thick = bold_thickness(c.style.font_size * view.zoom);

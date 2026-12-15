@@ -157,6 +157,7 @@ impl App {
             // stays with the shape it belongs to.
             std::mem::swap(&mut c.from, &mut c.to);
             std::mem::swap(&mut c.start_label, &mut c.end_label);
+            std::mem::swap(&mut c.start_label_at, &mut c.end_label_at);
             c.waypoints.reverse();
             c.snap_undo = None;
             if let Some(f) = c.label_at {

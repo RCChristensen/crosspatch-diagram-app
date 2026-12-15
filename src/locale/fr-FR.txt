@@ -1313,6 +1313,16 @@ Connection points removed, with the {} line(s) that were on them	Points de conne
 Direct link (straight, small dots)	Liaison directe (droite, petits points)
 A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair	Une courte ligne droite avec un petit point à chaque extrémité, pour les appareils reliés directement entre eux, comme les ports HA d'une paire de pare-feu
 Direct link: a short straight line with a small dot on each end	Liaison directe : une courte ligne droite avec un petit point à chaque extrémité
+Label box	Cadre d'étiquette
+How solid the white box behind this line's text and port names is: 100 % hides what is under it, 0 % shows it through	Opacité du cadre blanc derrière le texte et les noms de port de cette ligne : 100 % cache ce qui est dessous, 0 % le laisse transparaître
+Label	Étiquette
+The name shown on the device	Le nom affiché sur l'appareil
+The name shown on the device. It follows the Hostname below when you type one (the Model is the fallback); type here to show something else.	Le nom affiché sur l'appareil. Il suit le nom d'hôte ci-dessous quand vous en saisissez un (le modèle sert de repli) ; saisissez ici pour afficher autre chose.
+Unlock Text and Edit	Déverrouiller le texte et modifier
+This shape's text is locked; this unlocks it so you can type a name	Le texte de cette forme est verrouillé ; ceci le déverrouille pour que vous puissiez saisir un nom
+Type the text of this shape or line	Saisir le texte de cette forme ou de cette ligne
+Show this field under the shapes on this page (the same as Data tab > Data Graphics)	Afficher ce champ sous les formes de cette page (comme l'onglet Données > Graphiques de données)
+The IP address is now shown under the shapes (Data tab > Data Graphics changes what is shown)	L'adresse IP est maintenant affichée sous les formes (l'onglet Données > Graphiques de données change ce qui est affiché)
 # Status bar
 Page {} of {} = Page {} sur {}
 {} items selected = {} éléments sélectionnés

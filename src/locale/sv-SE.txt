@@ -1313,6 +1313,16 @@ Connection points removed, with the {} line(s) that were on them	Anslutningspunk
 Direct link (straight, small dots)	Direktlänk (rak, små prickar)
 A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair	En kort rak linje med en liten prick i varje ände, för enheter som är anslutna direkt till varandra, till exempel HA-portarna på ett brandväggspar
 Direct link: a short straight line with a small dot on each end	Direktlänk: en kort rak linje med en liten prick i varje ände
+Label box	Etikettruta
+How solid the white box behind this line's text and port names is: 100 % hides what is under it, 0 % shows it through	Hur ogenomskinlig den vita rutan bakom linjens text och portnamn är: 100 % döljer det som ligger under, 0 % låter det synas igenom
+Label	Etikett
+The name shown on the device	Namnet som visas på enheten
+The name shown on the device. It follows the Hostname below when you type one (the Model is the fallback); type here to show something else.	Namnet som visas på enheten. Det följer värdnamnet nedan när du skriver ett (modellen är reserv); skriv här för att visa något annat.
+Unlock Text and Edit	Lås upp text och redigera
+This shape's text is locked; this unlocks it so you can type a name	Den här formens text är låst; detta låser upp den så att du kan skriva ett namn
+Type the text of this shape or line	Skriv texten för den här formen eller linjen
+Show this field under the shapes on this page (the same as Data tab > Data Graphics)	Visa det här fältet under formerna på sidan (samma som fliken Data > Datagrafik)
+The IP address is now shown under the shapes (Data tab > Data Graphics changes what is shown)	IP-adressen visas nu under formerna (fliken Data > Datagrafik ändrar vad som visas)
 # Status bar
 Page {} of {} = Sida {} av {}
 {} items selected = {} objekt markerade

@@ -378,7 +378,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
     out.push_str(&crate::rack::svg(page));
     let port_spots = net::port_label_layout(page);
     // Port names are drawn after every line, as a top layer.
-    let mut top: Vec<(Pos2, String, Color32)> = Vec::new();
+    let mut top: Vec<(Pos2, String, Color32, Color32)> = Vec::new();
     for (id, path) in page.connector_paths() {
         let Some(c) = page.connector(id) else { continue };
         if path.len() < 2 {
@@ -420,24 +420,24 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             if label.trim().is_empty() {
                 continue;
             }
-            top.push((spot, label.clone(), c.style.line));
+            top.push((spot, label.clone(), c.style.line, c.label_box_color()));
         }
         if !c.text.trim().is_empty() {
             let m = c.label_spot(&path);
             let lines: Vec<&str> = c.text.lines().collect();
             let tw = lines.iter().map(|l| text_w(l, st.font_size, st.bold)).fold(0.0, f32::max);
             let r = Rect::from_center_size(m, vec2(tw + 6.0, lines.len() as f32 * st.font_size * 1.25 + 2.0));
-            draw_rect(&mut out, r, Color32::WHITE, None);
+            draw_rect(&mut out, r, c.label_box_color(), None);
             let mut st2 = *st;
             st2.align = HAlign::Center;
             centered_block(&mut out, &c.text, m, f32::INFINITY, &st2);
         }
     }
 
-    for (spot, label, line) in &top {
+    for (spot, label, line, back) in &top {
         let ls = Style { font_size: 9.0, text_color: Color32::from_gray(30), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
         let r = Rect::from_center_size(*spot, vec2(text_w(label, ls.font_size, false) + 6.0, ls.font_size * 1.3));
-        draw_rect(&mut out, r, Color32::WHITE, Some((*line, 0.75, LinePattern::Solid)));
+        draw_rect(&mut out, r, *back, Some((line.gamma_multiply(back.a() as f32 / 255.0), 0.75, LinePattern::Solid)));
         centered_block(&mut out, label, *spot, r.width(), &ls);
     }
 

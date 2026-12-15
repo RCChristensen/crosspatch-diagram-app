@@ -245,6 +245,8 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
         let v = View { r: &top, m: None, master_id: Some(mid) };
         if let Some(Built::Shape(mut s)) = build(&mut ctx, &v, 0.0, 0) {
             s.center = Pos2::ZERO;
+            // A stencil author's protection (no text edits, no moving) is Visio's own; whoever draws with the shape can rename and resize it.
+            s.lock = Lock::default();
             if s.text.trim() == name.trim() {
                 s.text.clear();
             }

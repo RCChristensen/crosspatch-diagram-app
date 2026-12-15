@@ -37,6 +37,52 @@ pub fn set_field(s: &mut Shape, label: &str, value: &str) -> bool {
     }
 }
 
+/// The Hostname written on a shape (empty if none).
+pub fn hostname_of(s: &Shape) -> String {
+    s.data.iter().find(|d| d.label.eq_ignore_ascii_case("Hostname")).map(|d| d.value.trim().to_string()).unwrap_or_default()
+}
+
+/// A device is named by its hostname: when the Hostname changed from `old` to what the shape has now, the first line of its label becomes the hostname
+/// (the other lines stay). With the hostname emptied, the label goes back to the Model if the shape has one (it keeps what it says otherwise), but only
+/// if it was still showing the old hostname. Returns true if the label changed.
+pub fn name_from_hostname(s: &mut Shape, old: &str) -> bool {
+    let new = hostname_of(s);
+    let old = old.trim();
+    if new == old || !takes_data(s) {
+        return false;
+    }
+    let first = s.text.lines().next().unwrap_or("").trim().to_string();
+    let name = if !new.is_empty() {
+        new
+    } else {
+        if first != old {
+            return false;
+        }
+        match s.data.iter().find(|d| d.label.eq_ignore_ascii_case("Model")).map(|d| d.value.trim().to_string()).filter(|v| !v.is_empty()) {
+            Some(model) => model,
+            None => return false,
+        }
+    };
+    if first == name {
+        return false;
+    }
+    set_first_line(s, &name);
+    true
+}
+
+/// The name shown on a shape: the first line of its label.
+pub fn first_line(s: &Shape) -> String {
+    s.text.lines().next().unwrap_or("").trim().to_string()
+}
+
+/// Put `name` as the first line of the shape's label (any other lines stay).
+pub fn set_first_line(s: &mut Shape, name: &str) {
+    let rest: Vec<&str> = s.text.lines().skip(1).collect();
+    s.text = std::iter::once(name).chain(rest).collect::<Vec<_>>().join("\n");
+    // Formatting by letter no longer lines up with the new text.
+    s.rich.clear();
+}
+
 impl App {
     /// How many selected shapes a data field can be set on.
     pub fn data_targets(&self) -> Vec<u64> {
@@ -63,14 +109,23 @@ impl App {
         let value = e.value.trim().to_string();
         self.checkpoint();
         let (mut changed, mut ids_done) = (0, Vec::new());
+        // The first address on the page starts being shown under the shapes (see `Page::show_first_ip`).
+        let page_had_ip = self.cur().shapes.iter().any(|s| crate::findlayers::ip_field(s).is_some());
         for id in &e.ids {
             if let Some(s) = self.cur_mut().shape_mut(*id) {
+                let old_host = hostname_of(s);
                 if set_field(s, &label, &value) {
                     changed += 1;
                 }
+                name_from_hostname(s, &old_host);
                 ids_done.push(*id);
             }
         }
+        if !page_had_ip
+            && let Some(label) = ids_done.iter().find_map(|id| self.cur().shape(*id).and_then(crate::findlayers::ip_field).map(|(l, _)| l.to_string()))
+            && !self.cur().data_graphics.iter().any(|g| g.eq_ignore_ascii_case(&label)) {
+                self.cur_mut().data_graphics.push(label);
+            }
         for id in &ids_done {
             self.sync_stack_mates(*id);
         }
@@ -138,6 +193,101 @@ impl App {
 mod tests {
     use super::*;
     use eframe::egui::pos2;
+
+    #[test]
+    fn a_device_is_named_by_its_hostname_with_the_model_as_the_fallback() {
+        let mut s = Shape::new(1, ShapeKind::Switch, pos2(0.0, 0.0));
+        s.text = "PA-1420\n10.0.0.1".into();
+        s.data = vec![DataField { label: "Model".into(), value: "PA-1420".into() }];
+        s.rich = vec![CharStyle::default(); s.text.chars().count()];
+        // No hostname: the label stays the model.
+        assert!(!name_from_hostname(&mut s, ""));
+        assert_eq!(s.text, "PA-1420\n10.0.0.1");
+        // A hostname typed: the name changes, the other lines stay, the letter-by-letter formatting is dropped.
+        set_field(&mut s, "Hostname", "fw-edge-1");
+        assert!(name_from_hostname(&mut s, ""));
+        assert_eq!(s.text, "fw-edge-1\n10.0.0.1");
+        assert!(s.rich.is_empty());
+        // Changed again: follows.
+        set_field(&mut s, "hostname", "fw-edge-2");
+        assert!(name_from_hostname(&mut s, "fw-edge-1"));
+        assert_eq!(s.text, "fw-edge-2\n10.0.0.1");
+        // The hostname emptied: back to the model.
+        set_field(&mut s, "Hostname", "");
+        assert!(name_from_hostname(&mut s, "fw-edge-2"));
+        assert_eq!(s.text, "PA-1420\n10.0.0.1");
+        // A name typed over by hand is not taken away when the hostname is later cleared.
+        set_field(&mut s, "Hostname", "fw-edge-3");
+        name_from_hostname(&mut s, "");
+        set_first_line(&mut s, "Palo HA pair");
+        set_field(&mut s, "Hostname", "");
+        assert!(!name_from_hostname(&mut s, "fw-edge-3"));
+        assert_eq!(first_line(&s), "Palo HA pair");
+        // A free text box is not a device and is left alone; a device with no label at all gets its hostname as the label.
+        let mut t = Shape::new(2, ShapeKind::Text, pos2(0.0, 0.0));
+        set_field(&mut t, "Hostname", "x");
+        assert!(!name_from_hostname(&mut t, ""));
+        let mut bare = Shape::new(3, ShapeKind::Switch, pos2(0.0, 0.0));
+        set_field(&mut bare, "Hostname", "sw9");
+        assert!(name_from_hostname(&mut bare, ""));
+        assert_eq!(bare.text, "sw9");
+    }
+
+    #[test]
+    fn the_first_ip_address_typed_on_a_page_is_shown_under_the_shapes_and_a_choice_to_hide_it_sticks() {
+        let mut app = App::with_ctx(&egui::Context::default(), None, vec![], false);
+        app.doc = Document::blank();
+        let a = app.add_shape(ShapeKind::Switch, pos2(100.0, 100.0));
+        let b = app.add_shape(ShapeKind::Switch, pos2(300.0, 100.0));
+        assert!(app.cur().data_graphics.is_empty());
+        // A Hostname alone shows nothing under the shape.
+        set_field(app.cur_mut().shape_mut(a).unwrap(), "Hostname", "fw1");
+        assert!(!app.cur_mut().show_first_ip(a, false));
+        // The first address typed turns the display on, under the label the person used.
+        set_field(app.cur_mut().shape_mut(a).unwrap(), "IP Address", "10.0.0.1");
+        assert!(app.cur_mut().show_first_ip(a, false));
+        assert_eq!(app.cur().data_graphics, ["IP Address"]);
+        let lines = crate::datalink::data_lines(app.cur(), app.cur().shape(a).unwrap());
+        assert_eq!(lines, ["IP Address: 10.0.0.1"]);
+        // Editing the same address again changes nothing.
+        assert!(!app.cur_mut().show_first_ip(a, true));
+        // Turned off by the person, it stays off when the next device gets an address.
+        app.cur_mut().data_graphics.clear();
+        set_field(app.cur_mut().shape_mut(b).unwrap(), "IP Address", "10.0.0.2");
+        assert!(!app.cur_mut().show_first_ip(b, false));
+        assert!(app.cur().data_graphics.is_empty());
+        // The several-shapes window does the same on a fresh page.
+        let mut app = App::with_ctx(&egui::Context::default(), None, vec![], false);
+        app.doc = Document::blank();
+        let (a, b) = (app.add_shape(ShapeKind::Switch, pos2(100.0, 100.0)), app.add_shape(ShapeKind::Switch, pos2(300.0, 100.0)));
+        app.selection = vec![Sel::Shape(a), Sel::Shape(b)];
+        app.start_multi_field();
+        let e = app.multi_field.as_mut().unwrap();
+        e.label = "IP address".into();
+        e.value = "10.9.9.9".into();
+        assert!(app.apply_multi_field());
+        assert_eq!(app.cur().data_graphics, ["IP address"]);
+    }
+
+    #[test]
+    fn setting_the_hostname_on_several_shapes_at_once_renames_each() {
+        let mut app = App::with_ctx(&egui::Context::default(), None, vec![], false);
+        app.doc = Document::blank();
+        let a = app.add_shape(ShapeKind::Switch, pos2(100.0, 100.0));
+        let b = app.add_shape(ShapeKind::Switch, pos2(300.0, 100.0));
+        for id in [a, b] {
+            app.cur_mut().shape_mut(id).unwrap().text = "PA-1420".into();
+        }
+        app.selection = vec![Sel::Shape(a), Sel::Shape(b)];
+        app.start_multi_field();
+        let e = app.multi_field.as_mut().unwrap();
+        e.label = "Hostname".into();
+        e.value = "fw-pair".into();
+        assert!(app.apply_multi_field());
+        for id in [a, b] {
+            assert_eq!(app.cur().shape(id).unwrap().text, "fw-pair");
+        }
+    }
 
     #[test]
     fn one_field_is_set_on_every_selected_shape_with_one_undo() {

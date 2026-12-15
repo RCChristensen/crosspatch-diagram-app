@@ -72,8 +72,30 @@ const DATA_BOX_GAP: f32 = 4.0;
 /// Widths for the field-name and value boxes of a data row: they split the width the panel has left
 /// (a third and two thirds), after the remove button, and never get too small to type in.
 pub fn data_box_widths(ui: &egui::Ui) -> (f32, f32) {
-    let room = (ui.available_width() - 28.0 - 2.0 * DATA_BOX_GAP).max(120.0);
+    let room = (ui.available_width() - 28.0 - 24.0 - 2.0 * DATA_BOX_GAP).max(120.0);
     ((room / 3.0).max(48.0), (room * 2.0 / 3.0).max(72.0))
+}
+
+/// A shape's IP address field (any capitals) with its value, when it has one filled in.
+pub fn ip_field(s: &Shape) -> Option<(&str, &str)> {
+    s.data.iter().find(|d| d.label.trim().eq_ignore_ascii_case("ip address") && !d.value.trim().is_empty()).map(|d| (d.label.as_str(), d.value.as_str()))
+}
+
+impl Page {
+    /// The first IP address typed on a page starts being shown under the shapes, as the drawn-from-neighbors pages do, so nobody has to find Data Graphics to
+    /// see it. `had_ip` is whether the shape had one before. Once any shape has an address the choice is the person's (an off switch stays off).
+    /// Returns true if it turned the display on.
+    pub fn show_first_ip(&mut self, id: u64, had_ip: bool) -> bool {
+        if had_ip {
+            return false;
+        }
+        let Some(label) = self.shape(id).and_then(ip_field).map(|(l, _)| l.to_string()) else { return false };
+        if self.data_graphics.iter().any(|g| g.eq_ignore_ascii_case(&label)) || self.shapes.iter().any(|o| o.id != id && ip_field(o).is_some()) {
+            return false;
+        }
+        self.data_graphics.push(label);
+        true
+    }
 }
 
 /// Network-friendly presets for new shape data fields.
@@ -256,9 +278,38 @@ impl App {
         let mut remove = None;
         // The boxes share whatever width the panel has: wider panel, wider boxes.
         let (label_w, value_w) = data_box_widths(ui);
+        // The name shown on the device, right here: it follows the Hostname when one is typed, and can be typed over for something else.
+        if let Some(s) = self.cur().shape(id).filter(|s| crate::multifield::takes_data(s)) {
+            let shown = crate::multifield::first_line(s);
+            let mut name = shown.clone();
+            ui.horizontal(|ui| {
+                ui.spacing_mut().item_spacing.x = DATA_BOX_GAP;
+                ui.add_sized([label_w, 18.0], egui::Label::new(&*crate::locale::t("Label")));
+                ui.add(egui::TextEdit::singleline(&mut name).desired_width(value_w).hint_text(&*crate::locale::t("The name shown on the device")))
+                    .on_hover_text(&*crate::locale::t("The name shown on the device. It follows the Hostname below when you type one (the Model is the fallback); type here to show something else."));
+            });
+            if name != shown {
+                let typing = ui.ctx().egui_wants_keyboard_input();
+                if !typing || self.undo.is_empty() {
+                    self.checkpoint();
+                } else {
+                    self.dirty = true;
+                }
+                if let Some(s) = self.cur_mut().shape_mut(id) {
+                    crate::multifield::set_first_line(s, name.trim_end());
+                }
+            }
+        }
+        // Which fields the page shows under its shapes (Data tab > Data Graphics): a tick beside each field turns one on or off here too.
+        let shown_now = self.cur().data_graphics.clone();
+        let mut show_toggle: Option<(String, bool)> = None;
         for (i, d) in data.iter_mut().enumerate() {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = DATA_BOX_GAP;
+                let mut shown = shown_now.contains(&d.label);
+                if ui.add_enabled(!d.label.trim().is_empty(), egui::Checkbox::without_text(&mut shown)).on_hover_text(&*crate::locale::t("Show this field under the shapes on this page (the same as Data tab > Data Graphics)")).changed() {
+                    show_toggle = Some((d.label.clone(), shown));
+                }
                 ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(label_w).hint_text(&*crate::locale::t("Field")));
                 ui.add(egui::TextEdit::singleline(&mut d.value).desired_width(value_w).hint_text(&*crate::locale::t("Value")));
                 if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Remove field")).clicked() {
@@ -268,6 +319,14 @@ impl App {
         }
         if let Some(i) = remove {
             data.remove(i);
+        }
+        if let Some((label, on)) = show_toggle {
+            self.checkpoint();
+            let dg = &mut self.cur_mut().data_graphics;
+            dg.retain(|x| *x != label);
+            if on {
+                dg.push(label);
+            }
         }
         ui.horizontal_wrapped(|ui| {
             ui.spacing_mut().item_spacing = vec2(4.0, 4.0);
@@ -293,8 +352,15 @@ impl App {
             } else {
                 self.dirty = true;
             }
+            let old_host = before.iter().find(|d| d.label.eq_ignore_ascii_case("Hostname")).map(|d| d.value.clone()).unwrap_or_default();
+            let had_ip = before.iter().any(|d| d.label.trim().eq_ignore_ascii_case("ip address") && !d.value.trim().is_empty());
             if let Some(s) = self.cur_mut().shape_mut(id) {
                 s.data = data;
+                // The device is named by its hostname.
+                crate::multifield::name_from_hostname(s, &old_host);
+            }
+            if self.cur_mut().show_first_ip(id, had_ip) {
+                self.status = "The IP address is now shown under the shapes (Data tab > Data Graphics changes what is shown)".into();
             }
             self.sync_stack_mates(id);
         }

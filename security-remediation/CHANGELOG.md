@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.9.1 (installer `dist/Diagram++-0.9.1.dmg`, tag `v0.9.1`, 2026-12-15)
+
+Security-relevant changes since 0.9.0 (details: `REMAINING-ISSUES.md` item 87). **No new library, no network code, no `unsafe`, no new entitlement.** A device's label follows its Hostname, the first IP address typed on a page is shown under the shapes, port names can be slid along a line, a line's label box has an opacity (0 to 100, clamped when drawn), and shapes from an imported Visio stencil no longer carry the stencil author's lock flags. All of it works on text and numbers already held in the drawing; the Diagram++ file format gained three optional fields that are left out when unused. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 713 tests and the three language hunts: clean.
+
 ## 0.9.0 (installer `dist/Diagram++-0.9.0.dmg`, tag `v0.9.0`, 2026-12-15)
 
 Security-relevant changes since 0.8.2 (details: `REMAINING-ISSUES.md` item 86). **No new library, no network code, no `unsafe`, no new entitlement.** Only the lowest text size changed (the size list, the Format panel and the shrink button now reach 4 pt; the drawing code already kept every size between 1 and 1,500 pixels and the file readers already clamped to 4 to 200 pt). `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 707 tests and the three language hunts: clean.

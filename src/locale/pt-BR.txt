@@ -1313,6 +1313,16 @@ Connection points removed, with the {} line(s) that were on them	Pontos de conex
 Direct link (straight, small dots)	Link direto (reto, pontos pequenos)
 A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair	Uma linha reta curta com um ponto pequeno em cada extremidade, para dispositivos ligados diretamente um ao outro, como as portas HA de um par de firewalls
 Direct link: a short straight line with a small dot on each end	Link direto: uma linha reta curta com um ponto pequeno em cada extremidade
+Label box	Caixa do rótulo
+How solid the white box behind this line's text and port names is: 100 % hides what is under it, 0 % shows it through	Quão opaca é a caixa branca atrás do texto e dos nomes de porta desta linha: 100 % esconde o que está por baixo, 0 % deixa aparecer
+Label	Rótulo
+The name shown on the device	O nome mostrado no dispositivo
+The name shown on the device. It follows the Hostname below when you type one (the Model is the fallback); type here to show something else.	O nome mostrado no dispositivo. Ele acompanha o nome do host abaixo quando você digita um (o modelo é a alternativa); digite aqui para mostrar outra coisa.
+Unlock Text and Edit	Desbloquear texto e editar
+This shape's text is locked; this unlocks it so you can type a name	O texto desta forma está bloqueado; isto o desbloqueia para que você possa digitar um nome
+Type the text of this shape or line	Digite o texto desta forma ou linha
+Show this field under the shapes on this page (the same as Data tab > Data Graphics)	Mostrar este campo abaixo das formas desta página (o mesmo que a guia Dados > Gráficos de dados)
+The IP address is now shown under the shapes (Data tab > Data Graphics changes what is shown)	O endereço IP agora é mostrado abaixo das formas (a guia Dados > Gráficos de dados muda o que é mostrado)
 # Status bar
 Page {} of {} = Página {} de {}
 {} items selected = {} itens selecionados

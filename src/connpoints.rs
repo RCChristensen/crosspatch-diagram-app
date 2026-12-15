@@ -780,6 +780,36 @@ mod tests {
     }
 
     #[test]
+    fn the_box_behind_a_lines_text_has_its_own_opacity_that_is_kept_and_reaches_the_exports() {
+        let mut app = app();
+        let (a, b) = two(&mut app);
+        let id = app.doc.alloc_id();
+        let mut c = Connector::new(id, End::Shape { shape: a }, End::Shape { shape: b }, Routing::Straight);
+        c.text = "uplink".into();
+        c.start_label = "Gi1/0/1".into();
+        assert_eq!((c.label_box, c.label_box_color().a()), (92, 235), "as it always was");
+        app.cur_mut().connectors.push(c);
+        let plain = crate::export::page_to_svg(app.cur(), &Default::default());
+        assert!(plain.contains("rgba(255,255,255,0.922)"), "the usual box is the 92 % white it always was");
+        app.cur_mut().connectors.iter_mut().find(|c| c.id == id).unwrap().label_box = 30;
+        let svg = crate::export::page_to_svg(app.cur(), &Default::default());
+        assert!(svg.matches("rgba(255,255,255,0.302)").count() >= 2, "the text box and the port name box are both see-through: {}", svg.lines().filter(|l| l.contains("rgba")).collect::<Vec<_>>().join("\n"));
+        let c = app.cur().connector(id).unwrap();
+        assert_eq!(c.label_box_color().a(), 77);
+        // A saved copy keeps it, and one that never had it reads as the usual.
+        let json = serde_json::to_string(c).unwrap();
+        assert!(json.contains("label_box"));
+        assert_eq!(serde_json::from_str::<Connector>(&json).unwrap().label_box, 30);
+        let usual = serde_json::to_string(&Connector::new(9, End::Free(pos2(0.0, 0.0)), End::Free(pos2(5.0, 5.0)), Routing::Straight)).unwrap();
+        assert!(!usual.contains("label_box"), "nothing extra is saved for the usual box");
+        assert_eq!(serde_json::from_str::<Connector>(&usual).unwrap().label_box, 92);
+        // A damaged number never gives a wild color.
+        let mut c2 = c.clone();
+        c2.label_box = 250;
+        assert_eq!(c2.label_box_color().a(), 255);
+    }
+
+    #[test]
     fn odd_points_never_crash() {
         let mut s = Shape::new(1, ShapeKind::Switch, pos2(0.0, 0.0));
         s.custom_points = vec![pos2(f32::NAN, 0.0), pos2(1e30, -1e30)];

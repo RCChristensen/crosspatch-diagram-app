@@ -1,5 +1,15 @@
 # Diagram++ change log
 
+## 0.9.1 (installer `dist/Diagram++-0.9.1.dmg`, tag `v0.9.1`, 2026-12-15)
+
+0.9.0 plus the work below. A patch of what changed since 0.9.0 is `patches/0018-0.9.0-to-0.9.1.patch`. Test count 713. **No new library, no network code, no new entitlement, no change to the build-time rules.**
+
+Fields under the shape. The first IP address typed on a page (in Shape Data, or with "set a field on several shapes") now starts being shown under the shapes by itself, the way the pages drawn from neighbors already did; it was only reachable through Data tab > Data Graphics before. Each field in Shape Data also has a tick to show or hide it under the shapes (the same choice as Data Graphics, for the whole page), and once any shape has an address, hiding it stays hidden. Nine new messages in total with the device-name work below, in all seven languages; no library, network or build change.
+
+Device names and port names. A device's label now follows its Hostname: typing a Hostname (in Shape Data, or with "set a field on several shapes") makes it the first line of the label, the other lines stay, and emptying it puts the Model back (a name typed over by hand is left alone). Shape Data has a "Label" box at the top for changing the name directly. Shapes dragged out of an imported Visio stencil no longer carry the stencil author's locks (they made Edit Text do nothing on the Palo Alto firewalls), and Edit Text on a shape whose text is locked now says "Unlock Text and Edit" and does it. The port names at the ends of a selected line can be dragged along the line (Reset label position puts them back; Reverse direction takes them with the names). Eight new messages in all seven languages; no library, network or build change.
+
+Label box opacity. Each line has a "Label box" slider (0 to 100 %, in the Format panel under the line's arrow size) for how solid the white box behind its text and its port names is; it was always 92 %, which is still the usual. It applies on the screen, in the SVG and PNG exports and in the PDF, and is saved in Diagram++ files (nothing extra is saved for the usual 92 %). Visio files do not carry it, so a line reopened from Visio has the usual box. Two new messages in all seven languages; no library, network or build change.
+
 ## 0.9.0 (installer `dist/Diagram++-0.9.0.dmg`, tag `v0.9.0`, 2026-12-15)
 
 0.8.2 plus the work below. A patch of what changed since 0.8.2 is `patches/0017-0.8.2-to-0.9.0.patch`. Test count 707. **No new library, no network code, no new entitlement, no change to the build-time rules.**

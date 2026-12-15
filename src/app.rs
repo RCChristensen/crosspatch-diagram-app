@@ -181,6 +181,11 @@ pub enum Drag {
     Label {
         id: u64,
     },
+    /// The port name at one end of a line (`start`: the first end) being slid along the line.
+    PortLabel {
+        id: u64,
+        start: bool,
+    },
     /// A guide line pulled out of a ruler (or grabbed on the page), by its place in the page's list.
     Guide {
         idx: usize,

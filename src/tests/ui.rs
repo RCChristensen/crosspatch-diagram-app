@@ -2518,3 +2518,27 @@ fn text_can_be_as_small_as_4_points_and_stays_that_small_after_a_visio_save() {
     let sizes: Vec<f32> = back.pages[0].shapes.iter().map(|s| s.style.font_size).collect();
     assert!(sizes.iter().any(|s| (s - 5.0).abs() < 0.05), "{sizes:?}");
 }
+
+#[test]
+fn edit_text_on_a_firewall_from_the_palo_alto_stencil_opens_the_editor_and_keeps_it_open() {
+    let mut h = Harness::new();
+    let item = crate::stencils::bundled().into_iter().flat_map(|s| s.items).find(|i| i.name.contains("PA-1420")).expect("the stencil has a PA-1420");
+    let id = h.app.doc.alloc_id();
+    let mut s = item.shape.clone();
+    s.id = id;
+    s.center = pos2(700.0, 400.0);
+    s.size = crate::stencils::dropped_size(s.size);
+    h.app.cur_mut().shapes.push(s);
+    h.app.selection = vec![Sel::Shape(id)];
+    let before = h.shape(id).text.clone();
+    h.app.start_edit(Sel::Shape(id), None);
+    assert_eq!(h.app.editing, Some(Sel::Shape(id)), "locked? {:?} status {}", h.shape(id).lock, h.app.status);
+    h.frame();
+    h.frame();
+    assert_eq!(h.app.editing, Some(Sel::Shape(id)), "still editing after drawing (text was {before:?})");
+    h.key(Key::A, Modifiers::COMMAND);
+    h.type_text("fw-edge-1");
+    h.click(h.screen(pos2(1100.0, 900.0)));
+    assert_eq!(h.app.editing, None);
+    assert!(h.shape(id).text.contains("fw-edge-1"), "{:?}", h.shape(id).text);
+}

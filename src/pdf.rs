@@ -480,7 +480,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         }
         let port_spots = crate::netdocs::port_label_layout(page);
         // Port names are drawn after every line, as a top layer.
-        let mut top: Vec<(Pos2, String, Color32)> = Vec::new();
+        let mut top: Vec<(Pos2, String, Color32, Color32)> = Vec::new();
         for (id, path) in page.connector_paths() {
             let Some(c) = page.connector(id) else { continue };
             if path.len() < 2 {
@@ -555,7 +555,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                     if label.trim().is_empty() {
                         continue;
                     }
-                    top.push((spot, label.clone(), c.style.line));
+                    top.push((spot, label.clone(), c.style.line, c.label_box_color()));
                 }
             }
             if !c.text.trim().is_empty() {
@@ -564,18 +564,18 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 let tw = lines.iter().map(|l| text_w(l, st.font_size, st.bold)).fold(0.0, f32::max);
                 let th = lines.len() as f32 * st.font_size * 1.2;
                 let r = eframe::egui::Rect::from_center_size(mid, eframe::egui::vec2(tw + 6.0, th + 2.0));
-                cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(Color32::WHITE), None);
+                cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(c.label_box_color()), None);
                 let mut s2 = *st;
                 s2.align = HAlign::Center;
                 cv.text(&lines, &s2, pos2(r.min.x, r.min.y + 1.0), r.width(), 0.0);
             }
         }
 
-        for (spot, label, line) in &top {
+        for (spot, label, line, back) in &top {
             let ls = Style { font_size: 9.0, text_color: Color32::from_gray(30), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
             let tw = text_w(label, ls.font_size, false);
             let r = eframe::egui::Rect::from_center_size(*spot, eframe::egui::vec2(tw + 6.0, ls.font_size * 1.3));
-            cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(Color32::WHITE), Some((*line, 0.75, LinePattern::Solid)));
+            cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(*back), Some((line.gamma_multiply(back.a() as f32 / 255.0), 0.75, LinePattern::Solid)));
             cv.text(std::slice::from_ref(label), &ls, pos2(r.min.x, r.min.y + 0.5), r.width(), 0.0);
         }
 

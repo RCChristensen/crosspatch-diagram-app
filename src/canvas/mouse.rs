@@ -95,6 +95,12 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                 Drag::MovePoint { id, idx }
             }
             _ => match hit {
+                // The port name next to a connection point of the selected line is grabbed and slid along the line.
+                _ if crate::linelabels::port_label_target(app, start, view.zoom).is_some() => {
+                    let (id, at_start) = crate::linelabels::port_label_target(app, start, view.zoom).unwrap();
+                    app.checkpoint();
+                    Drag::PortLabel { id, start: at_start }
+                }
                 Hit::Rotate(id) => {
                     app.checkpoint();
                     Drag::Rotate { id }
@@ -574,6 +580,10 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
         Drag::Label { id } => {
             let id = *id;
             crate::linelabels::move_label(app, id, p);
+        }
+        Drag::PortLabel { id, start } => {
+            let (id, start) = (*id, *start);
+            crate::linelabels::move_port_label(app, id, start, p);
         }
         Drag::Rotate { id } => {
             let id = *id;

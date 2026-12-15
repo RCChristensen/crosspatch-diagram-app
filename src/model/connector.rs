@@ -127,6 +127,15 @@ pub struct Connector {
     /// How big the arrowheads are: 0 small, 1 medium (the usual), 2 large, 3 extra large (see `ARROW_SCALES`).
     #[serde(default = "medium_arrow", skip_serializing_if = "is_medium_arrow")]
     pub arrow_size: u8,
+    /// How solid the white box behind the line's text and its port names is, in percent (0 shows what is underneath, 100 hides it).
+    #[serde(default = "usual_label_box", skip_serializing_if = "is_usual_label_box")]
+    pub label_box: u8,
+    /// How far along the line, from its own end, the start / end port name sits, as a fraction of the line's length (None: where it is put automatically).
+    /// Dragged with the pointer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start_label_at: Option<f32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub end_label_at: Option<f32>,
     /// Where the label sits along the line, as a fraction of its length (None: in the middle). Dragged with the pointer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label_at: Option<f32>,
@@ -204,6 +213,17 @@ pub const ARROW_SIZE_NAMES: [&str; 4] = ["Small", "Medium", "Large", "Extra larg
 /// Visio's own arrow size numbers for the same four (its BeginArrowSize and EndArrowSize cells run 0 to 6; 2 is its medium).
 pub const VISIO_ARROW_SIZES: [u8; 4] = [1, 2, 4, 6];
 
+/// The usual solidity of the box behind a line's text: 92 % (what it always was, 235 of 255).
+pub const USUAL_LABEL_BOX: u8 = 92;
+
+pub(super) fn usual_label_box() -> u8 {
+    USUAL_LABEL_BOX
+}
+
+pub(super) fn is_usual_label_box(n: &u8) -> bool {
+    *n == USUAL_LABEL_BOX
+}
+
 pub(super) fn medium_arrow() -> u8 {
     1
 }
@@ -213,6 +233,11 @@ pub(super) fn is_medium_arrow(n: &u8) -> bool {
 }
 
 impl Connector {
+    /// The white box behind this line's text and port names, with the see-through the line asks for (a damaged number counts as 100).
+    pub fn label_box_color(&self) -> Color32 {
+        Color32::from_rgba_unmultiplied(255, 255, 255, (self.label_box.min(100) as f32 * 2.55).round() as u8)
+    }
+
     /// The size factor of this line's arrowheads (a damaged size counts as medium).
     pub fn arrow_scale(&self) -> f32 {
         ARROW_SCALES.get(self.arrow_size as usize).copied().unwrap_or(1.0)
@@ -258,8 +283,11 @@ impl Connector {
             snap_undo: None,
             dimension: false,
             label_at: None,
+            start_label_at: None,
+            end_label_at: None,
             rounded: false,
             arrow_size: 1,
+            label_box: USUAL_LABEL_BOX,
         }
     }
 }

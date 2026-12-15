@@ -43,6 +43,36 @@ pub fn port_label_spots(path: &[Pos2]) -> (Pos2, Pos2) {
     (side(along(path, d)), side(along(&rev, d)))
 }
 
+/// A port name that has been slid along its line: `f` of the line's length from its own end (`from_end` for the end name), on the side of the line the
+/// automatic spot `auto` is on.
+fn slid_spot(path: &[Pos2], f: f32, auto: Pos2, from_end: bool, label: &str) -> Pos2 {
+    let total: f32 = path.windows(2).map(|w| w[0].distance(w[1])).sum();
+    if !f.is_finite() || total <= 1e-3 || path.len() < 2 {
+        return auto;
+    }
+    let pts: Vec<Pos2> = if from_end { path.iter().rev().copied().collect() } else { path.to_vec() };
+    let (p, dir) = along(&pts, f.clamp(0.0, 1.0) * total);
+    let normal = vec2(-dir.y, dir.x);
+    let side = if (auto - p).dot(normal) < 0.0 { -1.0 } else { 1.0 };
+    let w = label.chars().count() as f32 * 5.5 + 8.0;
+    p + normal * (9.0 + w * 0.5 * dir.y.abs()) * side
+}
+
+/// Which port name of this line is under `p` (`Some(true)`: the start's, `Some(false)`: the end's), judged by where the page draws them.
+pub fn port_label_hit(page: &Page, c: &Connector, p: Pos2, zoom: f32) -> Option<bool> {
+    if c.start_label.trim().is_empty() && c.end_label.trim().is_empty() {
+        return None;
+    }
+    let (a, b) = *port_label_layout(page).get(&c.id)?;
+    [(true, a, &c.start_label), (false, b, &c.end_label)].into_iter().find_map(|(start, spot, label)| {
+        if label.trim().is_empty() {
+            return None;
+        }
+        let r = Rect::from_center_size(spot, vec2(label.chars().count() as f32 * 5.5 + 8.0, 13.0)).expand(3.0 / zoom.max(0.01));
+        r.contains(p).then_some(start)
+    })
+}
+
 /// A device with at least this many links is a hub whose port labels are moved to the far ends.
 const HUB_LINKS: usize = 5;
 /// Distance of the lower device's own port label from the device, and the gap to the upstream label above it.
@@ -186,6 +216,9 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
             let b = place(&mut taken, &rev, &c.end_label, None, outer_b);
             (a, b)
         };
+        // A port name the person has slid along the line stays where they put it.
+        let a = c.start_label_at.filter(|_| !c.start_label.trim().is_empty()).map_or(a, |f| slid_spot(&path, f, a, false, &c.start_label));
+        let b = c.end_label_at.filter(|_| !c.end_label.trim().is_empty()).map_or(b, |f| slid_spot(&path, f, b, true, &c.end_label));
         out.insert(id, (a, b));
     }
     out
@@ -203,7 +236,7 @@ pub fn draw_port_labels(painter: &Painter, view: &View, path: &[Pos2], c: &Conne
         }
         let g = painter.layout_no_wrap(label.clone(), FontId::proportional(size), Color32::from_gray(30));
         let r = Rect::from_center_size(view.to_screen(spot), g.size() + vec2(6.0, 2.0));
-        painter.rect(r, 2.0, Color32::from_rgba_unmultiplied(255, 255, 255, 235), Stroke::new(1.0, c.style.line.gamma_multiply(0.6)), egui::StrokeKind::Inside);
+        painter.rect(r, 2.0, c.label_box_color(), Stroke::new(1.0, c.style.line.gamma_multiply(0.6 * c.label_box.min(100) as f32 / 100.0)), egui::StrokeKind::Inside);
         painter.galley(r.min + vec2(3.0, 1.0), g, Color32::from_gray(30));
     }
 }

@@ -33,10 +33,34 @@ pub fn move_label(app: &mut App, id: u64, p: Pos2) {
     }
 }
 
+/// The line and end whose port name is under `p`, when exactly one line is selected.
+pub fn port_label_target(app: &App, p: Pos2, zoom: f32) -> Option<(u64, bool)> {
+    let [Sel::Conn(id)] = app.selection[..] else { return None };
+    let c = app.cur().connector(id)?;
+    crate::netdocs::port_label_hit(app.cur(), c, p, zoom).map(|start| (id, start))
+}
+
+/// Slide the port name at one end of line `id` to the spot of the line nearest the pointer (kept as a fraction of the line's length from that end).
+pub fn move_port_label(app: &mut App, id: u64, start: bool, p: Pos2) {
+    let Some(c) = app.cur().connector(id) else { return };
+    let mut path = app.cur().connector_path(c);
+    if !start {
+        path.reverse();
+    }
+    let f = polyline_fraction(&path, p).clamp(0.0, 0.95);
+    if let Some(c) = app.cur_mut().connectors.iter_mut().find(|c| c.id == id) {
+        if start {
+            c.start_label_at = Some(f);
+        } else {
+            c.end_label_at = Some(f);
+        }
+    }
+}
+
 impl App {
     /// Right-click > Reset label position: the labels of the selected lines go back to the middle.
     pub fn reset_label_positions(&mut self) {
-        let ids: Vec<u64> = self.selected_conns().into_iter().filter(|id| self.cur().connector(*id).is_some_and(|c| c.label_at.is_some())).collect();
+        let ids: Vec<u64> = self.selected_conns().into_iter().filter(|id| self.cur().connector(*id).is_some_and(|c| c.label_at.is_some() || c.start_label_at.is_some() || c.end_label_at.is_some())).collect();
         if ids.is_empty() {
             self.status = "Those labels are already in the middle of their lines".into();
             return;
@@ -44,6 +68,8 @@ impl App {
         self.checkpoint();
         for c in self.cur_mut().connectors.iter_mut().filter(|c| ids.contains(&c.id)) {
             c.label_at = None;
+            c.start_label_at = None;
+            c.end_label_at = None;
         }
         self.status = "Label back in the middle of the line".into();
     }
@@ -68,6 +94,46 @@ mod tests {
         c.text = "uplink".into();
         a.cur_mut().connectors.push(c);
         (a, cid)
+    }
+
+    #[test]
+    fn a_port_name_slides_along_the_line_from_its_own_end_is_grabbed_where_it_is_drawn_and_resets() {
+        let (mut a, cid) = app_with_line();
+        {
+            let c = a.cur_mut().connectors.iter_mut().find(|c| c.id == cid).unwrap();
+            c.start_label = "Gi1/0/1".into();
+            c.end_label = "Te1/1/2".into();
+        }
+        let page_spots = |a: &App| *crate::netdocs::port_label_layout(a.cur()).get(&cid).unwrap();
+        let (s0, e0) = page_spots(&a);
+        // Grabbed where it is drawn, and only there.
+        let c = a.cur().connector(cid).unwrap().clone();
+        assert_eq!(crate::netdocs::port_label_hit(a.cur(), &c, s0, 1.0), Some(true));
+        assert_eq!(crate::netdocs::port_label_hit(a.cur(), &c, e0, 1.0), Some(false));
+        assert_eq!(crate::netdocs::port_label_hit(a.cur(), &c, pos2(300.0, 250.0), 1.0), None);
+        a.selection = vec![Sel::Conn(cid)];
+        assert_eq!(port_label_target(&a, e0, 1.0), Some((cid, false)));
+        // The end's name slid toward the middle of the line (the pointer need not be on the line).
+        let path = a.cur().connector_path(a.cur().connector(cid).unwrap());
+        move_port_label(&mut a, cid, false, pos2(350.0, 330.0));
+        let c = a.cur().connector(cid).unwrap().clone();
+        let f = c.end_label_at.expect("kept");
+        assert!(f > 0.3 && f < 0.5, "{f}: measured from the end it belongs to");
+        assert_eq!(c.start_label_at, None);
+        let (s1, e1) = page_spots(&a);
+        assert_eq!(s1, s0, "the other name stays put");
+        assert!((e1.x - 350.0).abs() < 12.0 && (e1.y - path[0].y).abs() < 22.0, "{e1:?}");
+        assert_eq!(crate::netdocs::port_label_hit(a.cur(), &c, e1, 1.0), Some(false));
+        // Turning the line round takes the position with the name.
+        a.reverse_lines();
+        let c = a.cur().connector(cid).unwrap();
+        assert_eq!((c.start_label.as_str(), c.start_label_at.is_some(), c.end_label_at), ("Te1/1/2", true, None));
+        // It is saved, and a line that never had one saves nothing extra.
+        assert!(serde_json::to_string(&a.doc).unwrap().contains("start_label_at"));
+        a.reset_label_positions();
+        let c = a.cur().connector(cid).unwrap();
+        assert_eq!((c.start_label_at, c.end_label_at), (None, None));
+        assert!(!serde_json::to_string(&a.doc).unwrap().contains("_label_at"));
     }
 
     #[test]

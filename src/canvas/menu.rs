@@ -37,8 +37,15 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                 crate::diagramtools::tools_menu(app, ui);
                 ui.separator();
             }
-            if ui.button(&*crate::locale::t("Edit Text")).clicked() {
+            // A shape whose text was locked (a Visio stencil can bring that along) is unlocked by choosing Edit Text, instead of doing nothing.
+            let text_locked = matches!(app.selection[0], Sel::Shape(id) if app.cur().shape(id).is_some_and(|s| s.lock.text));
+            let edit_label = if text_locked { "Unlock Text and Edit" } else { "Edit Text" };
+            if ui.button(&*crate::locale::t(edit_label)).on_hover_text(&*crate::locale::t(if text_locked { "This shape's text is locked; this unlocks it so you can type a name" } else { "Type the text of this shape or line" })).clicked() {
                 let s = app.selection[0];
+                if let Sel::Shape(id) = s
+                    && text_locked {
+                        app.set_lock(&[id], crate::shapetools::LockPart::Text, false);
+                    }
                 app.start_edit(s, None);
                 ui.close();
             }
@@ -47,7 +54,7 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     app.reverse_lines();
                     ui.close();
                 }
-                let moved_label = app.selected_conns().iter().any(|id| app.cur().connector(*id).is_some_and(|c| c.label_at.is_some()));
+                let moved_label = app.selected_conns().iter().any(|id| app.cur().connector(*id).is_some_and(|c| c.label_at.is_some() || c.start_label_at.is_some() || c.end_label_at.is_some()));
                 if ui.add_enabled(moved_label, egui::Button::new(&*crate::locale::t("Reset label position"))).on_hover_text(&*crate::locale::t("Put the text of the line back in the middle (select the line, then drag its text to slide it along the line)")).clicked() {
                     app.reset_label_positions();
                     ui.close();
