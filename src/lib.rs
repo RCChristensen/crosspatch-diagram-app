@@ -299,6 +299,10 @@ pub fn run() -> eframe::Result {
     eframe::run_native(
         "Diagram++",
         options,
-        Box::new(move |cc| Ok(Box::new(app::App::new(cc, screenshot, open)))),
+        Box::new(move |cc| {
+            // The app delegate learns to take files from Finder now, before the first frame, so a double-clicked file that launched the app is not missed.
+            let _ = macwin::guard_quit();
+            Ok(Box::new(app::App::new(cc, screenshot, open)))
+        }),
     )
 }

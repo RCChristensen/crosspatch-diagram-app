@@ -490,6 +490,8 @@ fn two_ported() -> (App, u64, u64) {
         id
     };
     let (l, r) = (mk(&mut a, 200.0, 400.0), mk(&mut a, 800.0, 400.0));
+    // The dragged one is narrower, so the shapes' own edges and middles do not happen to line up when the ports do.
+    a.cur_mut().shape_mut(l).unwrap().size = vec2(160.0, 100.0);
     let id = a.doc.alloc_id();
     a.cur_mut().connectors.push(Connector::new(id, End::Point { shape: l, idx: 4 }, End::Point { shape: r, idx: 4 }, Routing::RightAngle));
     (a, l, r)
@@ -504,13 +506,14 @@ fn start_move(a: &mut App, id: u64) {
 fn a_joined_port_lines_up_exactly_with_the_port_it_goes_to_so_the_line_can_be_dead_straight() {
     let (mut a, l, r) = two_ported();
     // The port on the right device is at x = 800 + 0.3 * 200 = 860; the left one starts at 260. Dragged to within a few pixels of 860 - 60 + ...
-    let target_x = 800.0; // the left device's centre that puts its port at x = 860
+    let target_x = 812.0; // the left device's centre that puts its port (0.3 * 160 right of the middle) at x = 860
     start_move(&mut a, l);
     let c0 = a.cur().shape(l).unwrap().center;
     update_drag(&mut a, c0 + vec2(target_x - c0.x - 4.0, 0.0), &view(), false, false);
     let ports = |a: &App| (a.cur().shape(l).unwrap().connection_points()[4], a.cur().shape(r).unwrap().connection_points()[4]);
     let (pl, pr) = ports(&a);
     assert_eq!(pl.x, pr.x, "held exactly in line: {pl:?} {pr:?}");
+    assert!(a.guides.contains(&(true, pr.x)), "the red alignment line is drawn through the two ports: {:?}", a.guides);
     // Further away it moves freely, and with ⌘ held it never snaps.
     start_move(&mut a, l);
     update_drag(&mut a, c0 + vec2(target_x - c0.x - 30.0, 0.0), &view(), false, false);
@@ -550,4 +553,48 @@ fn a_line_drawn_from_one_of_your_ports_to_another_is_a_port_link_with_small_dots
     let c = a.cur_mut().connectors.iter_mut().find(|c| c.id == id).unwrap();
     crate::ops::apply_port_link_look(c);
     assert_eq!((c.routing, c.start_arrow, c.end_arrow, c.arrow_size), (Routing::RightAngle, ArrowHead::Dot, ArrowHead::Dot, 0), "the route stays as drawn");
+}
+
+#[test]
+fn centring_one_shape_on_another_shows_the_red_line_through_both_middles() {
+    for grid in [false, true] {
+        let mut a = app();
+        a.snap = grid;
+        let mk = |a: &mut App, x: f32, y: f32| {
+            let id = a.doc.alloc_id();
+            let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+            s.size = vec2(200.0, 100.0);
+            a.cur_mut().shapes.push(s);
+            id
+        };
+        let (fixed, moving) = (mk(&mut a, 300.0, 300.0), mk(&mut a, 700.0, 600.0));
+        let _ = fixed;
+        start_move(&mut a, moving);
+        // Dragged to 3 pixels left of being exactly under the fixed shape's middle.
+        update_drag(&mut a, pos2(303.0, 600.0), &view(), false, false);
+        assert_eq!(a.cur().shape(moving).unwrap().center.x, 300.0, "centred (grid {grid})");
+        assert!(a.guides.contains(&(true, 300.0)), "the vertical red line through both middles (grid {grid}): {:?}", a.guides);
+        // And across: the middles level, one to the side.
+        start_move(&mut a, moving);
+        update_drag(&mut a, pos2(700.0, 297.0), &view(), false, false);
+        assert_eq!(a.cur().shape(moving).unwrap().center.y, 300.0);
+        assert!(a.guides.contains(&(false, 300.0)), "the horizontal red line (grid {grid}): {:?}", a.guides);
+    }
+}
+
+#[test]
+fn a_narrower_shape_centred_under_a_wider_one_shows_the_middle_line_and_a_level_edge_shows_its_own() {
+    let mut a = app();
+    let mk = |a: &mut App, x: f32, y: f32, w: f32| {
+        let id = a.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+        s.size = vec2(w, 100.0);
+        a.cur_mut().shapes.push(s);
+        id
+    };
+    let (_wide, narrow) = (mk(&mut a, 300.0, 300.0, 300.0), mk(&mut a, 800.0, 600.0, 100.0));
+    start_move(&mut a, narrow);
+    update_drag(&mut a, pos2(304.0, 600.0), &view(), false, false);
+    assert_eq!(a.cur().shape(narrow).unwrap().center.x, 300.0);
+    assert_eq!(a.guides.iter().filter(|g| g.0).map(|g| g.1).collect::<Vec<_>>(), [300.0], "just the middle line: {:?}", a.guides);
 }

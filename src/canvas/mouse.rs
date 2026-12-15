@@ -442,13 +442,16 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
                 // A port of a moving shape joined to a port of a shape that stays put lines up with it exactly when it comes close, so the line between them can be dead straight.
                 if !free {
                     let (ax, ay) = crate::connpoints::align_joined_ports(app.cur(), &orig, &moving, delta, 6.0 / zoom, snapped);
-                    if let Some(dx) = ax {
+                    // The red alignment line is drawn through the ports, like the lines for edges and middles.
+                    if let Some((dx, line)) = ax {
                         delta.x += dx;
                         snapped.0 = true;
+                        app.guides.push((true, line));
                     }
-                    if let Some(dy) = ay {
+                    if let Some((dy, line)) = ay {
                         delta.y += dy;
                         snapped.1 = true;
+                        app.guides.push((false, line));
                     }
                 }
                 if snap {

@@ -30,17 +30,21 @@ impl PortLayout {
     }
 }
 
+/// How far to shift along one axis, and where the line of alignment then runs.
+pub type PortAlign = Option<(f32, f32)>;
+
 /// While shapes are dragged by `delta` (`orig`: each moving shape's centre when the drag began), how far to shift so that a port of a moving shape lines up, across or
 /// down, with the port it is joined to on a shape that stays where it is: within `thr` the port lands exactly in line, so the line between them is dead straight
-/// instead of jogging. Only lines that end on one of your own ports count, and an axis already held to something else (`held`) is left alone.
-pub fn align_joined_ports(page: &Page, orig: &[(u64, Pos2)], moving: &[u64], delta: Vec2, thr: f32, held: (bool, bool)) -> (Option<f32>, Option<f32>) {
+/// instead of jogging. Each answer is (the shift, the x or y of the line the two ports then share, for the alignment guide drawn across the page). Only lines
+/// that end on one of your own ports count, and an axis already held to something else (`held`) is left alone.
+pub fn align_joined_ports(page: &Page, orig: &[(u64, Pos2)], moving: &[u64], delta: Vec2, thr: f32, held: (bool, bool)) -> (PortAlign, PortAlign) {
     let moved_port = |shape: u64, idx: usize| -> Option<Pos2> {
         let s = page.shape(shape)?;
         let start = orig.iter().find(|o| o.0 == shape)?.1;
         Some(*s.connection_points().get(idx)? + (start + delta - s.center))
     };
     let fixed_port = |shape: u64, idx: usize| -> Option<Pos2> { page.shape(shape)?.connection_points().get(idx).copied() };
-    let (mut best_x, mut best_y): (Option<f32>, Option<f32>) = (None, None);
+    let (mut best_x, mut best_y): (PortAlign, PortAlign) = (None, None);
     for c in &page.connectors {
         for (mine, other) in [(&c.from, &c.to), (&c.to, &c.from)] {
             let (End::Point { shape: sm, idx: im }, End::Point { shape: so, idx: io }) = (mine, other) else { continue };
@@ -49,11 +53,11 @@ pub fn align_joined_ports(page: &Page, orig: &[(u64, Pos2)], moving: &[u64], del
             }
             let (Some(a), Some(b)) = (moved_port(*sm, *im), fixed_port(*so, *io)) else { continue };
             let (dx, dy) = (b.x - a.x, b.y - a.y);
-            if !held.0 && dx.abs() < thr && best_x.is_none_or(|x| dx.abs() < x.abs()) {
-                best_x = Some(dx);
+            if !held.0 && dx.abs() < thr && best_x.is_none_or(|(x, _)| dx.abs() < x.abs()) {
+                best_x = Some((dx, b.x));
             }
-            if !held.1 && dy.abs() < thr && best_y.is_none_or(|y| dy.abs() < y.abs()) {
-                best_y = Some(dy);
+            if !held.1 && dy.abs() < thr && best_y.is_none_or(|(y, _)| dy.abs() < y.abs()) {
+                best_y = Some((dy, b.y));
             }
         }
     }
@@ -837,6 +841,35 @@ mod tests {
         let mut c2 = c.clone();
         c2.label_box = 250;
         assert_eq!(c2.label_box_color().a(), 255);
+    }
+
+    #[test]
+    fn a_dot_on_one_of_your_ports_is_centred_on_the_port_and_a_dot_on_a_device_is_not() {
+        let mut app = app();
+        let (a, b) = two(&mut app);
+        app.add_connection_point(a, pos2(240.0, 175.0));
+        app.add_connection_point(b, pos2(740.0, 175.0));
+        let id = app.doc.alloc_id();
+        let mut c = Connector::new(id, End::Point { shape: a, idx: 4 }, End::Point { shape: b, idx: 4 }, Routing::Straight);
+        crate::ops::apply_port_link_look(&mut c);
+        assert!(c.dot_on_port(true) && c.dot_on_port(false));
+        let svg_of = |c: &Connector| {
+            let mut page = app.cur().clone();
+            page.connectors.push(c.clone());
+            crate::export::page_to_svg(&page, &Default::default())
+        };
+        let svg = svg_of(&c);
+        assert!(svg.contains("refX=\"5\""), "the marker is anchored at the dot's middle");
+        assert!(!svg.contains("refX=\"9\"") && !svg.contains("refX=\"1\""));
+        // The same dots on a line that ends on whole devices keep sitting just short of the shape.
+        let mut plain = Connector::new(id, End::Shape { shape: a }, End::Shape { shape: b }, Routing::Straight);
+        crate::ops::apply_port_link_look(&mut plain);
+        assert!(!plain.dot_on_port(true) && !plain.dot_on_port(false));
+        let svg = svg_of(&plain);
+        assert!(svg.contains("refX=\"9\"") && svg.contains("refX=\"1\""));
+        // A side of a device (not one of your ports) is not centred either.
+        let side = Connector::new(id, End::Point { shape: a, idx: 1 }, End::Free(pos2(0.0, 0.0)), Routing::Straight);
+        assert!(!side.dot_on_port(true));
     }
 
     #[test]

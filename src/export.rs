@@ -391,10 +391,13 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         let marker_start = if c.start_arrow != ArrowHead::None { format!(" marker-start=\"url(#s{})\"", c.id) } else { String::new() };
         let _ = writeln!(
             out,
-            "<defs><marker id=\"a{id}\" viewBox=\"0 0 10 8\" markerWidth=\"{mw}\" markerHeight=\"{mh}\" refX=\"9\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker><marker id=\"s{id}\" viewBox=\"0 0 10 8\" markerWidth=\"{mw}\" markerHeight=\"{mh}\" refX=\"1\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker></defs>",
+            "<defs><marker id=\"a{id}\" viewBox=\"0 0 10 8\" markerWidth=\"{mw}\" markerHeight=\"{mh}\" refX=\"{rend}\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker><marker id=\"s{id}\" viewBox=\"0 0 10 8\" markerWidth=\"{mw}\" markerHeight=\"{mh}\" refX=\"{rstart}\" refY=\"4\" orient=\"auto\" markerUnits=\"userSpaceOnUse\">{}</marker></defs>",
             marker_shape(c.end_arrow, false, &color(st.line)),
             marker_shape(c.start_arrow, true, &color(st.line)),
             id = c.id,
+            // A dot on one of the device's own ports is centred on the port (the dot's middle is at 5 in the marker).
+            rend = if c.dot_on_port(false) { 5 } else { 9 },
+            rstart = if c.dot_on_port(true) { 5 } else { 1 },
             mw = 10.0 * c.arrow_scale(),
             mh = 8.0 * c.arrow_scale(),
         );

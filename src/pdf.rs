@@ -499,11 +499,13 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 }
             }
             let head = (7.0 + st.line_width * 2.0) * c.arrow_scale();
-            for (tip, prev, kind) in [(path[path.len() - 1], path[path.len() - 2], c.end_arrow), (path[0], path[1], c.start_arrow)] {
+            for (tip, prev, kind, on_port) in [(path[path.len() - 1], path[path.len() - 2], c.end_arrow, c.dot_on_port(false)), (path[0], path[1], c.start_arrow, c.dot_on_port(true))] {
                 if kind == ArrowHead::None {
                     continue;
                 }
                 let d = (tip - prev).normalized();
+                // A dot on one of the device's own ports is centred on the port.
+                let tip = if on_port { tip + d * head * 0.4 } else { tip };
                 let n = eframe::egui::vec2(-d.y, d.x);
                 let base = tip - d * head;
                 let tri = [base + n * head * 0.45, tip, base - n * head * 0.45];

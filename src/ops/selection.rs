@@ -4,6 +4,17 @@ use super::*;
 
 impl App {
     /// Save an undo point before a change.
+    /// An undo step for a change that arrives as a stream (a colour dragged through the picker, a number dragged, a slider): the first change makes the step, and
+    /// the changes that follow within 0.7 seconds on the same selection belong to it, so one undo takes the whole drag back and the 200 steps the program keeps are
+    /// not used up by one drag. `now` is the time in seconds.
+    pub fn checkpoint_run(&mut self, now: f64) {
+        let continuing = self.style_run.as_ref().is_some_and(|(t, sel, serial)| now >= *t && now - *t < 0.7 && *sel == self.selection && *serial == self.feat.undo_serial);
+        if !continuing {
+            self.checkpoint();
+        }
+        self.style_run = Some((now, self.selection.clone(), self.feat.undo_serial));
+    }
+
     pub fn checkpoint(&mut self) {
         // A change made after going back past the saved copy cuts it off: the redo steps that led to it are about to go.
         if self.saved_depth.is_some_and(|d| self.undo.len() < d) {

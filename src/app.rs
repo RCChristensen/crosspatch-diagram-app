@@ -279,6 +279,8 @@ pub struct App {
     pub show_format: bool,
     pub snap: bool,
     pub show_guides: bool,
+    /// The run of look changes (a colour dragged through the picker, a number dragged) in progress: when it last changed, on what, and the undo count it left.
+    pub style_run: Option<(f64, Vec<Sel>, u64)>,
     /// ⌘ is held during a drag: move freely, with no snapping to the grid, to other shapes or to a joined port.
     pub free_move: bool,
     /// Zoom to Area was chosen: the next drag on the page draws the box to zoom into.
@@ -500,6 +502,7 @@ impl App {
             show_format: true,
             snap: true,
             show_guides: true,
+            style_run: None,
             free_move: false,
             zoom_area_armed: false,
             draw_role: None,
@@ -755,6 +758,11 @@ impl App {
         let (full, asked) = ctx.input(|i| (i.viewport().fullscreen.unwrap_or(false), i.viewport().close_requested()));
         // A quit from the menu, the Dock or AppleScript counts as a request to close, once it has been held back.
         let asked = asked || crate::macwin::take_quit_request();
+        // Files Finder asked this app to open (double-click, Open With, a drop on the Dock icon).
+        for path in crate::macwin::take_open_requests() {
+            self.open_path(path);
+            crate::macwin::bring_to_front();
+        }
         // Closing the window with unsaved drawings: ask about each one before anything closes.
         if asked && self.any_unsaved() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);

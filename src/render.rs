@@ -757,11 +757,11 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
     // Shorten line ends so arrow heads look crisp.
     let mut line_pts = pts.clone();
     let n = line_pts.len();
-    if matches!(c.end_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.end_arrow.is_hollow() {
+    if (matches!(c.end_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.end_arrow.is_hollow()) && !c.dot_on_port(false) {
         let d = (pts[n - 1] - pts[n - 2]).normalized();
         line_pts[n - 1] = pts[n - 1] - d * head * 0.8;
     }
-    if matches!(c.start_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.start_arrow.is_hollow() {
+    if (matches!(c.start_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.start_arrow.is_hollow()) && !c.dot_on_port(true) {
         let d = (pts[0] - pts[1]).normalized();
         line_pts[0] = pts[0] - d * head * 0.8;
     }
@@ -772,8 +772,11 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
             painter.circle_filled(at, (w * 0.9 + 1.5).max(2.0), color);
         }
     }
-    arrow_head(painter, pts[n - 1], pts[n - 1] - pts[n - 2], head, color, c.end_arrow);
-    arrow_head(painter, pts[0], pts[0] - pts[1], head, color, c.start_arrow);
+    // A dot on one of the device's own ports is centred on the port (an arrowhead's dot sits just short of its tip).
+    let tip_for = |at: Pos2, dir: Vec2, on_port: bool| if on_port { at + dir.normalized() * head * 0.4 } else { at };
+    let (end_dir, start_dir) = (pts[n - 1] - pts[n - 2], pts[0] - pts[1]);
+    arrow_head(painter, tip_for(pts[n - 1], end_dir, c.dot_on_port(false)), end_dir, head, color, c.end_arrow);
+    arrow_head(painter, tip_for(pts[0], start_dir, c.dot_on_port(true)), start_dir, head, color, c.start_arrow);
 
     if !c.text.is_empty() {
         let mid = view.to_screen(c.label_spot(path));

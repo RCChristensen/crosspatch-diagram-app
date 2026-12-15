@@ -32,11 +32,20 @@ done
 grep -q "crate = \"reqwest\"" deny.toml && ok "deny.toml bans the network libraries (cargo deny enforces it)"
 
 # 2. Entry points.
-PLIST=installer/Info.plist.template
-for key in CFBundleURLTypes CFBundleURLSchemes CFBundleDocumentTypes NSServices NSExtension UTExportedTypeDeclarations UTImportedTypeDeclarations NSAppleScriptEnabled OSAScriptingDefinition NSAppTransportSecurity QLSupportedContentTypes; do
+PLIST=${PLIST_OVERRIDE:-installer/Info.plist.template}
+for key in CFBundleURLTypes CFBundleURLSchemes NSServices NSExtension UTExportedTypeDeclarations UTImportedTypeDeclarations NSAppleScriptEnabled OSAScriptingDefinition NSAppTransportSecurity QLSupportedContentTypes; do
     if grep -q "<key>$key</key>" "$PLIST"; then bad "Info.plist.template declares $key (a way for something to reach the app without the person opening a file in it)"; fi
 done
-grep -q "<key>CFBundleURLTypes</key>\|<key>CFBundleDocumentTypes</key>" "$PLIST" || ok "Info.plist declares no URL schemes, document types, services, extensions or scripting"
+grep -q "<key>CFBundleURLTypes</key>" "$PLIST" || ok "Info.plist declares no URL schemes, services, extensions or scripting"
+# Document types are declared (at the person's request, so Finder lists the app under Open With), and only for the formats File > Open already reads.
+ALLOWED_EXT=" vsdx vsdm vstx vstm vsd vdx vtx vssx vssm vss vsx diagram drawio "
+declared=$(sed -n '/<key>CFBundleTypeExtensions<\/key>/,/<\/array>/p' "$PLIST" | grep -o '<string>[^<]*</string>' | sed 's/<[^>]*>//g')
+doc_ok=1
+for ext in $declared; do
+    case "$ALLOWED_EXT" in *" $ext "*) ;; *) bad "Info.plist.template declares the file type .$ext, which is not one of the formats the app opens"; doc_ok=0 ;; esac
+done
+if [ "$doc_ok" = 1 ]; then ok "Info.plist declares document types only for the formats the app opens (Visio, draw.io, Diagram++)"; fi
+if grep -q "<string>Owner</string>" "$PLIST" && [ "$(grep -c '<string>Owner</string>' "$PLIST")" != 1 ]; then bad "Info.plist.template claims more than one file type as the app's own"; fi
 if [ -d "$APP" ]; then
     stray=$(find "$APP/Contents" -maxdepth 3 \( -name PlugIns -o -name XPCServices -o -name QuickLook -o -name Spotlight -o -name Services -o -name '*.appex' -o -name '*.xpc' \) 2>/dev/null)
     if [ -z "$stray" ]; then ok "the bundle holds no plug-ins, XPC services, Quick Look or Spotlight importers"; else bad "the bundle holds: $stray"; fi

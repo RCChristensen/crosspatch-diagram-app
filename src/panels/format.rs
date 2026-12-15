@@ -264,7 +264,7 @@ impl App {
                 ui.end_row();
             });
             if routing != c.routing || sa != c.start_arrow || ea != c.end_arrow || rounded != c.rounded || arrow_size != c.arrow_size.min(3) || label_box != c.label_box.min(100) {
-                self.checkpoint();
+                self.checkpoint_run(ui.input(|i| i.time));
                 let conns = self.selected_conns();
                 for c in self.cur_mut().connectors.iter_mut().filter(|c| conns.contains(&c.id)) {
                     if c.routing != routing {
@@ -331,7 +331,7 @@ impl App {
 
         if st != before {
             // Apply only the fields that changed so a multi-selection keeps its other differences.
-            self.style_selection(move |s| {
+            self.style_selection_run(ui.input(|i| i.time), move |s| {
                 macro_rules! upd {
                     ($($f:ident),*) => { $( if st.$f != before.$f { s.$f = st.$f; } )* };
                 }

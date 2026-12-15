@@ -233,6 +233,13 @@ pub(super) fn is_medium_arrow(n: &u8) -> bool {
 }
 
 impl Connector {
+    /// Is the dot at the start (`at_start`) or the end of this line sitting on one of the device's own ports? Such a dot is centred exactly on the port;
+    /// any other dot sits just short of the shape it points at, like an arrowhead.
+    pub fn dot_on_port(&self, at_start: bool) -> bool {
+        let (arrow, end) = if at_start { (self.start_arrow, &self.from) } else { (self.end_arrow, &self.to) };
+        arrow == ArrowHead::Dot && matches!(end, End::Point { idx, .. } if *idx >= 4)
+    }
+
     /// The white box behind this line's text and port names, with the see-through the line asks for (a damaged number counts as 100).
     pub fn label_box_color(&self) -> Color32 {
         Color32::from_rgba_unmultiplied(255, 255, 255, (self.label_box.min(100) as f32 * 2.55).round() as u8)

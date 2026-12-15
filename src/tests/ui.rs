@@ -2542,3 +2542,26 @@ fn edit_text_on_a_firewall_from_the_palo_alto_stencil_opens_the_editor_and_keeps
     assert_eq!(h.app.editing, None);
     assert!(h.shape(id).text.contains("fw-edge-1"), "{:?}", h.shape(id).text);
 }
+
+#[test]
+fn undoing_a_colour_change_on_a_container_puts_the_old_colour_back() {
+    let mut h = Harness::new();
+    let id = h.app.doc.alloc_id();
+    let mut c = Shape::new(id, ShapeKind::Container, pos2(600.0, 400.0));
+    c.size = vec2(400.0, 300.0);
+    let before = c.style.fill;
+    h.app.cur_mut().shapes.insert(0, c);
+    h.app.selection = vec![Sel::Shape(id)];
+    // One change, one undo.
+    h.app.style_selection(|s| s.fill = egui::Color32::from_rgb(200, 30, 30));
+    assert_eq!(h.shape(id).style.fill, egui::Color32::from_rgb(200, 30, 30));
+    h.app.do_undo();
+    assert_eq!(h.shape(id).style.fill, before, "one undo takes the colour back");
+    // A colour dragged through a picker makes many small changes in a row: one undo takes them all back.
+    for g in 0..40u8 {
+        h.app.style_selection_run(1.0 + g as f64 * 0.016, move |s| s.fill = egui::Color32::from_rgb(g * 5, 100, 100));
+    }
+    assert_ne!(h.shape(id).style.fill, before);
+    h.app.do_undo();
+    assert_eq!(h.shape(id).style.fill, before, "the whole drag is one step");
+}

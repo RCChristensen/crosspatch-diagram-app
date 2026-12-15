@@ -102,9 +102,19 @@ pub fn snap_move_with(b: Rect, others: &[Rect], guides_x: &[f32], guides_y: &[f3
                 best = Some((d, line));
             }
         }
-        if let Some((d, line)) = best {
+        if let Some((d, _)) = best {
             if x { out.dx = d } else { out.dy = d }
-            out.guides.push((x, line));
+            // Every line the moved shape now lines up with is drawn: its edges and also its middle (two shapes of one size line up on all three at once, and the
+            // middle is the one that shows it is centred).
+            let mut shown: Vec<f32> = Vec::new();
+            for m in mine(x) {
+                for cand in lines(others, x).chain(if x { guides_x } else { guides_y }.iter().copied()) {
+                    if (cand - (m + d)).abs() < 0.5 && !shown.iter().any(|s| (s - cand).abs() < 0.01) {
+                        shown.push(cand);
+                    }
+                }
+            }
+            out.guides.extend(shown.into_iter().map(|l| (x, l)));
             done[i] = true;
             if x { out.held.0 = true } else { out.held.1 = true }
         }

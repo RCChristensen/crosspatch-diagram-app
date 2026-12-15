@@ -1,5 +1,17 @@
 # Diagram++ change log
 
+## 0.9.3 (installer `dist/Diagram++-0.9.3.dmg`, tag `v0.9.3`, 2026-12-15)
+
+0.9.2 plus the work below. A patch of what changed since 0.9.2 is `patches/0020-0.9.2-to-0.9.3.patch`. Test count 723. **No new library, no network code, no new entitlement, no change to the build-time rules; one new entry point for files (see the security notes).**
+
+Undo for colours and other dragged values. Dragging a colour through the picker (or dragging a number box or the Label box slider) made an undo step for every small change, and the program keeps 200 steps, so one drag could push your own colour out of the history and Ctrl+Z then moved back one shade at a time (this was noticed on a container's colour). A run of such changes to the same selection, each within 0.7 seconds of the last, is now one undo step. No new message, library, network or build change.
+
+Red alignment lines. While you drag a shape, the red line now shows every line it lines up with: its edges and its middle (two shapes of one size line up on all three at once, and only one of them used to be drawn, so centring never showed its line). A port that snaps into line with the port it is joined to gets its red line too. No new message, library, network or build change.
+
+Dots on ports. The small dot at the end of a port-to-port line sat a few pixels short of the port along the line (the way an arrowhead's dot sits just short of a device), so it looked off centre; on one of your own ports it is now centred exactly on the port, on the screen, in SVG/PNG and in the PDF. (The ports themselves come from the stencil file and scale with the shape; they were not moved.) `audit.sh` no longer forbids document types in the information file, but now checks that only the formats the app opens are declared and that only one type is claimed as the app's own; the other entry points (URL schemes, services, extensions, scripting) stay forbidden.
+
+Open With. The app now declares the files it opens (Visio drawings .vsdx .vsdm .vstx .vstm .vsd .vdx .vtx, Visio stencils .vssx .vssm .vss .vsx, Diagram++ .diagram, draw.io .drawio), so Diagram++ is listed under Open With and in "Change All..." for them, and a Visio file opened from Finder (double-click, Open With, a drop on the Dock icon) opens in a new tab, also when it is what started the app. Visio and draw.io files are declared as "alternate" handlers, so another program stays the default until you choose Diagram++; only .diagram is claimed. This needs the new installer (the list of files comes from the app's own information file) and one new piece of macOS-specific code in `macwin.rs` (the delegate's `application:openFiles:`). No new library, network or entitlement.
+
 ## 0.9.2 (installer `dist/Diagram++-0.9.2.dmg`, tag `v0.9.2`, 2026-12-15)
 
 0.9.1 plus the work below. A patch of what changed since 0.9.1 is `patches/0019-0.9.1-to-0.9.2.patch`. Test count 717. **No new library, no network code, no new entitlement, no change to the build-time rules.**

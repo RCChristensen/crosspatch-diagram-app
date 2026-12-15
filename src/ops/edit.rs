@@ -376,6 +376,19 @@ impl App {
             return;
         }
         self.checkpoint();
+        self.apply_style(f);
+    }
+
+    /// `style_selection` for a change that comes as a stream (see `checkpoint_run`).
+    pub fn style_selection_run(&mut self, now: f64, f: impl Fn(&mut Style)) {
+        if self.selection.is_empty() {
+            return;
+        }
+        self.checkpoint_run(now);
+        self.apply_style(f);
+    }
+
+    fn apply_style(&mut self, f: impl Fn(&mut Style)) {
         let shapes = self.selected_shapes();
         let conns = self.selected_conns();
         let page = self.cur_mut();
