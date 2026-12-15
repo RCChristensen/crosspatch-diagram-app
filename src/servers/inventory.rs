@@ -373,10 +373,10 @@ impl App {
             if self.feat.servers.inv_text.trim().is_empty() {
                 ui.horizontal(|ui| {
                     ui.label(&*crate::locale::t("Nothing to paste?"));
-                    if ui.button(&*crate::locale::t("Try the example (Linux web server)")).on_hover_text("Fills the box with what a made-up Linux server printed").clicked() {
+                    if ui.button(&*crate::locale::t("Try the example (Linux web server)")).on_hover_text(&*crate::locale::t("Fills the box with what a made-up Linux server printed")).clicked() {
                         self.feat.servers.inv_text = crate::servers::example_linux_printout();
                     }
-                    if ui.button(&*crate::locale::t("Try the example (Windows server)")).on_hover_text("Fills the box with what a made-up Windows domain controller printed").clicked() {
+                    if ui.button(&*crate::locale::t("Try the example (Windows server)")).on_hover_text(&*crate::locale::t("Fills the box with what a made-up Windows domain controller printed")).clicked() {
                         self.feat.servers.inv_text = crate::servers::example_windows_printout();
                     }
                 });

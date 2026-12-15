@@ -129,17 +129,17 @@ impl App {
             }
             for i in 0..n {
                 ui.horizontal(|ui| {
-                    if ui.button(self.cur().view_marks[i].name.clone()).on_hover_text("Go to this view").clicked() {
+                    if ui.button(self.cur().view_marks[i].name.clone()).on_hover_text(&*crate::locale::t("Go to this view")).clicked() {
                         go = Some(i);
                     }
-                    if ui.small_button(SYM_CLOSE).on_hover_text("Forget this view").clicked() {
+                    if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Forget this view")).clicked() {
                         del = Some(i);
                     }
                 });
             }
             ui.horizontal(|ui| {
                 ui.add(egui::TextEdit::singleline(&mut self.feat.view_name).hint_text(&*crate::locale::t("Name")).desired_width(150.0));
-                if ui.button(&*crate::locale::t("Save this view")).on_hover_text("Remember the spot and zoom now on screen").clicked() {
+                if ui.button(&*crate::locale::t("Save this view")).on_hover_text(&*crate::locale::t("Remember the spot and zoom now on screen")).clicked() {
                     add = true;
                 }
             });

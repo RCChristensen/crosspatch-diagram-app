@@ -218,7 +218,7 @@ fn shapes_menu(app: &mut App, ui: &mut Ui) {
     let kind = app.draw_kind;
     let label = format!("{} {SYM_OPEN}", kind.label());
     let resp = small_button_drawn(ui, &label, app.tool == Tool::Shape, |p, r| render::draw_stencil_icon(p, r, kind, Color32::from_rgb(0xDD, 0xE8, 0xF7), gray(70)))
-        .on_hover_text("Pick a shape, then drag on the page to draw it. Esc or the Pointer tool stops.");
+        .on_hover_text(&*crate::locale::t("Pick a shape, then drag on the page to draw it. Esc or the Pointer tool stops."));
     egui::Popup::menu(&resp).show(|ui| {
         if let Some(k) = shape_grid(ui, Some(app.draw_kind)) {
             app.draw_kind = k;
@@ -268,13 +268,13 @@ fn named_styles_menu(app: &mut App, ui: &mut Ui) {
         let mut action: Option<(&str, String)> = None;
         for name in &names {
             ui.horizontal(|ui| {
-                if ui.button(name).on_hover_text("Give the selected shapes this look").clicked() {
+                if ui.button(name).on_hover_text(&*crate::locale::t("Give the selected shapes this look")).clicked() {
                     action = Some(("apply", name.clone()));
                 }
-                if ui.small_button(&*crate::locale::t("\u{21BB}")).on_hover_text("Update this style from the selected shape, and restyle everything that uses it").clicked() {
+                if ui.small_button(&*crate::locale::t("\u{21BB}")).on_hover_text(&*crate::locale::t("Update this style from the selected shape, and restyle everything that uses it")).clicked() {
                     action = Some(("update", name.clone()));
                 }
-                if ui.small_button(&*crate::locale::t("\u{2715}")).on_hover_text("Delete this style (shapes keep their look)").clicked() {
+                if ui.small_button(&*crate::locale::t("\u{2715}")).on_hover_text(&*crate::locale::t("Delete this style (shapes keep their look)")).clicked() {
                     action = Some(("delete", name.clone()));
                 }
             });

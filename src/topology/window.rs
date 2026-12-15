@@ -271,7 +271,7 @@ impl App {
             ui.add_space(4.0);
             // Nothing to paste yet? Fill the box with the made-up example network (28 devices) to try the Network tab with.
             if self.net.topo.text.trim().is_empty() && self.net.topo.attach_to.is_none() {
-                if ui.button(&*crate::locale::t("Try the example network")).on_hover_text("Fills the box with made-up text for the example network (File > From Template > Demo Templates > Example network is the matching drawing)").clicked() {
+                if ui.button(&*crate::locale::t("Try the example network")).on_hover_text(&*crate::locale::t("Fills the box with made-up text for the example network (File > From Template > Demo Templates > Example network is the matching drawing)")).clicked() {
                     self.net.topo.text = if config { crate::examples::example_configs() } else { crate::examples::example_neighbors() };
                     // The other kind of output goes in the second box, so one click gives a complete picture.
                     self.net.topo.extra_text = if config { crate::examples::example_neighbors() } else { crate::examples::example_configs() };
@@ -284,7 +284,7 @@ impl App {
                 ui.add(egui::TextEdit::multiline(&mut self.net.topo.text).id(paste_box_ids(config)[0]).desired_rows(10).desired_width(f32::INFINITY).font(egui::TextStyle::Monospace).hint_text(if config { "core-sw1#show running-config\nhostname core-sw1\ninterface GigabitEthernet1/0/1\n description to ap-lobby\n switchport access vlan 10\n..." } else { "core-sw1#show cdp neighbors\nDevice ID  Local Intrfce  Holdtme  Capability  Platform  Port ID\n..." }));
             });
             ui.horizontal(|ui| {
-                if ui.button(&*crate::locale::t("Load files\u{2026}")).on_hover_text("Choose one or several text files; each is added to the box").clicked() {
+                if ui.button(&*crate::locale::t("Load files\u{2026}")).on_hover_text(&*crate::locale::t("Choose one or several text files; each is added to the box")).clicked() {
                     load = true;
                 }
                 if !self.net.topo.text.is_empty() && ui.button(&*crate::locale::t("Clear")).clicked() {
@@ -424,7 +424,7 @@ impl App {
             if config || !self.net.topo.extra_text.trim().is_empty() {
                 ui.add_space(2.0);
                 ui.label(RichText::new(&*crate::locale::t("Which ports to draw")).strong().size(12.0));
-                ui.checkbox(&mut self.net.topo.skip_access, &*crate::locale::t("Leave out access ports (printers, phones, PCs)")).on_hover_text("Links on ports a pasted config says are access ports are not drawn, nor are devices only reached through them");
+                ui.checkbox(&mut self.net.topo.skip_access, &*crate::locale::t("Leave out access ports (printers, phones, PCs)")).on_hover_text(&*crate::locale::t("Links on ports a pasted config says are access ports are not drawn, nor are devices only reached through them"));
                 ui.horizontal(|ui| {
                     ui.label(&*crate::locale::t("Only ports like:"));
                     ui.add(egui::TextEdit::singleline(&mut self.net.topo.only_ports).desired_width(150.0).hint_text(&*crate::locale::t("e.g. 1/1/*  or  Te*")));
@@ -501,7 +501,7 @@ impl App {
           });
           // The resize grip.
           let grip = egui::Rect::from_min_size(ui.max_rect().right_bottom() - vec2(16.0, 16.0), vec2(16.0, 16.0));
-          let resp = ui.interact(grip, ui.scope_id().with("topo-grip"), egui::Sense::click_and_drag()).on_hover_text("Drag to make the window bigger or smaller. Double-click to fit its contents.").on_hover_cursor(egui::CursorIcon::ResizeNwSe);
+          let resp = ui.interact(grip, ui.scope_id().with("topo-grip"), egui::Sense::click_and_drag()).on_hover_text(&*crate::locale::t("Drag to make the window bigger or smaller. Double-click to fit its contents.")).on_hover_cursor(egui::CursorIcon::ResizeNwSe);
           for k in [4.0, 8.0, 12.0] {
               ui.painter().line_segment([grip.right_bottom() - vec2(k, 2.0), grip.right_bottom() - vec2(2.0, k)], egui::Stroke::new(1.2, Color32::from_gray(150)));
           }

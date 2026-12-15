@@ -91,7 +91,7 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
                 ui.close();
             }
             ui.separator();
-            if ui.button(&*crate::locale::t("Fit Page to Drawing")).on_hover_text("Move everything to the top-left and make the page just big enough, with a half-inch margin").clicked() {
+            if ui.button(&*crate::locale::t("Fit Page to Drawing")).on_hover_text(&*crate::locale::t("Move everything to the top-left and make the page just big enough, with a half-inch margin")).clicked() {
                 app.fit_page_to_drawing();
                 ui.close();
             }
@@ -138,12 +138,12 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
         // (Two columns: five rows in one were taller than the ribbon and ran out of its bottom edge.)
         column(ui, |ui| {
             let mut avoid = !app.cur().no_smart_routing;
-            if ui.checkbox(&mut avoid, &*crate::locale::t("Route around shapes")).on_hover_text("Right-angle connectors find a way around shapes in the way").changed() {
+            if ui.checkbox(&mut avoid, &*crate::locale::t("Route around shapes")).on_hover_text(&*crate::locale::t("Right-angle connectors find a way around shapes in the way")).changed() {
                 app.checkpoint();
                 app.cur_mut().no_smart_routing = !avoid;
             }
             let mut jumps = !app.cur().no_line_jumps;
-            if ui.checkbox(&mut jumps, &*crate::locale::t("Line jumps")).on_hover_text("Draw a small hop where connectors cross").changed() {
+            if ui.checkbox(&mut jumps, &*crate::locale::t("Line jumps")).on_hover_text(&*crate::locale::t("Draw a small hop where connectors cross")).changed() {
                 app.checkpoint();
                 app.cur_mut().no_line_jumps = !jumps;
             }

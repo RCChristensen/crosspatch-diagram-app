@@ -101,9 +101,9 @@ impl App {
                             Logic::Routed => "Routed (routing tables)",
                         })
                         .show_ui(ui, |ui| {
-                            ui.selectable_value(&mut self.net_logic, Logic::Shortest, &*crate::locale::t("Shortest (fewest links)")).on_hover_text("The path with the fewest links, whatever the switches would really do");
-                            ui.selectable_value(&mut self.net_logic, Logic::SpanningTree, &*crate::locale::t("Spanning tree (flat VLAN)")).on_hover_text("What a flat layer-2 network really does: the switches elect a root bridge and block every link the tree doesn't need, so traffic only follows the tree");
-                            ui.selectable_value(&mut self.net_logic, Logic::Routed, &*crate::locale::t("Routed (routing tables)")).on_hover_text("What the routers do: follow each router's Routing table (right-click > Add routing table) from the source's IP address to the destination's, through the switches between them");
+                            ui.selectable_value(&mut self.net_logic, Logic::Shortest, &*crate::locale::t("Shortest (fewest links)")).on_hover_text(&*crate::locale::t("The path with the fewest links, whatever the switches would really do"));
+                            ui.selectable_value(&mut self.net_logic, Logic::SpanningTree, &*crate::locale::t("Spanning tree (flat VLAN)")).on_hover_text(&*crate::locale::t("What a flat layer-2 network really does: the switches elect a root bridge and block every link the tree doesn't need, so traffic only follows the tree"));
+                            ui.selectable_value(&mut self.net_logic, Logic::Routed, &*crate::locale::t("Routed (routing tables)")).on_hover_text(&*crate::locale::t("What the routers do: follow each router's Routing table (right-click > Add routing table) from the source's IP address to the destination's, through the switches between them"));
                         });
                 });
                 if self.net_logic != before {
@@ -125,7 +125,7 @@ impl App {
                         rerun = true;
                     }
                 });
-                if ui.checkbox(&mut self.net_count_ports, &*crate::locale::t("Count each switch's undrawn access ports too")).on_hover_text("Adds the ports a switch has that no drawn line uses (from its Access ports data, like 48x1G, or its model: C9300-48P is 48 ports at 1G), so the ratio is what the switch could carry, not just what is drawn").changed() {
+                if ui.checkbox(&mut self.net_count_ports, &*crate::locale::t("Count each switch's undrawn access ports too")).on_hover_text(&*crate::locale::t("Adds the ports a switch has that no drawn line uses (from its Access ports data, like 48x1G, or its model: C9300-48P is 48 ports at 1G), so the ratio is what the switch could carry, not just what is drawn")).changed() {
                     rerun = true;
                 }
             }
@@ -176,7 +176,7 @@ impl App {
                 if !t.alternates.is_empty() {
                     ui.checkbox(&mut self.net_show_alts, format!("Also show the other paths ({} found, none sharing a link with the one above it)", t.alternates.len()));
                 }
-                if ui.button(&*crate::locale::t("Draw this path on a new page")).on_hover_text("Makes a new page with just the devices on this path (and the other paths, if shown), joined in order, with these hop-by-hop details underneath").clicked() {
+                if ui.button(&*crate::locale::t("Draw this path on a new page")).on_hover_text(&*crate::locale::t("Makes a new page with just the devices on this path (and the other paths, if shown), joined in order, with these hop-by-hop details underneath")).clicked() {
                     make_page = true;
                 }
                 if t.redundant {

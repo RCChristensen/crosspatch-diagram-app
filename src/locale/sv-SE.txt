@@ -834,7 +834,7 @@ Set as spanning tree root	Ange som spanning tree-rot
 Set link speed	Ange länkhastighet
 Set subnet	Ange subnät
 ShapeSheet (formulas)...	ShapeSheet (formler)...
-Shortest (fewest links)	Kortast (färst länkar)
+Shortest (fewest links)	Kortast (färre länkar)
 Show again	Visa igen
 Show on every page	Visa på varje sida
 Size (can't be resized or turned)	Storlek (kan inte ändras eller vridas)
@@ -930,6 +930,379 @@ descriptions	beskrivningar
 VLANs	VLAN
 Keeps: {}. Passwords and keys are never read.	Behåller: {}. Lösenord och nycklar läses aldrig.
 Next free /{} blocks ({} addresses each):	Nästa lediga /{}-block ({} adresser vardera):
+# Tooltips and status messages (a tab separates the message from its answer)
+A .csv or .xlsx inventory file	En .csv- eller .xlsx-inventariefil
+A SQLite database file becomes a box per table listing its columns, with a line (crow's foot at the table that holds the key) for every foreign key	En SQLite-databasfil blir en ruta per tabell med dess kolumner, med en linje (kråkfot vid tabellen som har nyckeln) för varje främmande nyckel
+A layout needs two or more shapes	En layout kräver två eller fler former
+A map of the page with the part on screen outlined (click in it to move there), and named views you can come back to	En karta över sidan med den del som syns på skärmen markerad (klicka i den för att flytta dig dit), och namngivna vyer du kan återvända till
+A page generated from another one (a view). The page it was made from is unchanged.	En sida skapad från en annan (en vy). Sidan den skapades från ändras inte.
+A quarter inch	En kvarts tum
+A third color halfway between the first and the second	En tredje färg halvvägs mellan den första och den andra
+Actual size	Verklig storlek
+Add Message: the lifelines do not overlap in height	Lägg till meddelande: livslinjerna överlappar inte i höjd
+Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)	Lägg till Visio-schabloner (.vssx) eller ikonbilder (PNG, JPG, SVG)
+Add Visio stencils (.vssx) or icon pictures to My Shapes	Lägg till Visio-schabloner (.vssx) eller ikonbilder i Mina former
+Add a comment next to the selected shape	Lägg till en kommentar bredvid den markerade formen
+Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbor, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab	Lägg till en bana för ett funktionsövergripande flödesschema (nya banor staplas under den sista). Att dra i en banas kant flyttar kanten den delar med sin granne, och hela banornas kolumn ändrar bredd tillsammans; håll ned Alternativ för att bara flytta banan du tar tag i
+Add a line that measures itself in the page's drawing scale	Lägg till en linje som mäter sig själv i sidans ritningsskala
+Add a self-measuring dimension line beside each selected wall (all walls if none are selected)	Lägg till en självmätande måttlinje vid varje markerad vägg (alla väggar om ingen är markerad)
+Add a server shape at the middle of the view	Lägg till en serverform i mitten av vyn
+Add every stencil and icon in a folder	Lägg till varje schablon och ikon i en mapp
+Add every stencil and icon in a folder, e.g. a vendor icon pack	Lägg till varje schablon och ikon i en mapp, till exempel ett ikonpaket från en tillverkare
+Add or remove units on the selected rack (you can also drag its top or bottom edge)	Lägg till eller ta bort enheter på det markerade racket (du kan också dra i dess över- eller underkant)
+Add them to the page as server shapes with the address, CPUs and memory the inventory gave	Lägg till dem på sidan som serverformer med den adress, de processorer och det minne som inventariet angav
+Add up each host's VMs against its CPUs, memory and disk, and check that the other hosts of its cluster could take over if any one host failed (N+1)	Summera varje värds virtuella maskiner mot dess processorer, minne och disk, och kontrollera att klustrets andra värdar kunde ta över om någon värd föll bort (N+1)
+Added another link	Ytterligare en länk tillagd
+Added the configuration to the device: its subnets, VLANs, addresses and described ports are in its data.	Konfigurationen lades till på enheten: dess subnät, VLAN, adresser och beskrivna portar finns i dess data.
+Adds the ports a switch has that no drawn line uses (from its Access ports data, like 48x1G, or its model: C9300-48P is 48 ports at 1G), so the ratio is what the switch could carry, not just what is drawn	Lägger till de portar en switch har som ingen ritad linje använder (från dess data Accessportar, som 48x1G, eller dess modell: C9300-48P är 48 portar på 1G), så att kvoten är vad switchen kunde bära, inte bara det som ritats
+Adjust Picture: the new picture couldn't be made	Justera bild: den nya bilden kunde inte skapas
+Adjust Picture: the picture's data is missing	Justera bild: bildens data saknas
+Adjust Picture: this picture can't be read	Justera bild: den här bilden kan inte läsas
+Adjusted the picture	Bilden justerad
+Align to Page: already there	Justera mot sidan: redan där
+All styles	Alla format
+An Active Directory export with a distinguished name per row becomes a tree of the domain, its OUs and what sits in them	En Active Directory-export med ett distinguished name per rad blir ett träd över domänen, dess OU:er och vad som finns i dem
+Applied the format	Formatet tillämpat
+Arc drawn — Shift while dragging bulges it the other way	Båge ritad — Skift medan du drar buktar den åt andra hållet
+Arrange connected shapes automatically, with the shapes in each row ordered so that fewer lines cross and old line bends reset	Ordna förbundna former automatiskt, med formerna i varje rad ordnade så att färre linjer korsas och gamla linjeböjar återställs
+Array: one row and one column is the selection itself	Mönster: en rad och en kolumn är markeringen själv
+Array: select the shapes to copy first	Mönster: markera först formerna som ska kopieras
+Array: that would make too many shapes at once; select fewer or make fewer copies	Mönster: det skulle ge för många former på en gång; markera färre eller gör färre kopior
+AutoConnect: added and connected a shape	AutoConnect: en form tillagd och förbunden
+Bend added: the line is now Straight, through its bends. Set it back to Right angle to start over.	Böj tillagd: linjen är nu Rak, genom sina böjar. Sätt den tillbaka till Rätvinklig för att börja om.
+Big pale text slanting across this page, behind everything: DRAFT, CONFIDENTIAL...	Stor blek text som lutar över den här sidan, bakom allt: UTKAST, KONFIDENTIELLT...
+Bold	Fet
+Break the devices down by their data, level by level, as a tree with counts	Dela upp enheterna efter deras data, nivå för nivå, som ett träd med antal
+Brightness, contrast, black and white, sepia, inverted colors and transparency for the selected picture	Ljusstyrka, kontrast, svartvitt, sepia, inverterade färger och transparens för den markerade bilden
+Bring back the narrow step the line just snapped out	Hämta tillbaka det smala steget som linjen just fäste bort
+Bring the selection in front of other shapes	Placera markeringen framför andra former
+Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page.	Bygger ett diagram av tabellen: varje ny rad blir en enhet (en switch, router, brandvägg eller server när dess Typ, Roll eller Modell säger det), placerad under det som finns på sidan.
+CSV, Excel or a SQLite database file	CSV, Excel eller en SQLite-databasfil
+Can one IP address reach another, and through which routers? Uses the running configs pasted in From Config: it needs the config of every router and layer-3 switch on the way, and says so where one is missing instead of guessing	Kan en IP-adress nå en annan, och via vilka routrar? Använder de körande konfigurationer som klistrats in i Från konfiguration: den behöver konfigurationen för varje router och lager 3-switch på vägen, och säger det där en saknas i stället för att gissa
+Canceled	Avbrutet
+Change Shape: lanes and containers are added from the Insert tab	Ändra form: banor och behållare läggs till från fliken Infoga
+Change Shape: nothing to change (the shapes are already that kind, or are imported outlines, text blocks, lanes or containers)	Ändra form: inget att ändra (formerna är redan av den sorten, eller är importerade konturer, textblock, banor eller behållare)
+Change Shape: select a shape first	Ändra form: markera först en form
+Change the picture (Undo brings the old one back)	Byt bilden (Ångra tar tillbaka den gamla)
+Change to this	Ändra till detta
+Check spelling of shape text	Kontrollera stavningen i formtext
+Choose one or several text files; each is added to the box	Välj en eller flera textfiler; var och en läggs till i rutan
+Click it, then drag from the thing that needs to the thing it needs: each line you draw is a Depends On line (Esc or click again when done). With lines already selected, it gives them the role instead	Klicka på den och dra sedan från det som behöver till det det behöver: varje linje du ritar blir en Beror på-linje (Esc eller klicka igen när du är klar). Med linjer redan markerade ger den dem rollen i stället
+Click points one by one for a smooth curve through them; double-click or Return finishes, click the first point to close it, Esc cancels.	Klicka punkt för punkt för en jämn kurva genom dem; dubbelklicka eller tryck Retur för att avsluta, klicka på den första punkten för att sluta den, Esc avbryter.
+Click the shape that depends first, then Shift-click everything it needs	Klicka på den form som beror först och Skift-klicka sedan på allt den behöver
+Click the shapes that depend, then Shift-click the one they all depend on last	Klicka på formerna som beror och Skift-klicka sedan på den de alla beror på sist
+Click this, then click the two devices one after the other (or select two first). It traces the path between them (across all pages: a device drawn on two pages is the same device): each hop with its ports, link types and speeds, the slowest link, and whether a second path with no shared link exists	Klicka här och klicka sedan på de två enheterna efter varandra (eller markera två först). Den spårar vägen mellan dem (över alla sidor: en enhet som ritats på två sidor är samma enhet): varje hopp med sina portar, länktyper och hastigheter, den långsammaste länken och om det finns en andra väg utan gemensam länk
+Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colors do not change	Klicka för att gå runt: Ljust, Mörkt, sedan System (följ Macens egen ljusa eller mörka inställning). Ritningens färger ändras inte
+Close	Stäng
+Close the Format panel	Stäng formatpanelen
+Close the Shapes panel	Stäng panelen Former
+Color devices by a data field, e.g. Status = Down in red	Färga enheter efter ett datafält, till exempel Status = Down i rött
+Color every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device	Färga varje enhet efter hur väl den är skyddad mot ett fel, bedömt för den sorts nätverk du anger (hub-and-spoke, spine-and-leaf, tre nivåer, ring eller mesh), med råd per enhet
+Compare the drawing with the show cdp / lldp neighbors output or running configs pasted in From Neighbors and From Config: devices and cables only in the drawing, and only on the network	Jämför ritningen med show cdp / lldp neighbors-utdata eller körande konfigurationer som klistrats in i Från grannar och Från konfiguration: enheter och kablar som bara finns i ritningen och bara i nätverket
+Compare the drawn hosts with an inventory export (a CMDB or vCenter export as CSV or Excel, or cells pasted from a spreadsheet): hosts drawn only, hosts in the inventory only, and ones with a different address, CPU count or memory	Jämför de ritade värdarna med en inventarieexport (en CMDB- eller vCenter-export som CSV eller Excel, eller celler inklistrade från ett kalkylblad): värdar som bara är ritade, värdar som bara finns i inventariet och sådana med annan adress, processorantal eller minne
+Connect Shapes: those shapes are already joined in that order	Förbind former: de formerna är redan förbundna i den ordningen
+Connected	Ansluten
+Connection point added — drag from it, or drop a line end on it	Anslutningspunkt tillagd — dra från den, eller släpp en linjeände på den
+Connection point moved	Anslutningspunkt flyttad
+Connection point removed	Anslutningspunkt borttagen
+Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port	Anslutningspunkter som heter Gi1/0/1, Gi1/0/2... längs enheten, så att en linje kan sluta på en viss port
+Connection points removed	Anslutningspunkter borttagna
+Container resized to fit	Behållaren anpassad i storlek
+Copied the config lines	Konfigurationsraderna kopierade
+Copied the start-up and shut-down order	Uppstarts- och nedstängningsordningen kopierad
+Copy every changed shape from the other file, and bring in every shape only it has. One Undo takes them all back	Kopiera varje ändrad form från den andra filen och hämta in varje form som bara den har. Ett Ångra tar tillbaka allt
+Copy the look of the selected shape or line, then click another to give it that look (Cmd-Option-C picks up, Cmd-Option-V applies to the selection)	Kopiera utseendet från den markerade formen eller linjen och klicka sedan på en annan för att ge den det utseendet (Cmd-Alternativ-C plockar upp, Cmd-Alternativ-V tillämpar på markeringen)
+Copy the other file's version here	Kopiera den andra filens version hit
+Copy the selected shapes into a grid of rows and columns	Kopiera de markerade formerna till ett rutnät av rader och kolumner
+Copy the start-up and shut-down order as text for a runbook	Kopiera uppstarts- och nedstängningsordningen som text för en driftbeskrivning
+Copying: let go to drop the copy; the original stays where it was	Kopierar: släpp för att placera kopian; originalet stannar där det var
+Corner box with title, site, author, revision and date (date updates when you save)	Hörnruta med titel, plats, författare, revision och datum (datumet uppdateras när du sparar)
+Couldn't prepare printing: no private place to put the PDF	Kunde inte förbereda utskrift: ingen privat plats för PDF-filen
+Crop Picture: that leaves too little of the picture	Beskär bild: då blir det för lite kvar av bilden
+Crop Picture: the cut picture couldn't be made	Beskär bild: den beskurna bilden kunde inte skapas
+Crop Picture: the picture's data is missing	Beskär bild: bildens data saknas
+Crop Picture: this picture can't be read	Beskär bild: den här bilden kan inte läsas
+Curve drawn	Kurva ritad
+Curve loop drawn	Kurvslinga ritad
+Cut the edges off the selected picture	Klipp bort kanterna på den markerade bilden
+Cut the picture (Undo brings it back)	Beskär bilden (Ångra tar tillbaka den)
+Dark window, ribbon and panels. The drawing's own colors do not change	Mörkt fönster, band och paneler. Ritningens egna färger ändras inte
+Delete layer (its shapes stay)	Ta bort lager (dess former finns kvar)
+Delete the current page	Ta bort den aktuella sidan
+Delete these copies (the app's own files; it can't erase copies a backup or the system may hold)	Ta bort de här kopiorna (appens egna filer; det kan inte radera kopior som en säkerhetskopia eller systemet kan ha)
+Delete this style (shapes keep their look)	Ta bort det här formatet (formerna behåller sitt utseende)
+Delete what was generated and return to the original (Undo brings it back)	Ta bort det som skapades och gå tillbaka till originalet (Ångra tar tillbaka det)
+Deleted	Borttaget
+Depends On line added (it points at what it needs). Keep drawing, or press Esc	Beror på-linje tillagd (den pekar på det den behöver). Fortsätt rita, eller tryck Esc
+Depends On lines: finished	Beror på-linjer: klart
+Depends On: every shape needs a name (its text or a Hostname) to be named as what is needed	Beror på: varje form behöver ett namn (sin text eller ett värdnamn) för att kunna anges som det som behövs
+Depends On: none of the selected shapes has a Depends on field	Beror på: ingen av de markerade formerna har ett fält Beror på
+Depends On: those dependencies are already set	Beror på: de beroendena är redan angivna
+Device counts by model on each page and in total	Antal enheter per modell på varje sida och totalt
+Diagram built from the text	Diagram byggt från texten
+Discarded the unsaved drawings from the last run	De osparade ritningarna från förra körningen kasserades
+Document properties saved with the drawing	Dokumentegenskaperna sparades med ritningen
+Drag along a wall: walls straighten and meet the ends of other walls. Doors and windows from Floor Plan Parts snap into them.	Dra längs en vägg: väggar rätas ut och möter andra väggars ändar. Dörrar och fönster från Planritningsdelar fäster i dem.
+Drag along the wall you want: from one end to the other	Dra längs den vägg du vill ha: från ena änden till den andra
+Drag corner to corner to draw a quarter-ellipse arc (Shift bulges it the other way). Esc cancels.	Dra från hörn till hörn för att rita en kvartsellipsbåge (Skift buktar den åt andra hållet). Esc avbryter.
+Drag diagonally to draw an arc (a straight drag makes no curve)	Dra diagonalt för att rita en båge (ett rakt drag ger ingen kurva)
+Drag to make the window bigger or smaller. Double-click to fit its contents.	Dra för att göra fönstret större eller mindre. Dubbelklicka för att anpassa det till innehållet.
+Draw a line by hand: drag on the page (finish near the start to close a loop)	Rita en linje för hand: dra på sidan (avsluta nära början för att sluta en slinga)
+Draw a small hop where connectors cross	Rita ett litet hopp där kopplingar korsar varandra
+Draw bars, icons and badges on shapes from their data (CPU load as a bar, Status as a tick or cross, a value in a badge)	Rita staplar, ikoner och märken på former utifrån deras data (processorbelastning som en stapel, Status som en bock eller ett kryss, ett värde i ett märke)
+Draw connectors	Rita kopplingar
+Draw devices from pasted show running-config (IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate, FortiSwitch): addresses, VLANs, trunk or access ports (best for edge devices)	Rita enheter från inklistrad show running-config (IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate, FortiSwitch): adresser, VLAN, trunk- eller accessportar (bäst för kantenheter)
+Draw the bends of this line with rounded corners	Rita den här linjens böjar med rundade hörn
+Draw the network from pasted show cdp / lldp neighbors output or a CSV of device and port pairs (live data: best for switch-to-switch links)	Rita nätverket från inklistrad show cdp / lldp neighbors-utdata eller en CSV med enhets- och portpar (live-data: bäst för länkar mellan switchar)
+Edit Points: a shape that holds a picture can't have its corners edited	Redigera punkter: en form som innehåller en bild kan inte få sina hörn redigerade
+Edit Points: containers and locked shapes can't be edited (unlock them first)	Redigera punkter: behållare och låsta former kan inte redigeras (lås först upp dem)
+Edit Points: drag a corner; double-click an edge to add one; click a corner and press Delete to remove it; Esc when done	Redigera punkter: dra ett hörn; dubbelklicka på en kant för att lägga till ett; klicka på ett hörn och tryck Ta bort för att ta bort det; Esc när du är klar
+Edit Points: this shape has no outline that can be edited	Redigera punkter: den här formen har ingen kontur som kan redigeras
+Event and date columns become markers on one line in date order, with names on stems above and below	Händelse- och datumkolumner blir markörer på en linje i datumordning, med namn på stjälkar ovanför och nedanför
+Every selected shape takes the size of the first one selected	Varje markerad form får samma storlek som den första markerade
+Export every shape's data (IP, hostname...) to a spreadsheet	Exportera varje forms data (IP, värdnamn...) till ett kalkylblad
+Export every shape's data to a spreadsheet	Exportera varje forms data till ett kalkylblad
+Export this page as a PNG image at the chosen quality	Exportera den här sidan som en PNG-bild i vald kvalitet
+Export this page as an SVG drawing	Exportera den här sidan som en SVG-ritning
+Exported the inventory	Inventariet exporterat
+Exported the shape data report	Formdatarapporten exporterad
+Fill shape data from a spreadsheet (CSV or Excel), matched by hostname or label	Fyll formdata från ett kalkylblad (CSV eller Excel), matchat på värdnamn eller etikett
+Fill the whole screen, or go back to a normal window	Fyll hela skärmen, eller gå tillbaka till ett vanligt fönster
+Fill the window with the selected shapes	Fyll fönstret med de markerade formerna
+Fills the box with a made-up vCenter export that goes with File > From Template > Demo Templates > Example servers	Fyller rutan med en påhittad vCenter-export som hör till Arkiv > Från mall > Demomallar > Exempelservrar
+Fills the box with made-up text for the example network (File > From Template > Demo Templates > Example network is the matching drawing)	Fyller rutan med påhittad text för exempelnätverket (Arkiv > Från mall > Demomallar > Exempelnätverk är den matchande ritningen)
+Fills the box with what a made-up Linux server printed	Fyller rutan med det en påhittad Linux-server skrev ut
+Fills the box with what a made-up Windows domain controller printed	Fyller rutan med det en påhittad Windows-domänkontrollant skrev ut
+Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Hitta dubbla IP-adresser, felaktiga adresser och adresser utanför sin zons subnät
+Find pictures with no description, text that is hard to read, and very small text	Hitta bilder utan beskrivning, text som är svår att läsa och mycket liten text
+Follow the Mac's own light or dark setting (System Settings > Appearance)	Följ Macens egen ljusa eller mörka inställning (Systeminställningar > Utseende)
+Font color	Teckenfärg
+For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	För varje switch: summera hastigheten som står på dess ritade länkar mot kärnan (det varje länk egentligen går på) mot länkarna under den och flagga de där länkarna under kunde bära mycket mer än upplänkarna; du väljer gränsen
+Forget this view	Glöm den här vyn
+Format Painter put down	Formatpenseln lagd ned
+Format Painter: click the shape or line to give it this look (Esc cancels)	Formatpensel: klicka på formen eller linjen som ska få det här utseendet (Esc avbryter)
+Forward to the saved drawing	Framåt till den sparade ritningen
+Freehand line drawn	Frihandslinje ritad
+Freehand loop drawn	Frihandsslinga ritad
+Getting started, the keyboard shortcuts, and what the app does with your files (it never uses the network)	Komma igång, kortkommandona och vad appen gör med dina filer (den använder aldrig nätverket)
+Gi1/0/12, Port 3...: a line that ends here shows this name	Gi1/0/12, Port 3...: en linje som slutar här visar det här namnet
+Give VLAN, Location, Owner or any field the same value on every selected shape	Ge VLAN, Plats, Ägare eller något fält samma värde på varje markerad form
+Give the selected shapes this look	Ge de markerade formerna det här utseendet
+Give this shape formulas, e.g. a fill that turns red when Status is Down	Ge den här formen formler, till exempel en fyllning som blir röd när Status är Down
+Gives this device the lowest STP priority (4096) so Trace Path's spanning-tree logic uses it as the root bridge; any other device that had a priority that low is moved up	Ger den här enheten lägsta STP-prioritet (4096) så att Spåra vägs spanning tree-logik använder den som rotbrygga; varje annan enhet som hade så låg prioritet flyttas upp
+Go back to just before this step	Gå tillbaka till strax före det här steget
+Go back to the page this was made from; the generated page stays in the tabs	Gå tillbaka till sidan den här skapades från; den skapade sidan finns kvar i flikarna
+Go to it	Gå till den
+Go to this host	Gå till den här värden
+Go to this view	Gå till den här vyn
+Grid spacing, how finely things snap, and the switches for the grid, rulers and guides	Rutnätsavstånd, hur fint saker fäster och reglagen för rutnät, linjaler och hjälplinjer
+Group selected: click a shape of it again to pick just that shape	Grupp markerad: klicka på en form i den igen för att välja bara den formen
+Grouped	Grupperat
+Grow font	Förstora text
+Guide line placed: shapes you move snap to it; drag it back onto the ruler to remove it	Hjälplinje placerad: former du flyttar fäster mot den; dra tillbaka den till linjalen för att ta bort den
+Guide line removed	Hjälplinje borttagen
+Guide lines cleared	Hjälplinjer rensade
+Header and footer applied to every page	Sidhuvud och sidfot tillämpade på varje sida
+Insert a callout	Infoga en pratbubbla
+Insert a container to group shapes visually	Infoga en behållare för att gruppera former visuellt
+Insert a new page	Infoga en ny sida
+Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture	Infoga en bildfil (PNG, JPG, GIF, BMP eller SVG) som en bild
+Insert a rectangle	Infoga en rektangel
+Insert a sticky note	Infoga en klisterlapp
+Insert a text box	Infoga en textruta
+Insert an SVG drawing as one editable shape made of outlines (recolor it, pull its corners with Edit Points), instead of a flat picture	Infoga en SVG-ritning som en redigerbar form av konturer (färga om den, dra i hörnen med Redigera punkter), i stället för en platt bild
+Insert an ellipse	Infoga en ellips
+Insert page	Infoga sida
+Italic	Kursiv
+Join the selected shapes with lines in the order you selected them (click the first, then Shift-click the others)	Förbind de markerade formerna med linjer i den ordning du markerade dem (klicka på den första, Skift-klicka sedan på de andra)
+Keep a copy of the drawing as it is now, even before saving	Spara en kopia av ritningen som den är nu, även före sparande
+Keep the planned design, the as-built drawing and the current version each in its own tab, then make a new tab that shows what differs: shapes and lines planned and not built (red dashed), built or new without being planned (green), and written differently (amber). Works for any drawing, not only networks	Behåll den planerade designen, den som byggts och den nuvarande versionen var och en i sin flik och skapa sedan en ny flik som visar vad som skiljer: former och linjer som planerats men inte byggts (röda streck), byggda eller nya utan att vara planerade (gröna) och skrivna annorlunda (gula). Fungerar för alla ritningar, inte bara nätverk
+Keeps these copies, until they are 14 days old; you will be asked again the next time the app starts	Behåller de här kopiorna tills de är 14 dagar gamla; du får frågan igen nästa gång appen startar
+Label back in the middle of the line	Etiketten tillbaka i mitten av linjen
+Light appearance	Ljust utseende
+Line path reset to automatic	Linjens väg återställd till automatisk
+Line selected: drag it anywhere to pull out a new bend; drag its round handle to move a whole stretch; right-click > Reset line path to start over	Linje markerad: dra den var som helst för att dra ut en ny böj; dra i dess runda handtag för att flytta en hel sträcka; högerklicka > Återställ linjens väg för att börja om
+Line snap undone — the narrow step is back	Linjefästningen ångrad — det smala steget är tillbaka
+Links on ports a pasted config says are access ports are not drawn, nor are devices only reached through them	Länkar på portar som en inklistrad konfiguration anger som accessportar ritas inte, och inte heller enheter som bara nås genom dem
+List the devices and links whose failure would cut part of the network off (single points of failure), devices that aren't connected, and a port name used by two links on one device	Lista enheter och länkar vars fel skulle skära av en del av nätverket (enskilda felpunkter), enheter som inte är anslutna och ett portnamn som används av två länkar på en enhet
+List the lines with something wrong written on them: the two ends disagree (mode, allowed or native VLANs, speed, duplex, from the configs pasted in From Config), a trunk allowed to carry no VLAN, a native VLAN left out of its own allowed list	Lista linjerna med något fel skrivet på sig: de två ändarna är oense (läge, tillåtna eller ursprungliga VLAN, hastighet, duplex, från konfigurationerna som klistrats in i Från konfiguration), en trunk som inte tillåts bära något VLAN, ett ursprungligt VLAN som utelämnats ur sin egen tillåtna lista
+Make a VLAN view or an IP / subnet view of this page as a new page, or split it into one page per site; generating again replaces it	Gör en VLAN-vy eller en IP-/subnätsvy av den här sidan som en ny sida, eller dela upp den i en sida per plats; en ny skapelse ersätter den
+Make a folder to group stencils, e.g. Cisco or Palo	Skapa en mapp för att gruppera schabloner, till exempel Cisco eller Palo
+Make a new page from a table, from plain text or from the devices' data (an org chart, Gantt chart, timeline, flowchart or pivot tree)	Skapa en ny sida från en tabell, från vanlig text eller från enheternas data (ett organisationsschema, Gantt-schema, tidslinje, flödesschema eller pivotträd)
+Makes NEW pages (an overview plus one page per area, linked both ways); this page is not changed	Skapar NYA sidor (en översikt plus en sida per område, länkade åt båda hållen); den här sidan ändras inte
+Makes a new page with just the devices on this path (and the other paths, if shown), joined in order, with these hop-by-hop details underneath	Skapar en ny sida med bara enheterna på den här vägen (och de andra vägarna, om de visas), förbundna i ordning, med dessa hopp-för-hopp-detaljer under
+Move everything to the top-left and make the page just big enough, with a half-inch margin	Flytta allt uppe till vänster och gör sidan precis stor nog, med en halv tums marginal
+Move the selection one step behind: past the nearest shape it overlaps	Flytta markeringen ett steg bakåt: förbi närmaste form den överlappar
+Move the selection one step in front: past the nearest shape it overlaps	Flytta markeringen ett steg framåt: förbi närmaste form den överlappar
+Moves in every stencil outside a folder whose name starts with the folder's name	Flyttar in varje schablon utanför en mapp vars namn börjar med mappens namn
+Moves it to the Hidden folder at the bottom; right-click it there to show it again	Flyttar den till mappen Dolda längst ned; högerklicka på den där för att visa den igen
+Moves the selection to a background page, so it appears on every page and is edited once	Flyttar markeringen till en bakgrundssida, så att den visas på varje sida och redigeras en gång
+Moving the connection point: let go where you want it	Flyttar anslutningspunkten: släpp där du vill ha den
+Name and boss columns (CSV, Excel or a database file) become an org chart	Namn- och chefskolumner (CSV, Excel eller en databasfil) blir ett organisationsschema
+No drawing needed: click the shapes in order (click one, then Shift-click the others), then choose who needs whom	Ingen ritning behövs: klicka på formerna i ordning (klicka på en, Skift-klicka på de andra) och välj sedan vem som behöver vem
+No spreadsheet linked yet — use Link Data first	Inget kalkylblad är länkat än — använd först Länka data
+Nothing on this page to fit to	Inget på den här sidan att anpassa till
+Nothing to check: no devices are linked	Inget att kontrollera: inga enheter är länkade
+Nothing to take over	Inget att ta över
+Nothing to undo: the line hasn't just snapped	Inget att ångra: linjen har inte just fästs
+Number Shapes: select the shapes to number first	Numrera former: markera först formerna som ska numreras
+Number the rulers in centimeters instead of inches	Numrera linjalerna i centimeter i stället för tum
+Number the selected shapes in reading order (1, 2, 3 or A, B, C, with a prefix)	Numrera de markerade formerna i läsordning (1, 2, 3 eller A, B, C, med ett prefix)
+Off: an address written 10.1.0.5/16 is left as it is. On: it becomes 10.1.0.5/24 when the mask is /24.	Av: en adress skriven 10.1.0.5/16 lämnas som den är. På: den blir 10.1.0.5/24 när masken är /24.
+On: a big number is bad (CPU load). Off: a small number is bad (free space, signal).	På: ett stort tal är dåligt (processorbelastning). Av: ett litet tal är dåligt (ledigt utrymme, signal).
+One Excel file with the cable list, inventory and shape data on separate sheets	En Excel-fil med kabellistan, inventariet och formdata på separata blad
+One box per VLAN with the devices that carry it and the links between them	En ruta per VLAN med enheterna som bär det och länkarna mellan dem
+One box per subnet with each device's address; routers sit where subnets meet; IP problems show in red	En ruta per subnät med varje enhets adress; routrar sitter där subnät möts; IP-problem visas i rött
+One shape of the group is selected (click outside the group, or press Esc, to leave it)	En form i gruppen är markerad (klicka utanför gruppen, eller tryck Esc, för att lämna den)
+Open this calendar page's notes in the Calendar app, which shows the events and asks which calendar to add them to; nothing is added unless you confirm there	Öppna den här kalendersidans anteckningar i appen Kalender, som visar händelserna och frågar vilken kalender de ska läggas till i; inget läggs till om du inte bekräftar där
+Open this link	Öppna den här länken
+Opened the drawing in Preview — press ⌘P there to print	Ritningen öppnades i Förhandsvisning — tryck ⌘P där för att skriva ut
+Opens the pages, laid out like this, in Preview to print	Öppnar sidorna, uppställda så här, i Förhandsvisning för utskrift
+Page background color	Sidans bakgrundsfärg
+Paper size	Pappersstorlek
+Paste shapes, or a picture from the clipboard	Klistra in former, eller en bild från urklipp
+Paste this device's show cdp / lldp neighbors: its neighbors are added around it	Klistra in den här enhetens show cdp / lldp neighbors: dess grannar läggs till runt den
+Paste this device's show running-config: its subnets, VLANs and addresses go into its data	Klistra in den här enhetens show running-config: dess subnät, VLAN och adresser läggs i dess data
+Paste this layer-3 device's show ip route: its routes go into its data, for following paths the way the router would	Klistra in den här lager 3-enhetens show ip route: dess rutter läggs i dess data, för att följa vägar som routern skulle göra
+Paste this switch's show interfaces status: every drawn line on one of its connected ports gets the speed the port is running at	Klistra in den här switchens show interfaces status: varje ritad linje på en ansluten port får den hastighet porten körs med
+Paste this switch's show vlan brief: its VLANs and their names go into its data, so the VLAN view includes it	Klistra in den här switchens show vlan brief: dess VLAN och deras namn läggs i dess data, så att VLAN-vyn tar med den
+Paste what a host printed (ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig, systeminfo, Get-Service) and it fills the selected shape's data (name, addresses, OS, CPUs, memory, disks, services, containers), or adds a new host. Secrets in the paste are never kept	Klistra in det en värd skrev ut (ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig, systeminfo, Get-Service) så fylls den markerade formens data i (namn, adresser, OS, processorer, minne, diskar, tjänster, behållare), eller så läggs en ny värd till. Hemligheter i det inklistrade sparas aldrig
+Paste what was copied exactly where it was copied from	Klistra in det som kopierades exakt där det kopierades från
+Pasted	Inklistrat
+Pasted in place	Inklistrat på plats
+Pick a shape, then drag on the page to draw it. Esc or the Pointer tool stops.	Välj en form och dra sedan på sidan för att rita den. Esc eller Pekverktyget avslutar.
+Pick another drawing file and list what was added, taken out and changed compared with this one. Nothing in either drawing is changed.	Välj en annan ritningsfil och lista vad som lagts till, tagits bort och ändrats jämfört med den här. Inget i någon av ritningarna ändras.
+Pick up a format first: select a shape and press Cmd-Option-C	Plocka först upp ett format: markera en form och tryck Cmd-Alternativ-C
+Pinned categories stay above the others	Fästa kategorier ligger kvar ovanför de andra
+Port-to-port list of every link, with link data	Port-till-port-lista över varje länk, med länkdata
+Portrait or landscape	Stående eller liggande
+Presenting: arrow keys or Space turn the pages, Esc ends	Presenterar: piltangenterna eller mellanslag bläddrar sidor, Esc avslutar
+Press Space to add a bend while you drag; let go on the device to finish	Tryck mellanslag för att lägga till en böj medan du drar; släpp på enheten för att avsluta
+Print just what is selected on this page, on a sheet cut to fit it	Skriv bara ut det som är markerat på den här sidan, på ett ark som skärs till för det
+Pull the corners of the selected shape into a new outline: drag a corner, double-click an edge to add one, click a corner and press Delete to remove it	Dra den markerade formens hörn till en ny kontur: dra ett hörn, dubbelklicka på en kant för att lägga till ett, klicka på ett hörn och tryck Ta bort för att ta bort det
+Put the line back on its automatic route	Lägg tillbaka linjen på sin automatiska väg
+Put the selected shapes on this layer	Lägg de markerade formerna på det här lagret
+Put the text of the line back in the middle (select the line, then drag its text to slide it along the line)	Lägg tillbaka linjens text i mitten (markera linjen och dra sedan dess text för att glida längs linjen)
+Re-laid out the page	Sidan ordnades om
+Re-read the linked spreadsheet	Läs om det länkade kalkylbladet
+Remember the spot and zoom now on screen	Kom ihåg platsen och zoomen som nu syns på skärmen
+Remove field	Ta bort fält
+Remove this link	Ta bort den här länken
+Remove this rule	Ta bort den här regeln
+Remove this visual	Ta bort den här visualiseringen
+Removed the link	Länken borttagen
+Removed the page link	Sidlänken borttagen
+Removes the Version History copies of the drawing on screen	Tar bort versionshistorikens kopior av ritningen på skärmen
+Removes this device's STP priority field	Tar bort den här enhetens STP-prioritetsfält
+Replaces what's on screen; what you have now is kept as a version and undo brings it back	Ersätter det som syns; det du har nu sparas som en version och Ångra tar tillbaka det
+Report a message flow inside one pool and a sequence flow that crosses pools	Rapportera ett meddelandeflöde inom en pool och ett sekvensflöde som korsar pooler
+Resize the selected shapes to fit their labels	Ändra storlek på de markerade formerna så att de passar sina etiketter
+Resizing keeps the shape's proportions	Storleksändring behåller formens proportioner
+Return to the drawing as it was when you last saved or opened it	Gå tillbaka till ritningen som den var när du senast sparade eller öppnade den
+Right-angle connectors find a way around shapes in the way	Rätvinkliga kopplingar hittar en väg runt former som är i vägen
+Right-click to show it again	Högerklicka för att visa den igen
+Routed path: it cannot be followed (the window says where it stops)	Dirigerad väg: den kan inte följas (fönstret visar var den stannar)
+Run or write a saved list of commands (select where Status = Down, set fill red...) on this page	Kör eller skriv en sparad lista med kommandon (select where Status = Down, set fill red...) på den här sidan
+Same size	Samma storlek
+Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved	Spara en kopia för draw.io / diagrams.net: former, linjer med sina böjar, portnamn, enhetsdata och ikoner; kontrollerad vid sparande
+Save a copy of this drawing as a Visio file	Spara en kopia av den här ritningen som en Visio-fil
+Save a copy under a new name	Spara en kopia under ett nytt namn
+Save the notes typed into the day boxes of a calendar page (File > From Template > Calendar) as events in a .ics file. Open that file in Calendar: it asks which calendar to add them to	Spara anteckningarna i dagsrutorna på en kalendersida (Arkiv > Från mall > Kalender) som händelser i en .ics-fil. Öppna filen i Kalender: den frågar vilken kalender de ska läggas till i
+Save this drawing as a Visio, draw.io or AutoCAD file, a picture, a PDF or a web page	Spara den här ritningen som en Visio-, draw.io- eller AutoCAD-fil, en bild, en PDF eller en webbsida
+Save this page for AutoCAD and other CAD programs: outlines, lines and text, in real units if the page has a scale (DWG itself is Autodesk's closed format)	Spara den här sidan för AutoCAD och andra CAD-program: konturer, linjer och text, i verkliga enheter om sidan har en skala (DWG i sig är Autodesks slutna format)
+Save your changes before closing?	Spara ändringarna innan du stänger?
+Saved a version	Version sparad
+See every step that can be taken back, in words, and go back to just before any of them	Se varje steg som kan tas tillbaka, i ord, och gå tillbaka till strax före något av dem
+See the copies kept each time you saved, what changed, and bring one back	Se kopiorna som sparats varje gång du sparade, vad som ändrats, och ta tillbaka en
+See what the app keeps on this Mac (recovery copies, saved versions), turn it off, or delete it	Se vad appen sparar på den här Macen (återställningskopior, sparade versioner), stäng av det eller ta bort det
+Select a shape or line first, then press Format Painter	Markera först en form eller linje och tryck sedan på Formatpensel
+Select a shape with the look you want to keep	Markera en form med utseendet du vill behålla
+Select a shape with the new look first	Markera först en form med det nya utseendet
+Select every shape on the page that matches the selected one	Markera varje form på sidan som matchar den markerade
+Select everything on this layer	Markera allt på det här lagret
+Select just two devices to trace the path between them (or select none and click them one after the other)	Markera bara två enheter för att spåra vägen mellan dem (eller markera ingen och klicka på dem efter varandra)
+Select one device or line (or click this and then click a device), then see everything that would lose its way to the internet or the core (you choose which) if it failed	Markera en enhet eller linje (eller klicka här och sedan på en enhet) och se sedan allt som skulle tappa vägen till internet eller kärnan (du väljer vilket) om den föll bort
+Select one or more connectors first	Markera först en eller flera kopplingar
+Select one or more lines first	Markera först en eller flera linjer
+Select something on the page first, or untick "Only the selected shapes"	Markera först något på sidan, eller avmarkera "Endast de markerade formerna"
+Select something to give the style to	Markera något att ge formatet till
+Select the rooms first (or give rooms a "Room" data field), then label their areas	Markera först rummen (eller ge rum ett datafält "Room") och märk sedan deras ytor
+Select the shapes on the page that stop when the chosen one fails	Markera formerna på sidan som stannar när den valda felar
+Select the shapes to fit to their text	Markera formerna som ska anpassas till sin text
+Select the shapes to replace first	Markera först formerna som ska ersättas
+Select this device and everything that depends on it: the devices further from the core that are reached only through it or the devices below it	Markera den här enheten och allt som beror på den: enheterna längre från kärnan som bara nås genom den eller genom enheterna under den
+Select three or more shapes to distribute	Markera tre eller fler former att fördela
+Select two lifelines: a dashed return is drawn back at the next free height	Markera två livslinjer: en streckad retur ritas tillbaka på nästa lediga höjd
+Select two lifelines: a level message is drawn between them at the next free height	Markera två livslinjer: ett vågrätt meddelande ritas mellan dem på nästa lediga höjd
+Select two or more shapes first (they all take the size of the first one selected)	Markera först två eller fler former (de får alla samma storlek som den första markerade)
+Send the selection behind other shapes	Placera markeringen bakom andra former
+Server inventory: nothing in that text was recognized (paste the output of ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig or systeminfo)	Serverinventarie: inget i den texten kändes igen (klistra in utdata från ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig eller systeminfo)
+Set the speed of the drawn lines from pasted show interfaces status (one or several switches): the speed each connected port is really running at, optics included	Ange hastigheten på de ritade linjerna från inklistrad show interfaces status (en eller flera switchar): den hastighet varje ansluten port egentligen körs med, optik inräknad
+Show a legend of the link types and colors used on this page	Visa en teckenförklaring över länktyperna och färgerna som används på den här sidan
+Show it on the map	Visa den på kartan
+Show or hide the grid lines on the page	Visa eller dölj rutnätslinjerna på sidan
+Show shape data fields under each shape	Visa formdatafält under varje form
+Show the comments on this page	Visa kommentarerna på den här sidan
+Show the drawing full screen, one page at a time: arrow keys or Space turn the pages, Esc ends. Nothing can be edited while presenting.	Visa ritningen i helskärm, en sida i taget: piltangenterna eller mellanslag bläddrar, Esc avslutar. Inget kan redigeras under presentation.
+Show the spanning tree of the whole drawing: the root bridge of each connected part (blue) and every line the tree blocks (gray), with a warning where there are loops and the root is only a guess	Visa spanning tree för hela ritningen: rotbryggan i varje sammanhängande del (blå) och varje linje trädet blockerar (grå), med en varning där det finns loopar och roten bara är en gissning
+Show where the printed sheets end, using the paper and size chosen in the Print window	Visa var de utskrivna arken slutar, med det papper och den storlek som valts i utskriftsfönstret
+Show, hide and lock groups of shapes	Visa, dölj och lås grupper av former
+Shrink font	Förminska text
+Six short steps on what to try first	Sex korta steg om vad du kan prova först
+Space kept clear between the text and the edge of the shape	Utrymme som hålls fritt mellan texten och formens kant
+Spanning tree priority cleared: the root is guessed again	Spanning tree-prioriteten rensad: roten gissas igen
+Spanning tree, trunk consistency, uplink load and the resilience map	Spanning tree, trunkkonsekvens, upplänksbelastning och motståndskraftskartan
+Start from a network diagram, rack layout, floor plan or flowchart	Börja från ett nätverksdiagram, rackplacering, planritning eller flödesschema
+Strike through the whole label	Stryk över hela etiketten
+Style the selected connectors as fiber, copper, trunk, access, WAN or VPN	Formatera de markerade kopplingarna som fiber, koppar, trunk, access, WAN eller VPN
+Swap the two ends of the line, so its arrow points at the other shape (for a Depends On line: which one needs which). Port names stay with their shapes	Byt de två ändarna på linjen, så att dess pil pekar på den andra formen (för en Beror på-linje: vilken som behöver vilken). Portnamn stannar med sina former
+Take back everything since the drawing was last saved or opened	Ta tillbaka allt sedan ritningen senast sparades eller öppnades
+Task, start and end columns become bars on a month scale, with milestones and a today line	Uppgift-, start- och slutkolumner blir staplar på en månadsskala, med milstolpar och en idag-linje
+Teach your Mac's dictionary this word	Lär din Macs ordlista det här ordet
+Test this page against your own rules (every decision has two exits, every switch has an IP address...) and list what breaks them	Testa den här sidan mot dina egna regler (varje beslut har två utgångar, varje switch har en IP-adress...) och lista det som bryter mot dem
+Text at the top and bottom of every page, with page numbers, date and file name	Text högst upp och längst ned på varje sida, med sidnummer, datum och filnamn
+That device has no lines to follow	Den enheten har inga linjer att följa
+That device is no longer on the page.	Den enheten finns inte längre på sidan.
+That device or line has no connections to test	Den enheten eller linjen har inga förbindelser att testa
+That is not a device with a line to it: click one that is	Det där är inte en enhet med en linje till: klicka på en som är det
+That link isn't a valid web, SSH, SFTP or mail address, so it was not opened	Den länken är inte en giltig webb-, SSH-, SFTP- eller e-postadress, så den öppnades inte
+That's the same as the newest version already kept	Det är samma som den senaste versionen som redan sparats
+The biggest size at which the page fills this many sheets across and down	Den största storleken där sidan fyller så här många ark på bredden och höjden
+The line now runs through the shape (Undo puts it back)	Linjen går nu genom formen (Ångra lägger tillbaka den)
+The number the first page gets, so a second file can carry on from the first	Numret den första sidan får, så att en andra fil kan fortsätta från den första
+The path with the fewest links, whatever the switches would really do	Vägen med färre länkar, oavsett vad switcharna egentligen skulle göra
+The saved copy can't be reached by undo any more (too many changes since, or a change was made after going back). Version History or Open brings back the file	Den sparade kopian kan inte nås med ångra längre (för många ändringar sedan, eller en ändring gjordes efter att du gått tillbaka). Versionshistorik eller Öppna tar tillbaka filen
+The shape grows and shrinks with its label	Formen växer och krymper med sin etikett
+There are no racks to report: right-click a container and choose Make this a rack	Det finns inga rack att rapportera: högerklicka på en behållare och välj Gör detta till ett rack
+There are no shapes to step through	Det finns inga former att stega igenom
+There are no walls to dimension: draw some with the Wall tool first	Det finns inga väggar att måttsätta: rita några med väggverktyget först
+This is already a background page: what is on it shows on every page that uses it	Det här är redan en bakgrundssida: det som finns på den visas på varje sida som använder den
+This shape's size is locked (right-click > Lock to change that)	Den här formens storlek är låst (högerklicka > Lås för att ändra det)
+This shape's text is locked (right-click > Lock to change that)	Den här formens text är låst (högerklicka > Lås för att ändra det)
+Those labels are already in the middle of their lines	De etiketterna är redan i mitten av sina linjer
+Those lines are already on their automatic route	De linjerna är redan på sin automatiska väg
+Title, author, company, keywords and description: saved in the file (Windows and the Finder show them)	Titel, författare, företag, nyckelord och beskrivning: sparas i filen (Windows och Finder visar dem)
+Trim: these shapes don't overlap, so nothing was cut	Trimma: de formerna överlappar inte, så inget klipptes bort
+Turn the selected shapes into another kind and keep their text, data, size and lines	Gör de markerade formerna till en annan sort och behåll deras text, data, storlek och linjer
+Type a name for the style first	Skriv först ett namn på formatet
+Type a page size in inches, or fit the page to the drawing	Skriv en sidstorlek i tum, eller anpassa sidan till ritningen
+Type lines like A[Start] --> B{Ready?} and get a flowchart (a small Mermaid-style language, read offline)	Skriv rader som A[Start] --> B{Ready?} och få ett flödesschema (ett litet språk i Mermaid-stil, läses offline)
+Underline the whole label (select text while editing to underline just a part)	Understryk hela etiketten (markera text under redigering för att bara understryka en del)
+Up = green, Down = red, Maintenance = amber	Up = grönt, Down = rött, Maintenance = gult
+Update this style from the selected shape, and restyle everything that uses it	Uppdatera det här formatet från den markerade formen och formatera om allt som använder det
+What a flat layer-2 network really does: the switches elect a root bridge and block every link the tree doesn't need, so traffic only follows the tree	Vad ett platt lager 2-nätverk egentligen gör: switcharna väljer en rotbrygga och blockerar varje länk trädet inte behöver, så att trafiken bara följer trädet
+What is in every rack unit of every rack, as a spreadsheet (right-click a container to make a rack)	Vad som finns i varje rackenhet i varje rack, som ett kalkylblad (högerklicka på en behållare för att göra den till ett rack)
+What stops if a host or service fails, and the order to start and shut down: read from each shape's Depends on field and the lines given the Depends On role	Vad som stoppar om en värd eller tjänst felar, och ordningen för uppstart och nedstängning: läst från varje forms fält Beror på och linjerna med rollen Beror på
+What the routers do: follow each router's Routing table (right-click > Add routing table) from the source's IP address to the destination's, through the switches between them	Vad routrarna gör: följ varje routers Routingtabell (högerklicka > Lägg till routingtabell) från källans IP-adress till målets, genom switcharna emellan
+Where the selected shapes overlap, cut the overlap away from all of them and keep the pieces	Där de markerade formerna överlappar klipps överlappningen bort från alla och bitarna behålls
+Which subnets the drawing uses, and the next free block of a size you ask for inside a range	Vilka subnät ritningen använder, och nästa lediga block av en storlek du anger inom ett intervall
+While dragging or resizing, snap to other shapes' edges and middles, and to equal gaps between shapes	Vid dragning eller storleksändring: fäst mot andra formers kanter och mittpunkter, och mot lika avstånd mellan former
+Write each selected room's area under its name (all rooms if none are selected), in the page's drawing scale	Skriv varje markerat rums yta under dess namn (alla rum om inga är markerade), i sidans ritningsskala
+Write the rules this page is checked against	Skriv reglerna som den här sidan kontrolleras mot
+Zoom to Area: drag a box around what to zoom into	Zooma till område: dra en ruta runt det du vill zooma in på
+interface and description lines for a device, written from the port names on its lines, ready to paste	rader för interface och description för en enhet, skrivna från portnamnen på dess linjer, färdiga att klistra in
+Copied the page as a picture — paste it into Word, PowerPoint or an email	Kopierade sidan som en bild — klistra in den i Word, PowerPoint eller ett e-postmeddelande
+Copied the selection as a picture — paste it into Word, PowerPoint or an email	Kopierade markeringen som en bild — klistra in den i Word, PowerPoint eller ett e-postmeddelande
 # Status bar
 Page {} of {} = Sida {} av {}
 {} items selected = {} objekt markerade

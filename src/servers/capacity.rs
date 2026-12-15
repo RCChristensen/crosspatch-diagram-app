@@ -233,7 +233,7 @@ impl App {
                             h.vm_disk,
                             h.disk_gb.map(|r| format!("{r:.0}")).unwrap_or_else(|| "?".into()),
                         );
-                        if ui.add(egui::Button::new(RichText::new(text).monospace().size(11.5)).frame(false)).on_hover_text("Go to this host").clicked() {
+                        if ui.add(egui::Button::new(RichText::new(text).monospace().size(11.5)).frame(false)).on_hover_text(&*crate::locale::t("Go to this host")).clicked() {
                             go = Some((h.page, h.shape));
                         }
                         for w in h.warnings() {
@@ -245,7 +245,7 @@ impl App {
                 if !cap.unplaced.is_empty() {
                     ui.label(RichText::new(format!("{} VM(s) are on no host (no Host field that matches, and not inside a host's box):", cap.unplaced.len())).strong().color(amber));
                     for (p, id, name) in cap.unplaced.iter().take(100) {
-                        if ui.add(egui::Button::new(format!("    {name}")).frame(false)).on_hover_text("Go to it").clicked() {
+                        if ui.add(egui::Button::new(format!("    {name}")).frame(false)).on_hover_text(&*crate::locale::t("Go to it")).clicked() {
                             go = Some((*p, *id));
                         }
                     }

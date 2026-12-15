@@ -463,7 +463,7 @@ impl App {
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 apply = true;
             }
-            ui.checkbox(&mut e.replace, &*crate::locale::t("Replace masks the addresses already have")).on_hover_text("Off: an address written 10.1.0.5/16 is left as it is. On: it becomes 10.1.0.5/24 when the mask is /24.");
+            ui.checkbox(&mut e.replace, &*crate::locale::t("Replace masks the addresses already have")).on_hover_text(&*crate::locale::t("Off: an address written 10.1.0.5/16 is left as it is. On: it becomes 10.1.0.5/24 when the mask is /24."));
             if many {
                 ui.label(RichText::new(format!("Applies to {} devices.", e.ids.len())).size(11.0));
             }

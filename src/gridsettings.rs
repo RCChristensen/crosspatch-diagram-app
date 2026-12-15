@@ -45,7 +45,7 @@ impl App {
                         changed = true;
                     }
                     ui.label(unit);
-                    if ui.small_button(&*crate::locale::t("Reset")).on_hover_text("A quarter inch").clicked() {
+                    if ui.small_button(&*crate::locale::t("Reset")).on_hover_text(&*crate::locale::t("A quarter inch")).clicked() {
                         self.privacy.grid_step = DEFAULT_GRID;
                         changed = true;
                     }

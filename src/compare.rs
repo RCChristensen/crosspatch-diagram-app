@@ -325,7 +325,7 @@ impl App {
             let mergeable = self.compare.items.iter().filter(|i| i.theirs.is_some()).count();
             if mergeable > 0 {
                 ui.horizontal(|ui| {
-                    if ui.button(format!("Take all ({mergeable})")).on_hover_text("Copy every changed shape from the other file, and bring in every shape only it has. One Undo takes them all back").clicked() {
+                    if ui.button(format!("Take all ({mergeable})")).on_hover_text(&*crate::locale::t("Copy every changed shape from the other file, and bring in every shape only it has. One Undo takes them all back")).clicked() {
                         take_all = true;
                     }
                     ui.label(RichText::new(&*crate::locale::t("or choose one below")).size(11.0).color(Color32::from_gray(110)));
@@ -342,7 +342,7 @@ impl App {
                     ui.horizontal(|ui| {
                         if i.theirs.is_some() {
                             let label = if i.change == Change::Removed { "Bring in" } else { "Take theirs" };
-                            if ui.small_button(label).on_hover_text("Copy the other file's version here").clicked() {
+                            if ui.small_button(label).on_hover_text(&*crate::locale::t("Copy the other file's version here")).clicked() {
                                 take = Some(n);
                             }
                         }

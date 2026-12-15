@@ -89,7 +89,7 @@ impl App {
         crate::app::window(title).open(&mut open).resizable(false).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             ui.label(RichText::new(match kind { Kind::Directory => "An Active Directory export (for example Get-ADObject or Get-ADUser | Export-Csv) with a distinguished name per row, like CN=Ann,OU=Sales,DC=corp,DC=local. The domain and its OUs become boxes with what sits in each below them; the type column colors them.", Kind::Org => "A table with a row per person: their name and their boss's name (or id), and optionally title and department.", Kind::Gantt => "A table with a row per task: name, start date, and an end date or a number of days; optionally owner and % done. A Microsoft Project file saved as XML (Save As > XML Format) works too.", Kind::Timeline => "A table with a row per event: its name and its date; optionally some details and a group (one color per group)." }).size(11.0).color(Color32::from_gray(110)));
             ui.horizontal(|ui| {
-                if ui.button(&*crate::locale::t("Choose a file...")).on_hover_text("CSV, Excel or a SQLite database file").clicked() {
+                if ui.button(&*crate::locale::t("Choose a file...")).on_hover_text(&*crate::locale::t("CSV, Excel or a SQLite database file")).clicked() {
                     pick = true;
                 }
                 ui.label(std::path::Path::new(&self.wizard.path).file_name().map(|f| f.to_string_lossy().to_string()).unwrap_or_else(|| "no file chosen".into()));

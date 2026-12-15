@@ -317,7 +317,7 @@ impl App {
                     if ui.add_enabled(files > 0, egui::Button::new(&*crate::locale::t("Delete all saved copies now..."))).clicked() {
                         confirm = true;
                     }
-                    if ui.add_enabled(self.file.is_some(), egui::Button::new(&*crate::locale::t("Delete saved versions of this drawing"))).on_hover_text("Removes the Version History copies of the drawing on screen").clicked() {
+                    if ui.add_enabled(self.file.is_some(), egui::Button::new(&*crate::locale::t("Delete saved versions of this drawing"))).on_hover_text(&*crate::locale::t("Removes the Version History copies of the drawing on screen")).clicked() {
                         purge_one = true;
                     }
                 } else {

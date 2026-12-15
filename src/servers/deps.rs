@@ -366,10 +366,10 @@ impl App {
                 }
             });
             ui.horizontal(|ui| {
-                if ui.add_enabled(focus.is_some(), egui::Button::new(&*crate::locale::t("Select what stops"))).on_hover_text("Select the shapes on the page that stop when the chosen one fails").clicked() {
+                if ui.add_enabled(focus.is_some(), egui::Button::new(&*crate::locale::t("Select what stops"))).on_hover_text(&*crate::locale::t("Select the shapes on the page that stop when the chosen one fails")).clicked() {
                     select = true;
                 }
-                if ui.button(&*crate::locale::t("Copy the order")).on_hover_text("Copy the start-up and shut-down order as text for a runbook").clicked() {
+                if ui.button(&*crate::locale::t("Copy the order")).on_hover_text(&*crate::locale::t("Copy the start-up and shut-down order as text for a runbook")).clicked() {
                     copy = true;
                 }
             });

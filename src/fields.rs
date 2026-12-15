@@ -211,7 +211,7 @@ impl App {
                 ui.add(egui::TextEdit::singleline(&mut bates.prefix).desired_width(90.0).hint_text(&*crate::locale::t("ACME-")));
                 ui.label(&*crate::locale::t("first page is"));
                 let mut start = bates.start;
-                if ui.add(egui::DragValue::new(&mut start).range(0..=999_999_999)).on_hover_text("The number the first page gets, so a second file can carry on from the first").changed() {
+                if ui.add(egui::DragValue::new(&mut start).range(0..=999_999_999)).on_hover_text(&*crate::locale::t("The number the first page gets, so a second file can carry on from the first")).changed() {
                     bates.start = start;
                 }
                 ui.label(RichText::new(format!("e.g. {}", bates.number(1))).size(11.0).color(Color32::from_gray(100)));

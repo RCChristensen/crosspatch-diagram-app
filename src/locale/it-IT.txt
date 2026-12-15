@@ -930,6 +930,379 @@ descriptions	descrizioni
 VLANs	VLAN
 Keeps: {}. Passwords and keys are never read.	Mantiene: {}. Password e chiavi non vengono mai lette.
 Next free /{} blocks ({} addresses each):	Prossimi blocchi /{} liberi ({} indirizzi ciascuno):
+# Tooltips and status messages (a tab separates the message from its answer)
+A .csv or .xlsx inventory file	Un file di inventario .csv o .xlsx
+A SQLite database file becomes a box per table listing its columns, with a line (crow's foot at the table that holds the key) for every foreign key	Un file di database SQLite diventa una casella per tabella con le sue colonne, con una linea (zampa di gallina sulla tabella che contiene la chiave) per ogni chiave esterna
+A layout needs two or more shapes	Un layout richiede due o più forme
+A map of the page with the part on screen outlined (click in it to move there), and named views you can come back to	Una mappa della pagina con la parte visibile a schermo evidenziata (fai clic al suo interno per spostarti lì) e viste con nome a cui puoi tornare
+A page generated from another one (a view). The page it was made from is unchanged.	Una pagina generata da un'altra (una vista). La pagina di origine non cambia.
+A quarter inch	Un quarto di pollice
+A third color halfway between the first and the second	Un terzo colore a metà strada tra il primo e il secondo
+Actual size	Dimensioni reali
+Add Message: the lifelines do not overlap in height	Aggiungi messaggio: le linee di vita non si sovrappongono in altezza
+Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)	Aggiungi stencil Visio (.vssx) o immagini di icone (PNG, JPG, SVG)
+Add Visio stencils (.vssx) or icon pictures to My Shapes	Aggiungi stencil Visio (.vssx) o immagini di icone a Le mie forme
+Add a comment next to the selected shape	Aggiungi un commento accanto alla forma selezionata
+Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbor, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab	Aggiungi una corsia a un diagramma di flusso interfunzionale (le nuove corsie si impilano sotto l'ultima). Trascinare il bordo di una corsia sposta il bordo che condivide con la vicina e la larghezza di tutta la colonna di corsie cambia insieme; tieni premuto Opzione per spostare solo la corsia che afferri
+Add a line that measures itself in the page's drawing scale	Aggiungi una linea che si misura da sola nella scala del disegno della pagina
+Add a self-measuring dimension line beside each selected wall (all walls if none are selected)	Aggiungi una linea di quota che si misura da sola accanto a ogni parete selezionata (tutte le pareti se nessuna è selezionata)
+Add a server shape at the middle of the view	Aggiungi una forma di server al centro della vista
+Add every stencil and icon in a folder	Aggiungi ogni stencil e icona di una cartella
+Add every stencil and icon in a folder, e.g. a vendor icon pack	Aggiungi ogni stencil e icona di una cartella, per esempio un pacchetto di icone di un produttore
+Add or remove units on the selected rack (you can also drag its top or bottom edge)	Aggiungi o rimuovi unità sul rack selezionato (puoi anche trascinarne il bordo superiore o inferiore)
+Add them to the page as server shapes with the address, CPUs and memory the inventory gave	Aggiungile alla pagina come forme di server con l'indirizzo, le CPU e la memoria indicati dall'inventario
+Add up each host's VMs against its CPUs, memory and disk, and check that the other hosts of its cluster could take over if any one host failed (N+1)	Somma le macchine virtuali di ogni host rispetto alle sue CPU, memoria e disco e verifica che gli altri host del suo cluster potrebbero subentrare se ne cadesse uno (N+1)
+Added another link	Altro link aggiunto
+Added the configuration to the device: its subnets, VLANs, addresses and described ports are in its data.	Configurazione aggiunta al dispositivo: le sue sottoreti, VLAN, indirizzi e porte descritte sono nei suoi dati.
+Adds the ports a switch has that no drawn line uses (from its Access ports data, like 48x1G, or its model: C9300-48P is 48 ports at 1G), so the ratio is what the switch could carry, not just what is drawn	Aggiunge le porte che uno switch ha e che nessuna linea disegnata usa (dai suoi dati Porte di accesso, come 48x1G, o dal suo modello: C9300-48P ha 48 porte a 1G), così il rapporto è ciò che lo switch potrebbe sostenere, non solo ciò che è disegnato
+Adjust Picture: the new picture couldn't be made	Regola immagine: non è stato possibile creare la nuova immagine
+Adjust Picture: the picture's data is missing	Regola immagine: mancano i dati dell'immagine
+Adjust Picture: this picture can't be read	Regola immagine: questa immagine non può essere letta
+Adjusted the picture	Immagine regolata
+Align to Page: already there	Allinea alla pagina: già a posto
+All styles	Tutti gli stili
+An Active Directory export with a distinguished name per row becomes a tree of the domain, its OUs and what sits in them	Un'esportazione di Active Directory con un nome distinto per riga diventa un albero del dominio, delle sue UO e di ciò che contengono
+Applied the format	Formato applicato
+Arc drawn — Shift while dragging bulges it the other way	Arco disegnato — Maiusc durante il trascinamento lo curva dall'altra parte
+Arrange connected shapes automatically, with the shapes in each row ordered so that fewer lines cross and old line bends reset	Disponi automaticamente le forme collegate, con le forme di ogni riga ordinate in modo che meno linee si incrocino e le vecchie pieghe delle linee vengano reimpostate
+Array: one row and one column is the selection itself	Matrice: una riga e una colonna è la selezione stessa
+Array: select the shapes to copy first	Matrice: seleziona prima le forme da copiare
+Array: that would make too many shapes at once; select fewer or make fewer copies	Matrice: darebbe troppe forme in una volta; seleziona meno forme o fai meno copie
+AutoConnect: added and connected a shape	AutoConnect: forma aggiunta e collegata
+Bend added: the line is now Straight, through its bends. Set it back to Right angle to start over.	Piega aggiunta: la linea ora è Diritta, attraverso le sue pieghe. Rimettila su Angolo retto per ricominciare.
+Big pale text slanting across this page, behind everything: DRAFT, CONFIDENTIAL...	Grande testo chiaro inclinato su questa pagina, dietro a tutto: BOZZA, RISERVATO...
+Bold	Grassetto
+Break the devices down by their data, level by level, as a tree with counts	Suddivide i dispositivi in base ai loro dati, livello per livello, come un albero con i conteggi
+Brightness, contrast, black and white, sepia, inverted colors and transparency for the selected picture	Luminosità, contrasto, bianco e nero, seppia, colori invertiti e trasparenza per l'immagine selezionata
+Bring back the narrow step the line just snapped out	Riporta indietro il passo stretto che la linea ha appena agganciato
+Bring the selection in front of other shapes	Porta la selezione davanti alle altre forme
+Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page.	Costruisce un diagramma dalla tabella: ogni nuova riga diventa un dispositivo (uno switch, router, firewall o server quando il suo Tipo, Ruolo o Modello lo indica), disposto sotto ciò che c'è nella pagina.
+CSV, Excel or a SQLite database file	CSV, Excel o un file di database SQLite
+Can one IP address reach another, and through which routers? Uses the running configs pasted in From Config: it needs the config of every router and layer-3 switch on the way, and says so where one is missing instead of guessing	Un indirizzo IP può raggiungerne un altro, e attraverso quali router? Usa le configurazioni attive incollate in Da config: serve la configurazione di ogni router e switch di livello 3 lungo il percorso e lo dice dove ne manca una invece di indovinare
+Canceled	Annullato
+Change Shape: lanes and containers are added from the Insert tab	Cambia forma: corsie e contenitori si aggiungono dalla scheda Inserisci
+Change Shape: nothing to change (the shapes are already that kind, or are imported outlines, text blocks, lanes or containers)	Cambia forma: niente da cambiare (le forme sono già di quel tipo, oppure sono contorni importati, blocchi di testo, corsie o contenitori)
+Change Shape: select a shape first	Cambia forma: seleziona prima una forma
+Change the picture (Undo brings the old one back)	Cambia l'immagine (Annulla riporta la vecchia)
+Change to this	Cambia in questo
+Check spelling of shape text	Controlla l'ortografia del testo delle forme
+Choose one or several text files; each is added to the box	Scegli uno o più file di testo; ognuno viene aggiunto alla casella
+Click it, then drag from the thing that needs to the thing it needs: each line you draw is a Depends On line (Esc or click again when done). With lines already selected, it gives them the role instead	Fai clic, poi trascina da ciò che ha bisogno a ciò di cui ha bisogno: ogni linea che disegni diventa una linea Dipende da (Esc o clic di nuovo al termine). Con linee già selezionate, dà loro il ruolo
+Click points one by one for a smooth curve through them; double-click or Return finishes, click the first point to close it, Esc cancels.	Fai clic sui punti uno a uno per una curva morbida che li attraversa; doppio clic o Invio termina, clic sul primo punto la chiude, Esc annulla.
+Click the shape that depends first, then Shift-click everything it needs	Fai clic prima sulla forma che dipende, poi Maiusc-clic su tutto ciò di cui ha bisogno
+Click the shapes that depend, then Shift-click the one they all depend on last	Fai clic sulle forme che dipendono, poi Maiusc-clic per ultima su quella da cui tutte dipendono
+Click this, then click the two devices one after the other (or select two first). It traces the path between them (across all pages: a device drawn on two pages is the same device): each hop with its ports, link types and speeds, the slowest link, and whether a second path with no shared link exists	Fai clic qui, poi sui due dispositivi uno dopo l'altro (o selezionane due prima). Traccia il percorso tra loro (su tutte le pagine: un dispositivo disegnato su due pagine è lo stesso dispositivo): ogni salto con le sue porte, tipi di link e velocità, il link più lento e se esiste un secondo percorso senza link in comune
+Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colors do not change	Fai clic per scorrere: Chiaro, Scuro, poi Sistema (segue l'impostazione chiara o scura del Mac). I colori del disegno non cambiano
+Close	Chiudi
+Close the Format panel	Chiudi il pannello Formato
+Close the Shapes panel	Chiudi il pannello Forme
+Color devices by a data field, e.g. Status = Down in red	Colora i dispositivi in base a un campo dati, per esempio Status = Down in rosso
+Color every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device	Colora ogni dispositivo in base a quanto è protetto da un guasto, valutato per il tipo di rete indicato (hub and spoke, spine and leaf, a tre livelli, ad anello o mesh), con consigli per dispositivo
+Compare the drawing with the show cdp / lldp neighbors output or running configs pasted in From Neighbors and From Config: devices and cables only in the drawing, and only on the network	Confronta il disegno con l'output di show cdp / lldp neighbors o con le configurazioni attive incollate in Da vicini e Da config: dispositivi e cavi solo nel disegno e solo sulla rete
+Compare the drawn hosts with an inventory export (a CMDB or vCenter export as CSV or Excel, or cells pasted from a spreadsheet): hosts drawn only, hosts in the inventory only, and ones with a different address, CPU count or memory	Confronta gli host disegnati con un'esportazione di inventario (un'esportazione CMDB o vCenter come CSV o Excel, o celle incollate da un foglio di calcolo): host solo disegnati, host solo nell'inventario e quelli con indirizzo, numero di CPU o memoria diversi
+Connect Shapes: those shapes are already joined in that order	Connetti forme: quelle forme sono già unite in quell'ordine
+Connected	Connesso
+Connection point added — drag from it, or drop a line end on it	Punto di connessione aggiunto — trascina da esso, o rilascia l'estremità di una linea su di esso
+Connection point moved	Punto di connessione spostato
+Connection point removed	Punto di connessione rimosso
+Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port	Punti di connessione chiamati Gi1/0/1, Gi1/0/2... lungo il dispositivo, così una linea può terminare su una porta specifica
+Connection points removed	Punti di connessione rimossi
+Container resized to fit	Contenitore ridimensionato per adattarsi
+Copied the config lines	Righe di configurazione copiate
+Copied the start-up and shut-down order	Ordine di avvio e spegnimento copiato
+Copy every changed shape from the other file, and bring in every shape only it has. One Undo takes them all back	Copia ogni forma modificata dall'altro file e porta dentro ogni forma che ha solo lui. Un solo Annulla riporta tutto indietro
+Copy the look of the selected shape or line, then click another to give it that look (Cmd-Option-C picks up, Cmd-Option-V applies to the selection)	Copia l'aspetto della forma o linea selezionata, poi fai clic su un'altra per darle quell'aspetto (Cmd-Opzione-C lo preleva, Cmd-Opzione-V lo applica alla selezione)
+Copy the other file's version here	Copia qui la versione dell'altro file
+Copy the selected shapes into a grid of rows and columns	Copia le forme selezionate in una griglia di righe e colonne
+Copy the start-up and shut-down order as text for a runbook	Copia l'ordine di avvio e spegnimento come testo per un runbook
+Copying: let go to drop the copy; the original stays where it was	Copia in corso: rilascia per posare la copia; l'originale resta dov'era
+Corner box with title, site, author, revision and date (date updates when you save)	Casella d'angolo con titolo, sede, autore, revisione e data (la data si aggiorna al salvataggio)
+Couldn't prepare printing: no private place to put the PDF	Impossibile preparare la stampa: nessun posto privato dove mettere il PDF
+Crop Picture: that leaves too little of the picture	Ritaglia immagine: ne resterebbe troppo poco dell'immagine
+Crop Picture: the cut picture couldn't be made	Ritaglia immagine: non è stato possibile creare l'immagine ritagliata
+Crop Picture: the picture's data is missing	Ritaglia immagine: mancano i dati dell'immagine
+Crop Picture: this picture can't be read	Ritaglia immagine: questa immagine non può essere letta
+Curve drawn	Curva disegnata
+Curve loop drawn	Anello di curva disegnato
+Cut the edges off the selected picture	Taglia i bordi dell'immagine selezionata
+Cut the picture (Undo brings it back)	Ritaglia l'immagine (Annulla la riporta)
+Dark window, ribbon and panels. The drawing's own colors do not change	Finestra, barra multifunzione e pannelli scuri. I colori propri del disegno non cambiano
+Delete layer (its shapes stay)	Elimina livello (le sue forme restano)
+Delete the current page	Elimina la pagina corrente
+Delete these copies (the app's own files; it can't erase copies a backup or the system may hold)	Elimina queste copie (i file propri dell'app; non può cancellare copie che un backup o il sistema potrebbero avere)
+Delete this style (shapes keep their look)	Elimina questo stile (le forme mantengono il loro aspetto)
+Delete what was generated and return to the original (Undo brings it back)	Elimina ciò che è stato generato e torna all'originale (Annulla lo riporta)
+Deleted	Eliminato
+Depends On line added (it points at what it needs). Keep drawing, or press Esc	Linea Dipende da aggiunta (punta a ciò di cui ha bisogno). Continua a disegnare, o premi Esc
+Depends On lines: finished	Linee Dipende da: finito
+Depends On: every shape needs a name (its text or a Hostname) to be named as what is needed	Dipende da: ogni forma ha bisogno di un nome (il suo testo o un nome host) per essere indicata come ciò che serve
+Depends On: none of the selected shapes has a Depends on field	Dipende da: nessuna delle forme selezionate ha un campo Dipende da
+Depends On: those dependencies are already set	Dipende da: quelle dipendenze sono già impostate
+Device counts by model on each page and in total	Conteggio dei dispositivi per modello su ogni pagina e in totale
+Diagram built from the text	Diagramma creato dal testo
+Discarded the unsaved drawings from the last run	I disegni non salvati dell'ultima sessione sono stati scartati
+Document properties saved with the drawing	Proprietà del documento salvate con il disegno
+Drag along a wall: walls straighten and meet the ends of other walls. Doors and windows from Floor Plan Parts snap into them.	Trascina lungo una parete: le pareti si raddrizzano e incontrano le estremità di altre pareti. Porte e finestre di Elementi di planimetria vi si agganciano.
+Drag along the wall you want: from one end to the other	Trascina lungo la parete che vuoi: da un'estremità all'altra
+Drag corner to corner to draw a quarter-ellipse arc (Shift bulges it the other way). Esc cancels.	Trascina da un angolo all'altro per disegnare un arco di quarto di ellisse (Maiusc lo curva dall'altra parte). Esc annulla.
+Drag diagonally to draw an arc (a straight drag makes no curve)	Trascina in diagonale per disegnare un arco (un trascinamento dritto non fa curva)
+Drag to make the window bigger or smaller. Double-click to fit its contents.	Trascina per ingrandire o ridurre la finestra. Doppio clic per adattarla al contenuto.
+Draw a line by hand: drag on the page (finish near the start to close a loop)	Disegna una linea a mano: trascina sulla pagina (termina vicino all'inizio per chiudere un anello)
+Draw a small hop where connectors cross	Disegna un piccolo salto dove i connettori si incrociano
+Draw bars, icons and badges on shapes from their data (CPU load as a bar, Status as a tick or cross, a value in a badge)	Disegna barre, icone e badge sulle forme a partire dai loro dati (carico CPU come barra, Status come segno di spunta o croce, un valore in un badge)
+Draw connectors	Disegna connettori
+Draw devices from pasted show running-config (IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate, FortiSwitch): addresses, VLANs, trunk or access ports (best for edge devices)	Disegna dispositivi da show running-config incollato (IOS, IOS-XE, NX-OS, ASA, Arista, Aruba, Juniper, MikroTik, FortiGate, FortiSwitch): indirizzi, VLAN, porte trunk o di accesso (ideale per i dispositivi di bordo)
+Draw the bends of this line with rounded corners	Disegna le pieghe di questa linea con angoli arrotondati
+Draw the network from pasted show cdp / lldp neighbors output or a CSV of device and port pairs (live data: best for switch-to-switch links)	Disegna la rete dall'output incollato di show cdp / lldp neighbors o da un CSV di coppie dispositivo-porta (dati in tempo reale: ideale per i link tra switch)
+Edit Points: a shape that holds a picture can't have its corners edited	Modifica punti: una forma che contiene un'immagine non può avere gli angoli modificati
+Edit Points: containers and locked shapes can't be edited (unlock them first)	Modifica punti: contenitori e forme bloccate non possono essere modificati (sbloccali prima)
+Edit Points: drag a corner; double-click an edge to add one; click a corner and press Delete to remove it; Esc when done	Modifica punti: trascina un angolo; doppio clic su un bordo per aggiungerne uno; clic su un angolo e Canc per rimuoverlo; Esc al termine
+Edit Points: this shape has no outline that can be edited	Modifica punti: questa forma non ha un contorno modificabile
+Event and date columns become markers on one line in date order, with names on stems above and below	Le colonne evento e data diventano indicatori su una linea in ordine di data, con i nomi su steli sopra e sotto
+Every selected shape takes the size of the first one selected	Ogni forma selezionata prende le dimensioni della prima selezionata
+Export every shape's data (IP, hostname...) to a spreadsheet	Esporta i dati di ogni forma (IP, nome host...) in un foglio di calcolo
+Export every shape's data to a spreadsheet	Esporta i dati di ogni forma in un foglio di calcolo
+Export this page as a PNG image at the chosen quality	Esporta questa pagina come immagine PNG alla qualità scelta
+Export this page as an SVG drawing	Esporta questa pagina come disegno SVG
+Exported the inventory	Inventario esportato
+Exported the shape data report	Report dei dati forma esportato
+Fill shape data from a spreadsheet (CSV or Excel), matched by hostname or label	Compila i dati forma da un foglio di calcolo (CSV o Excel), abbinati per nome host o etichetta
+Fill the whole screen, or go back to a normal window	Riempi tutto lo schermo, o torna a una finestra normale
+Fill the window with the selected shapes	Riempi la finestra con le forme selezionate
+Fills the box with a made-up vCenter export that goes with File > From Template > Demo Templates > Example servers	Riempie la casella con un'esportazione vCenter inventata che accompagna File > Da modello > Modelli dimostrativi > Server di esempio
+Fills the box with made-up text for the example network (File > From Template > Demo Templates > Example network is the matching drawing)	Riempie la casella con testo inventato per la rete di esempio (File > Da modello > Modelli dimostrativi > Rete di esempio è il disegno corrispondente)
+Fills the box with what a made-up Linux server printed	Riempie la casella con ciò che ha stampato un server Linux inventato
+Fills the box with what a made-up Windows domain controller printed	Riempie la casella con ciò che ha stampato un domain controller Windows inventato
+Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Trova indirizzi IP duplicati, indirizzi malformati e indirizzi fuori dalla sottorete della loro zona
+Find pictures with no description, text that is hard to read, and very small text	Trova immagini senza descrizione, testo difficile da leggere e testo molto piccolo
+Follow the Mac's own light or dark setting (System Settings > Appearance)	Segue l'impostazione chiara o scura del Mac (Impostazioni di Sistema > Aspetto)
+Font color	Colore carattere
+For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	Per ogni switch, somma la velocità scritta sui suoi link disegnati verso il core (quella a cui ognuno funziona davvero) rispetto ai link sotto di esso e segnala quelli in cui i link sotto potrebbero portare molto più degli uplink; scegli tu il limite
+Forget this view	Dimentica questa vista
+Format Painter put down	Copia formato posato
+Format Painter: click the shape or line to give it this look (Esc cancels)	Copia formato: fai clic sulla forma o linea a cui dare questo aspetto (Esc annulla)
+Forward to the saved drawing	Avanti fino al disegno salvato
+Freehand line drawn	Linea a mano libera disegnata
+Freehand loop drawn	Anello a mano libera disegnato
+Getting started, the keyboard shortcuts, and what the app does with your files (it never uses the network)	Per iniziare, le scorciatoie da tastiera e cosa fa l'app con i tuoi file (non usa mai la rete)
+Gi1/0/12, Port 3...: a line that ends here shows this name	Gi1/0/12, Port 3...: una linea che termina qui mostra questo nome
+Give VLAN, Location, Owner or any field the same value on every selected shape	Dai a VLAN, Sede, Proprietario o a qualsiasi campo lo stesso valore su ogni forma selezionata
+Give the selected shapes this look	Dà alle forme selezionate questo aspetto
+Give this shape formulas, e.g. a fill that turns red when Status is Down	Dai a questa forma delle formule, per esempio un riempimento che diventa rosso quando Status è Down
+Gives this device the lowest STP priority (4096) so Trace Path's spanning-tree logic uses it as the root bridge; any other device that had a priority that low is moved up	Dà a questo dispositivo la priorità STP più bassa (4096) così la logica di spanning tree di Traccia percorso lo usa come bridge radice; ogni altro dispositivo con una priorità così bassa viene alzato
+Go back to just before this step	Torna a subito prima di questo passaggio
+Go back to the page this was made from; the generated page stays in the tabs	Torna alla pagina da cui è stata creata questa; la pagina generata resta nelle schede
+Go to it	Vai lì
+Go to this host	Vai a questo host
+Go to this view	Vai a questa vista
+Grid spacing, how finely things snap, and the switches for the grid, rulers and guides	Spaziatura della griglia, finezza dell'aggancio e gli interruttori per griglia, righelli e guide
+Group selected: click a shape of it again to pick just that shape	Gruppo selezionato: fai di nuovo clic su una sua forma per scegliere solo quella forma
+Grouped	Raggruppato
+Grow font	Ingrandisci carattere
+Guide line placed: shapes you move snap to it; drag it back onto the ruler to remove it	Guida posizionata: le forme che sposti vi si agganciano; trascinala di nuovo sul righello per rimuoverla
+Guide line removed	Guida rimossa
+Guide lines cleared	Guide cancellate
+Header and footer applied to every page	Intestazione e piè di pagina applicati a ogni pagina
+Insert a callout	Inserisci un callout
+Insert a container to group shapes visually	Inserisci un contenitore per raggruppare visivamente le forme
+Insert a new page	Inserisci una nuova pagina
+Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture	Inserisci un file immagine (PNG, JPG, GIF, BMP o SVG) come immagine
+Insert a rectangle	Inserisci un rettangolo
+Insert a sticky note	Inserisci un post-it
+Insert a text box	Inserisci una casella di testo
+Insert an SVG drawing as one editable shape made of outlines (recolor it, pull its corners with Edit Points), instead of a flat picture	Inserisce un disegno SVG come una forma modificabile fatta di contorni (ricoloralo, tira gli angoli con Modifica punti), invece di un'immagine piatta
+Insert an ellipse	Inserisci un'ellisse
+Insert page	Inserisci pagina
+Italic	Corsivo
+Join the selected shapes with lines in the order you selected them (click the first, then Shift-click the others)	Unisce le forme selezionate con linee nell'ordine in cui le hai selezionate (fai clic sulla prima, poi Maiusc-clic sulle altre)
+Keep a copy of the drawing as it is now, even before saving	Conserva una copia del disegno così com'è ora, anche prima di salvare
+Keep the planned design, the as-built drawing and the current version each in its own tab, then make a new tab that shows what differs: shapes and lines planned and not built (red dashed), built or new without being planned (green), and written differently (amber). Works for any drawing, not only networks	Tieni il progetto pianificato, il disegno come costruito e la versione attuale ciascuno nella propria scheda, poi crea una nuova scheda che mostra cosa differisce: forme e linee pianificate e non costruite (rosso tratteggiato), costruite o nuove senza essere pianificate (verde) e scritte diversamente (ambra). Funziona per qualsiasi disegno, non solo per le reti
+Keeps these copies, until they are 14 days old; you will be asked again the next time the app starts	Conserva queste copie finché non hanno 14 giorni; ti verrà chiesto di nuovo al prossimo avvio dell'app
+Label back in the middle of the line	Etichetta di nuovo al centro della linea
+Light appearance	Aspetto chiaro
+Line path reset to automatic	Tracciato della linea riportato su automatico
+Line selected: drag it anywhere to pull out a new bend; drag its round handle to move a whole stretch; right-click > Reset line path to start over	Linea selezionata: trascinala ovunque per tirare fuori una nuova piega; trascina la sua maniglia rotonda per spostare un intero tratto; clic destro > Reimposta tracciato linea per ricominciare
+Line snap undone — the narrow step is back	Aggancio della linea annullato — il passo stretto è tornato
+Links on ports a pasted config says are access ports are not drawn, nor are devices only reached through them	I link sulle porte che una configurazione incollata indica come porte di accesso non vengono disegnati, né i dispositivi raggiungibili solo attraverso di esse
+List the devices and links whose failure would cut part of the network off (single points of failure), devices that aren't connected, and a port name used by two links on one device	Elenca i dispositivi e i link il cui guasto taglierebbe fuori parte della rete (punti singoli di guasto), i dispositivi non connessi e un nome di porta usato da due link su un dispositivo
+List the lines with something wrong written on them: the two ends disagree (mode, allowed or native VLANs, speed, duplex, from the configs pasted in From Config), a trunk allowed to carry no VLAN, a native VLAN left out of its own allowed list	Elenca le linee con qualcosa di sbagliato scritto: le due estremità non concordano (modalità, VLAN consentite o native, velocità, duplex, dalle configurazioni incollate in Da config), un trunk che non può trasportare alcuna VLAN, una VLAN nativa esclusa dalla propria lista consentita
+Make a VLAN view or an IP / subnet view of this page as a new page, or split it into one page per site; generating again replaces it	Crea una vista VLAN o una vista IP / sottoreti di questa pagina come nuova pagina, oppure la divide in una pagina per sede; generare di nuovo la sostituisce
+Make a folder to group stencils, e.g. Cisco or Palo	Crea una cartella per raggruppare gli stencil, per esempio Cisco o Palo
+Make a new page from a table, from plain text or from the devices' data (an org chart, Gantt chart, timeline, flowchart or pivot tree)	Crea una nuova pagina da una tabella, da testo semplice o dai dati dei dispositivi (un organigramma, diagramma di Gantt, sequenza temporale, diagramma di flusso o albero pivot)
+Makes NEW pages (an overview plus one page per area, linked both ways); this page is not changed	Crea NUOVE pagine (una panoramica più una pagina per area, collegate nei due sensi); questa pagina non cambia
+Makes a new page with just the devices on this path (and the other paths, if shown), joined in order, with these hop-by-hop details underneath	Crea una nuova pagina con solo i dispositivi di questo percorso (e degli altri percorsi, se mostrati), uniti in ordine, con questi dettagli salto per salto sotto
+Move everything to the top-left and make the page just big enough, with a half-inch margin	Sposta tutto in alto a sinistra e rende la pagina grande quanto basta, con un margine di mezzo pollice
+Move the selection one step behind: past the nearest shape it overlaps	Sposta la selezione di un passo indietro: oltre la forma più vicina che copre
+Move the selection one step in front: past the nearest shape it overlaps	Sposta la selezione di un passo avanti: oltre la forma più vicina che copre
+Moves in every stencil outside a folder whose name starts with the folder's name	Sposta dentro ogni stencil fuori da una cartella il cui nome inizia con il nome della cartella
+Moves it to the Hidden folder at the bottom; right-click it there to show it again	La sposta nella cartella Nascosti in fondo; clic destro su di essa lì per mostrarla di nuovo
+Moves the selection to a background page, so it appears on every page and is edited once	Sposta la selezione su una pagina di sfondo, così compare su ogni pagina e si modifica una sola volta
+Moving the connection point: let go where you want it	Spostamento del punto di connessione: rilascia dove lo vuoi
+Name and boss columns (CSV, Excel or a database file) become an org chart	Le colonne nome e responsabile (CSV, Excel o un file di database) diventano un organigramma
+No drawing needed: click the shapes in order (click one, then Shift-click the others), then choose who needs whom	Nessun disegno necessario: fai clic sulle forme in ordine (clic su una, Maiusc-clic sulle altre), poi scegli chi ha bisogno di chi
+No spreadsheet linked yet — use Link Data first	Nessun foglio di calcolo collegato — usa prima Collega dati
+Nothing on this page to fit to	Niente in questa pagina a cui adattarsi
+Nothing to check: no devices are linked	Niente da controllare: nessun dispositivo è collegato
+Nothing to take over	Niente da rilevare
+Nothing to undo: the line hasn't just snapped	Niente da annullare: la linea non si è appena agganciata
+Number Shapes: select the shapes to number first	Numera forme: seleziona prima le forme da numerare
+Number the rulers in centimeters instead of inches	Numera i righelli in centimetri invece che in pollici
+Number the selected shapes in reading order (1, 2, 3 or A, B, C, with a prefix)	Numera le forme selezionate in ordine di lettura (1, 2, 3 oppure A, B, C, con un prefisso)
+Off: an address written 10.1.0.5/16 is left as it is. On: it becomes 10.1.0.5/24 when the mask is /24.	Disattivato: un indirizzo scritto 10.1.0.5/16 resta com'è. Attivato: diventa 10.1.0.5/24 quando la maschera è /24.
+On: a big number is bad (CPU load). Off: a small number is bad (free space, signal).	Attivato: un numero grande è un problema (carico CPU). Disattivato: un numero piccolo è un problema (spazio libero, segnale).
+One Excel file with the cable list, inventory and shape data on separate sheets	Un file Excel con elenco cavi, inventario e dati forma su fogli separati
+One box per VLAN with the devices that carry it and the links between them	Una casella per VLAN con i dispositivi che la trasportano e i link tra loro
+One box per subnet with each device's address; routers sit where subnets meet; IP problems show in red	Una casella per sottorete con l'indirizzo di ogni dispositivo; i router stanno dove le sottoreti si incontrano; i problemi IP appaiono in rosso
+One shape of the group is selected (click outside the group, or press Esc, to leave it)	Una forma del gruppo è selezionata (fai clic fuori dal gruppo, o premi Esc, per uscirne)
+Open this calendar page's notes in the Calendar app, which shows the events and asks which calendar to add them to; nothing is added unless you confirm there	Apri le note di questa pagina calendario nell'app Calendario, che mostra gli eventi e chiede a quale calendario aggiungerli; non viene aggiunto nulla se non confermi lì
+Open this link	Apri questo link
+Opened the drawing in Preview — press ⌘P there to print	Disegno aperto in Anteprima — premi ⌘P lì per stampare
+Opens the pages, laid out like this, in Preview to print	Apre le pagine, disposte così, in Anteprima per stamparle
+Page background color	Colore di sfondo della pagina
+Paper size	Formato carta
+Paste shapes, or a picture from the clipboard	Incolla forme, o un'immagine dagli appunti
+Paste this device's show cdp / lldp neighbors: its neighbors are added around it	Incolla gli show cdp / lldp neighbors di questo dispositivo: i suoi vicini vengono aggiunti intorno a esso
+Paste this device's show running-config: its subnets, VLANs and addresses go into its data	Incolla lo show running-config di questo dispositivo: le sue sottoreti, VLAN e indirizzi vanno nei suoi dati
+Paste this layer-3 device's show ip route: its routes go into its data, for following paths the way the router would	Incolla lo show ip route di questo dispositivo di livello 3: le sue rotte vanno nei suoi dati, per seguire i percorsi come farebbe il router
+Paste this switch's show interfaces status: every drawn line on one of its connected ports gets the speed the port is running at	Incolla lo show interfaces status di questo switch: ogni linea disegnata su una porta connessa riceve la velocità a cui la porta funziona
+Paste this switch's show vlan brief: its VLANs and their names go into its data, so the VLAN view includes it	Incolla lo show vlan brief di questo switch: le sue VLAN e i loro nomi vanno nei suoi dati, così la vista VLAN lo include
+Paste what a host printed (ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig, systeminfo, Get-Service) and it fills the selected shape's data (name, addresses, OS, CPUs, memory, disks, services, containers), or adds a new host. Secrets in the paste are never kept	Incolla ciò che un host ha stampato (ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig, systeminfo, Get-Service) e riempie i dati della forma selezionata (nome, indirizzi, SO, CPU, memoria, dischi, servizi, container), oppure aggiunge un nuovo host. I segreti nel testo incollato non vengono mai conservati
+Paste what was copied exactly where it was copied from	Incolla ciò che è stato copiato esattamente dove è stato copiato
+Pasted	Incollato
+Pasted in place	Incollato sul posto
+Pick a shape, then drag on the page to draw it. Esc or the Pointer tool stops.	Scegli una forma, poi trascina sulla pagina per disegnarla. Esc o lo strumento Puntatore la interrompe.
+Pick another drawing file and list what was added, taken out and changed compared with this one. Nothing in either drawing is changed.	Scegli un altro file di disegno ed elenca cosa è stato aggiunto, rimosso e modificato rispetto a questo. Nessuno dei due disegni viene modificato.
+Pick up a format first: select a shape and press Cmd-Option-C	Preleva prima un formato: seleziona una forma e premi Cmd-Opzione-C
+Pinned categories stay above the others	Le categorie fissate restano sopra le altre
+Port-to-port list of every link, with link data	Elenco porta-a-porta di ogni link, con i dati del link
+Portrait or landscape	Verticale o orizzontale
+Presenting: arrow keys or Space turn the pages, Esc ends	Presentazione: le frecce o la barra spaziatrice girano le pagine, Esc termina
+Press Space to add a bend while you drag; let go on the device to finish	Premi la barra spaziatrice per aggiungere una piega mentre trascini; rilascia sul dispositivo per finire
+Print just what is selected on this page, on a sheet cut to fit it	Stampa solo ciò che è selezionato in questa pagina, su un foglio tagliato su misura
+Pull the corners of the selected shape into a new outline: drag a corner, double-click an edge to add one, click a corner and press Delete to remove it	Tira gli angoli della forma selezionata in un nuovo contorno: trascina un angolo, doppio clic su un bordo per aggiungerne uno, clic su un angolo e Canc per rimuoverlo
+Put the line back on its automatic route	Rimetti la linea sul suo percorso automatico
+Put the selected shapes on this layer	Metti le forme selezionate su questo livello
+Put the text of the line back in the middle (select the line, then drag its text to slide it along the line)	Rimetti il testo della linea al centro (seleziona la linea, poi trascina il suo testo per farlo scorrere lungo la linea)
+Re-laid out the page	Pagina riorganizzata
+Re-read the linked spreadsheet	Rileggi il foglio di calcolo collegato
+Remember the spot and zoom now on screen	Ricorda il punto e lo zoom ora a schermo
+Remove field	Rimuovi campo
+Remove this link	Rimuovi questo link
+Remove this rule	Rimuovi questa regola
+Remove this visual	Rimuovi questa visualizzazione
+Removed the link	Link rimosso
+Removed the page link	Link di pagina rimosso
+Removes the Version History copies of the drawing on screen	Rimuove le copie della Cronologia versioni del disegno a schermo
+Removes this device's STP priority field	Rimuove il campo priorità STP di questo dispositivo
+Replaces what's on screen; what you have now is kept as a version and undo brings it back	Sostituisce ciò che è a schermo; ciò che hai ora viene conservato come versione e Annulla lo riporta
+Report a message flow inside one pool and a sequence flow that crosses pools	Segnala un flusso di messaggi all'interno di un pool e un flusso di sequenza che attraversa i pool
+Resize the selected shapes to fit their labels	Ridimensiona le forme selezionate per adattarle alle loro etichette
+Resizing keeps the shape's proportions	Il ridimensionamento mantiene le proporzioni della forma
+Return to the drawing as it was when you last saved or opened it	Torna al disegno com'era quando l'hai salvato o aperto l'ultima volta
+Right-angle connectors find a way around shapes in the way	I connettori ad angolo retto trovano la strada attorno alle forme che ostacolano
+Right-click to show it again	Clic destro per mostrarla di nuovo
+Routed path: it cannot be followed (the window says where it stops)	Percorso instradato: non può essere seguito (la finestra dice dove si ferma)
+Run or write a saved list of commands (select where Status = Down, set fill red...) on this page	Esegui o scrivi un elenco salvato di comandi (select where Status = Down, set fill red...) su questa pagina
+Same size	Stesse dimensioni
+Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved	Salva una copia per draw.io / diagrams.net: forme, linee con le loro pieghe, nomi delle porte, dati dei dispositivi e icone; controllata al salvataggio
+Save a copy of this drawing as a Visio file	Salva una copia di questo disegno come file Visio
+Save a copy under a new name	Salva una copia con un nuovo nome
+Save the notes typed into the day boxes of a calendar page (File > From Template > Calendar) as events in a .ics file. Open that file in Calendar: it asks which calendar to add them to	Salva le note scritte nelle caselle dei giorni di una pagina calendario (File > Da modello > Calendario) come eventi in un file .ics. Aprilo in Calendario: chiede a quale calendario aggiungerli
+Save this drawing as a Visio, draw.io or AutoCAD file, a picture, a PDF or a web page	Salva questo disegno come file Visio, draw.io o AutoCAD, un'immagine, un PDF o una pagina web
+Save this page for AutoCAD and other CAD programs: outlines, lines and text, in real units if the page has a scale (DWG itself is Autodesk's closed format)	Salva questa pagina per AutoCAD e altri programmi CAD: contorni, linee e testo, in unità reali se la pagina ha una scala (il DWG stesso è il formato chiuso di Autodesk)
+Save your changes before closing?	Salvare le modifiche prima di chiudere?
+Saved a version	Versione salvata
+See every step that can be taken back, in words, and go back to just before any of them	Vedi ogni passaggio che può essere annullato, a parole, e torna a subito prima di uno qualsiasi
+See the copies kept each time you saved, what changed, and bring one back	Vedi le copie conservate a ogni salvataggio, cosa è cambiato, e riporta indietro una
+See what the app keeps on this Mac (recovery copies, saved versions), turn it off, or delete it	Vedi cosa conserva l'app su questo Mac (copie di recupero, versioni salvate), disattivalo o eliminalo
+Select a shape or line first, then press Format Painter	Seleziona prima una forma o linea, poi premi Copia formato
+Select a shape with the look you want to keep	Seleziona una forma con l'aspetto che vuoi conservare
+Select a shape with the new look first	Seleziona prima una forma con il nuovo aspetto
+Select every shape on the page that matches the selected one	Seleziona ogni forma della pagina che corrisponde a quella selezionata
+Select everything on this layer	Seleziona tutto su questo livello
+Select just two devices to trace the path between them (or select none and click them one after the other)	Seleziona solo due dispositivi per tracciare il percorso tra loro (oppure non selezionarne nessuno e fai clic su di essi uno dopo l'altro)
+Select one device or line (or click this and then click a device), then see everything that would lose its way to the internet or the core (you choose which) if it failed	Seleziona un dispositivo o una linea (oppure fai clic qui e poi su un dispositivo) e vedi tutto ciò che perderebbe la strada verso Internet o il core (scegli tu quale) se si guastasse
+Select one or more connectors first	Seleziona prima uno o più connettori
+Select one or more lines first	Seleziona prima una o più linee
+Select something on the page first, or untick "Only the selected shapes"	Seleziona prima qualcosa nella pagina, oppure deseleziona "Solo le forme selezionate"
+Select something to give the style to	Seleziona qualcosa a cui dare lo stile
+Select the rooms first (or give rooms a "Room" data field), then label their areas	Seleziona prima le stanze (oppure dai alle stanze un campo dati "Room"), poi etichetta le loro aree
+Select the shapes on the page that stop when the chosen one fails	Seleziona le forme della pagina che si fermano quando si guasta quella scelta
+Select the shapes to fit to their text	Seleziona le forme da adattare al loro testo
+Select the shapes to replace first	Seleziona prima le forme da sostituire
+Select this device and everything that depends on it: the devices further from the core that are reached only through it or the devices below it	Seleziona questo dispositivo e tutto ciò che dipende da esso: i dispositivi più lontani dal core raggiungibili solo tramite esso o tramite i dispositivi sotto di esso
+Select three or more shapes to distribute	Seleziona tre o più forme da distribuire
+Select two lifelines: a dashed return is drawn back at the next free height	Seleziona due linee di vita: un ritorno tratteggiato viene disegnato alla prossima altezza libera
+Select two lifelines: a level message is drawn between them at the next free height	Seleziona due linee di vita: un messaggio orizzontale viene disegnato tra loro alla prossima altezza libera
+Select two or more shapes first (they all take the size of the first one selected)	Seleziona prima due o più forme (prendono tutte le dimensioni della prima selezionata)
+Send the selection behind other shapes	Porta la selezione dietro le altre forme
+Server inventory: nothing in that text was recognized (paste the output of ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig or systeminfo)	Inventario server: niente in quel testo è stato riconosciuto (incolla l'output di ip a, df -h, free, lscpu, systemctl, docker ps, ipconfig o systeminfo)
+Set the speed of the drawn lines from pasted show interfaces status (one or several switches): the speed each connected port is really running at, optics included	Imposta la velocità delle linee disegnate dallo show interfaces status incollato (di uno o più switch): la velocità a cui ogni porta connessa funziona davvero, ottiche comprese
+Show a legend of the link types and colors used on this page	Mostra una legenda dei tipi di link e dei colori usati in questa pagina
+Show it on the map	Mostrala sulla mappa
+Show or hide the grid lines on the page	Mostra o nascondi le linee della griglia sulla pagina
+Show shape data fields under each shape	Mostra i campi dati forma sotto ogni forma
+Show the comments on this page	Mostra i commenti di questa pagina
+Show the drawing full screen, one page at a time: arrow keys or Space turn the pages, Esc ends. Nothing can be edited while presenting.	Mostra il disegno a schermo intero, una pagina alla volta: le frecce o la barra spaziatrice girano le pagine, Esc termina. Durante la presentazione non si può modificare nulla.
+Show the spanning tree of the whole drawing: the root bridge of each connected part (blue) and every line the tree blocks (gray), with a warning where there are loops and the root is only a guess	Mostra lo spanning tree dell'intero disegno: il bridge radice di ogni parte connessa (blu) e ogni linea che l'albero blocca (grigio), con un avviso dove ci sono loop e la radice è solo una stima
+Show where the printed sheets end, using the paper and size chosen in the Print window	Mostra dove finiscono i fogli stampati, con la carta e le dimensioni scelte nella finestra Stampa
+Show, hide and lock groups of shapes	Mostra, nascondi e blocca gruppi di forme
+Shrink font	Riduci carattere
+Six short steps on what to try first	Sei brevi passaggi su cosa provare per primo
+Space kept clear between the text and the edge of the shape	Spazio lasciato libero tra il testo e il bordo della forma
+Spanning tree priority cleared: the root is guessed again	Priorità dello spanning tree cancellata: la radice viene di nuovo stimata
+Spanning tree, trunk consistency, uplink load and the resilience map	Spanning tree, coerenza dei trunk, carico degli uplink e la mappa di resilienza
+Start from a network diagram, rack layout, floor plan or flowchart	Parti da un diagramma di rete, una disposizione rack, una planimetria o un diagramma di flusso
+Strike through the whole label	Barra tutta l'etichetta
+Style the selected connectors as fiber, copper, trunk, access, WAN or VPN	Imposta lo stile dei connettori selezionati come fibra, rame, trunk, accesso, WAN o VPN
+Swap the two ends of the line, so its arrow points at the other shape (for a Depends On line: which one needs which). Port names stay with their shapes	Scambia le due estremità della linea, così la sua freccia punta all'altra forma (per una linea Dipende da: quale ha bisogno di quale). I nomi delle porte restano con le loro forme
+Take back everything since the drawing was last saved or opened	Annulla tutto da quando il disegno è stato salvato o aperto l'ultima volta
+Task, start and end columns become bars on a month scale, with milestones and a today line	Le colonne attività, inizio e fine diventano barre su una scala mensile, con pietre miliari e una linea di oggi
+Teach your Mac's dictionary this word	Insegna questa parola al dizionario del tuo Mac
+Test this page against your own rules (every decision has two exits, every switch has an IP address...) and list what breaks them	Prova questa pagina rispetto alle tue regole (ogni decisione ha due uscite, ogni switch ha un indirizzo IP...) ed elenca ciò che le viola
+Text at the top and bottom of every page, with page numbers, date and file name	Testo in alto e in basso su ogni pagina, con numeri di pagina, data e nome del file
+That device has no lines to follow	Quel dispositivo non ha linee da seguire
+That device is no longer on the page.	Quel dispositivo non è più nella pagina.
+That device or line has no connections to test	Quel dispositivo o linea non ha connessioni da provare
+That is not a device with a line to it: click one that is	Non è un dispositivo con una linea: fai clic su uno che ce l'ha
+That link isn't a valid web, SSH, SFTP or mail address, so it was not opened	Quel link non è un indirizzo web, SSH, SFTP o e-mail valido, quindi non è stato aperto
+That's the same as the newest version already kept	È uguale alla versione più recente già conservata
+The biggest size at which the page fills this many sheets across and down	La dimensione massima alla quale la pagina riempie questo numero di fogli in larghezza e altezza
+The line now runs through the shape (Undo puts it back)	La linea ora passa attraverso la forma (Annulla la rimette a posto)
+The number the first page gets, so a second file can carry on from the first	Il numero che riceve la prima pagina, così un secondo file può proseguire dal primo
+The path with the fewest links, whatever the switches would really do	Il percorso con meno link, qualunque cosa farebbero davvero gli switch
+The saved copy can't be reached by undo any more (too many changes since, or a change was made after going back). Version History or Open brings back the file	La copia salvata non è più raggiungibile con annulla (troppe modifiche da allora, o una modifica fatta dopo essere tornati indietro). Cronologia versioni o Apri riporta il file
+The shape grows and shrinks with its label	La forma cresce e si restringe con la sua etichetta
+There are no racks to report: right-click a container and choose Make this a rack	Non ci sono rack da riportare: fai clic destro su un contenitore e scegli Trasforma in rack
+There are no shapes to step through	Non ci sono forme da scorrere
+There are no walls to dimension: draw some with the Wall tool first	Non ci sono pareti da quotare: disegnane prima alcune con lo strumento Parete
+This is already a background page: what is on it shows on every page that uses it	Questa è già una pagina di sfondo: ciò che contiene compare su ogni pagina che la usa
+This shape's size is locked (right-click > Lock to change that)	Le dimensioni di questa forma sono bloccate (clic destro > Blocca per cambiarle)
+This shape's text is locked (right-click > Lock to change that)	Il testo di questa forma è bloccato (clic destro > Blocca per cambiarlo)
+Those labels are already in the middle of their lines	Quelle etichette sono già al centro delle loro linee
+Those lines are already on their automatic route	Quelle linee sono già sul loro percorso automatico
+Title, author, company, keywords and description: saved in the file (Windows and the Finder show them)	Titolo, autore, società, parole chiave e descrizione: salvati nel file (Windows e il Finder li mostrano)
+Trim: these shapes don't overlap, so nothing was cut	Rifila: quelle forme non si sovrappongono, quindi non è stato tagliato nulla
+Turn the selected shapes into another kind and keep their text, data, size and lines	Trasforma le forme selezionate in un altro tipo e mantiene il loro testo, dati, dimensioni e linee
+Type a name for the style first	Scrivi prima un nome per lo stile
+Type a page size in inches, or fit the page to the drawing	Scrivi una dimensione di pagina in pollici, oppure adatta la pagina al disegno
+Type lines like A[Start] --> B{Ready?} and get a flowchart (a small Mermaid-style language, read offline)	Scrivi righe come A[Start] --> B{Ready?} e ottieni un diagramma di flusso (un piccolo linguaggio in stile Mermaid, letto offline)
+Underline the whole label (select text while editing to underline just a part)	Sottolinea tutta l'etichetta (seleziona del testo durante la modifica per sottolinearne solo una parte)
+Up = green, Down = red, Maintenance = amber	Up = verde, Down = rosso, Maintenance = ambra
+Update this style from the selected shape, and restyle everything that uses it	Aggiorna questo stile dalla forma selezionata e riformatta tutto ciò che lo usa
+What a flat layer-2 network really does: the switches elect a root bridge and block every link the tree doesn't need, so traffic only follows the tree	Cosa fa davvero una rete piatta di livello 2: gli switch eleggono un bridge radice e bloccano ogni link di cui l'albero non ha bisogno, così il traffico segue solo l'albero
+What is in every rack unit of every rack, as a spreadsheet (right-click a container to make a rack)	Cosa c'è in ogni unità rack di ogni rack, come foglio di calcolo (clic destro su un contenitore per trasformarlo in rack)
+What stops if a host or service fails, and the order to start and shut down: read from each shape's Depends on field and the lines given the Depends On role	Cosa si ferma se un host o un servizio si guasta, e l'ordine di avvio e spegnimento: letto dal campo Dipende da di ogni forma e dalle linee con il ruolo Dipende da
+What the routers do: follow each router's Routing table (right-click > Add routing table) from the source's IP address to the destination's, through the switches between them	Cosa fanno i router: segui la Tabella di routing di ogni router (clic destro > Aggiungi tabella di routing) dall'indirizzo IP della sorgente a quello della destinazione, attraverso gli switch intermedi
+Where the selected shapes overlap, cut the overlap away from all of them and keep the pieces	Dove le forme selezionate si sovrappongono, taglia la sovrapposizione da tutte e mantiene i pezzi
+Which subnets the drawing uses, and the next free block of a size you ask for inside a range	Quali sottoreti usa il disegno e il prossimo blocco libero di una dimensione richiesta all'interno di un intervallo
+While dragging or resizing, snap to other shapes' edges and middles, and to equal gaps between shapes	Durante il trascinamento o il ridimensionamento, aggancia ai bordi e ai centri delle altre forme e alle spaziature uguali tra le forme
+Write each selected room's area under its name (all rooms if none are selected), in the page's drawing scale	Scrive l'area di ogni stanza selezionata sotto il suo nome (tutte le stanze se nessuna è selezionata), nella scala del disegno della pagina
+Write the rules this page is checked against	Scrivi le regole rispetto alle quali viene controllata questa pagina
+Zoom to Area: drag a box around what to zoom into	Zoom su area: trascina un riquadro attorno a ciò che vuoi ingrandire
+interface and description lines for a device, written from the port names on its lines, ready to paste	righe interface e description per un dispositivo, scritte a partire dai nomi delle porte delle sue linee, pronte da incollare
+Copied the page as a picture — paste it into Word, PowerPoint or an email	Pagina copiata come immagine — incollala in Word, PowerPoint o in un'e-mail
+Copied the selection as a picture — paste it into Word, PowerPoint or an email	Selezione copiata come immagine — incollala in Word, PowerPoint o in un'e-mail
 # Status bar
 Page {} of {} = Pagina {} di {}
 {} items selected = {} elementi selezionati

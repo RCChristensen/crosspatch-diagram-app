@@ -226,7 +226,7 @@ impl App {
                             ui.label(RichText::new(&*crate::locale::t("(none)")).color(Color32::from_gray(120)));
                         }
                         for g in &issue.guesses {
-                            if ui.button(g).on_hover_text("Change to this").clicked() {
+                            if ui.button(g).on_hover_text(&*crate::locale::t("Change to this")).clicked() {
                                 action = Some(("change".into(), g.clone()));
                             }
                         }
@@ -247,7 +247,7 @@ impl App {
                             action = Some(("ignoreall".into(), String::new()));
                         }
                     });
-                    if ui.add(crate::app::primary_button(&*crate::locale::t("Add to Dictionary"))).on_hover_text("Teach your Mac's dictionary this word").clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Add to Dictionary"))).on_hover_text(&*crate::locale::t("Teach your Mac's dictionary this word")).clicked() {
                         action = Some(("learn".into(), String::new()));
                     }
                 }

@@ -319,7 +319,7 @@ impl App {
             if let Some(i) = h.selected {
                 ui.separator();
                 ui.horizontal(|ui| {
-                    if ui.add(crate::app::primary_button(&*crate::locale::t("Restore into this drawing"))).on_hover_text("Replaces what's on screen; what you have now is kept as a version and undo brings it back").clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Restore into this drawing"))).on_hover_text(&*crate::locale::t("Replaces what's on screen; what you have now is kept as a version and undo brings it back")).clicked() {
                         restore = Some(i);
                     }
                     if ui.add(crate::app::primary_button(&*crate::locale::t("Open as a new drawing"))).clicked() {

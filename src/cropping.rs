@@ -101,7 +101,7 @@ impl App {
             });
             ui.add_space(4.0);
             ui.horizontal(|ui| {
-                if ui.button(&*crate::locale::t("Crop")).on_hover_text("Cut the picture (Undo brings it back)").clicked() {
+                if ui.button(&*crate::locale::t("Crop")).on_hover_text(&*crate::locale::t("Cut the picture (Undo brings it back)")).clicked() {
                     apply = true;
                 }
                 if ui.button(&*crate::locale::t("Reset")).clicked() {

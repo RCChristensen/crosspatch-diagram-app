@@ -191,7 +191,7 @@ impl App {
                     ui.add_space(4.0);
                     ui.label(RichText::new(&*crate::locale::t("Scale")).strong());
                     let mut by_sheets = setup.sheets.is_some();
-                    if ui.checkbox(&mut by_sheets, &*crate::locale::t("Fit each page to a number of sheets")).on_hover_text("The biggest size at which the page fills this many sheets across and down").changed() {
+                    if ui.checkbox(&mut by_sheets, &*crate::locale::t("Fit each page to a number of sheets")).on_hover_text(&*crate::locale::t("The biggest size at which the page fills this many sheets across and down")).changed() {
                         setup.sheets = by_sheets.then_some((2, 1));
                     }
                     if let Some((c, r)) = &mut setup.sheets {
@@ -211,7 +211,7 @@ impl App {
                         ui.checkbox(&mut setup.tile, &*crate::locale::t("Tile a big page across several sheets"));
                     });
                     ui.checkbox(&mut setup.labels, &*crate::locale::t("Mark tiles (\"Sheet 1-2 of 6\")"));
-                    ui.add_enabled(has_selection, egui::Checkbox::new(&mut setup.selection_only, &*crate::locale::t("Only the selected shapes"))).on_hover_text("Print just what is selected on this page, on a sheet cut to fit it");
+                    ui.add_enabled(has_selection, egui::Checkbox::new(&mut setup.selection_only, &*crate::locale::t("Only the selected shapes"))).on_hover_text(&*crate::locale::t("Print just what is selected on this page, on a sheet cut to fit it"));
                     ui.add_space(6.0);
                     let l = layout(page_px, &setup);
                     ui.label(format!("This page: {} sheet{} at {:.0}%. {} page{} in the drawing.", l.sheets(), if l.sheets() == 1 { "" } else { "s" }, l.scale * 100.0, pages, if pages == 1 { "" } else { "s" }));
@@ -219,7 +219,7 @@ impl App {
                         ui.label(RichText::new(&*crate::locale::t("Bigger than one sheet: the edges are cut off. Turn on tiling to use several sheets.")).size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
                     }
                     ui.add_space(6.0);
-                    if ui.add(crate::app::primary_button(&*crate::locale::t("Print\u{2026}"))).on_hover_text("Opens the pages, laid out like this, in Preview to print").clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Print\u{2026}"))).on_hover_text(&*crate::locale::t("Opens the pages, laid out like this, in Preview to print")).clicked() {
                         print = true;
                     }
                 });

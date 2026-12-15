@@ -554,7 +554,7 @@ impl App {
                     let field = labels.iter().find(|l| l.eq_ignore_ascii_case("Status")).or(labels.first()).cloned().unwrap_or_else(|| "Status".into());
                     rules.push(ColorRule { field, equals: "Down".into(), color: Color32::from_rgb(0xD9, 0x3B, 0x3B) });
                 }
-                if ui.add(crate::app::primary_button(&*crate::locale::t("Status presets"))).on_hover_text("Up = green, Down = red, Maintenance = amber").clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Status presets"))).on_hover_text(&*crate::locale::t("Up = green, Down = red, Maintenance = amber")).clicked() {
                     for (v, c) in [("Up", Color32::from_rgb(0x3B, 0xA5, 0x5C)), ("Down", Color32::from_rgb(0xD9, 0x3B, 0x3B)), ("Maintenance", Color32::from_rgb(0xF0, 0xA5, 0x00))] {
                         if !rules.iter().any(|r| r.field == "Status" && r.equals == v) {
                             rules.push(ColorRule { field: "Status".into(), equals: v.into(), color: c });

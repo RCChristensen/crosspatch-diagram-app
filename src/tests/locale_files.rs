@@ -124,6 +124,92 @@ fn routed_messages() -> BTreeSet<String> {
     found
 }
 
+
+/// The top-level arguments of a call, from just after its opening bracket (commas inside brackets and strings do not split).
+fn call_args(after_open: &str) -> Vec<String> {
+    let chars: Vec<char> = after_open.chars().collect();
+    let (mut depth, mut i, mut cur) = (0i32, 0usize, String::new());
+    let mut args = Vec::new();
+    while i < chars.len() {
+        let c = chars[i];
+        match c {
+            '"' => {
+                cur.push(c);
+                i += 1;
+                while i < chars.len() && chars[i] != '"' {
+                    if chars[i] == '\\' && i + 1 < chars.len() {
+                        cur.push(chars[i]);
+                        i += 1;
+                    }
+                    cur.push(chars[i]);
+                    i += 1;
+                }
+                cur.push('"');
+            }
+            '(' | '[' | '{' => {
+                depth += 1;
+                cur.push(c);
+            }
+            ')' | ']' | '}' => {
+                if depth == 0 {
+                    args.push(cur.trim().to_string());
+                    return args;
+                }
+                depth -= 1;
+                cur.push(c);
+            }
+            ',' if depth == 0 => {
+                args.push(cur.trim().to_string());
+                cur.clear();
+            }
+            _ => cur.push(c),
+        }
+        i += 1;
+    }
+    args
+}
+
+/// A plain literal argument ("...") as its text, or nothing for any other kind of argument (a format!, a variable).
+fn plain_literal(arg: &str) -> Option<String> {
+    let lits = literals(arg);
+    (arg.starts_with('"') && arg.ends_with('"') && lits.len() == 1).then(|| lits[0].clone())
+}
+
+/// The ribbon's button labels and hover tips, and the status messages written as plain text, which are shown through the language layer without a `t(` in front.
+fn shown_without_t() -> BTreeSet<String> {
+    let mut found = BTreeSet::new();
+    for (_, text) in sources() {
+        for (marker, label_at, tip_at) in [("big_button(ui,", 2usize, 4usize), ("menu_big(ui,", 2, 3)] {
+            let mut rest = text.as_str();
+            while let Some(at) = rest.find(marker) {
+                rest = &rest[at + marker.len()..];
+                let args = call_args(rest);
+                // (the arguments are counted from after "ui,": icon, label, then the flag, then the tip)
+                for idx in [label_at - 1, tip_at - 1] {
+                    if let Some(lit) = args.get(idx).and_then(|a| plain_literal(a)) {
+                        found.insert(lit);
+                    }
+                }
+            }
+        }
+        let mut rest = text.as_str();
+        while let Some(at) = rest.find("status = \"") {
+            rest = &rest[at + "status = ".len()..];
+            if let Some(first) = literals(rest).into_iter().next() {
+                let after_lit = &rest[rest.find('"').map(|i| i + 1).unwrap_or(0)..];
+                // the literal ends at the next quote; what follows must be .into() or .to_string()
+                if let Some(end) = after_lit.find('"') {
+                    let tail = &after_lit[end + 1..];
+                    if tail.starts_with(".into()") || tail.starts_with(".to_string()") {
+                        found.insert(first);
+                    }
+                }
+            }
+        }
+    }
+    found
+}
+
 /// Text that is the same in every language on purpose: example addresses and names typed into hints, symbols, short samples of syntax, and the name of the program.
 /// (A multi-line sample cannot be written in a language file, so the ones that start with these words are kept.)
 const SAME_IN_EVERY_LANGUAGE: &[&str] = &[
@@ -137,7 +223,9 @@ const SAME_IN_EVERY_LANGUAGE_STARTING: &[&str] = &["Fonts from your Mac are used
 fn every_message_sent_through_the_language_layer_has_a_translation() {
     let swedish: BTreeSet<String> = whole_entries(Locale::Sv).into_iter().map(|(k, _)| k).collect();
     let mut missing = Vec::new();
-    for m in routed_messages() {
+    let mut all = routed_messages();
+    all.extend(shown_without_t());
+    for m in all {
         let key = m.trim();
         let core = key.trim_end_matches(|c: char| !c.is_alphanumeric());
         if key.is_empty() || swedish.contains(key) || swedish.contains(core) {

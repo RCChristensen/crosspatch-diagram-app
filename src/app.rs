@@ -1088,7 +1088,7 @@ impl<'a> CardWindow<'a> {
                                 let r = rect.shrink(3.0);
                                 ui.painter().line_segment([r.left_top(), r.right_bottom()], Stroke::new(1.6, color));
                                 ui.painter().line_segment([r.right_top(), r.left_bottom()], Stroke::new(1.6, color));
-                                if resp.on_hover_text("Close").clicked() {
+                                if resp.on_hover_text(&*crate::locale::t("Close")).clicked() {
                                     close = true;
                                 }
                             });

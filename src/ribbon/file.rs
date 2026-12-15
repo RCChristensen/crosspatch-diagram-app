@@ -25,21 +25,21 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "Export", |ui| {
         menu_big(ui, Icon::Export, "Export", "Save this drawing as a Visio, draw.io or AutoCAD file, a picture, a PDF or a web page", |ui| {
             ui.label(egui::RichText::new(&*crate::locale::t("Drawing files")).size(11.0).color(gray(110)));
-            if ui.button(&*crate::locale::t("Visio copy (.vsdx)")).on_hover_text("Save a copy of this drawing as a Visio file").clicked() {
+            if ui.button(&*crate::locale::t("Visio copy (.vsdx)")).on_hover_text(&*crate::locale::t("Save a copy of this drawing as a Visio file")).clicked() {
                 app.export_vsdx();
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("draw.io (.drawio)")).on_hover_text("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved").clicked() {
+            if ui.button(&*crate::locale::t("draw.io (.drawio)")).on_hover_text(&*crate::locale::t("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved")).clicked() {
                 app.export_drawio();
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("AutoCAD (.dxf)")).on_hover_text("Save this page for AutoCAD and other CAD programs: outlines, lines and text, in real units if the page has a scale (DWG itself is Autodesk's closed format)").clicked() {
+            if ui.button(&*crate::locale::t("AutoCAD (.dxf)")).on_hover_text(&*crate::locale::t("Save this page for AutoCAD and other CAD programs: outlines, lines and text, in real units if the page has a scale (DWG itself is Autodesk's closed format)")).clicked() {
                 app.export_dxf();
                 ui.close();
             }
             ui.separator();
             ui.label(egui::RichText::new(&*crate::locale::t("Pictures")).size(11.0).color(gray(110)));
-            if ui.button(&*crate::locale::t("PNG picture (.png)")).on_hover_text("Export this page as a PNG image at the chosen quality").clicked() {
+            if ui.button(&*crate::locale::t("PNG picture (.png)")).on_hover_text(&*crate::locale::t("Export this page as a PNG image at the chosen quality")).clicked() {
                 app.export_png();
                 ui.close();
             }
@@ -57,7 +57,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                     ui.close();
                 }
             }
-            if ui.button(&*crate::locale::t("SVG vector (.svg)")).on_hover_text("Export this page as an SVG drawing").clicked() {
+            if ui.button(&*crate::locale::t("SVG vector (.svg)")).on_hover_text(&*crate::locale::t("Export this page as an SVG drawing")).clicked() {
                 app.export_svg();
                 ui.close();
             }

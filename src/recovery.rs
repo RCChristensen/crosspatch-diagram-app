@@ -241,7 +241,7 @@ impl App {
             }
             ui.add_space(10.0);
             ui.horizontal(|ui| {
-                if ui.button(&*crate::locale::t("Discard")).on_hover_text("Delete these copies (the app's own files; it can't erase copies a backup or the system may hold)").clicked() {
+                if ui.button(&*crate::locale::t("Discard")).on_hover_text(&*crate::locale::t("Delete these copies (the app's own files; it can't erase copies a backup or the system may hold)")).clicked() {
                     choice = Some(0);
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -249,7 +249,7 @@ impl App {
                         choice = Some(2);
                     }
                     // With a drawing past its 14 days there is no next time: it has to be recovered or discarded now.
-                    if !any_expired && ui.button(&*crate::locale::t("Ask me next time")).on_hover_text("Keeps these copies, until they are 14 days old; you will be asked again the next time the app starts").clicked() {
+                    if !any_expired && ui.button(&*crate::locale::t("Ask me next time")).on_hover_text(&*crate::locale::t("Keeps these copies, until they are 14 days old; you will be asked again the next time the app starts")).clicked() {
                         choice = Some(1);
                     }
                 });

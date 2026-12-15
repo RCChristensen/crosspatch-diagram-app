@@ -166,7 +166,7 @@ impl App {
                 ui.end_row();
             });
             ui.horizontal(|ui| {
-                if ui.button(&*crate::locale::t("Apply")).on_hover_text("Change the picture (Undo brings the old one back)").clicked() {
+                if ui.button(&*crate::locale::t("Apply")).on_hover_text(&*crate::locale::t("Change the picture (Undo brings the old one back)")).clicked() {
                     apply = true;
                 }
                 if ui.button(&*crate::locale::t("Reset")).clicked() {

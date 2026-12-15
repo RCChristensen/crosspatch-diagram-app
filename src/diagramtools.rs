@@ -406,7 +406,7 @@ impl App {
 /// The drawing tools as menu items (used by the Operations menu and the right-click menu).
 pub fn tools_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
     let shapes = app.selected_shapes().len();
-    if ui.add_enabled(shapes >= 2, eframe::egui::Button::new(&*crate::locale::t("Connect Shapes"))).on_hover_text("Join the selected shapes with lines in the order you selected them (click the first, then Shift-click the others)").clicked() {
+    if ui.add_enabled(shapes >= 2, eframe::egui::Button::new(&*crate::locale::t("Connect Shapes"))).on_hover_text(&*crate::locale::t("Join the selected shapes with lines in the order you selected them (click the first, then Shift-click the others)")).clicked() {
         app.connect_shapes();
         ui.close();
     }
@@ -423,7 +423,7 @@ pub fn tools_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
             }
         })
         .response
-        .on_hover_text("Turn the selected shapes into another kind and keep their text, data, size and lines");
+        .on_hover_text(&*crate::locale::t("Turn the selected shapes into another kind and keep their text, data, size and lines"));
         ui.menu_button(&*crate::locale::t("Select Similar"), |ui| {
             for by in Similar::ALL {
                 if ui.button(by.label()).clicked() {
@@ -433,21 +433,21 @@ pub fn tools_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
             }
         })
         .response
-        .on_hover_text("Select every shape on the page that matches the selected one");
+        .on_hover_text(&*crate::locale::t("Select every shape on the page that matches the selected one"));
     });
     ui.add_enabled_ui(shapes >= 1, |ui| {
         ui.menu_button(&*crate::locale::t("Order One Step"), |ui| {
-            if ui.button(&*crate::locale::t("Bring Forward")).on_hover_text("Move the selection one step in front: past the nearest shape it overlaps").clicked() {
+            if ui.button(&*crate::locale::t("Bring Forward")).on_hover_text(&*crate::locale::t("Move the selection one step in front: past the nearest shape it overlaps")).clicked() {
                 app.step_order(true);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Send Backward")).on_hover_text("Move the selection one step behind: past the nearest shape it overlaps").clicked() {
+            if ui.button(&*crate::locale::t("Send Backward")).on_hover_text(&*crate::locale::t("Move the selection one step behind: past the nearest shape it overlaps")).clicked() {
                 app.step_order(false);
                 ui.close();
             }
         });
     });
-    if ui.add_enabled(shapes >= 1, eframe::egui::Button::new(&*crate::locale::t("Array..."))).on_hover_text("Copy the selected shapes into a grid of rows and columns").clicked() {
+    if ui.add_enabled(shapes >= 1, eframe::egui::Button::new(&*crate::locale::t("Array..."))).on_hover_text(&*crate::locale::t("Copy the selected shapes into a grid of rows and columns")).clicked() {
         app.feat.array.open = true;
         ui.close();
     }

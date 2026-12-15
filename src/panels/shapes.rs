@@ -14,7 +14,7 @@ impl App {
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(&*crate::locale::t("Shapes")).size(15.0).strong());
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui.add(egui::Button::new(RichText::new(SYM_CLOSE).size(18.0)).frame(false)).on_hover_text("Close the Shapes panel").clicked() {
+                            if ui.add(egui::Button::new(RichText::new(SYM_CLOSE).size(18.0)).frame(false)).on_hover_text(&*crate::locale::t("Close the Shapes panel")).clicked() {
                                 self.show_shapes = false;
                             }
                         });
@@ -131,7 +131,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.label(RichText::new(&*crate::locale::t("STENCIL FOLDERS")).size(11.0).strong().color(accent_ink()));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.small_button(&*crate::locale::t("New folder")).on_hover_text("Make a folder to group stencils, e.g. Cisco or Palo").clicked() {
+                    if ui.small_button(&*crate::locale::t("New folder")).on_hover_text(&*crate::locale::t("Make a folder to group stencils, e.g. Cisco or Palo")).clicked() {
                         new_folder = true;
                     }
                 });
@@ -155,10 +155,10 @@ impl App {
             ui.add_space(4.0);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
-                if ui.add(crate::app::primary_button(&*crate::locale::t("Import files\u{2026}"))).on_hover_text("Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)").clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Import files\u{2026}"))).on_hover_text(&*crate::locale::t("Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)")).clicked() {
                     self.import_stencil_dialog(false);
                 }
-                if ui.add(crate::app::primary_button(&*crate::locale::t("Import folder\u{2026}"))).on_hover_text("Add every stencil and icon in a folder, e.g. a vendor icon pack").clicked() {
+                if ui.add(crate::app::primary_button(&*crate::locale::t("Import folder\u{2026}"))).on_hover_text(&*crate::locale::t("Add every stencil and icon in a folder, e.g. a vendor icon pack")).clicked() {
                     self.import_stencil_dialog(true);
                 }
             });
@@ -227,7 +227,7 @@ impl App {
             }
             ui.painter().text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, name, FontId::proportional(12.0), gray(90));
             ui.painter().text(pos2(rect.max.x - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, kind, FontId::proportional(10.5), gray(130));
-            let resp = resp.on_hover_text("Right-click to show it again");
+            let resp = resp.on_hover_text(&*crate::locale::t("Right-click to show it again"));
             resp.context_menu(|ui| {
                 if ui.button(&*crate::locale::t("Show again")).clicked() {
                     show = Some(key.clone());
@@ -366,11 +366,11 @@ impl App {
                 move_by = Some(1);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Hide folder")).on_hover_text("Moves it to the Hidden folder at the bottom; right-click it there to show it again").clicked() {
+            if ui.button(&*crate::locale::t("Hide folder")).on_hover_text(&*crate::locale::t("Moves it to the Hidden folder at the bottom; right-click it there to show it again")).clicked() {
                 hide = true;
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Add stencils named like this folder")).on_hover_text("Moves in every stencil outside a folder whose name starts with the folder's name").clicked() {
+            if ui.button(&*crate::locale::t("Add stencils named like this folder")).on_hover_text(&*crate::locale::t("Moves in every stencil outside a folder whose name starts with the folder's name")).clicked() {
                 gather = true;
                 ui.close();
             }
@@ -604,11 +604,11 @@ pub(super) fn category_header(ui: &mut egui::Ui, name: &str, open: bool, pinned:
     let on_button = hovered && ui.input(|i| i.pointer.interact_pos()).is_some_and(|pos| button.contains(pos));
     let mut hide = false;
     resp.context_menu(|ui| {
-        if ui.button(if pinned { "Unpin from the top" } else { "Pin to the top" }).on_hover_text("Pinned categories stay above the others").clicked() {
+        if ui.button(if pinned { "Unpin from the top" } else { "Pin to the top" }).on_hover_text(&*crate::locale::t("Pinned categories stay above the others")).clicked() {
             pin = true;
             ui.close();
         }
-        if ui.button(&*crate::locale::t("Hide")).on_hover_text("Moves it to the Hidden folder at the bottom; right-click it there to show it again").clicked() {
+        if ui.button(&*crate::locale::t("Hide")).on_hover_text(&*crate::locale::t("Moves it to the Hidden folder at the bottom; right-click it there to show it again")).clicked() {
             hide = true;
             ui.close();
         }

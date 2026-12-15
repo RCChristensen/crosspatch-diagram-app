@@ -562,7 +562,7 @@ impl App {
                             ui.label(RichText::new(format!("      {a}")).size(11.0).color(Color32::from_gray(90)));
                             // Every other device the advice names is a button that goes to it (so "missing spine2" can be followed).
                             for other in self.res.analysis.scores.iter().filter(|o| o.name != s.name && names_device(a, &o.name)) {
-                                if ui.small_button(format!("\u{2192} {}", other.name)).on_hover_text("Show it on the map").clicked() {
+                                if ui.small_button(format!("\u{2192} {}", other.name)).on_hover_text(&*crate::locale::t("Show it on the map")).clicked() {
                                     pick = Some(other.spot);
                                 }
                             }

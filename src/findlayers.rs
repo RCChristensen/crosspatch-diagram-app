@@ -261,7 +261,7 @@ impl App {
                 ui.spacing_mut().item_spacing.x = DATA_BOX_GAP;
                 ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(label_w).hint_text(&*crate::locale::t("Field")));
                 ui.add(egui::TextEdit::singleline(&mut d.value).desired_width(value_w).hint_text(&*crate::locale::t("Value")));
-                if ui.small_button(SYM_CLOSE).on_hover_text("Remove field").clicked() {
+                if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Remove field")).clicked() {
                     remove = Some(i);
                 }
             });
@@ -420,13 +420,13 @@ impl App {
                     }
                     ui.label(count.to_string());
                     ui.horizontal(|ui| {
-                        if ui.small_button(&*crate::locale::t("Assign")).on_hover_text("Put the selected shapes on this layer").clicked() {
+                        if ui.small_button(&*crate::locale::t("Assign")).on_hover_text(&*crate::locale::t("Put the selected shapes on this layer")).clicked() {
                             action = Some(("assign", id));
                         }
-                        if ui.small_button(&*crate::locale::t("Select")).on_hover_text("Select everything on this layer").clicked() {
+                        if ui.small_button(&*crate::locale::t("Select")).on_hover_text(&*crate::locale::t("Select everything on this layer")).clicked() {
                             action = Some(("select", id));
                         }
-                        if ui.small_button(SYM_CLOSE).on_hover_text("Delete layer (its shapes stay)").clicked() {
+                        if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Delete layer (its shapes stay)")).clicked() {
                             action = Some(("delete", id));
                         }
                     });

@@ -387,7 +387,7 @@ impl App {
 
     /// Put a picture of the selection (or page) on the Mac clipboard for Word, PowerPoint, mail...
     pub fn copy_as_picture(&mut self) {
-        let what = if self.selection.is_empty() { "the page" } else { "the selection" };
+        let page = self.selection.is_empty();
         match self.picture_of_selection(2.0) {
             Ok(img) => {
                 let (w, h) = (img.width() as usize, img.height() as usize);
@@ -396,7 +396,7 @@ impl App {
                     Ok(()) => {
                         // Our own picture on the clipboard shouldn't be pasted back as a new picture.
                         self.note_clipboard_image();
-                        self.status = format!("Copied {what} as a picture \u{2014} paste it into Word, PowerPoint or an email");
+                        self.status = if page { "Copied the page as a picture \u{2014} paste it into Word, PowerPoint or an email".into() } else { "Copied the selection as a picture \u{2014} paste it into Word, PowerPoint or an email".into() };
                     }
                     Err(e) => self.status = format!("Couldn't use the clipboard: {e}"),
                 }

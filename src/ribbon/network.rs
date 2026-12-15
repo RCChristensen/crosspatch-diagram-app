@@ -27,19 +27,19 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
         }
         // The rarer checks live in one menu, so the ribbon stays short: each one reads what is drawn or pasted and answers one question.
         menu_big(ui, Icon::Layout, "More Checks", "Spanning tree, trunk consistency, uplink load and the resilience map", |ui| {
-            if ui.button(&*crate::locale::t("Spanning Tree")).on_hover_text("Show the spanning tree of the whole drawing: the root bridge of each connected part (blue) and every line the tree blocks (gray), with a warning where there are loops and the root is only a guess").clicked() {
+            if ui.button(&*crate::locale::t("Spanning Tree")).on_hover_text(&*crate::locale::t("Show the spanning tree of the whole drawing: the root bridge of each connected part (blue) and every line the tree blocks (gray), with a warning where there are loops and the root is only a guess")).clicked() {
                 app.run_stp();
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Trunk Check")).on_hover_text("List the lines with something wrong written on them: the two ends disagree (mode, allowed or native VLANs, speed, duplex, from the configs pasted in From Config), a trunk allowed to carry no VLAN, a native VLAN left out of its own allowed list").clicked() {
+            if ui.button(&*crate::locale::t("Trunk Check")).on_hover_text(&*crate::locale::t("List the lines with something wrong written on them: the two ends disagree (mode, allowed or native VLANs, speed, duplex, from the configs pasted in From Config), a trunk allowed to carry no VLAN, a native VLAN left out of its own allowed list")).clicked() {
                 app.run_trunk_check();
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Uplink Load")).on_hover_text("For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit").clicked() {
+            if ui.button(&*crate::locale::t("Uplink Load")).on_hover_text(&*crate::locale::t("For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit")).clicked() {
                 app.run_oversub(None);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Resilience Map")).on_hover_text("Color every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device").clicked() {
+            if ui.button(&*crate::locale::t("Resilience Map")).on_hover_text(&*crate::locale::t("Color every device by how well it is protected against a failure, judged for the kind of network you say this is (hub and spoke, spine and leaf, three tier, ring or mesh), with advice per device")).clicked() {
                 app.open_resilience();
                 ui.close();
             }
@@ -61,11 +61,11 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
     });
     group(ui, "Network Views", |ui| {
         menu_big(ui, Icon::Layout, "Network Views", "Make a VLAN view or an IP / subnet view of this page as a new page, or split it into one page per site; generating again replaces it", |ui| {
-            if ui.button(&*crate::locale::t("VLAN view")).on_hover_text("One box per VLAN with the devices that carry it and the links between them").clicked() {
+            if ui.button(&*crate::locale::t("VLAN view")).on_hover_text(&*crate::locale::t("One box per VLAN with the devices that carry it and the links between them")).clicked() {
                 app.generate_view("vlan");
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("IP / subnet view")).on_hover_text("One box per subnet with each device's address; routers sit where subnets meet; IP problems show in red").clicked() {
+            if ui.button(&*crate::locale::t("IP / subnet view")).on_hover_text(&*crate::locale::t("One box per subnet with each device's address; routers sit where subnets meet; IP problems show in red")).clicked() {
                 app.generate_view("ip");
                 ui.close();
             }
@@ -78,7 +78,7 @@ pub(super) fn network_tab(app: &mut App, ui: &mut Ui) {
                     ui.label(&*crate::locale::t("Give devices a data field such as Site or Area with two or more different values first."));
                 }
                 for f in &fields {
-                    if ui.button(format!("Split by {f}")).on_hover_text("Makes NEW pages (an overview plus one page per area, linked both ways); this page is not changed").clicked() {
+                    if ui.button(format!("Split by {f}")).on_hover_text(&*crate::locale::t("Makes NEW pages (an overview plus one page per area, linked both ways); this page is not changed")).clicked() {
                         app.generate_area_views(f);
                         ui.close();
                     }

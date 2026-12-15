@@ -225,7 +225,7 @@ impl App {
         crate::app::window("Server Drift").open(&mut open).default_width(560.0).default_height(520.0).default_pos(egui::pos2(300.0, 120.0)).show(ctx, |ui| {
             ui.label(RichText::new(&*crate::locale::t("Paste an inventory export (CSV, or cells copied from a spreadsheet, with its header row) or load a file. It needs a host name column; address, CPU and memory columns are compared when they are there.")).size(11.0).weak());
             if self.feat.servers.drift_text.trim().is_empty()
-                && ui.button(&*crate::locale::t("Try the example inventory")).on_hover_text("Fills the box with a made-up vCenter export that goes with File > From Template > Demo Templates > Example servers").clicked()
+                && ui.button(&*crate::locale::t("Try the example inventory")).on_hover_text(&*crate::locale::t("Fills the box with a made-up vCenter export that goes with File > From Template > Demo Templates > Example servers")).clicked()
             {
                 self.feat.servers.drift_text = crate::servers::example_inventory();
             }
@@ -236,7 +236,7 @@ impl App {
                 if ui.add_enabled(!self.feat.servers.drift_text.trim().is_empty(), crate::app::primary_button(&*crate::locale::t("Compare"))).clicked() {
                     compare_now = true;
                 }
-                if ui.button(&*crate::locale::t("Load a file...")).on_hover_text("A .csv or .xlsx inventory file").clicked() {
+                if ui.button(&*crate::locale::t("Load a file...")).on_hover_text(&*crate::locale::t("A .csv or .xlsx inventory file")).clicked() {
                     load_file = true;
                 }
             });
@@ -252,7 +252,7 @@ impl App {
                     if !d.drawn_only.is_empty() {
                         ui.label(RichText::new(format!("Drawn, not in the inventory ({})", d.drawn_only.len())).strong());
                         for (p, id, name) in &d.drawn_only {
-                            if ui.add(egui::Button::new(RichText::new(format!("\u{2212}  {name}")).color(egui::Color32::from_rgb(0xC6, 0x28, 0x28))).frame(false)).on_hover_text("Go to it").clicked() {
+                            if ui.add(egui::Button::new(RichText::new(format!("\u{2212}  {name}")).color(egui::Color32::from_rgb(0xC6, 0x28, 0x28))).frame(false)).on_hover_text(&*crate::locale::t("Go to it")).clicked() {
                                 go = Some((*p, *id));
                             }
                         }
@@ -262,14 +262,14 @@ impl App {
                         for r in d.inventory_only.iter().take(300) {
                             ui.label(RichText::new(format!("+  {}{}", r.name, r.ip.as_ref().map(|i| format!("  ({i})")).unwrap_or_default())).color(egui::Color32::from_rgb(0x2E, 0x7D, 0x32)));
                         }
-                        if ui.button(format!("Draw these {} host(s)", d.inventory_only.len().min(200))).on_hover_text("Add them to the page as server shapes with the address, CPUs and memory the inventory gave").clicked() {
+                        if ui.button(format!("Draw these {} host(s)", d.inventory_only.len().min(200))).on_hover_text(&*crate::locale::t("Add them to the page as server shapes with the address, CPUs and memory the inventory gave")).clicked() {
                             add_missing = true;
                         }
                     }
                     if !d.different.is_empty() {
                         ui.label(RichText::new(format!("Different ({})", d.different.len())).strong());
                         for (p, id, name, what) in &d.different {
-                            if ui.add(egui::Button::new(RichText::new(format!("~  {name}: {what}")).color(egui::Color32::from_rgb(0xB2, 0x6A, 0x00))).frame(false)).on_hover_text("Go to it").clicked() {
+                            if ui.add(egui::Button::new(RichText::new(format!("~  {name}: {what}")).color(egui::Color32::from_rgb(0xB2, 0x6A, 0x00))).frame(false)).on_hover_text(&*crate::locale::t("Go to it")).clicked() {
                                 go = Some((*p, *id));
                             }
                         }

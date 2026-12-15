@@ -18,7 +18,7 @@ impl App {
                     };
                     ui.label(RichText::new(&*crate::locale::t(title)).size(15.0).strong());
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        if ui.add(egui::Button::new(RichText::new(SYM_CLOSE).size(18.0)).frame(false)).on_hover_text("Close the Format panel").clicked() {
+                        if ui.add(egui::Button::new(RichText::new(SYM_CLOSE).size(18.0)).frame(false)).on_hover_text(&*crate::locale::t("Close the Format panel")).clicked() {
                             self.show_format = false;
                         }
                     });
@@ -126,7 +126,7 @@ impl App {
                         ui.label(&*crate::locale::t("Middle color"));
                         ui.horizontal(|ui| {
                             let mut on = st.fill_mid.is_some();
-                            if ui.checkbox(&mut on, &*crate::locale::t("Add")).on_hover_text("A third color halfway between the first and the second").changed() {
+                            if ui.checkbox(&mut on, &*crate::locale::t("Add")).on_hover_text(&*crate::locale::t("A third color halfway between the first and the second")).changed() {
                                 st.fill_mid = on.then(|| crate::render::lerp_color(st.fill, *c2, 0.5));
                             }
                             if let Some(m) = &mut st.fill_mid {
@@ -240,7 +240,7 @@ impl App {
                 });
                 ui.end_row();
                 ui.label(&*crate::locale::t("Corners"));
-                ui.checkbox(&mut rounded, &*crate::locale::t("Rounded")).on_hover_text("Draw the bends of this line with rounded corners");
+                ui.checkbox(&mut rounded, &*crate::locale::t("Rounded")).on_hover_text(&*crate::locale::t("Draw the bends of this line with rounded corners"));
                 ui.end_row();
                 for (label, v) in [("Begin arrow", &mut sa), ("End arrow", &mut ea)] {
                     ui.label(&*crate::locale::t(label));
@@ -318,7 +318,7 @@ impl App {
                 });
                 ui.end_row();
                 ui.label(&*crate::locale::t("Margin"));
-                ui.add(egui::DragValue::new(&mut st.margin).range(0..=60).suffix(" pt").speed(0.3)).on_hover_text("Space kept clear between the text and the edge of the shape");
+                ui.add(egui::DragValue::new(&mut st.margin).range(0..=60).suffix(" pt").speed(0.3)).on_hover_text(&*crate::locale::t("Space kept clear between the text and the edge of the shape"));
                 ui.end_row();
             }
         });

@@ -64,24 +64,24 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
             });
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 2.0;
-                if ui.selectable_label(st.bold && has_sel, RichText::new(&*crate::locale::t(" B ")).strong()).on_hover_text("Bold").clicked() {
+                if ui.selectable_label(st.bold && has_sel, RichText::new(&*crate::locale::t(" B ")).strong()).on_hover_text(&*crate::locale::t("Bold")).clicked() {
                     let v = !st.bold;
                     app.style_selection(|s| s.bold = v);
                 }
-                if ui.selectable_label(st.italic && has_sel, RichText::new(&*crate::locale::t(" I ")).italics()).on_hover_text("Italic").clicked() {
+                if ui.selectable_label(st.italic && has_sel, RichText::new(&*crate::locale::t(" I ")).italics()).on_hover_text(&*crate::locale::t("Italic")).clicked() {
                     let v = !st.italic;
                     app.style_selection(|s| s.italic = v);
                 }
-                if ui.selectable_label(has_sel && app.label_marked(crate::richtext::LabelMark::Underline), RichText::new(&*crate::locale::t(" U ")).underline()).on_hover_text("Underline the whole label (select text while editing to underline just a part)").clicked() {
+                if ui.selectable_label(has_sel && app.label_marked(crate::richtext::LabelMark::Underline), RichText::new(&*crate::locale::t(" U ")).underline()).on_hover_text(&*crate::locale::t("Underline the whole label (select text while editing to underline just a part)")).clicked() {
                     app.toggle_label_mark(crate::richtext::LabelMark::Underline);
                 }
-                if ui.selectable_label(has_sel && app.label_marked(crate::richtext::LabelMark::Strike), RichText::new(&*crate::locale::t(" S ")).strikethrough()).on_hover_text("Strike through the whole label").clicked() {
+                if ui.selectable_label(has_sel && app.label_marked(crate::richtext::LabelMark::Strike), RichText::new(&*crate::locale::t(" S ")).strikethrough()).on_hover_text(&*crate::locale::t("Strike through the whole label")).clicked() {
                     app.toggle_label_mark(crate::richtext::LabelMark::Strike);
                 }
-                if ui.button(RichText::new(&*crate::locale::t("A+")).size(12.0)).on_hover_text("Grow font").clicked() {
+                if ui.button(RichText::new(&*crate::locale::t("A+")).size(12.0)).on_hover_text(&*crate::locale::t("Grow font")).clicked() {
                     app.style_selection(|s| s.font_size = (s.font_size + 2.0).min(96.0));
                 }
-                if ui.button(RichText::new(&*crate::locale::t("A-")).size(12.0)).on_hover_text("Shrink font").clicked() {
+                if ui.button(RichText::new(&*crate::locale::t("A-")).size(12.0)).on_hover_text(&*crate::locale::t("Shrink font")).clicked() {
                     app.style_selection(|s| s.font_size = (s.font_size - 2.0).max(6.0));
                 }
                 // A red "A" over a bar in the color the text has now (white text would otherwise leave an invisible button).
@@ -91,7 +91,7 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                 ui.painter().text(pos2(rect.center().x, rect.min.y + 11.0), Align2::CENTER_CENTER, "A", FontId::proportional(14.0), Color32::from_rgb(0xC6, 0x28, 0x28));
                 let bar = egui::Rect::from_min_size(pos2(rect.min.x + 5.0, rect.max.y - 6.0), vec2(rect.width() - 10.0, 3.5));
                 ui.painter().rect(bar, 1.0, st.text_color, Stroke::new(1.0, gray(150)), egui::StrokeKind::Inside);
-                let resp = resp.on_hover_text("Font color");
+                let resp = resp.on_hover_text(&*crate::locale::t("Font color"));
                 egui::Popup::menu(&resp).show(|ui| color_palette(ui, |c| app.style_selection(|s| s.text_color = c)));
             });
             ui.horizontal(|ui| {
@@ -130,16 +130,16 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
             let draw = small_button(ui, icon, &format!("Draw {SYM_OPEN}"), drawing);
             egui::Popup::menu(&draw).show(|ui| {
                 ui.set_min_width(170.0);
-                if ui.button(&*crate::locale::t("Freehand")).on_hover_text("Draw a line by hand: drag on the page (finish near the start to close a loop)").clicked() {
+                if ui.button(&*crate::locale::t("Freehand")).on_hover_text(&*crate::locale::t("Draw a line by hand: drag on the page (finish near the start to close a loop)")).clicked() {
                     app.tool = Tool::Freehand;
                     ui.close();
                 }
-                if ui.button(&*crate::locale::t("Arc")).on_hover_text("Drag corner to corner to draw a quarter-ellipse arc (Shift bulges it the other way). Esc cancels.").clicked() {
+                if ui.button(&*crate::locale::t("Arc")).on_hover_text(&*crate::locale::t("Drag corner to corner to draw a quarter-ellipse arc (Shift bulges it the other way). Esc cancels.")).clicked() {
                     app.tool = Tool::Arc;
                     app.curve_pts.clear();
                     ui.close();
                 }
-                if ui.button(&*crate::locale::t("Curve")).on_hover_text("Click points one by one for a smooth curve through them; double-click or Return finishes, click the first point to close it, Esc cancels.").clicked() {
+                if ui.button(&*crate::locale::t("Curve")).on_hover_text(&*crate::locale::t("Click points one by one for a smooth curve through them; double-click or Return finishes, click the first point to close it, Esc cancels.")).clicked() {
                     app.tool = Tool::Curve;
                     app.curve_pts.clear();
                     ui.close();
@@ -184,7 +184,7 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
             let c = r.center();
             p.line_segment([pos2(c.x - 4.0, c.y - 3.0), pos2(c.x + 4.0, c.y - 3.0)], Stroke::new(1.2, gray(90)));
             p.add(egui::Shape::convex_polygon(vec![pos2(c.x - 4.0, c.y + 1.0), pos2(c.x + 4.0, c.y + 1.0), pos2(c.x, c.y + 5.5)], gray(90), Stroke::NONE));
-            let more = more.on_hover_text("All styles");
+            let more = more.on_hover_text(&*crate::locale::t("All styles"));
             egui::Popup::menu(&more).show(|ui| {
                 for row in styles.chunks(4) {
                     ui.horizontal(|ui| {
@@ -292,7 +292,7 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                         ui.close();
                     }
                 }
-                if ui.add_enabled(enough, egui::Button::new(&*crate::locale::t("Trim"))).on_hover_text("Where the selected shapes overlap, cut the overlap away from all of them and keep the pieces").clicked() {
+                if ui.add_enabled(enough, egui::Button::new(&*crate::locale::t("Trim"))).on_hover_text(&*crate::locale::t("Where the selected shapes overlap, cut the overlap away from all of them and keep the pieces")).clicked() {
                     app.shape_trim();
                     ui.close();
                 }
@@ -321,7 +321,7 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                 }
                 ui.separator();
                 let one = app.selected_shapes().len() == 1 && app.selection.len() == 1;
-                if ui.add_enabled(one, egui::Button::new(&*crate::locale::t("Edit Points"))).on_hover_text("Pull the corners of the selected shape into a new outline: drag a corner, double-click an edge to add one, click a corner and press Delete to remove it").clicked() {
+                if ui.add_enabled(one, egui::Button::new(&*crate::locale::t("Edit Points"))).on_hover_text(&*crate::locale::t("Pull the corners of the selected shape into a new outline: drag a corner, double-click an edge to add one, click a corner and press Delete to remove it")).clicked() {
                     app.start_edit_points();
                     ui.close();
                 }
@@ -356,13 +356,13 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                 ui.separator();
                 ui.menu_button(&*crate::locale::t("Make Same Size"), |ui| {
                     for (name, w, h) in [("Same Width", true, false), ("Same Height", false, true), ("Same Width and Height", true, true)] {
-                        if ui.button(name).on_hover_text("Every selected shape takes the size of the first one selected").clicked() {
+                        if ui.button(name).on_hover_text(&*crate::locale::t("Every selected shape takes the size of the first one selected")).clicked() {
                             app.make_same_size(w, h);
                             ui.close();
                         }
                     }
                 });
-                if ui.button(&*crate::locale::t("Fit to Text")).on_hover_text("Resize the selected shapes to fit their labels").clicked() {
+                if ui.button(&*crate::locale::t("Fit to Text")).on_hover_text(&*crate::locale::t("Resize the selected shapes to fit their labels")).clicked() {
                     app.fit_to_text();
                     ui.close();
                 }
@@ -370,10 +370,10 @@ pub(super) fn home_tab(app: &mut App, ui: &mut Ui) {
                     let sel: Vec<&Shape> = app.selected_shapes().iter().filter_map(|id| app.cur().shape(*id)).collect();
                     (!sel.is_empty() && sel.iter().all(|s| s.autosize), !sel.is_empty() && sel.iter().all(|s| s.keep_ratio))
                 };
-                if ui.checkbox(&mut { auto_on }, &*crate::locale::t("Auto-size to Text")).on_hover_text("The shape grows and shrinks with its label").clicked() {
+                if ui.checkbox(&mut { auto_on }, &*crate::locale::t("Auto-size to Text")).on_hover_text(&*crate::locale::t("The shape grows and shrinks with its label")).clicked() {
                     app.set_shape_flags(Some(!auto_on), None);
                 }
-                if ui.checkbox(&mut { ratio_on }, &*crate::locale::t("Lock Aspect Ratio")).on_hover_text("Resizing keeps the shape's proportions").clicked() {
+                if ui.checkbox(&mut { ratio_on }, &*crate::locale::t("Lock Aspect Ratio")).on_hover_text(&*crate::locale::t("Resizing keeps the shape's proportions")).clicked() {
                     app.set_shape_flags(None, Some(!ratio_on));
                 }
                 ui.separator();

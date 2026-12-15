@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.8.0 (installer `dist/Diagram++-0.8.0.dmg`, tag `v0.8.0`, 2026-12-14)
+
+Security-relevant changes since 0.7.0 (details: `REMAINING-ISSUES.md` item 83). **No new library, no network code, no `unsafe`, no new entitlement.** Only text in the language files and the places that show it changed; the language layer is still a lookup in text built into the program. `cargo deny` (advisories, bans, licenses, sources), `audit.sh`, clippy on the app and the fuzz project, 698 tests and the three language hunts: clean. The advisory list was refreshed first: none.
+
 ## 0.7.0 (installer `dist/Diagram++-0.7.0.dmg`, tag `v0.7.0`, 2026-12-14)
 
 Security-relevant changes since 0.6.2 (details: `REMAINING-ISSUES.md` items 81 and 82). **No new library, no network code, no `unsafe`, no new entitlement.** The language layer (`src/locale/`) only looks messages up in text files built into the program: it reads nothing from disk or the network, and an unknown saved language falls back to US English (tested). Settings saved before the language setting existed still load (tested). The spelling change touched text only; two saved names that carried a UK spelling were pinned to their old names so older drawings still open. Three small library updates (one Android-only package that is not in the Mac build). `cargo deny` (advisories, bans, licenses, sources), `audit.sh`, clippy on the app and the fuzz project, 698 tests, the long window, ribbon, random-use and random-edit hunts and the three language hunts: clean.

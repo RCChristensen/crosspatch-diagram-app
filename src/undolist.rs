@@ -145,7 +145,7 @@ impl App {
         crate::app::window("Undo List").open(&mut open).default_width(340.0).default_height(380.0).default_pos(pos2(940.0, 160.0)).show(ctx, |ui| {
             ui.label(&*crate::locale::t("Click a step to go back to just before it."));
             ui.horizontal(|ui| {
-                if ui.add_enabled(self.steps_from_saved().is_some_and(|n| n != 0), egui::Button::new(&*crate::locale::t("Back to Saved"))).on_hover_text("Return to the drawing as it was when you last saved or opened it").clicked() {
+                if ui.add_enabled(self.steps_from_saved().is_some_and(|n| n != 0), egui::Button::new(&*crate::locale::t("Back to Saved"))).on_hover_text(&*crate::locale::t("Return to the drawing as it was when you last saved or opened it")).clicked() {
                     saved = true;
                 }
                 if ui.add_enabled(redo > 0, egui::Button::new(format!("Redo all ({redo})"))).clicked() {
@@ -162,7 +162,7 @@ impl App {
                     let idx = total.saturating_sub(1 + k);
                     let mark = if saved_at == Some(idx + 1) { "   \u{2190} saved here" } else { "" };
                     let r = ui.add(egui::Button::new(format!("{}.  {d}{mark}", idx + 1)).frame(false).min_size(egui::vec2(ui.available_width(), 22.0)));
-                    if r.on_hover_text("Go back to just before this step").clicked() {
+                    if r.on_hover_text(&*crate::locale::t("Go back to just before this step")).clicked() {
                         go_back = Some(k + 1);
                     }
                 }

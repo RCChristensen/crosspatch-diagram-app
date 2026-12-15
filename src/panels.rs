@@ -90,7 +90,7 @@ impl App {
                         }
                         let color = if active { accent_ink() } else { gray(60) };
                         p.text(rect.center(), egui::Align2::CENTER_CENTER, name, FontId::proportional(12.5), color);
-                        let resp = if self.doc.pages[i].generated.is_some() { resp.on_hover_text("A page generated from another one (a view). The page it was made from is unchanged.") } else { resp };
+                        let resp = if self.doc.pages[i].generated.is_some() { resp.on_hover_text(&*crate::locale::t("A page generated from another one (a view). The page it was made from is unchanged.")) } else { resp };
                         if resp.clicked() {
                             action = Some(("switch", i));
                         }
@@ -149,7 +149,7 @@ impl App {
                             }
                         });
                     }
-                    if ui.add(egui::Button::new(RichText::new(&*crate::locale::t("+")).size(15.0)).frame(false)).on_hover_text("Insert page").clicked() {
+                    if ui.add(egui::Button::new(RichText::new(&*crate::locale::t("+")).size(15.0)).frame(false)).on_hover_text(&*crate::locale::t("Insert page")).clicked() {
                         self.new_page();
                     }
                     if let Some(i) = bg_toggle {
@@ -227,10 +227,10 @@ impl App {
                             self.need_fit = true;
                         }
                         let label = if self.privacy.follow_system { "System" } else if self.privacy.dark { "Dark" } else { "Light" };
-                        if ui.selectable_label(self.privacy.dark, &*crate::locale::t(label)).on_hover_text("Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colors do not change").clicked() {
+                        if ui.selectable_label(self.privacy.dark, &*crate::locale::t(label)).on_hover_text(&*crate::locale::t("Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colors do not change")).clicked() {
                             self.cycle_appearance();
                         }
-                        if ui.selectable_label(self.show_grid, &*crate::locale::t("Grid")).on_hover_text("Show or hide the grid lines on the page").clicked() {
+                        if ui.selectable_label(self.show_grid, &*crate::locale::t("Grid")).on_hover_text(&*crate::locale::t("Show or hide the grid lines on the page")).clicked() {
                             self.show_grid = !self.show_grid;
                         }
                         ui.label(small(format!("{:.0}%", self.zoom * 100.0)));

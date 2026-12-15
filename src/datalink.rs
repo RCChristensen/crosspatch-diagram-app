@@ -313,7 +313,7 @@ impl App {
                         self.link.rows = r;
                     }
             }
-            ui.checkbox(&mut link.add_missing, &*crate::locale::t("Add a shape for every row that matches no shape yet")).on_hover_text("Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page.");
+            ui.checkbox(&mut link.add_missing, &*crate::locale::t("Add a shape for every row that matches no shape yet")).on_hover_text(&*crate::locale::t("Builds a diagram from the table: each new row becomes a device (a switch, router, firewall or server when its Type, Role or Model says so), laid out under what is on the page."));
             ui.label(RichText::new(&*crate::locale::t("Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).")).size(11.0).color(Color32::from_gray(110)));
             ui.add_space(6.0);
             if ui.add(crate::app::primary_button(&*crate::locale::t("Link Data"))).clicked() {

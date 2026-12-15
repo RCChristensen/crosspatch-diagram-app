@@ -286,7 +286,7 @@ impl App {
                             ui.selectable_value(&mut v.kind, k, k.label());
                         }
                     });
-                    if ui.small_button(SYM_CLOSE).on_hover_text("Remove this visual").clicked() {
+                    if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Remove this visual")).clicked() {
                         remove = Some(i);
                     }
                 });
@@ -302,7 +302,7 @@ impl App {
                     ui.add(egui::DragValue::new(&mut v.warn).speed(1.0));
                     ui.label(if v.higher_is_worse { "red from" } else { "red down to" });
                     ui.add(egui::DragValue::new(&mut v.crit).speed(1.0));
-                    ui.checkbox(&mut v.higher_is_worse, &*crate::locale::t("high is bad")).on_hover_text("On: a big number is bad (CPU load). Off: a small number is bad (free space, signal).");
+                    ui.checkbox(&mut v.higher_is_worse, &*crate::locale::t("high is bad")).on_hover_text(&*crate::locale::t("On: a big number is bad (CPU load). Off: a small number is bad (free space, signal)."));
                 });
                 ui.separator();
             }

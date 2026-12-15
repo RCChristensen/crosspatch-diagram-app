@@ -390,7 +390,7 @@ impl App {
                     if r.test == Test::ForbidsValue {
                         ui.add(egui::TextEdit::singleline(&mut r.value).desired_width(90.0).hint_text(&*crate::locale::t("value")));
                     }
-                    if ui.small_button(SYM_CLOSE).on_hover_text("Remove this rule").clicked() {
+                    if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Remove this rule")).clicked() {
                         remove = Some(i);
                     }
                 });

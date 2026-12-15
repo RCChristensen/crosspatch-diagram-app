@@ -64,7 +64,7 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
             app.tool = Tool::Connector;
         }
         column(ui, |ui| {
-            if small_button(ui, Icon::SelectAll, "Number Shapes", app.feat.num_open).on_hover_text("Number the selected shapes in reading order (1, 2, 3 or A, B, C, with a prefix)").clicked() {
+            if small_button(ui, Icon::SelectAll, "Number Shapes", app.feat.num_open).on_hover_text(&*crate::locale::t("Number the selected shapes in reading order (1, 2, 3 or A, B, C, with a prefix)")).clicked() {
                 app.feat.num_open = !app.feat.num_open;
                 if app.feat.num_start == 0 && app.feat.num_prefix.is_empty() {
                     app.feat.num_start = 1;
@@ -80,16 +80,16 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
                 }
                 ui.separator();
                 let two = app.selected_shapes().len() == 2;
-                if ui.add_enabled(two, egui::Button::new(&*crate::locale::t("Add Message Between Lifelines"))).on_hover_text("Select two lifelines: a level message is drawn between them at the next free height").clicked() {
+                if ui.add_enabled(two, egui::Button::new(&*crate::locale::t("Add Message Between Lifelines"))).on_hover_text(&*crate::locale::t("Select two lifelines: a level message is drawn between them at the next free height")).clicked() {
                     app.add_sequence_message(false);
                     ui.close();
                 }
-                if ui.add_enabled(two, egui::Button::new(&*crate::locale::t("Add Return Between Lifelines"))).on_hover_text("Select two lifelines: a dashed return is drawn back at the next free height").clicked() {
+                if ui.add_enabled(two, egui::Button::new(&*crate::locale::t("Add Return Between Lifelines"))).on_hover_text(&*crate::locale::t("Select two lifelines: a dashed return is drawn back at the next free height")).clicked() {
                     app.add_sequence_message(true);
                     ui.close();
                 }
                 ui.separator();
-                if ui.button(&*crate::locale::t("Check BPMN Flows")).on_hover_text("Report a message flow inside one pool and a sequence flow that crosses pools").clicked() {
+                if ui.button(&*crate::locale::t("Check BPMN Flows")).on_hover_text(&*crate::locale::t("Report a message flow inside one pool and a sequence flow that crosses pools")).clicked() {
                     app.check_bpmn_flows();
                     ui.close();
                 }

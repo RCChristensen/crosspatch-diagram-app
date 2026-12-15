@@ -19,11 +19,11 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
             app.copy_as_picture();
             ui.close();
         }
-        if ui.button(egui::RichText::new(&*crate::locale::t("Paste")).size(14.0)).on_hover_text("Paste shapes, or a picture from the clipboard").clicked() {
+        if ui.button(egui::RichText::new(&*crate::locale::t("Paste")).size(14.0)).on_hover_text(&*crate::locale::t("Paste shapes, or a picture from the clipboard")).clicked() {
             app.paste_from_clipboard();
             ui.close();
         }
-        if ui.button(&*crate::locale::t("Paste in Place")).on_hover_text("Paste what was copied exactly where it was copied from").clicked() {
+        if ui.button(&*crate::locale::t("Paste in Place")).on_hover_text(&*crate::locale::t("Paste what was copied exactly where it was copied from")).clicked() {
             app.paste_in_place();
             ui.close();
         }
@@ -43,16 +43,16 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                 ui.close();
             }
             if !app.selected_conns().is_empty() {
-                if ui.button(&*crate::locale::t("Reverse direction")).on_hover_text("Swap the two ends of the line, so its arrow points at the other shape (for a Depends On line: which one needs which). Port names stay with their shapes").clicked() {
+                if ui.button(&*crate::locale::t("Reverse direction")).on_hover_text(&*crate::locale::t("Swap the two ends of the line, so its arrow points at the other shape (for a Depends On line: which one needs which). Port names stay with their shapes")).clicked() {
                     app.reverse_lines();
                     ui.close();
                 }
                 let moved_label = app.selected_conns().iter().any(|id| app.cur().connector(*id).is_some_and(|c| c.label_at.is_some()));
-                if ui.add_enabled(moved_label, egui::Button::new(&*crate::locale::t("Reset label position"))).on_hover_text("Put the text of the line back in the middle (select the line, then drag its text to slide it along the line)").clicked() {
+                if ui.add_enabled(moved_label, egui::Button::new(&*crate::locale::t("Reset label position"))).on_hover_text(&*crate::locale::t("Put the text of the line back in the middle (select the line, then drag its text to slide it along the line)")).clicked() {
                     app.reset_label_positions();
                     ui.close();
                 }
-                if ui.add_enabled(app.selection_has_custom_path(), egui::Button::new(&*crate::locale::t("Reset line path"))).on_hover_text("Put the line back on its automatic route").clicked() {
+                if ui.add_enabled(app.selection_has_custom_path(), egui::Button::new(&*crate::locale::t("Reset line path"))).on_hover_text(&*crate::locale::t("Put the line back on its automatic route")).clicked() {
                     app.reset_line_path();
                     ui.close();
                 }
@@ -87,7 +87,7 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                         ui.close();
                     }
                 });
-                if app.selection_can_undo_snap() && ui.button(&*crate::locale::t("Undo line snap")).on_hover_text("Bring back the narrow step the line just snapped out").clicked() {
+                if app.selection_can_undo_snap() && ui.button(&*crate::locale::t("Undo line snap")).on_hover_text(&*crate::locale::t("Bring back the narrow step the line just snapped out")).clicked() {
                     app.undo_line_snap();
                     ui.close();
                 }
@@ -133,12 +133,12 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
             }
             // Formulas for one shape's size, text, colors and data.
             if let [Sel::Shape(id)] = app.selection[..]
-                && ui.button(&*crate::locale::t("ShapeSheet (formulas)...")).on_hover_text("Give this shape formulas, e.g. a fill that turns red when Status is Down").clicked() {
+                && ui.button(&*crate::locale::t("ShapeSheet (formulas)...")).on_hover_text(&*crate::locale::t("Give this shape formulas, e.g. a fill that turns red when Status is Down")).clicked() {
                     app.sheet.id = Some(id);
                     ui.close();
                 }
             // Any other data field, the same value on every selected shape.
-            if app.data_targets().len() > 1 && ui.button(&*crate::locale::t("Set a data field on all selected...")).on_hover_text("Give VLAN, Location, Owner or any field the same value on every selected shape").clicked() {
+            if app.data_targets().len() > 1 && ui.button(&*crate::locale::t("Set a data field on all selected...")).on_hover_text(&*crate::locale::t("Give VLAN, Location, Owner or any field the same value on every selected shape")).clicked() {
                 app.start_multi_field();
                 ui.close();
             }
@@ -161,7 +161,7 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                 });
             }
             // Things that belong on every page (a title box, a logo, the page number) live on a shared background page.
-            if !app.selected_shapes().is_empty() && !app.cur().is_background && ui.button(&*crate::locale::t("Show on every page")).on_hover_text("Moves the selection to a background page, so it appears on every page and is edited once").clicked() {
+            if !app.selected_shapes().is_empty() && !app.cur().is_background && ui.button(&*crate::locale::t("Show on every page")).on_hover_text(&*crate::locale::t("Moves the selection to a background page, so it appears on every page and is edited once")).clicked() {
                 app.show_on_every_page();
                 ui.close();
             }
@@ -184,11 +184,11 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     ui.menu_button(if more.is_empty() { "More links".to_string() } else { format!("More links ({})", more.len()) }, |ui| {
                         for (i, url) in more.iter().enumerate() {
                             ui.horizontal(|ui| {
-                                if ui.button(url).on_hover_text("Open this link").clicked() {
+                                if ui.button(url).on_hover_text(&*crate::locale::t("Open this link")).clicked() {
                                     app.open_more_link(id, i);
                                     ui.close();
                                 }
-                                if ui.small_button(SYM_CLOSE).on_hover_text("Remove this link").clicked() {
+                                if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Remove this link")).clicked() {
                                     app.remove_more_link(id, i);
                                     ui.close();
                                 }
@@ -287,23 +287,23 @@ fn net_tools(app: &mut App, ui: &mut egui::Ui) {
     // Pasted output for the device that was right-clicked: neighbors are added around it, the other two go into its data.
     if let [Sel::Shape(id)] = app.selection[..]
         && app.cur().shape(id).is_some_and(is_plain_device) {
-            if ui.button(&*crate::locale::t("Add neighbors...")).on_hover_text("Paste this device's show cdp / lldp neighbors: its neighbors are added around it").clicked() {
+            if ui.button(&*crate::locale::t("Add neighbors...")).on_hover_text(&*crate::locale::t("Paste this device's show cdp / lldp neighbors: its neighbors are added around it")).clicked() {
                 app.open_neighbors_for(id);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Add running config...")).on_hover_text("Paste this device's show running-config: its subnets, VLANs and addresses go into its data").clicked() {
+            if ui.button(&*crate::locale::t("Add running config...")).on_hover_text(&*crate::locale::t("Paste this device's show running-config: its subnets, VLANs and addresses go into its data")).clicked() {
                 app.open_config_for(id);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Add routing table...")).on_hover_text("Paste this layer-3 device's show ip route: its routes go into its data, for following paths the way the router would").clicked() {
+            if ui.button(&*crate::locale::t("Add routing table...")).on_hover_text(&*crate::locale::t("Paste this layer-3 device's show ip route: its routes go into its data, for following paths the way the router would")).clicked() {
                 app.open_routes_for(id);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Add interface status...")).on_hover_text("Paste this switch's show interfaces status: every drawn line on one of its connected ports gets the speed the port is running at").clicked() {
+            if ui.button(&*crate::locale::t("Add interface status...")).on_hover_text(&*crate::locale::t("Paste this switch's show interfaces status: every drawn line on one of its connected ports gets the speed the port is running at")).clicked() {
                 app.open_status_for(id);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Select downstream")).on_hover_text("Select this device and everything that depends on it: the devices further from the core that are reached only through it or the devices below it").clicked() {
+            if ui.button(&*crate::locale::t("Select downstream")).on_hover_text(&*crate::locale::t("Select this device and everything that depends on it: the devices further from the core that are reached only through it or the devices below it")).clicked() {
                 app.select_around(id, None);
                 ui.close();
             }
@@ -315,15 +315,15 @@ fn net_tools(app: &mut App, ui: &mut egui::Ui) {
                     }
                 }
             });
-            if ui.button(&*crate::locale::t("Add VLAN table...")).on_hover_text("Paste this switch's show vlan brief: its VLANs and their names go into its data, so the VLAN view includes it").clicked() {
+            if ui.button(&*crate::locale::t("Add VLAN table...")).on_hover_text(&*crate::locale::t("Paste this switch's show vlan brief: its VLANs and their names go into its data, so the VLAN view includes it")).clicked() {
                 app.open_vlans_for(id);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Set as spanning tree root")).on_hover_text("Gives this device the lowest STP priority (4096) so Trace Path's spanning-tree logic uses it as the root bridge; any other device that had a priority that low is moved up").clicked() {
+            if ui.button(&*crate::locale::t("Set as spanning tree root")).on_hover_text(&*crate::locale::t("Gives this device the lowest STP priority (4096) so Trace Path's spanning-tree logic uses it as the root bridge; any other device that had a priority that low is moved up")).clicked() {
                 app.set_stp_root(id);
                 ui.close();
             }
-            if app.has_stp_priority(id) && ui.button(&*crate::locale::t("Clear spanning tree priority")).on_hover_text("Removes this device's STP priority field").clicked() {
+            if app.has_stp_priority(id) && ui.button(&*crate::locale::t("Clear spanning tree priority")).on_hover_text(&*crate::locale::t("Removes this device's STP priority field")).clicked() {
                 app.clear_stp_priority(id);
                 ui.close();
             }
@@ -337,7 +337,7 @@ fn net_tools(app: &mut App, ui: &mut egui::Ui) {
     if let [Sel::Shape(id)] = app.selection[..]
         && app.cur().shape(id).is_some_and(|s| !s.kind.is_container() && s.kind != ShapeKind::Text) {
             if let Some((sid, idx)) = app.context_point.filter(|(sid, _)| *sid == id) {
-                if ui.button(&*crate::locale::t("Name this port...")).on_hover_text("Gi1/0/12, Port 3...: a line that ends here shows this name").clicked() {
+                if ui.button(&*crate::locale::t("Name this port...")).on_hover_text(&*crate::locale::t("Gi1/0/12, Port 3...: a line that ends here shows this name")).clicked() {
                     app.start_point_rename(sid, idx);
                     ui.close();
                 }
@@ -349,7 +349,7 @@ fn net_tools(app: &mut App, ui: &mut egui::Ui) {
                 app.add_connection_point(id, app.context_at);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Add numbered ports...")).on_hover_text("Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port").clicked() {
+            if ui.button(&*crate::locale::t("Add numbered ports...")).on_hover_text(&*crate::locale::t("Connection points named Gi1/0/1, Gi1/0/2... along the device, so a line can end on one specific port")).clicked() {
                 app.start_ports_edit(id);
                 ui.close();
             }

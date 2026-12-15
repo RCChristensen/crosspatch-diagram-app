@@ -71,10 +71,10 @@ impl App {
                 ui.horizontal(|ui| {
                     let more = if extra > 0 { format!(" (one of {} pages made together)", extra + 1) } else { String::new() };
                     ui.label(RichText::new(format!("This is a new page: a {} made from \"{origin_name}\"{more}. Your original page is unchanged.", kind_words(&g.kind))).color(Color32::from_rgb(0x12, 0x3F, 0x7A)));
-                    if ui.button(format!("Back to {origin_name}")).on_hover_text("Go back to the page this was made from; the generated page stays in the tabs").clicked() {
+                    if ui.button(format!("Back to {origin_name}")).on_hover_text(&*crate::locale::t("Go back to the page this was made from; the generated page stays in the tabs")).clicked() {
                         back = true;
                     }
-                    if ui.button(if extra > 0 { "Remove these pages" } else { "Remove this page" }).on_hover_text("Delete what was generated and return to the original (Undo brings it back)").clicked() {
+                    if ui.button(if extra > 0 { "Remove these pages" } else { "Remove this page" }).on_hover_text(&*crate::locale::t("Delete what was generated and return to the original (Undo brings it back)")).clicked() {
                         remove = true;
                     }
                 });
