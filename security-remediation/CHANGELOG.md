@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.8.1 (installer `dist/Diagram++-0.8.1.dmg`, tag `v0.8.1`, 2026-12-15)
+
+Security-relevant changes since 0.8.0 (details: `REMAINING-ISSUES.md` item 84). **No new library, no network code, no `unsafe`, no new entitlement.** One new icon (drawn from lines and circles, no file or network access) and a patch release of the window toolkit (nine packages, 0.38.0 to 0.38.1). The advisory list was refreshed first: none. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 698 tests and the three language hunts: clean.
+
 ## 0.8.0 (installer `dist/Diagram++-0.8.0.dmg`, tag `v0.8.0`, 2026-12-14)
 
 Security-relevant changes since 0.7.0 (details: `REMAINING-ISSUES.md` item 83). **No new library, no network code, no `unsafe`, no new entitlement.** Only text in the language files and the places that show it changed; the language layer is still a lookup in text built into the program. `cargo deny` (advisories, bans, licenses, sources), `audit.sh`, clippy on the app and the fuzz project, 698 tests and the three language hunts: clean. The advisory list was refreshed first: none.

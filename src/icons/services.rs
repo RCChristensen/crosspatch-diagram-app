@@ -611,6 +611,29 @@ fn mpls_cloud() -> StencilItem {
     item("MPLS cloud", (88.0, 60.0), parts)
 }
 
+/// ELAN (an Ethernet LAN service, many sites on one shared Ethernet network): a cloud with every site joined to every other, so all of them reach all.
+fn elan_cloud() -> StencilItem {
+    let sites = [(-0.2, 0.0), (0.0, -0.14), (0.2, 0.0), (0.0, 0.12)];
+    let mut parts = vec![
+        body(&circle(-0.22, 0.04, 0.2)),
+        body(&circle(0.0, -0.12, 0.26)),
+        body(&circle(0.24, 0.04, 0.2)),
+        body(&rect(-0.22, 0.04, 0.24, 0.24)),
+        body(&circle(-0.12, 0.14, 0.1)),
+        body(&circle(0.14, 0.14, 0.1)),
+    ];
+    // Every pair of sites joined: the full mesh that tells an ELAN from a ring or a point-to-point line.
+    for (i, a) in sites.iter().enumerate() {
+        for b in &sites[i + 1..] {
+            parts.push(stroke(&[*a, *b], WHITE, 1.5));
+        }
+    }
+    for (x, y) in sites {
+        parts.push(tint(&circle(x, y, 0.055), AMBER));
+    }
+    item("ELAN", (88.0, 60.0), parts)
+}
+
 fn satellite() -> StencilItem {
     item("Satellite", (68.0, 60.0), vec![
         body(&rrect(-0.1, -0.34, 0.1, -0.08, 0.03)),
@@ -661,7 +684,7 @@ fn leased_circuit() -> StencilItem {
 
 /// The "WAN" stencil.
 pub fn wan_icons() -> CustomStencil {
-    CustomStencil { name: "WAN".into(), items: vec![sdwan_edge(), mpls_cloud(), leased_circuit(), satellite(), radio_link(), branch_site()], bundled: true }
+    CustomStencil { name: "WAN".into(), items: vec![sdwan_edge(), mpls_cloud(), elan_cloud(), leased_circuit(), satellite(), radio_link(), branch_site()], bundled: true }
 }
 
 fn conference_phone() -> StencilItem {

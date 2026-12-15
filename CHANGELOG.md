@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.8.1 (installer `dist/Diagram++-0.8.1.dmg`, tag `v0.8.1`, 2026-12-15)
+
+0.8.0 plus the work below. A patch of what changed since 0.8.0 is `patches/0015-0.8.0-to-0.8.1.patch`. Test count 698. **No new library, no network code, no new entitlement, no change to the build-time crate list (54).** New **ELAN** icon in the WAN stencil (a cloud with every site joined to every other, for a Carrier Ethernet LAN service); the WAN stencil now has seven shapes. The window toolkit (`eframe`/`egui` and its helper packages, nine packages) moved from 0.38.0 to its patch release 0.38.1; the full check and the language hunts pass on it.
+
 ## 0.8.0 (installer `dist/Diagram++-0.8.0.dmg`, tag `v0.8.0`, 2026-12-14)
 
 0.7.0 plus the work below. A patch of what changed since 0.7.0 is `patches/0014-0.7.0-to-0.8.0.patch`. Test count 698. **No new library, no network code, no new entitlement, no change to the build-time crate list (54).** In short: **the rest of the text is translated in all eight languages**: about 370 more messages each, the hover tips of every button and menu item, the descriptions at the top of windows, the status messages (what the status bar says after an action), the ribbon button tips and the longer explanations. Every language file now holds about 940 messages. The few messages that are built from numbers or names (for example "If core1 fails, 3 devices are cut off") and sample content (device names, example addresses) stay as they are. The checks on the language files now also cover the ribbon tips and the status messages: a new tip or status message with no translation fails `check.sh`. The language files were written by Claude and still need a native speaker to read each one; the Swedish was called "decent" from a look at the main view.
