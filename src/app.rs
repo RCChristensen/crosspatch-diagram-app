@@ -279,6 +279,8 @@ pub struct App {
     pub show_format: bool,
     pub snap: bool,
     pub show_guides: bool,
+    /// Whether the Mac opens Visio drawings with this app (File > Open With), and when that was last asked (seconds), so it is not asked every frame.
+    pub visio_default: (crate::macwin::DefaultApp, f64),
     /// The colour last copied from a colour swatch (right-click > Copy color), ready to paste onto another.
     pub color_clip: Option<egui::Color32>,
     /// The run of look changes (a colour dragged through the picker, a number dragged) in progress: when it last changed, on what, and the undo count it left.
@@ -305,6 +307,8 @@ pub struct App {
     pub default_routing: Routing,
     pub renaming_page: Option<usize>,
     pub rename_text: String,
+    /// The page-name box has been given the keyboard already (asked once, when the rename starts; asking every frame would stop it ever losing the keyboard, which is how the name is accepted).
+    pub rename_focused: bool,
     pub guides: Vec<(bool, f32)>,
     /// Equal gaps marked while dragging (start, end of each gap).
     pub gap_marks: Vec<(Pos2, Pos2)>,
@@ -504,6 +508,7 @@ impl App {
             show_format: true,
             snap: true,
             show_guides: true,
+            visio_default: (crate::macwin::DefaultApp::Unknown, f64::NEG_INFINITY),
             color_clip: None,
             style_run: None,
             free_move: false,
@@ -524,6 +529,7 @@ impl App {
             default_routing: Routing::RightAngle,
             renaming_page: None,
             rename_text: String::new(),
+            rename_focused: false,
             guides: Vec::new(),
             gap_marks: Vec::new(),
             canvas_rect: Rect::NOTHING,

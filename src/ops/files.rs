@@ -11,6 +11,22 @@ impl App {
         p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
     }
 
+    /// File > Default App: ask the Mac to open Visio drawings with Diagram++ (it may ask you to confirm), or say why that can't be done.
+    pub fn make_visio_default_app(&mut self, now: f64) {
+        self.visio_default = (crate::macwin::visio_default_state(), now);
+        self.status = if self.visio_default.0 == crate::macwin::DefaultApp::Yes {
+            "Diagram++ already opens Visio drawings".into()
+        } else if cfg!(not(target_os = "macos")) {
+            "Choosing which app opens a file type is done in the operating system, not here".into()
+        } else if crate::macwin::make_visio_default() {
+            "Asked the Mac to open Visio drawings with Diagram++ (it may ask you to confirm)".into()
+        } else {
+            "This copy is not running as an installed app, so it can't be made the default: install it in Applications first".into()
+        };
+        // Look again in a moment: the system answers after it has been asked (and after you have confirmed).
+        self.visio_default.1 = now - 4.0;
+    }
+
     pub fn open_path(&mut self, p: PathBuf) {
         let ext = Self::ext_of(&p);
         let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();

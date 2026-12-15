@@ -95,6 +95,22 @@ impl App {
                         ui.label(RichText::new(&*crate::locale::t(text)).size(12.0).color(Color32::from_gray(60)));
                         ui.add_space(6.0);
                     }
+                    // Which app opens Visio drawings when you double-click them: the Mac's own setting, which the system changes (and may ask you to confirm).
+                    let now = ui.input(|i| i.time);
+                    if now - self.visio_default.1 > 5.0 {
+                        self.visio_default = (crate::macwin::visio_default_state(), now);
+                    }
+                    ui.label(RichText::new(&*crate::locale::t("Visio files")).strong());
+                    ui.label(RichText::new(&*crate::locale::t("Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).")).size(12.0).color(Color32::from_gray(60)));
+                    let is_default = self.visio_default.0 == crate::macwin::DefaultApp::Yes;
+                    ui.horizontal(|ui| {
+                        if ui.add_enabled(!is_default, egui::Button::new(&*crate::locale::t("Make Diagram++ the default app for Visio files"))).clicked() {
+                            self.make_visio_default_app(now);
+                        }
+                        if is_default {
+                            ui.label(RichText::new(&*crate::locale::t("Diagram++ already opens Visio drawings")).size(12.0).color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
+                        }
+                    });
                 }
                 HelpTab::Keys => {
                     egui::Grid::new("helpkeys").num_columns(2).spacing([24.0, 4.0]).striped(true).show(ui, |ui| {

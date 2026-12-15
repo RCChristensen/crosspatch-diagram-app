@@ -175,6 +175,101 @@ pub fn guard_quit() -> bool {
     true
 }
 
+/// The Visio drawing formats Diagram++ offers to be the default app for.
+pub const VISIO_DRAWING_EXTENSIONS: [&str; 5] = ["vsdx", "vsdm", "vstx", "vsd", "vdx"];
+
+/// Whether Diagram++ is the app the Mac opens Visio drawings with.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DefaultApp {
+    /// All the Visio drawing formats open in Diagram++.
+    Yes,
+    /// At least one opens in another app.
+    No,
+    /// Can't be told, or can't be set: not running as an installed app (a development build), or not a Mac.
+    Unknown,
+}
+
+/// The installed app this program is running as (`.../Diagram++.app`), if it is one.
+#[cfg(target_os = "macos")]
+fn this_app() -> Option<std::path::PathBuf> {
+    // .../Diagram++.app/Contents/MacOS/Diagram++: the app is three steps up.
+    let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
+    let app = exe.ancestors().nth(3)?;
+    (app.extension()? == "app").then(|| app.to_path_buf())
+}
+
+/// Asks the system which app opens each Visio drawing format and says whether it is this one. Only asks; changes nothing.
+#[cfg(target_os = "macos")]
+pub fn visio_default_state() -> DefaultApp {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::NSString;
+    use objc2_uniform_type_identifiers::UTType;
+    let Some(me) = this_app() else { return DefaultApp::Unknown };
+    let workspace = NSWorkspace::sharedWorkspace();
+    let mut all = true;
+    for ext in VISIO_DRAWING_EXTENSIONS {
+        let Some(kind) = UTType::typeWithFilenameExtension(&NSString::from_str(ext)) else { return DefaultApp::Unknown };
+        let handler = workspace.URLForApplicationToOpenContentType(&kind).and_then(|u| u.path()).map(|p| std::path::PathBuf::from(p.to_string()));
+        let same = handler.is_some_and(|h| h.canonicalize().ok().as_deref() == Some(me.as_path()));
+        all &= same;
+    }
+    if all { DefaultApp::Yes } else { DefaultApp::No }
+}
+
+/// Asks the system to open every Visio drawing format with this app. The system decides: it may ask the person to confirm, and the sandbox is untouched (this is
+/// the system's own "default app" request, not a change the app makes itself). Returns false if it could not even be asked.
+#[cfg(target_os = "macos")]
+pub fn make_visio_default() -> bool {
+    use objc2_app_kit::NSWorkspace;
+    use objc2_foundation::{NSString, NSURL};
+    use objc2_uniform_type_identifiers::UTType;
+    let Some(me) = this_app() else { return false };
+    let app_url = NSURL::fileURLWithPath(&NSString::from_str(&me.to_string_lossy()));
+    let workspace = NSWorkspace::sharedWorkspace();
+    let mut asked = false;
+    for ext in VISIO_DRAWING_EXTENSIONS {
+        if let Some(kind) = UTType::typeWithFilenameExtension(&NSString::from_str(ext)) {
+            workspace.setDefaultApplicationAtURL_toOpenContentType_completionHandler(&app_url, &kind, None);
+            asked = true;
+        }
+    }
+    asked
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn visio_default_state() -> DefaultApp {
+    DefaultApp::Unknown
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn make_visio_default() -> bool {
+    false
+}
+
+/// When Finder starts the app to open a file, the system asks the app delegate to open it *before* the app has finished starting (before the window
+/// exists), so the delegate has to be ready by then; waiting for the first frame was too late (macOS said "cannot open files in that format"). This
+/// asks to be told when the app is about to finish launching, and gets the delegate ready at that moment. Call it once, on the main thread, before the
+/// window toolkit's loop starts.
+#[cfg(target_os = "macos")]
+pub fn prepare_open_files() {
+    use block2::RcBlock;
+    use objc2_app_kit::NSApplicationWillFinishLaunchingNotification;
+    use objc2_foundation::{NSNotification, NSNotificationCenter};
+    use std::ptr::NonNull;
+    let ready = RcBlock::new(|_note: NonNull<NSNotification>| {
+        let _ = guard_quit();
+    });
+    let center = NSNotificationCenter::defaultCenter();
+    // SAFETY: the name is the system's own notification name, no object or queue is given (the block runs on the posting thread, which is the main
+    // thread for this notification), and the block touches nothing but the application delegate through `guard_quit`, which checks it is on the main thread.
+    let token = unsafe { center.addObserverForName_object_queue_usingBlock(Some(NSApplicationWillFinishLaunchingNotification), None, None, &ready) };
+    // The observer is wanted for as long as the app runs.
+    std::mem::forget(token);
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn prepare_open_files() {}
+
 /// Ask the system to open an address (a web page, an ssh:// link, a mail address) in whatever program handles it. This goes
 /// through the system's own opener rather than starting another program, which is what the app sandbox allows. Returns
 /// whether the system took it.
@@ -309,6 +404,21 @@ mod tests {
             q.push(format!("/tmp/{i}.vsdx").into());
         }
         assert_eq!(q.take().len(), MAX_OPEN_REQUESTS);
+    }
+
+    #[test]
+    fn asking_about_or_setting_the_default_app_never_crashes_and_says_so_when_not_installed() {
+        // Under test the program is not an installed app, so there is nothing to make the default and the answer is "can't tell".
+        assert_eq!(visio_default_state(), DefaultApp::Unknown);
+        assert!(!make_visio_default());
+        let mut app = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, vec![], false);
+        app.make_visio_default_app(10.0);
+        assert!(app.status.contains("installed") || app.status.contains("operating system"), "{}", app.status);
+        // Every format it would be made the default for is one the information file declares.
+        let plist = include_str!("../installer/Info.plist.template");
+        for ext in VISIO_DRAWING_EXTENSIONS {
+            assert!(plist.contains(&format!("<string>{ext}</string>")), ".{ext} is offered as a default but not declared");
+        }
     }
 
     #[test]

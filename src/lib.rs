@@ -297,6 +297,8 @@ pub fn run() -> eframe::Result {
             std::process::exit(2);
         });
     }
+    // So that a file Finder starts the app with is handed over in time (see `macwin::prepare_open_files`).
+    macwin::prepare_open_files();
     eframe::run_native(
         "Diagram++",
         options,

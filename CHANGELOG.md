@@ -1,5 +1,13 @@
 # Diagram++ change log
 
+## 0.9.5 (installer `dist/Diagram++-0.9.5.dmg`, tag `v0.9.5`, 2026-12-15)
+
+0.9.4 plus the work below. A patch of what changed since 0.9.4 is `patches/0022-0.9.4-to-0.9.5.patch`. Test count 726. **No new library code, no network code, no new entitlement, no change to the build-time rules; two libraries already in the program are now named in Cargo.toml.**
+
+Renaming a page. Clicking into a page name (double-click, or right-click > Rename) left the box holding the keyboard on every frame, so Return and a click elsewhere could never accept the name, and starting to rename another page threw the edit away. The box now takes the keyboard once when the rename starts: Return or a click anywhere else keeps the new name, Esc gives the edit up. No new message, library, network or build change.
+
+Opening a file from Finder when the app is not running. Double-clicking a Visio file while Diagram++ was closed gave "cannot open files in the Visio Drawing format" (it worked when the app was already open): macOS asks the app to open the file before the app has finished starting, and the part that takes the file was only set up after that. It is now set up the moment the system says the app is about to finish launching. File > Help & Privacy > Getting started has a "Make Diagram++ the default app for Visio files" button (also in the command search) that asks the Mac to open Visio drawings (.vsdx .vsdm .vstx .vsd .vdx) with Diagram++ (the Mac may ask you to confirm; the button is greyed, with a note, when it already is). It uses the system's own "default app" request, which needs no change to the sandbox or the entitlements, and does nothing but report when the program is not running as an installed app. New direct dependencies `block2` and `objc2-uniform-type-identifiers`: both were already in the program (same versions, no new code); six new messages in all seven languages. Needs the new installer to try; I could not try either from here.
+
 ## 0.9.4 (installer `dist/Diagram++-0.9.4.dmg`, tag `v0.9.4`, 2026-12-15)
 
 0.9.3 plus the work below. A patch of what changed since 0.9.3 is `patches/0021-0.9.3-to-0.9.4.patch`. Test count 724. **No new library, no network code, no new entitlement, no change to the build-time rules.**

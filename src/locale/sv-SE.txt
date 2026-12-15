@@ -1327,6 +1327,13 @@ Right-click to copy this color, or paste a color onto it	Högerklicka för att k
 Copy color	Kopiera färg
 Paste color	Klistra in färg
 Or type or paste a color: #1A73E8 or 26, 115, 232	Eller skriv eller klistra in en färg: #1A73E8 eller 26, 115, 232
+Diagram++ already opens Visio drawings	Diagram++ öppnar redan Visio-ritningar
+Choosing which app opens a file type is done in the operating system, not here	Vilken app som öppnar en filtyp väljs i operativsystemet, inte här
+Asked the Mac to open Visio drawings with Diagram++ (it may ask you to confirm)	Bad Macen att öppna Visio-ritningar med Diagram++ (den kan be dig bekräfta)
+This copy is not running as an installed app, so it can't be made the default: install it in Applications first	Den här kopian körs inte som en installerad app och kan därför inte göras till standard: installera den i Program först
+Make Diagram++ the default app for Visio files	Gör Diagram++ till standardappen för Visio-filer
+Visio files	Visio-filer
+Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Dubbelklicka på en Visio-ritning i Finder för att öppna den här. För att göra Diagram++ till appen som Macen använder för dem, använd knappen nedan (Macen kan be dig bekräfta).
 # Status bar
 Page {} of {} = Sida {} av {}
 {} items selected = {} objekt markerade

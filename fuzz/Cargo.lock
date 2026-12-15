@@ -772,10 +772,11 @@ checksum = "7eed2c4702fa172d1ce21078faa7c5203e69f5394d48cc436d25928394a867a2"
 
 [[package]]
 name = "diagramcraft"
-version = "0.9.4"
+version = "0.9.5"
 dependencies = [
  "arboard",
  "base64",
+ "block2 0.6.2",
  "calamine",
  "cfb",
  "eframe",
@@ -785,6 +786,7 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
+ "objc2-uniform-type-identifiers 0.3.2",
  "png",
  "resvg",
  "rfd",

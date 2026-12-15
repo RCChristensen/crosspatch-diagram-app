@@ -2565,3 +2565,33 @@ fn undoing_a_colour_change_on_a_container_puts_the_old_colour_back() {
     h.app.do_undo();
     assert_eq!(h.shape(id).style.fill, before, "the whole drag is one step");
 }
+
+#[test]
+fn a_page_name_is_kept_with_return_or_a_click_elsewhere_and_given_up_with_escape() {
+    for how in ["return", "click", "escape"] {
+        let mut h = Harness::new();
+        h.app.renaming_page = Some(0);
+        h.app.rename_text = h.app.doc.pages[0].name.clone();
+        h.app.rename_focused = false;
+        h.frame();
+        h.frame();
+        h.key(Key::A, Modifiers::COMMAND);
+        h.type_text("Core network");
+        h.frame();
+        assert_eq!(h.app.renaming_page, Some(0), "still typing ({how})");
+        match how {
+            "return" => h.key(Key::Enter, Modifiers::NONE),
+            "click" => h.click(h.screen(pos2(900.0, 500.0))),
+            _ => h.key(Key::Escape, Modifiers::NONE),
+        }
+        h.frame();
+        h.frame();
+        assert_eq!(h.app.renaming_page, None, "the box is closed ({how})");
+        let name = h.app.doc.pages[0].name.clone();
+        if how == "escape" {
+            assert_ne!(name, "Core network", "Esc gives the edit up");
+        } else {
+            assert_eq!(name, "Core network", "the name is kept ({how})");
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # Test results
 
-Latest build: **0.9.4** (tag `v0.9.4`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **0.9.5** (tag `v0.9.5`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
 
 Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.100.1), synthetic data only.
 
@@ -25,6 +25,7 @@ cargo test
     test result: ok. 717 passed; 0 failed; 13 ignored   [0.9.2, the same command and hunts]
     test result: ok. 723 passed; 0 failed; 13 ignored   [0.9.3, the same command and hunts]
     test result: ok. 724 passed; 0 failed; 13 ignored   [0.9.4, the same command and hunts]
+    test result: ok. 726 passed; 0 failed; 13 ignored   [0.9.5, the same command and hunts]
     fuzz: all 28 readers run against 0.6.0 (60 s to 5 min each, in chunks): nothing found   [REMAINING-ISSUES 69 and 70]
     fuzz: all 29 readers run against 0.6.2 (2 min each, then again 1 min each on the new compilers; `legacy_sheets` 15 min, 1,588,420 inputs): nothing found   [REMAINING-ISSUES 75 to 79]
 

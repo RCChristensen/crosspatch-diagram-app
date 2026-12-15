@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.9.5 (installer `dist/Diagram++-0.9.5.dmg`, tag `v0.9.5`, 2026-12-15)
+
+Security-relevant changes since 0.9.4 (details: `REMAINING-ISSUES.md` item 91). **No network code, no new entitlement, no change to the sandbox.** `Cargo.toml` now names two libraries that were already in the program at the same versions (`block2`, `objc2-uniform-type-identifiers`; the lock file only gains the two edges from this program to them), and the toolkit features that use them are switched on. One new `unsafe` block in `macwin.rs` (registering a notification observer so the app is ready to take a file Finder starts it with; its reason is written beside it). A new button asks macOS, through its own "default app" request, to open Visio drawings with Diagram++: the system decides and may ask the person to confirm. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 726 tests and the three language hunts: clean.
+
 ## 0.9.4 (installer `dist/Diagram++-0.9.4.dmg`, tag `v0.9.4`, 2026-12-15)
 
 Security-relevant changes since 0.9.3 (details: `REMAINING-ISSUES.md` item 90). **No new library, no network code, no `unsafe`, no new entitlement.** One new small module (`colorcopy.rs`): a right-click menu on colour swatches that copies a colour (also as `#RRGGBB` text to the clipboard, a write only) and takes a typed or pasted colour, read by a strict parser (hex of 3, 6 or 8 digits, or 3 or 4 numbers 0 to 255; at most 40 characters; anything else refused). It reads nothing from outside the app: the typed text is what is in its own text box. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 724 tests and the three language hunts: clean.

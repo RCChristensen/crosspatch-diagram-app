@@ -39,6 +39,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.9.4: 0.9.3 plus copy and paste of colours).
-    assert_eq!(crate::app::VERSION, "0.9.4");
+    // The number in the app is the Cargo.toml one (0.9.5: 0.9.4 plus opening files from Finder at launch, a default-app button and page renaming).
+    assert_eq!(crate::app::VERSION, "0.9.5");
 }

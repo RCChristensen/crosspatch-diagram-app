@@ -67,8 +67,14 @@ impl App {
                     for i in 0..self.doc.pages.len() {
                         if self.renaming_page == Some(i) {
                             let r = ui.add(egui::TextEdit::singleline(&mut self.rename_text).desired_width(90.0));
-                            r.request_focus();
-                            if r.lost_focus() {
+                            if !self.rename_focused {
+                                r.request_focus();
+                                self.rename_focused = true;
+                            }
+                            // Esc gives the edit up; Return or a click anywhere else keeps the new name.
+                            if ui.input(|inp| inp.key_pressed(egui::Key::Escape)) {
+                                action = Some(("cancelrename", i));
+                            } else if r.lost_focus() {
                                 action = Some(("rename", i));
                             }
                             continue;
@@ -167,7 +173,9 @@ impl App {
                         Some(("startrename", i)) => {
                             self.renaming_page = Some(i);
                             self.rename_text = self.doc.pages[i].name.clone();
+                            self.rename_focused = false;
                         }
+                        Some(("cancelrename", _)) => self.renaming_page = None,
                         Some(("rename", i)) => {
                             let t = self.rename_text.trim().to_string();
                             if !t.is_empty() {
