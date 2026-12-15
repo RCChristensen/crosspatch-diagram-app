@@ -1,5 +1,11 @@
 # Diagram++ change log
 
+## 0.9.4 (installer `dist/Diagram++-0.9.4.dmg`, tag `v0.9.4`, 2026-12-15)
+
+0.9.3 plus the work below. A patch of what changed since 0.9.3 is `patches/0021-0.9.3-to-0.9.4.patch`. Test count 724. **No new library, no network code, no new entitlement, no change to the build-time rules.**
+
+Copy and paste colours. Right-click any colour swatch in the Format panel (fill, second fill, line, text, page background) for "Copy color", "Paste color" (the colour last copied, shown as #RRGGBB beside the item) and a box to type or paste a colour as #RRGGBB, #RGB, #RRGGBBAA or "12, 34, 56" / "rgb(12, 34, 56)" (Return applies it; anything that is not a colour is refused, not guessed). A copied colour is also put on the Mac's clipboard as #RRGGBB text, so it can be pasted into other programs. Four new messages in all seven languages; no library, network or build change.
+
 ## 0.9.3 (installer `dist/Diagram++-0.9.3.dmg`, tag `v0.9.3`, 2026-12-15)
 
 0.9.2 plus the work below. A patch of what changed since 0.9.2 is `patches/0020-0.9.2-to-0.9.3.patch`. Test count 723. **No new library, no network code, no new entitlement, no change to the build-time rules; one new entry point for files (see the security notes).**

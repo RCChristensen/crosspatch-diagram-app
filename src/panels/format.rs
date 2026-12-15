@@ -54,7 +54,7 @@ impl App {
             });
             ui.end_row();
             ui.label(&*crate::locale::t("Background"));
-            ui.color_edit_button_srgba(&mut bg);
+            crate::colorcopy::color_button(ui, &mut self.color_clip, &mut bg);
             ui.end_row();
         });
         if paper != self.cur().paper || landscape != self.cur().landscape || bg != self.cur().background {
@@ -111,7 +111,7 @@ impl App {
             if !st.no_fill {
                 egui::Grid::new("fill").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
                     ui.label(&*crate::locale::t("Color"));
-                    ui.color_edit_button_srgba(&mut st.fill);
+                    crate::colorcopy::color_button(ui, &mut self.color_clip, &mut st.fill);
                     ui.end_row();
                     ui.label(&*crate::locale::t("Gradient"));
                     let mut grad = st.fill2.is_some();
@@ -121,7 +121,7 @@ impl App {
                     ui.end_row();
                     if let Some(c2) = &mut st.fill2 {
                         ui.label(&*crate::locale::t("Second color"));
-                        ui.color_edit_button_srgba(c2);
+                        crate::colorcopy::color_button(ui, &mut self.color_clip, c2);
                         ui.end_row();
                         ui.label(&*crate::locale::t("Middle color"));
                         ui.horizontal(|ui| {
@@ -130,7 +130,7 @@ impl App {
                                 st.fill_mid = on.then(|| crate::render::lerp_color(st.fill, *c2, 0.5));
                             }
                             if let Some(m) = &mut st.fill_mid {
-                                ui.color_edit_button_srgba(m);
+                                crate::colorcopy::color_button(ui, &mut self.color_clip, m);
                             }
                         });
                         ui.end_row();
@@ -196,7 +196,7 @@ impl App {
         }
         egui::Grid::new("line").num_columns(2).spacing([8.0, 6.0]).show(ui, |ui| {
             ui.label(&*crate::locale::t("Color"));
-            ui.color_edit_button_srgba(&mut st.line);
+            crate::colorcopy::color_button(ui, &mut self.color_clip, &mut st.line);
             ui.end_row();
             ui.label(&*crate::locale::t("Width"));
             ui.add(egui::Slider::new(&mut st.line_width, 0.25..=8.0).suffix(" pt").step_by(0.25));
@@ -292,7 +292,7 @@ impl App {
             ui.add(egui::DragValue::new(&mut st.font_size).range(4.0..=72.0).suffix(" pt").speed(0.2));
             ui.end_row();
             ui.label(&*crate::locale::t("Color"));
-            ui.color_edit_button_srgba(&mut st.text_color);
+            crate::colorcopy::color_button(ui, &mut self.color_clip, &mut st.text_color);
             ui.end_row();
             ui.label(&*crate::locale::t("Style"));
             ui.horizontal(|ui| {

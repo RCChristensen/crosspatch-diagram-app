@@ -279,6 +279,8 @@ pub struct App {
     pub show_format: bool,
     pub snap: bool,
     pub show_guides: bool,
+    /// The colour last copied from a colour swatch (right-click > Copy color), ready to paste onto another.
+    pub color_clip: Option<egui::Color32>,
     /// The run of look changes (a colour dragged through the picker, a number dragged) in progress: when it last changed, on what, and the undo count it left.
     pub style_run: Option<(f64, Vec<Sel>, u64)>,
     /// ⌘ is held during a drag: move freely, with no snapping to the grid, to other shapes or to a joined port.
@@ -502,6 +504,7 @@ impl App {
             show_format: true,
             snap: true,
             show_guides: true,
+            color_clip: None,
             style_run: None,
             free_move: false,
             zoom_area_armed: false,

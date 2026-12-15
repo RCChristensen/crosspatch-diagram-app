@@ -1323,6 +1323,10 @@ This shape's text is locked; this unlocks it so you can type a name	Den här for
 Type the text of this shape or line	Skriv texten för den här formen eller linjen
 Show this field under the shapes on this page (the same as Data tab > Data Graphics)	Visa det här fältet under formerna på sidan (samma som fliken Data > Datagrafik)
 The IP address is now shown under the shapes (Data tab > Data Graphics changes what is shown)	IP-adressen visas nu under formerna (fliken Data > Datagrafik ändrar vad som visas)
+Right-click to copy this color, or paste a color onto it	Högerklicka för att kopiera den här färgen eller klistra in en färg på den
+Copy color	Kopiera färg
+Paste color	Klistra in färg
+Or type or paste a color: #1A73E8 or 26, 115, 232	Eller skriv eller klistra in en färg: #1A73E8 eller 26, 115, 232
 # Status bar
 Page {} of {} = Sida {} av {}
 {} items selected = {} objekt markerade

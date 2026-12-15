@@ -39,6 +39,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.9.3: 0.9.2 plus Open With for Visio files, centred dots on ports and red lines for every alignment).
-    assert_eq!(crate::app::VERSION, "0.9.3");
+    // The number in the app is the Cargo.toml one (0.9.4: 0.9.3 plus copy and paste of colours).
+    assert_eq!(crate::app::VERSION, "0.9.4");
 }

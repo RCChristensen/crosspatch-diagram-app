@@ -1323,6 +1323,10 @@ This shape's text is locked; this unlocks it so you can type a name	El texto de 
 Type the text of this shape or line	Escriba el texto de esta forma o línea
 Show this field under the shapes on this page (the same as Data tab > Data Graphics)	Mostrar este campo debajo de las formas de esta página (lo mismo que la pestaña Datos > Gráficos de datos)
 The IP address is now shown under the shapes (Data tab > Data Graphics changes what is shown)	La dirección IP se muestra ahora debajo de las formas (la pestaña Datos > Gráficos de datos cambia lo que se muestra)
+Right-click to copy this color, or paste a color onto it	Clic derecho para copiar este color o pegar un color sobre él
+Copy color	Copiar color
+Paste color	Pegar color
+Or type or paste a color: #1A73E8 or 26, 115, 232	O escriba o pegue un color: #1A73E8 o 26, 115, 232
 # Status bar
 Page {} of {} = Página {} de {}
 {} items selected = {} elementos seleccionados

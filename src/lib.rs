@@ -40,6 +40,7 @@ mod shapesheet;
 mod pivot;
 mod richtext;
 mod dxf;
+mod colorcopy;
 mod compare;
 mod deltatabs;
 mod help;
