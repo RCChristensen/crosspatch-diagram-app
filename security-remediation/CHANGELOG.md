@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.9.9 (installer `dist/Diagram++-0.9.9.dmg`, tag `v0.9.9`, 2026-12-16)
+
+Security-relevant changes since 0.9.8 (details: `REMAINING-ISSUES.md` item 95). **No new library, no network code, no `unsafe`, no new entitlement.** Four libraries updated to their newest patch release (`jobserver` 0.1.36, `rustc-hash` 2.1.5, `zlib-rs` 0.6.10, `zune-core` 0.5.5; the advisory list was refreshed by `cargo deny`: no advisory). Otherwise drawing behaviour only: which lines can be bundled as a port channel, where the bundle's oval sits and that it cannot cut lines or stretch a container, and tests moved into better files. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 761 tests and the three language hunts: clean.
+
 ## 0.9.8 (installer `dist/Diagram++-0.9.8.dmg`, tag `v0.9.8`, 2026-12-15)
 
 Security-relevant changes since 0.9.7 (details: `REMAINING-ISSUES.md` item 94). **No new library, no network code, no `unsafe`, no new entitlement, no file or system access added.** Drawing and panel behaviour only: port channels (extra lines and an oval made from the line's own ends), a draw-order setting per shape, groups of groups, spaces kept while typing, a fix to the colour swatch popup, search and version-stamp fixes in the Shapes panel, and a window asking which switch of a stack an extra link should use. New optional fields in the saved drawing (`over_lines`, `bundle_of`, `bundle_at`, `outer_group` on shapes; `bundle_of`, `group` on lines) are left out of the file when unused and read with a default. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 756 tests and the three language hunts: clean.

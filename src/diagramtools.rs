@@ -163,7 +163,8 @@ impl App {
     pub fn split_line_with_shape(&mut self, shape: u64) -> bool {
         let page = self.cur();
         let Some(s) = page.shape(shape) else { return false };
-        if s.kind.is_container() || matches!(s.kind, ShapeKind::Text | ShapeKind::Note | ShapeKind::Callout) || s.lock.pos || page.layer_blocked(s.layer) {
+        // (A shape set to sit in front of lines, and the oval of a port channel above all, is meant to lie on lines: dropping it must not cut them in two.)
+        if s.kind.is_container() || matches!(s.kind, ShapeKind::Text | ShapeKind::Note | ShapeKind::Callout) || s.lock.pos || s.over_lines || s.bundle_of.is_some() || page.layer_blocked(s.layer) {
             return false;
         }
         if page.connectors.iter().any(|c| c.from.glued_shape() == Some(shape) || c.to.glued_shape() == Some(shape)) {
@@ -173,6 +174,11 @@ impl App {
         let mut best: Option<(f32, u64)> = None;
         for c in &page.connectors {
             let (Some(a), Some(b)) = (c.from.glued_shape(), c.to.glued_shape()) else { continue };
+            // A line that is part of a port channel (the first of it, or one of the others) is left whole.
+            let in_bundle = c.bundle_of.is_some() || page.connectors.iter().any(|o| o.parallel.is_some_and(|(l, _)| l == c.id) || o.bundle_of.is_some_and(|(l, _)| l == c.id));
+            if in_bundle {
+                continue;
+            }
             if a == b || c.parallel.is_some() || c.dimension || page.connectors.iter().any(|o| o.from.glued_line() == Some(c.id) || o.to.glued_line() == Some(c.id)) || page.connectors.iter().any(|o| o.parallel.is_some_and(|(lead, _)| lead == c.id)) || page.layer_blocked(c.layer) {
                 continue;
             }

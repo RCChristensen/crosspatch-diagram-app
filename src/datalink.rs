@@ -85,9 +85,10 @@ impl Page {
         let mut changed = self.respace_lists();
         let boxes: Vec<(u64, Rect, ShapeKind)> = self.shapes.iter().filter(|s| s.kind.is_container() && s.angle.abs() < 0.01).map(|s| (s.id, s.bounds(), s.kind)).collect();
         for (id, b, kind) in boxes {
-            // Members: shapes whose center lies inside the container.
+            // Members: shapes whose center lies inside the container (not the oval round a port channel: it belongs to its line, which may leave the container, and
+            // must not make the container stretch after it).
             let mut need = b;
-            for s in self.shapes.iter().filter(|s| s.id != id && !s.kind.is_container() && b.contains(s.center)) {
+            for s in self.shapes.iter().filter(|s| s.id != id && !s.kind.is_container() && s.bundle_of.is_none() && b.contains(s.center)) {
                 let sb = s.bounds();
                 let pad = 12.0;
                 need = need.union(Rect::from_min_max(sb.min - vec2(pad, pad), sb.max + vec2(pad, pad)));

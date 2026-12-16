@@ -1,5 +1,19 @@
 # Diagram++ change log
 
+## 0.9.9 (installer `dist/Diagram++-0.9.9.dmg`, tag `v0.9.9`, 2026-12-16)
+
+0.9.8 plus the work below. A patch of what changed since 0.9.8 is `patches/0026-0.9.8-to-0.9.9.patch`. Test count 761. **No new library, no network code, no new entitlement, no change to the build-time rules; four libraries moved to their newest patch versions.**
+
+More ways to bundle. Lines selected for a port channel no longer need both ends glued to the same two devices: a loose end is fine, lines that go to their own ports (or to the units of two stacks) are bundled where they are, with only the oval added and their ports and labels kept, and lines that all start at one device but end at different ones (a core switch with a line to each of two firewalls) are bundled too, with the oval beside the shared device. Only whole-device lines between the same two devices are still pulled tight together. Lines that have no device in common are refused, with a message.
+
+The port channel oval. It could end up floating between lines that run differently (it was put "the same fraction of the way along" each line, which is a different place on a longer or differently routed line) and changed size as it slid. It now sits on the line it belongs to and rings the lines that are really beside it at that spot (found by nearest distance, up to 90 pixels away); a line that has gone elsewhere is left out, and the oval keeps one size along lines that stay the same distance apart.
+
+The oval snapping back. Letting go of the oval where it sat on a line cut that line in two through the oval (the rule that a shape dropped on a line makes the line run through it): the lines then ended at the oval, the oval was placed along those shortened lines, and each frame pulled it back toward the start with the lines following, over and over. A port channel's oval, a shape set to sit in front of lines, and the lines of a bundle are now left alone by that rule.
+
+The oval and containers. A container grows to hold every shape whose middle is inside it, and that included the oval of a port channel, so a container stretched after the oval as it slid along a line leaving the container. The oval no longer counts as a member of a container: it belongs to its line and follows the bundle out of the container, which stays as it is.
+
+Cleanup. Four small library updates (`jobserver`, `rustc-hash`, `zlib-rs`, `zune-core`, in the program and the fuzz project); tests that had piled up in the wrong files were moved next to what they check (`tests/line_looks.rs` for how lines and ports look, `tests/ui_workflows.rs` for the newer end-to-end tests, out of the 2,800-line `tests/ui.rs`). No change to what the program does.
+
 ## 0.9.8 (installer `dist/Diagram++-0.9.8.dmg`, tag `v0.9.8`, 2026-12-15)
 
 0.9.7 plus the work below. A patch of what changed since 0.9.7 is `patches/0025-0.9.7-to-0.9.8.patch`. Test count 756. **No new library, no network code, no new entitlement, no change to the build-time rules.**

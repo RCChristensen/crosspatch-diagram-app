@@ -7,6 +7,8 @@ use eframe::egui::{Pos2, vec2};
 
 /// How far apart the lines of a bundle run (pixels).
 const GAP: f32 = 7.0;
+/// How far (pixels) another line of a bundle can be from the first and still be ringed with it by the oval.
+const NEAR: f32 = 90.0;
 /// The most lines a bundle can have.
 pub const MAX_LINKS: usize = 16;
 
@@ -77,22 +79,39 @@ impl App {
                 // Page order decides which is the first.
                 let ordered: Vec<&Connector> = page.connectors.iter().filter(|c| lines.contains(&c.id)).collect();
                 let exact = |c: &Connector| c.from.glued_shape().zip(c.to.glued_shape()).map(|(a, b)| (a.min(b), a.max(b)));
-                let keyed = |c: &Connector| {
-                    c.from.glued_shape().zip(c.to.glued_shape()).map(|(a, b)| {
-                        let (ka, kb) = (self.device_key(a), self.device_key(b));
-                        if ka <= kb { (ka, kb) } else { (kb, ka) }
-                    })
+                // Each end is a device (a stack counts as one) or loose; a loose end is no reason to refuse (lines are often left ending in the air near a device).
+                let key = |e: &End| e.glued_shape().map(|s| self.device_key(s));
+                let ends = |c: &Connector| (key(&c.from), key(&c.to));
+                let agree = |x: &Option<String>, y: &Option<String>| x.is_none() || y.is_none() || x == y;
+                let lead_ends = ends(ordered[0]);
+                let compatible = |c: &Connector| {
+                    let (f, t) = ends(c);
+                    (agree(&lead_ends.0, &f) && agree(&lead_ends.1, &t)) || (agree(&lead_ends.0, &t) && agree(&lead_ends.1, &f))
                 };
-                let first_key = keyed(ordered[0]);
-                if first_key.is_none() || ordered.iter().any(|c| keyed(c) != first_key) {
+                // Lines that do not run between the same two devices can still be a bundle when they all start at one device (a core switch with a line to each of two
+                // firewalls): the oval then goes beside that device, where the lines are still together.
+                let mut shared: Vec<String> = [lead_ends.0.clone(), lead_ends.1.clone()].into_iter().flatten().collect();
+                for c in &ordered[1..] {
+                    let (f, t) = ends(c);
+                    shared.retain(|k| f.as_ref() == Some(k) || t.as_ref() == Some(k));
+                }
+                let same_two = ordered.iter().all(|c| compatible(c));
+                // Which end of the first line the shared device is at (decided now, while the lines are still borrowed).
+                let near_start = shared.first().is_none_or(|k| lead_ends.0.as_ref() == Some(k));
+                let has_shared = !shared.is_empty();
+                if !same_two && shared.is_empty() {
                     self.status = "Port channel: select two or more lines between the same two devices".into();
                     return;
                 }
                 let first_exact = exact(ordered[0]);
-                let same_units = ordered.iter().all(|c| exact(c) == first_exact);
+                // Pulled tight together only when they are plain whole-device lines to the same two units; lines to their own ports (or loose, or to the units of stacks)
+                // are bundled where they are.
+                let own_port = |e: &End| matches!(e, End::Point { idx, .. } if *idx >= 4);
+                let same_units = same_two && first_exact.is_some() && ordered.iter().all(|c| exact(c) == first_exact && !own_port(&c.from) && !own_port(&c.to));
                 let lead = ordered[0].id;
                 if !same_units {
-                    // Between the units of stacks (switch 1 to switch 1, switch 2 to switch 2): the lines stay as they are; they only become one bundle with an oval.
+                    // To their own ports, loose, or between the units of stacks (switch 1 to switch 1, switch 2 to switch 2): the lines stay as they are; they only become one
+                    // bundle with an oval.
                     let others: Vec<u64> = ordered[1..].iter().map(|c| c.id).collect();
                     self.checkpoint();
                     for c in self.cur_mut().connectors.iter_mut().filter(|c| others.contains(&c.id)) {
@@ -101,6 +120,16 @@ impl App {
                     self.cur_mut().shapes.retain(|s| s.bundle_of != Some(lead));
                     if self.bundle_ring {
                         self.add_bundle_oval(lead);
+                        // Lines that part company (to different devices) are ringed next to the device they share, not in the middle of the lead.
+                        if !same_two && has_shared {
+                            if let Some(o) = self.cur_mut().shapes.iter_mut().find(|s| s.bundle_of == Some(lead)) {
+                                o.bundle_at = Some(if near_start { 0.07 } else { 0.93 });
+                            }
+                            let oval = self.cur().shapes.iter().find(|s| s.bundle_of == Some(lead)).map(|s| s.id);
+                            if let Some(id) = oval {
+                                self.place_bundle_oval(id);
+                            }
+                        }
                     }
                     self.selection = vec![Sel::Conn(lead)];
                     self.status = crate::locale::tf("Bundled {} lines as a port channel", &[&n]);
@@ -335,12 +364,17 @@ impl App {
         let at = crate::model::polyline_at(&path, f);
         let angle = tangent_at(&path, at);
         let normal = vec2(-angle.sin(), angle.cos());
-        // Where each line of the bundle is at this place along it.
+        // Which lines of the bundle are beside the first one at this place, and how far to its side: the nearest point of each line to this spot (not "the same
+        // fraction of its length", which lands somewhere else for lines of different length or route). A line that is far away here (the lines have parted company)
+        // is left out, so the oval rings what is really together.
         let mut across: Vec<f32> = vec![0.0];
         for c in page.connectors.iter().filter(|c| c.parallel.is_some_and(|(l, _)| l == lead) || c.bundle_of.is_some_and(|(l, _)| l == lead)) {
             let p = page.connector_path(c);
             if p.len() >= 2 {
-                across.push((crate::model::polyline_at(&p, f) - at).dot(normal));
+                let there = crate::model::polyline_at(&p, crate::model::polyline_fraction(&p, at));
+                if there.distance(at) <= NEAR {
+                    across.push((there - at).dot(normal));
+                }
             }
         }
         let (lo, hi) = across.iter().fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(*v), hi.max(*v)));
@@ -466,10 +500,9 @@ mod tests {
         assert!(a.cur().connector(second).is_some() && a.cur().connectors.iter().all(|c| c.parallel.is_none()));
         // Lines that do not join the same two devices are refused, and nothing changes.
         let (mut a, first) = app_with_line();
-        let other = a.add_shape(ShapeKind::Switch, pos2(300.0, 600.0));
-        let l = a.cur().connector(first).unwrap().from.glued_shape().unwrap();
+        let (x, y) = (a.add_shape(ShapeKind::Switch, pos2(300.0, 600.0)), a.add_shape(ShapeKind::Switch, pos2(500.0, 600.0)));
         let stray = a.doc.alloc_id();
-        a.cur_mut().connectors.push(Connector::new(stray, End::Shape { shape: l }, End::Shape { shape: other }, Routing::Straight));
+        a.cur_mut().connectors.push(Connector::new(stray, End::Shape { shape: x }, End::Shape { shape: y }, Routing::Straight));
         a.selection = vec![Sel::Conn(first), Sel::Conn(stray)];
         a.bundle_selected_lines();
         assert_eq!(a.cur().connectors.len(), 2);
@@ -552,6 +585,149 @@ mod tests {
     }
 
     #[test]
+    fn a_container_does_not_stretch_to_hold_the_oval_of_a_line_that_leaves_it() {
+        let mut a = App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::blank();
+        let cid = a.doc.alloc_id();
+        let mut c = Shape::new(cid, ShapeKind::Container, pos2(300.0, 300.0));
+        c.size = vec2(400.0, 300.0);
+        a.cur_mut().shapes.push(c);
+        let free = |a: &mut App, from: Pos2, to: Pos2| {
+            let id = a.doc.alloc_id();
+            a.cur_mut().connectors.push(Connector::new(id, End::Free(from), End::Free(to), Routing::Straight));
+            id
+        };
+        // Two lines that start inside the container and run far out of it.
+        let lead = free(&mut a, pos2(200.0, 300.0), pos2(1500.0, 300.0));
+        let other = free(&mut a, pos2(200.0, 320.0), pos2(1500.0, 320.0));
+        a.selection = vec![Sel::Conn(lead), Sel::Conn(other)];
+        a.bundle_selected_lines();
+        let oval = a.cur().shapes.iter().find(|s| s.bundle_of == Some(lead)).unwrap().id;
+        let before = a.cur().shape(cid).unwrap().bounds();
+        // Slid so that its middle is still inside the container but its edge is not, then out; the container never changes.
+        for f in [0.05f32, 0.1, 0.12, 0.15, 0.5, 0.9] {
+            a.cur_mut().shape_mut(oval).unwrap().bundle_at = Some(f);
+            a.place_bundle_oval(oval);
+            assert!(!a.cur_mut().fit_containers() || a.cur().shape(cid).unwrap().bounds() == before, "the container stretched at {f}");
+            assert_eq!(a.cur().shape(cid).unwrap().bounds(), before, "at {f}");
+        }
+    }
+
+    #[test]
+    fn the_oval_stays_on_the_lines_keeps_its_size_while_it_slides_and_ignores_a_line_that_has_gone_elsewhere() {
+        let free = |a: &mut App, from: Pos2, to: Pos2| {
+            let id = a.doc.alloc_id();
+            a.cur_mut().connectors.push(Connector::new(id, End::Free(from), End::Free(to), Routing::Straight));
+            id
+        };
+        // Two loose lines of different lengths, 30 apart.
+        let mut a = App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::blank();
+        let lead = free(&mut a, pos2(100.0, 300.0), pos2(900.0, 300.0));
+        let short = free(&mut a, pos2(100.0, 330.0), pos2(500.0, 330.0));
+        a.selection = vec![Sel::Conn(lead), Sel::Conn(short)];
+        a.bundle_selected_lines();
+        let oval = a.cur().shapes.iter().find(|s| s.bundle_of == Some(lead)).expect("an oval").id;
+        let mut sizes = Vec::new();
+        for f in [0.1f32, 0.25, 0.4, 0.5] {
+            a.cur_mut().shape_mut(oval).unwrap().bundle_at = Some(f);
+            a.place_bundle_oval(oval);
+            let o = a.cur().shape(oval).unwrap();
+            sizes.push(o.size.y);
+            // Centred between the two lines (y 300 and 330), at the spot along the lead where it was put.
+            assert!((o.center.y - 315.0).abs() < 1.0, "between the lines at {f}: {:?}", o.center);
+            assert!((o.center.x - (100.0 + 800.0 * f)).abs() < 1.0, "at its place along the line at {f}: {:?}", o.center);
+        }
+        assert!(sizes.windows(2).all(|w| (w[0] - w[1]).abs() < 0.01), "the same size all along where the lines keep the same distance: {sizes:?}");
+        // Slid past the end of the short line (x 500): the short line is no longer beside the lead, so the oval rings just the lead, a smaller oval, on it.
+        a.cur_mut().shape_mut(oval).unwrap().bundle_at = Some(0.8);
+        a.place_bundle_oval(oval);
+        let o = a.cur().shape(oval).unwrap();
+        assert!((o.center.y - 300.0).abs() < 1.0 && o.size.y < sizes[0], "{:?} {:?}", o.center, o.size);
+        // A line that has gone far away is not ringed at all.
+        let mut a = App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::blank();
+        let lead = free(&mut a, pos2(100.0, 300.0), pos2(900.0, 300.0));
+        let far = free(&mut a, pos2(100.0, 700.0), pos2(900.0, 700.0));
+        a.selection = vec![Sel::Conn(lead), Sel::Conn(far)];
+        a.bundle_selected_lines();
+        let o = a.cur().shapes.iter().find(|s| s.bundle_of == Some(lead)).unwrap();
+        assert!((o.center.y - 300.0).abs() < 1.0 && o.size.y < 30.0, "just the lead: {:?} {:?}", o.center, o.size);
+    }
+
+    #[test]
+    fn lines_from_one_device_to_two_different_ones_are_bundled_with_the_oval_beside_the_shared_device() {
+        let (mut a, ids, first) = two_stacks();
+        // Core (unit 0 of the first stack) to the other stack's two units: the second line goes to a different device than the first.
+        for id in ids {
+            a.cur_mut().shape_mut(id).unwrap().data.retain(|d| d.label != "Stack");
+        }
+        let second = a.doc.alloc_id();
+        // Drawn from the far device back to the shared one: the other way round.
+        a.cur_mut().connectors.push(Connector::new(second, End::Shape { shape: ids[3] }, End::Shape { shape: ids[0] }, Routing::Straight));
+        a.selection = vec![Sel::Conn(first), Sel::Conn(second)];
+        a.bundle_selected_lines();
+        let page = a.cur();
+        assert_eq!(page.connectors.len(), 2, "{}", a.status);
+        assert_eq!(page.connector(second).unwrap().bundle_of, Some((first, false)));
+        let oval = page.shapes.iter().find(|s| s.bundle_of == Some(first)).expect("an oval");
+        // The shared device is the first one, at the left (x 100); the oval is beside it, not half way across to x 600.
+        assert!(oval.center.x < 250.0, "beside the shared device: {:?}", oval.center);
+        assert!(oval.bundle_at.is_some_and(|f| f < 0.2));
+        // Lines that share no device are still refused.
+        let (mut a, ids, first) = two_stacks();
+        for id in ids {
+            a.cur_mut().shape_mut(id).unwrap().data.retain(|d| d.label != "Stack");
+        }
+        let apart = a.doc.alloc_id();
+        a.cur_mut().connectors.push(Connector::new(apart, End::Shape { shape: ids[1] }, End::Shape { shape: ids[3] }, Routing::Straight));
+        a.selection = vec![Sel::Conn(first), Sel::Conn(apart)];
+        a.bundle_selected_lines();
+        assert!(a.status.contains("same two devices"), "{}", a.status);
+    }
+
+    #[test]
+    fn lines_to_their_own_ports_or_ending_in_the_air_are_bundled_where_they_are() {
+        // Two lines between the same two devices, each on its own pair of ports: nothing is moved or lost.
+        let (mut a, first) = app_with_line();
+        let (l, r) = {
+            let c = a.cur().connector(first).unwrap();
+            (c.from.glued_shape().unwrap(), c.to.glued_shape().unwrap())
+        };
+        for sh in [l, r] {
+            a.cur_mut().shape_mut(sh).unwrap().custom_points = vec![pos2(-0.3, 0.5), pos2(0.3, 0.5), pos2(-0.3, -0.5), pos2(0.3, -0.5)];
+        }
+        a.cur_mut().connectors.clear();
+        let (c1, c2) = (a.doc.alloc_id(), a.doc.alloc_id());
+        a.cur_mut().connectors.push(Connector::new(c1, End::Point { shape: l, idx: 4 }, End::Point { shape: r, idx: 4 }, Routing::Straight));
+        a.cur_mut().connectors.push(Connector::new(c2, End::Point { shape: l, idx: 5 }, End::Point { shape: r, idx: 5 }, Routing::Straight));
+        a.selection = vec![Sel::Conn(c1), Sel::Conn(c2)];
+        a.bundle_selected_lines();
+        let page = a.cur();
+        assert_eq!(page.connectors.len(), 2, "{}", a.status);
+        assert_eq!((page.connector(c2).unwrap().from, page.connector(c2).unwrap().to), (End::Point { shape: l, idx: 5 }, End::Point { shape: r, idx: 5 }), "its ports are untouched");
+        assert_eq!(page.connector(c2).unwrap().bundle_of, Some((c1, false)));
+        assert!(page.shapes.iter().any(|s| s.bundle_of == Some(c1)));
+        // A line that ends in the air at one end, with a line glued at both: bundled too (and either order, either way round).
+        let (mut a, first) = app_with_line();
+        let r = a.cur().connector(first).unwrap().to.glued_shape().unwrap();
+        let loose = a.doc.alloc_id();
+        a.cur_mut().connectors.push(Connector::new(loose, End::Free(pos2(300.0, 200.0)), End::Shape { shape: r }, Routing::Straight));
+        a.selection = vec![Sel::Conn(loose), Sel::Conn(first)];
+        a.bundle_selected_lines();
+        assert_eq!(a.bundle_size(), 2, "{}", a.status);
+        assert!(a.cur().connectors.len() == 2 || a.cur().connectors.iter().all(|c| c.parallel.is_some() || c.id == first || c.id == loose));
+        // A loose line to a device that is not the other's device is still refused.
+        let (mut a, first) = app_with_line();
+        let (x, y) = (a.add_shape(ShapeKind::Switch, pos2(300.0, 700.0)), a.add_shape(ShapeKind::Switch, pos2(500.0, 700.0)));
+        let stray = a.doc.alloc_id();
+        a.cur_mut().connectors.push(Connector::new(stray, End::Shape { shape: x }, End::Shape { shape: y }, Routing::Straight));
+        a.selection = vec![Sel::Conn(first), Sel::Conn(stray)];
+        a.bundle_selected_lines();
+        assert!(a.status.contains("same two devices"), "{}", a.status);
+    }
+
+    #[test]
     fn lines_between_the_units_of_two_stacks_are_bundled_where_they_are_with_only_an_oval_added() {
         let (mut a, ids, first) = two_stacks();
         let second = a.doc.alloc_id();
@@ -574,11 +750,12 @@ mod tests {
         assert_eq!(a.cur().connectors.len(), 2);
         assert!(a.cur().connectors.iter().all(|c| c.bundle_of.is_none()));
         assert!(a.cur().shapes.iter().all(|s| s.bundle_of.is_none()));
-        // Lines between two different pairs of devices are still refused.
+        // Lines that have no device in common are still refused.
         let (mut a, ids, first) = two_stacks();
-        let other = a.add_shape(ShapeKind::Switch, pos2(600.0, 600.0));
+        let (x, y) = (a.add_shape(ShapeKind::Switch, pos2(600.0, 600.0)), a.add_shape(ShapeKind::Switch, pos2(800.0, 600.0)));
+        let _ = ids;
         let stray = a.doc.alloc_id();
-        a.cur_mut().connectors.push(Connector::new(stray, End::Shape { shape: ids[1] }, End::Shape { shape: other }, Routing::Straight));
+        a.cur_mut().connectors.push(Connector::new(stray, End::Shape { shape: x }, End::Shape { shape: y }, Routing::Straight));
         a.selection = vec![Sel::Conn(first), Sel::Conn(stray)];
         a.bundle_selected_lines();
         assert!(a.status.contains("same two devices") && a.cur().connectors.iter().all(|c| c.bundle_of.is_none()));

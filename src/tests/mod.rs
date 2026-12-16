@@ -5,6 +5,7 @@
 //! | Area | File | What it checks |
 //! |---|---|---|
 //! | `ui` | `ui.rs` | the real program driven by simulated mouse and keyboard: selecting, moving, text editing, undo, tabs, every ribbon tab |
+//! | `ui_workflows` | `ui_workflows.rs` | the newer features through the simulated window: tiny text, renaming and dragging pages, copy and paste between pages, the stack question for port channels |
 //! | `ui_hunts` | `ui_hunts.rs` | windows that must settle to a steady size and fit the screen, windows poked and the ribbon clicked through, random use of the whole program, the language fit hunt (the driver they all use is `harness.rs`) |
 //! | `languages`, `locale_files` | `languages.rs`, `locale_files.rs` | switching language never mixes things up; the language files agree with the program's text and with each other |
 //! | `random_edits` | `random_edits.rs` | thousands of random edits with every newest feature, checking the drawing and every save format after each |
@@ -13,6 +14,7 @@
 //! | `pictures` | `pictures.rs` | every built-in page still draws the way it did (coarse picture signatures) |
 //! | `compat` | `compat.rs` | the rules Visio for the web enforces, learned by comparing our files with ones real Visio wrote |
 //! | `legacy_sheets` | `legacy_sheets.rs` | the old spreadsheet formats (.xls, .xlsb, .ods): real small files open, crafted bad ones (RUSTSEC-2026-0628) end as a message, size limits hold |
+//! | `line_looks` | `line_looks.rs` | how lines and ports look: direct links, the box behind a line's text, the dot on a port, which way a port lets a line leave |
 //! | `vendor_readers` | `vendor_readers.rs` | which vendors' pasted output each reader understands, named by vendor |
 //!
 //! The harness that drives the program is `harness.rs`; the window, ribbon and random-use hunts are `ui_hunts.rs`.
@@ -27,10 +29,12 @@ pub(crate) mod harness;
 pub(crate) mod languages;
 pub(crate) mod locale_files;
 pub(crate) mod legacy_sheets;
+pub(crate) mod line_looks;
 pub(crate) mod limits;
 pub(crate) mod pictures;
 pub(crate) mod random_edits;
 pub(crate) mod security;
 pub(crate) mod ui;
 pub(crate) mod ui_hunts;
+pub(crate) mod ui_workflows;
 pub(crate) mod vendor_readers;

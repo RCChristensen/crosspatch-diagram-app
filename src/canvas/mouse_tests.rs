@@ -793,3 +793,52 @@ fn dragging_a_port_channel_oval_slides_it_along_its_line_and_never_off_it() {
     assert!((o.center.y - 300.0).abs() < 12.0, "still on the line: {:?}", o.center);
     assert!(o.bundle_at.is_some_and(|f| f > 0.5));
 }
+
+#[test]
+fn letting_go_of_a_port_channel_oval_does_not_cut_its_lines_in_two_inside_a_container_or_out() {
+    let mut a = app();
+    // A container with two lines glued to its bottom edge, 160 apart, running down to two ports of a device: the oval rings only the first line (the other is too far
+    // away to be ringed with it), so it sits right on it.
+    let cid = a.doc.alloc_id();
+    let mut c = Shape::new(cid, ShapeKind::Container, pos2(500.0, 200.0));
+    c.size = vec2(800.0, 300.0);
+    a.cur_mut().shapes.push(c);
+    let dev = a.doc.alloc_id();
+    let mut d = Shape::new(dev, ShapeKind::Switch, pos2(500.0, 700.0));
+    d.size = vec2(600.0, 60.0);
+    d.custom_points = vec![pos2(-0.1, -0.5), pos2(0.1, -0.5)];
+    a.cur_mut().shapes.push(d);
+    let mut ids = Vec::new();
+    for (fx, idx) in [(-0.1f32, 4usize), (0.1, 5)] {
+        let id = a.doc.alloc_id();
+        a.cur_mut().connectors.push(Connector::new(id, End::Edge { shape: cid, fx, fy: 0.5 }, End::Point { shape: dev, idx }, Routing::RightAngle));
+        ids.push(id);
+    }
+    a.selection = ids.iter().map(|i| Sel::Conn(*i)).collect();
+    a.bundle_selected_lines();
+    let lead = ids[0];
+    let lines = a.cur().connectors.len();
+    let oval = a.cur().shapes.iter().find(|s| s.bundle_of == Some(lead)).expect("an oval").id;
+    a.selection = vec![Sel::Shape(oval)];
+    let start = a.cur().shape(oval).unwrap().center;
+    let container_before = a.cur().shape(cid).unwrap().bounds();
+    a.drag = begin_move(&mut a, start, Some(oval));
+    // Dragged down, out of the container along the line.
+    for step in 1..=14 {
+        update_drag(&mut a, start + vec2(0.0, 12.0 * step as f32), &view(), false, false);
+    }
+    let there = a.cur().shape(oval).unwrap().center;
+    assert!(there.y > 400.0, "it followed the line out of the container: {there:?}");
+    finish_drag(&mut a, there, &view(), false);
+    assert_eq!(a.cur().connectors.len(), lines, "no line was cut");
+    assert!(a.cur().connectors.iter().all(|c| c.from.glued_shape() != Some(oval) && c.to.glued_shape() != Some(oval)), "nothing is glued to the oval");
+    assert_eq!(a.cur().shape(cid).unwrap().bounds(), container_before, "the container did not stretch");
+    // The picture is steady: asking again and again gives the same place and the same lines.
+    let (c1, s1) = (a.cur().shape(oval).unwrap().center, a.cur().shape(oval).unwrap().size);
+    let paths: Vec<Vec<Pos2>> = ids.iter().map(|i| a.cur().connector_path(a.cur().connector(*i).unwrap())).collect();
+    for _ in 0..5 {
+        a.refresh_bundle_ovals();
+    }
+    assert_eq!((a.cur().shape(oval).unwrap().center, a.cur().shape(oval).unwrap().size), (c1, s1));
+    assert_eq!(ids.iter().map(|i| a.cur().connector_path(a.cur().connector(*i).unwrap())).collect::<Vec<_>>(), paths);
+}
