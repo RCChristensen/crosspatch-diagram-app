@@ -70,9 +70,15 @@ pub fn name_from_hostname(s: &mut Shape, old: &str) -> bool {
     true
 }
 
-/// The name shown on a shape: the first line of its label.
+/// The name shown on a shape: the first line of its label, trimmed.
+#[cfg(test)]
 pub fn first_line(s: &Shape) -> String {
     s.text.lines().next().unwrap_or("").trim().to_string()
+}
+
+/// The first line of the shape's label exactly as it is (spaces at its ends kept), for a box being typed into.
+pub fn raw_first_line(s: &Shape) -> String {
+    s.text.lines().next().unwrap_or("").to_string()
 }
 
 /// Put `name` as the first line of the shape's label (any other lines stay).
@@ -267,6 +273,19 @@ mod tests {
         e.value = "10.9.9.9".into();
         assert!(app.apply_multi_field());
         assert_eq!(app.cur().data_graphics, ["IP address"]);
+    }
+
+    #[test]
+    fn a_name_typed_into_the_label_box_keeps_its_spaces_as_it_is_typed() {
+        let mut s = Shape::new(1, ShapeKind::Switch, pos2(0.0, 0.0));
+        s.text = "core\n10.0.0.1".into();
+        // Typing "core " then "core s" then "core sw": at each step the box shows exactly what was typed, trailing space and all.
+        for typed in ["core ", "core s", "core sw"] {
+            set_first_line(&mut s, typed);
+            assert_eq!(raw_first_line(&s), typed);
+        }
+        assert_eq!(s.text, "core sw\n10.0.0.1", "the other lines stay");
+        assert_eq!(first_line(&s), "core sw");
     }
 
     #[test]

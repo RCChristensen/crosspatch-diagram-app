@@ -54,6 +54,13 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     app.reverse_lines();
                     ui.close();
                 }
+                // The port channel, where it is easy to find: one line becomes two side by side; two or more lines between the same devices become one bundle.
+                let n_lines = app.selected_conns().len();
+                let label = if n_lines >= 2 { crate::locale::tf("Bundle these {} lines as a port channel", &[&n_lines]) } else { crate::locale::t("Make a port channel (2 links)").to_string() };
+                if ui.button(label).on_hover_text(&*crate::locale::t("One line becomes two side by side with an oval round them; several lines between the same two devices are merged into one bundle. More links: Connector > Port channel")).clicked() {
+                    app.bundle_selected_lines();
+                    ui.close();
+                }
                 let moved_label = app.selected_conns().iter().any(|id| app.cur().connector(*id).is_some_and(|c| c.label_at.is_some() || c.start_label_at.is_some() || c.end_label_at.is_some()));
                 if ui.add_enabled(moved_label, egui::Button::new(&*crate::locale::t("Reset label position"))).on_hover_text(&*crate::locale::t("Put the text of the line back in the middle (select the line, then drag its text to slide it along the line)")).clicked() {
                     app.reset_label_positions();
@@ -115,6 +122,16 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                 }
                 if ui.button(&*crate::locale::t("Send to Back")).clicked() {
                     app.bring_to_front(false);
+                    ui.close();
+                }
+                ui.separator();
+                // Shapes are behind the lines unless set otherwise (an oval ringing a bundle of lines goes in front).
+                if ui.button(&*crate::locale::t("In front of lines")).on_hover_text(&*crate::locale::t("Draw the selected shapes over the lines, for example an oval around lines that make a port channel")).clicked() {
+                    app.set_over_lines(true);
+                    ui.close();
+                }
+                if ui.button(&*crate::locale::t("Behind lines")).on_hover_text(&*crate::locale::t("Draw the selected shapes under the lines again (the usual)")).clicked() {
+                    app.set_over_lines(false);
                     ui.close();
                 }
             });
@@ -264,6 +281,27 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                             app.set_routing(r);
                             ui.close();
                         }
+                    }
+                    // One line made into a bundle of several side by side, with an oval round them (a port channel / link aggregation).
+                    if let [Sel::Conn(_)] = app.selection[..] {
+                        let now = app.bundle_size();
+                        ui.menu_button(&*crate::locale::t("Port channel (bundle of lines)"), |ui| {
+                            for n in [2usize, 3, 4, 6, 8] {
+                                if ui.selectable_label(now == n, crate::locale::tf("{} links", &[&n])).clicked() {
+                                    let ring = app.bundle_ring;
+                                    app.make_port_channel(n, ring);
+                                    ui.close();
+                                }
+                            }
+                            ui.separator();
+                            ui.checkbox(&mut app.bundle_ring, &*crate::locale::t("Ring them with an oval")).on_hover_text(&*crate::locale::t("Draws an oval round the lines, in front of them, when you choose a number above"));
+                            if ui.add_enabled(now > 1, egui::Button::new(&*crate::locale::t("Back to one link"))).clicked() {
+                                app.make_port_channel(1, false);
+                                ui.close();
+                            }
+                        })
+                        .response
+                        .on_hover_text(&*crate::locale::t("Turn this line into several side by side (two links, three links...), like a port channel; each can be given its own port names"));
                     }
                     if ui.button(&*crate::locale::t("Direct link (straight, small dots)")).on_hover_text(&*crate::locale::t("A short straight line with a small dot on each end, for devices that connect straight to each other, such as the HA ports of a firewall pair")).clicked() {
                         app.make_direct_link();

@@ -7,6 +7,8 @@ use eframe::egui::{self, Align, Color32, CornerRadius, FontId, Layout, Margin, R
 
 mod format;
 mod shapes;
+#[cfg(test)]
+pub(crate) use shapes::matches_search;
 
 impl App {
     pub fn quick_access_bar(&mut self, ui: &mut egui::Ui) {

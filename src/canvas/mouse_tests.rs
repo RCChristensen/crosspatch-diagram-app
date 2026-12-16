@@ -599,6 +599,47 @@ fn a_narrower_shape_centred_under_a_wider_one_shows_the_middle_line_and_a_level_
     assert_eq!(a.guides.iter().filter(|g| g.0).map(|g| g.1).collect::<Vec<_>>(), [300.0], "just the middle line: {:?}", a.guides);
 }
 
+#[test]
+fn a_shape_set_to_sit_in_front_of_the_lines_is_drawn_after_them_in_the_exports() {
+    let (mut a, s1, _s2, line) = two_boxes_and_a_free_line();
+    a.cur_mut().connectors.clear();
+    let l = a.doc.alloc_id();
+    a.cur_mut().connectors.push(Connector::new(l, End::Free(pos2(100.0, 500.0)), End::Free(pos2(900.0, 500.0)), Routing::Straight));
+    let _ = line;
+    let oval = a.doc.alloc_id();
+    let mut o = Shape::new(oval, ShapeKind::Ellipse, pos2(500.0, 500.0));
+    o.size = vec2(120.0, 60.0);
+    o.style.no_fill = true;
+    a.cur_mut().shapes.push(o);
+    let order = |a: &App| {
+        let svg = crate::export::page_to_svg(a.cur(), &Default::default());
+        let oval_at = svg.find("<ellipse").or_else(|| svg.find("<polygon points=\"4")).or_else(|| svg.find("<polygon")).unwrap_or(usize::MAX);
+        let line_at = svg.find("<polyline").unwrap_or(0);
+        (oval_at, line_at)
+    };
+    // The usual: the shape is drawn first, so the line goes over it.
+    let (oval_at, line_at) = order(&a);
+    assert!(oval_at < line_at, "behind the line");
+    a.selection = vec![Sel::Shape(oval)];
+    a.set_over_lines(true);
+    assert!(a.cur().shape(oval).unwrap().over_lines);
+    let _ = s1;
+    // Now the last polygon of the page is the oval, after the line.
+    let svg = crate::export::page_to_svg(a.cur(), &Default::default());
+    let last_polygon = svg.rfind("<polygon").unwrap();
+    let line_end = svg.find("<polyline").unwrap();
+    assert!(last_polygon > line_end, "in front of the line");
+    // One undo takes it back; and it is saved and kept by a copy.
+    a.do_undo();
+    assert!(!a.cur().shape(oval).unwrap().over_lines);
+    a.selection = vec![Sel::Shape(oval)];
+    a.set_over_lines(true);
+    let json = serde_json::to_string(a.cur().shape(oval).unwrap()).unwrap();
+    assert!(json.contains("over_lines"));
+    a.copy_selection();
+    assert!(a.clipboard.0[0].over_lines);
+}
+
 fn two_boxes_and_a_free_line() -> (App, u64, u64, u64) {
     let mut a = app();
     let mk = |a: &mut App, x: f32| {
@@ -665,4 +706,90 @@ fn a_container_carries_the_loose_lines_inside_it_but_not_those_outside() {
     update_drag(&mut a, start + vec2(30.0, 0.0), &view(), false, false);
     assert!(matches!(a.cur().connector(line).unwrap().from, End::Free(p) if (p.x - 730.0).abs() < 0.01), "the line inside moved with the container");
     assert!(matches!(a.cur().connector(outside).unwrap().from, End::Free(p) if (p.x - 100.0).abs() < 0.01), "the line outside stayed");
+}
+
+#[test]
+fn grouping_a_stack_with_its_module_keeps_the_stack_a_group_of_its_own() {
+    let mut a = app();
+    let mk = |a: &mut App, x: f32, y: f32| {
+        let id = a.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+        s.size = vec2(100.0, 40.0);
+        a.cur_mut().shapes.push(s);
+        id
+    };
+    let (u1, u2, module) = (mk(&mut a, 300.0, 300.0), mk(&mut a, 300.0, 345.0), mk(&mut a, 380.0, 300.0));
+    // A stack: two units grouped.
+    a.selection = vec![Sel::Shape(u1), Sel::Shape(u2)];
+    a.group();
+    let stack_group = a.cur().shape(u1).unwrap().group;
+    assert!(stack_group.is_some() && a.cur().shape(u1).unwrap().outer_group.is_none());
+    // Group the stack with the module: a group of groups.
+    a.select_shape(u1, false);
+    a.select_shape(module, true);
+    assert_eq!(a.selected_shapes().len(), 3);
+    a.group();
+    assert_eq!(a.cur().shape(u1).unwrap().group, stack_group, "the stack is still its own group");
+    let outer = a.cur().shape(module).unwrap().outer_group;
+    assert!(outer.is_some() && a.cur().shape(u2).unwrap().outer_group == outer);
+    assert_eq!(a.cur().shape(module).unwrap().group, None);
+    // Clicking any one of them selects all three.
+    a.selection.clear();
+    a.select_shape(module, false);
+    assert_eq!(a.selected_shapes().len(), 3);
+    a.selection.clear();
+    a.select_shape(u2, false);
+    assert_eq!(a.selected_shapes().len(), 3);
+    // A copy of the whole thing is a group of groups of its own.
+    a.copy_selection();
+    a.paste();
+    let copies: Vec<&Shape> = a.cur().shapes.iter().filter(|s| s.id > module).collect();
+    assert_eq!(copies.len(), 3);
+    assert!(copies.iter().all(|s| s.outer_group.is_some() && s.outer_group != outer));
+    assert_eq!(copies.iter().filter(|s| s.group.is_some()).count(), 2);
+    assert_ne!(copies.iter().find_map(|s| s.group), stack_group);
+    // Ungroup comes apart one level: the module is free again, the stack is still a stack.
+    a.selection.clear();
+    a.select_shape(u1, false);
+    a.ungroup();
+    assert!(a.cur().shape(u1).unwrap().outer_group.is_none() && a.cur().shape(module).unwrap().outer_group.is_none());
+    assert_eq!(a.cur().shape(u1).unwrap().group, stack_group);
+    a.selection.clear();
+    a.select_shape(u1, false);
+    assert_eq!(a.selected_shapes().len(), 2, "the stack alone");
+    a.selection.clear();
+    a.select_shape(module, false);
+    assert_eq!(a.selected_shapes().len(), 1, "the module alone");
+    // A second Ungroup takes the stack itself apart.
+    a.selection.clear();
+    a.select_shape(u1, false);
+    a.ungroup();
+    assert_eq!(a.cur().shape(u1).unwrap().group, None);
+}
+
+#[test]
+fn dragging_a_port_channel_oval_slides_it_along_its_line_and_never_off_it() {
+    let mut a = app();
+    let mk = |a: &mut App, x: f32| {
+        let id = a.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, 300.0));
+        s.size = vec2(80.0, 60.0);
+        a.cur_mut().shapes.push(s);
+        id
+    };
+    let (l, r) = (mk(&mut a, 100.0), mk(&mut a, 700.0));
+    let line = a.doc.alloc_id();
+    a.cur_mut().connectors.push(Connector::new(line, End::Shape { shape: l }, End::Shape { shape: r }, Routing::Straight));
+    a.selection = vec![Sel::Conn(line)];
+    a.make_port_channel(2, true);
+    let oval = a.cur().shapes.iter().find(|s| s.bundle_of == Some(line)).unwrap().id;
+    a.selection = vec![Sel::Shape(oval)];
+    let start = a.cur().shape(oval).unwrap().center;
+    a.drag = begin_move(&mut a, start, Some(oval));
+    // Pulled right and a long way down: it slides right along the line and does not leave it.
+    update_drag(&mut a, start + vec2(150.0, 90.0), &view(), false, false);
+    let o = a.cur().shape(oval).unwrap();
+    assert!(o.center.x > start.x + 100.0, "moved along the line: {:?}", o.center);
+    assert!((o.center.y - 300.0).abs() < 12.0, "still on the line: {:?}", o.center);
+    assert!(o.bundle_at.is_some_and(|f| f > 0.5));
 }

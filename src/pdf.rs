@@ -364,6 +364,80 @@ fn picture(images: &BTreeMap<String, String>, key: &str) -> Option<(u32, u32, Ve
     Some((w, h, rgb, alpha))
 }
 
+/// The shapes of the page, into the PDF: the ones behind the lines (`over` false) or the ones set to sit in front of them (`over` true).
+fn draw_shapes_pdf(cv: &mut Canvas, w: &mut Writer, image_ids: &mut BTreeMap<String, usize>, doc: &Document, page: &Page, used_images: &mut Vec<String>, over: bool) {
+    for s0 in page.shapes.iter().filter(|s| s.over_lines == over && !page.layer_hidden(s.layer)) {
+        // Color-by-data rules (pictures get a colored outline).
+        let ruled = crate::netdocs::styled_for_rules(page, s0);
+        if let Some((t, Some(c))) = &ruled {
+            let b = t.bounds().expand(4.0);
+            cv.draw(&[b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom()], true, Some(c.gamma_multiply(0.18)), Some((*c, 2.5, LinePattern::Solid)));
+        }
+        let s = ruled.as_ref().map(|r| &r.0).unwrap_or(s0);
+        let st = &s.style;
+        cv.set_line_style(st);
+        let to_page = |q: Pos2| s.to_page(q);
+        let line = if st.no_line { None } else { Some((st.line, st.line_width, st.pattern)) };
+        let fill = if st.no_fill { None } else { Some(st.fill) };
+        if s.kind == ShapeKind::Custom {
+            let np = |q: &Pos2| to_page(pos2(q.x * s.size.x, q.y * s.size.y));
+            for gp in &s.paths {
+                let pts: Vec<Pos2> = gp.pts.iter().map(np).collect();
+                let f = (gp.fill && !st.no_fill).then(|| gp.fill_color.unwrap_or(st.fill));
+                let l = (gp.line && !st.no_line).then(|| (gp.line_color.unwrap_or(st.line), gp.line_width.unwrap_or(st.line_width), st.pattern));
+                cv.draw(&pts, gp.closed, f, l);
+            }
+            for img in &s.images {
+                if !image_ids.contains_key(&img.key)
+                    && let Some((iw, ih, rgbd, alpha)) = picture(&doc.images, &img.key) {
+                        let smask = w.stream(&format!("/Type /XObject /Subtype /Image /Width {iw} /Height {ih} /ColorSpace /DeviceGray /BitsPerComponent 8"), &alpha);
+                        let id = w.stream(&format!("/Type /XObject /Subtype /Image /Width {iw} /Height {ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask {smask} 0 R"), &rgbd);
+                        image_ids.insert(img.key.clone(), id);
+                    }
+                if image_ids.contains_key(&img.key) {
+                    let [x0, y0, x1, y1] = img.rect;
+                    let (tl, tr, bl) = (cv.p(np(&pos2(x0, y0))), cv.p(np(&pos2(x1, y0))), cv.p(np(&pos2(x0, y1))));
+                    let n = used_images.iter().position(|k| k == &img.key).unwrap_or_else(|| {
+                        used_images.push(img.key.clone());
+                        used_images.len() - 1
+                    });
+                    let _ = writeln!(cv.out, "q {:.3} {:.3} {:.3} {:.3} {:.2} {:.2} cm /Im{n} Do Q", tr.0 - tl.0, tr.1 - tl.1, tl.0 - bl.0, tl.1 - bl.1, bl.0, bl.1);
+                }
+            }
+        } else {
+            let (main, deco) = outline_for(s.kind, s.size);
+            if st.shadow {
+                let off = st.shadow_offset();
+                let sh: Vec<Pos2> = main.iter().map(|q| to_page(*q) + eframe::egui::vec2(off, off)).collect();
+                cv.draw(&sh, true, Some(Color32::from_black_alpha(55)), None);
+            }
+            let pts: Vec<Pos2> = main.iter().map(|q| to_page(*q)).collect();
+            match st.fill2 {
+                Some(c2) if !st.no_fill => {
+                    cv.gradient(&pts, st.fill, st.fill_mid, c2, st.grad_vertical);
+                    cv.draw(&pts, true, None, line);
+                }
+                _ => cv.draw(&pts, true, fill, line),
+            }
+            if st.fill_pattern > 0 && !st.no_fill {
+                let ink = st.fill2.unwrap_or(st.line);
+                let width = if st.fill_pattern == 7 { 1.8 } else { 0.8 };
+                for seg in crate::render::hatch(&pts, st.fill_pattern, 6.0) {
+                    cv.draw(&seg, false, None, Some((ink, width, LinePattern::Solid)));
+                }
+            }
+            for d in &deco {
+                let dp: Vec<Pos2> = d.iter().map(|q| to_page(*q)).collect();
+                let closed = d.len() > 8 && d[0].distance(*d.last().unwrap()) < 30.0;
+                let white = matches!(s.kind, ShapeKind::Switch | ShapeKind::Router);
+                let l = if white { Some((Color32::WHITE, st.line_width * 2.0, LinePattern::Solid)) } else { line };
+                cv.draw(&dp, closed, if s.kind == ShapeKind::Person && closed { fill } else { None }, l);
+            }
+        }
+        shape_text(cv, s);
+    }
+}
+
 pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
     write_inner(doc, path, None)
 }
@@ -397,76 +471,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             cv.text(std::slice::from_ref(&page.watermark), &st, anchor, width, crate::watermark::ANGLE);
         }
         let mut used_images: Vec<String> = Vec::new();
-        for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
-            // Color-by-data rules (pictures get a colored outline).
-            let ruled = crate::netdocs::styled_for_rules(page, s0);
-            if let Some((t, Some(c))) = &ruled {
-                let b = t.bounds().expand(4.0);
-                cv.draw(&[b.left_top(), b.right_top(), b.right_bottom(), b.left_bottom()], true, Some(c.gamma_multiply(0.18)), Some((*c, 2.5, LinePattern::Solid)));
-            }
-            let s = ruled.as_ref().map(|r| &r.0).unwrap_or(s0);
-            let st = &s.style;
-            cv.set_line_style(st);
-            let to_page = |q: Pos2| s.to_page(q);
-            let line = if st.no_line { None } else { Some((st.line, st.line_width, st.pattern)) };
-            let fill = if st.no_fill { None } else { Some(st.fill) };
-            if s.kind == ShapeKind::Custom {
-                let np = |q: &Pos2| to_page(pos2(q.x * s.size.x, q.y * s.size.y));
-                for gp in &s.paths {
-                    let pts: Vec<Pos2> = gp.pts.iter().map(np).collect();
-                    let f = (gp.fill && !st.no_fill).then(|| gp.fill_color.unwrap_or(st.fill));
-                    let l = (gp.line && !st.no_line).then(|| (gp.line_color.unwrap_or(st.line), gp.line_width.unwrap_or(st.line_width), st.pattern));
-                    cv.draw(&pts, gp.closed, f, l);
-                }
-                for img in &s.images {
-                    if !image_ids.contains_key(&img.key)
-                        && let Some((iw, ih, rgbd, alpha)) = picture(&doc.images, &img.key) {
-                            let smask = w.stream(&format!("/Type /XObject /Subtype /Image /Width {iw} /Height {ih} /ColorSpace /DeviceGray /BitsPerComponent 8"), &alpha);
-                            let id = w.stream(&format!("/Type /XObject /Subtype /Image /Width {iw} /Height {ih} /ColorSpace /DeviceRGB /BitsPerComponent 8 /SMask {smask} 0 R"), &rgbd);
-                            image_ids.insert(img.key.clone(), id);
-                        }
-                    if image_ids.contains_key(&img.key) {
-                        let [x0, y0, x1, y1] = img.rect;
-                        let (tl, tr, bl) = (cv.p(np(&pos2(x0, y0))), cv.p(np(&pos2(x1, y0))), cv.p(np(&pos2(x0, y1))));
-                        let n = used_images.iter().position(|k| k == &img.key).unwrap_or_else(|| {
-                            used_images.push(img.key.clone());
-                            used_images.len() - 1
-                        });
-                        let _ = writeln!(cv.out, "q {:.3} {:.3} {:.3} {:.3} {:.2} {:.2} cm /Im{n} Do Q", tr.0 - tl.0, tr.1 - tl.1, tl.0 - bl.0, tl.1 - bl.1, bl.0, bl.1);
-                    }
-                }
-            } else {
-                let (main, deco) = outline_for(s.kind, s.size);
-                if st.shadow {
-                    let off = st.shadow_offset();
-                    let sh: Vec<Pos2> = main.iter().map(|q| to_page(*q) + eframe::egui::vec2(off, off)).collect();
-                    cv.draw(&sh, true, Some(Color32::from_black_alpha(55)), None);
-                }
-                let pts: Vec<Pos2> = main.iter().map(|q| to_page(*q)).collect();
-                match st.fill2 {
-                    Some(c2) if !st.no_fill => {
-                        cv.gradient(&pts, st.fill, st.fill_mid, c2, st.grad_vertical);
-                        cv.draw(&pts, true, None, line);
-                    }
-                    _ => cv.draw(&pts, true, fill, line),
-                }
-                if st.fill_pattern > 0 && !st.no_fill {
-                    let ink = st.fill2.unwrap_or(st.line);
-                    let width = if st.fill_pattern == 7 { 1.8 } else { 0.8 };
-                    for seg in crate::render::hatch(&pts, st.fill_pattern, 6.0) {
-                        cv.draw(&seg, false, None, Some((ink, width, LinePattern::Solid)));
-                    }
-                }
-                for d in &deco {
-                    let dp: Vec<Pos2> = d.iter().map(|q| to_page(*q)).collect();
-                    let closed = d.len() > 8 && d[0].distance(*d.last().unwrap()) < 30.0;
-                    let white = matches!(s.kind, ShapeKind::Switch | ShapeKind::Router);
-                    let l = if white { Some((Color32::WHITE, st.line_width * 2.0, LinePattern::Solid)) } else { line };
-                    cv.draw(&dp, closed, if s.kind == ShapeKind::Person && closed { fill } else { None }, l);
-                }
-            }
-            shape_text(&mut cv, s);
-        }
+        draw_shapes_pdf(&mut cv, &mut w, &mut image_ids, doc, page, &mut used_images, false);
         for rack in page.shapes.iter().filter(|s| crate::rack::rack_units(s).is_some()) {
             let ticks = crate::rack::ticks(rack);
             for t in &ticks {
@@ -573,6 +578,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             }
         }
 
+        draw_shapes_pdf(&mut cv, &mut w, &mut image_ids, doc, page, &mut used_images, true);
         for (spot, label, line, back) in &top {
             let ls = Style { font_size: 9.0, text_color: Color32::from_gray(30), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
             let tw = text_w(label, ls.font_size, false);

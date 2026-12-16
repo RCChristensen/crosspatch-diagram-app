@@ -42,6 +42,7 @@ mod richtext;
 mod dxf;
 mod colorcopy;
 mod importfolder;
+mod portchannel;
 mod compare;
 mod deltatabs;
 mod help;

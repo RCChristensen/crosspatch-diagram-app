@@ -73,7 +73,11 @@ fn load_from(dirs: &[PathBuf]) -> (Vec<CustomStencil>, Vec<String>) {
                 continue;
             }
             match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<CustomStencil>(&t).ok()) {
-                Some(st) => out.push(st),
+                Some(mut st) => {
+                    // A copy saved before version stamps were left out of imports (see `vsdx_read::is_version_stamp`) loses them here.
+                    st.items.retain(|i| !crate::vsdx_read::is_version_stamp(&i.name));
+                    out.push(st);
+                }
                 None => unreadable.push(path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()),
             }
         }
@@ -438,6 +442,18 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_saved_copy_of_a_stencil_loses_its_version_stamp_when_it_is_loaded() {
+        let folder = std::env::temp_dir().join(format!("ds_stencil_stamp_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let item = |n: &str| StencilItem { name: n.into(), shape: Shape::new(0, ShapeKind::Rectangle, eframe::egui::pos2(0.0, 0.0)), images: Default::default() };
+        let st = CustomStencil { name: "Old Dell copy".into(), items: vec![item("10-Nov-10"), item("DD140 Front"), item("07-May-25")], bundled: false };
+        save_in(&folder, &st).unwrap();
+        let (back, _) = load_from(std::slice::from_ref(&folder));
+        assert_eq!(back[0].items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(), ["DD140 Front"]);
+        let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
     fn saved_stencils_come_back_after_a_restart_and_a_damaged_file_is_reported_not_lost() {
         let folder = std::env::temp_dir().join(format!("ds_stencil_persist_{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
@@ -464,6 +480,15 @@ mod tests {
         let has = |set: &str, item: &str| find(set).items.iter().any(|i| i.name == item);
         assert!(find("Dell PowerEdge RackServers").items.len() > 300);
         assert!(has("Dell PowerEdge XR", "XR2 Front") && has("Dell EMC", "DD140 Front"));
+        // The version-date stamp each Dell stencil starts with is not offered as a shape (it showed as a page-sized white box).
+        assert!(all.iter().filter(|s| s.name.starts_with("Dell")).flat_map(|s| s.items.iter()).all(|i| !crate::vsdx_read::is_version_stamp(&i.name)));
+        // Searching by the vendor and a model finds them: the words may be in the stencil's name or the shape's.
+        let found = |q: &str| {
+            let terms: Vec<String> = q.split_whitespace().map(String::from).collect();
+            all.iter().flat_map(|s| s.items.iter().map(move |i| (&s.name, &i.name))).filter(|(st, it)| crate::panels::matches_search(st, it, &terms)).count()
+        };
+        assert!(found("dell") > 400, "every Dell shape: {}", found("dell"));
+        assert!(found("dell r670 front") >= 5 && found("r670 front") >= 5 && found("poweredge xr2") >= 3);
         // The shapes are real pictures or outlines, not empty.
         assert!(find("Dell EMC").items.iter().filter(|i| i.name.ends_with("Front")).all(|i| !i.shape.paths.is_empty() || !i.shape.images.is_empty()));
     }

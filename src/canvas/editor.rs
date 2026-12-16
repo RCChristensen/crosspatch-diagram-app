@@ -121,6 +121,7 @@ pub(super) fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
         let t = text.as_str();
         let styles = if t == prev { rich.clone() } else { crate::richtext::reconcile(&prev, t, &rich) };
         let mut job = crate::richtext::layout_job(t, &styles, &style, spacing_now, crate::richtext::Marks::default(), zoom, wrap, Color32::from_gray(20), crate::richtext::Pass::All);
+        keep_spaces_while_typing(&mut job);
         // Bold can't be drawn with these fonts while typing: bold text shows darker than the rest.
         if styles.iter().any(|c| c.bold) {
             for sec in &mut job.sections {
@@ -298,5 +299,36 @@ pub(super) fn apply_rich_action(app: &mut App, act: RichAction, range: Option<(u
                 _ => {}
             });
         }
+    }
+}
+
+/// While a label is being typed, a space at the end of it must show at once (the cursor moves on); the text layout leaves trailing spaces out of a row's width by
+/// default, which for centred or right-aligned text meant a space only appeared when the next letter was typed.
+pub(super) fn keep_spaces_while_typing(job: &mut egui::text::LayoutJob) {
+    job.keep_trailing_whitespace = true;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_typed_space_at_the_end_of_centred_text_widens_the_row_at_once() {
+        let ctx = egui::Context::default();
+        let width = |keep: bool| {
+            let mut w = 0.0;
+            let raw = egui::RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0))), ..Default::default() };
+            let mut out = ctx.run_ui(raw, |ui| {
+                let style = Style { align: HAlign::Center, ..Style::default() };
+                let mut job = crate::richtext::layout_job("core   ", &[], &style, 1.0, crate::richtext::Marks::default(), 1.0, f32::INFINITY, Color32::BLACK, crate::richtext::Pass::All);
+                if keep {
+                    keep_spaces_while_typing(&mut job);
+                }
+                w = ui.painter().layout_job(job).rect.width();
+            });
+            out.textures_delta.clear();
+            w
+        };
+        assert!(width(true) > width(false) + 5.0, "with the spaces kept the row is wider: {} vs {}", width(true), width(false));
     }
 }

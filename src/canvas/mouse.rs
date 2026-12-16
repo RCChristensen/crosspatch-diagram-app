@@ -495,6 +495,11 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
                     c.waypoints = w.iter().map(|q| *q + delta).collect();
                 }
             }
+            // A port-channel oval can only slide along its line.
+            let ovals: Vec<u64> = orig.iter().map(|o| o.0).filter(|id| app.cur().shape(*id).is_some_and(|s| s.bundle_of.is_some())).collect();
+            for id in ovals {
+                app.slide_bundle_oval(id);
+            }
         }
         Drag::Resize { id, handle, orig, lanes } => {
             let (id, handle, orig, lanes) = (*id, *handle, orig.clone(), lanes.clone());

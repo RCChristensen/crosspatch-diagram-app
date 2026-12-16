@@ -38,18 +38,25 @@ impl App {
                                 }
                             }
                         }
+                        // Every word typed must be in the stencil's name or the shape's name ("dell r750" finds the R750 in the Dell stencils).
+                        let terms: Vec<String> = search.split_whitespace().map(String::from).collect();
                         let mut custom: Vec<(usize, usize)> = Vec::new();
                         for (si, st) in self.custom_stencils.iter().enumerate() {
                             for (ii, it) in st.items.iter().enumerate() {
-                                if it.name.to_lowercase().contains(&search) {
+                                if matches_search(&st.name, &it.name, &terms) {
                                     custom.push((si, ii));
                                 }
                             }
                         }
-                        stencil_header(ui, &format!("Results ({})", found.len() + custom.len()), true);
+                        let total = custom.len();
+                        custom.truncate(MAX_SEARCH_RESULTS);
+                        stencil_header(ui, &format!("Results ({})", found.len() + total), true);
                         self.stencil_grid(ui, &found, 999);
                         if !custom.is_empty() {
                             self.custom_grid(ui, &custom);
+                        }
+                        if total > custom.len() {
+                            ui.label(RichText::new(crate::locale::tf("Showing the first {} of {}: type more of the name to narrow it down", &[&custom.len(), &total])).size(11.0).color(gray(110)));
                         }
                         return;
                     }
@@ -511,7 +518,8 @@ impl App {
                                     ui.painter().rect_filled(rect.shrink(1.0), 3.0, accent_wash());
                                 }
                                 let icon = Rect::from_min_size(rect.min + vec2(4.0, 5.0), vec2(34.0, 34.0));
-                                render::draw_shape_preview(ui.painter(), icon, &item.shape);
+                                // Kept inside its own cell, whatever size the shape reports.
+                                render::draw_shape_preview(&ui.painter().with_clip_rect(rect), icon, &item.shape);
                                 let text_rect = Rect::from_min_max(pos2(icon.max.x + 6.0, rect.min.y), rect.max - vec2(2.0, 0.0));
                                 let g = ui.painter().layout(name.clone(), FontId::proportional(10.5), gray(40), text_rect.width());
                                 let y = text_rect.center().y - g.size().y.min(rect.height()) / 2.0;
@@ -627,4 +635,30 @@ pub(super) fn stencil_header(ui: &mut egui::Ui, name: &str, open: bool) -> egui:
     p.text(rect.left_center() + vec2(10.0, 0.0), egui::Align2::LEFT_CENTER, arrow, FontId::proportional(10.0), gray(90));
     p.text(rect.left_center() + vec2(26.0, 0.0), egui::Align2::LEFT_CENTER, crate::locale::heading(name), FontId::proportional(12.5), gray(30));
     resp
+}
+
+/// The most search results drawn at once (a search for a vendor's name can match hundreds of shapes).
+const MAX_SEARCH_RESULTS: usize = 150;
+
+/// Whether a shape is a search result: every word typed (lower case) is somewhere in the stencil's name or the shape's name.
+pub fn matches_search(stencil: &str, item: &str, terms: &[String]) -> bool {
+    let hay = format!("{} {}", stencil.to_lowercase(), item.to_lowercase());
+    terms.iter().all(|t| hay.contains(t.as_str()))
+}
+
+#[cfg(test)]
+mod search_tests {
+    use super::*;
+
+    #[test]
+    fn a_search_finds_shapes_by_the_words_in_their_stencil_name_and_their_own() {
+        let t = |s: &str| s.split_whitespace().map(String::from).collect::<Vec<_>>();
+        assert!(matches_search("Dell PowerEdge RackServers", "R750 Front", &t("dell")));
+        assert!(matches_search("Dell PowerEdge RackServers", "R750 Front", &t("poweredge r750")));
+        assert!(matches_search("Dell PowerEdge RackServers", "R750 Front", &t("r750 front")));
+        assert!(matches_search("Dell PowerEdge RackServers", "R750 Front", &t("front dell")), "any order");
+        assert!(!matches_search("Dell PowerEdge RackServers", "R750 Front", &t("dell r760")));
+        assert!(!matches_search("Dell EMC", "DD140 Front", &t("poweredge")));
+        assert!(matches_search("Anything", "Anything", &[]), "no words matches all (the caller never asks with none)");
+    }
 }

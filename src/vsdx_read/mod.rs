@@ -238,6 +238,10 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
     // Masters become stencil items.
     let mut masters = Vec::new();
     for (mid, name) in master_list {
+        // A vendor's version stamp ("10-Nov-10") is a note about the stencil, not a shape in it.
+        if is_version_stamp(&name) {
+            continue;
+        }
         let Some(shapes) = ctx.masters.get(&mid).cloned() else { continue };
         let before = ctx.images.clone();
         let group = Raw { typ: "Group".into(), children: Some(shapes.clone()), ..Default::default() };
@@ -263,3 +267,27 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
     Ok(VisioFile { doc, masters, skipped_pictures: ctx.skipped })
 }
 
+
+/// A master named like a date, "10-Nov-10" or "07-May-2025": the version stamp some vendors (Dell) put first in every stencil.
+pub(crate) fn is_version_stamp(name: &str) -> bool {
+    let parts: Vec<&str> = name.trim().split('-').collect();
+    matches!(parts[..], [d, m, y]
+        if (1..=2).contains(&d.len()) && d.chars().all(|c| c.is_ascii_digit())
+        && m.len() == 3 && m.chars().all(|c| c.is_ascii_alphabetic())
+        && matches!(y.len(), 2 | 4) && y.chars().all(|c| c.is_ascii_digit()))
+}
+
+#[cfg(test)]
+mod version_stamp_tests {
+    use super::*;
+
+    #[test]
+    fn a_date_named_master_is_a_version_stamp_and_real_names_are_not() {
+        for yes in ["10-Nov-10", "07-May-25", "13-Mar-24", "7-Jan-2025"] {
+            assert!(is_version_stamp(yes), "{yes}");
+        }
+        for no in ["XR2 Front", "R750-Front", "DD140 Front", "C9350-48P Front", "Cisco-Nexus-9000", "2x10Gb SFP+ NDC", "10-Nov", "10-Nov-10-1", "Ab-Nov-10"] {
+            assert!(!is_version_stamp(no), "{no}");
+        }
+    }
+}

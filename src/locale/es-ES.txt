@@ -1343,6 +1343,36 @@ The folder {}	La carpeta {}
 Move them	Moverlos
 Not now	Ahora no
 Put {} stencil(s) in a folder	Se pusieron {} stencil(s) en una carpeta
+Showing the first {} of {}: type more of the name to narrow it down	Se muestran los primeros {} de {}: escriba más del nombre para acotar
+In front of lines	Delante de las líneas
+Draw the selected shapes over the lines, for example an oval around lines that make a port channel	Dibujar las formas seleccionadas sobre las líneas, por ejemplo un óvalo alrededor de líneas que forman un port channel
+Behind lines	Detrás de las líneas
+Draw the selected shapes under the lines again (the usual)	Dibujar las formas seleccionadas bajo las líneas de nuevo (lo habitual)
+In front of the lines	Delante de las líneas
+Behind the lines	Detrás de las líneas
+Port channel (bundle of lines)	Port channel (haz de líneas)
+{} links	{} enlaces
+Ring them with an oval	Rodearlos con un óvalo
+Draws an oval round the lines, in front of them, when you choose a number above	Dibuja un óvalo alrededor de las líneas, delante de ellas, al elegir un número arriba
+Back to one link	Volver a un enlace
+Turn this line into several side by side (two links, three links...), like a port channel; each can be given its own port names	Convierte esta línea en varias una al lado de otra (dos enlaces, tres enlaces...), como un port channel; cada una puede tener sus propios nombres de puerto
+Port channel of {} links	Port channel de {} enlaces
+Port channel: select one line first	Port channel: seleccione primero una línea
+Make a port channel (2 links)	Hacer un port channel (2 enlaces)
+Bundle these {} lines as a port channel	Agrupar estas {} líneas como un port channel
+One line becomes two side by side with an oval round them; several lines between the same two devices are merged into one bundle. More links: Connector > Port channel	Una línea se convierte en dos una al lado de otra con un óvalo alrededor; varias líneas entre los mismos dos dispositivos se unen en un haz. Más enlaces: Conector > Port channel
+Bundled {} lines as a port channel	Se agruparon {} líneas como un port channel
+Port channel: select a line first	Port channel: seleccione primero una línea
+Port channel: select two or more lines between the same two devices	Port channel: seleccione dos o más líneas entre los mismos dos dispositivos
+Ungrouped (the groups inside it stay)	Desagrupado (los grupos de dentro se mantienen)
+Grouped (the groups inside it stay)	Agrupado (los grupos de dentro se mantienen)
+Set up the port channel	Configurar el port channel
+{} is a stack of {} switches ({}). The first link is on {}.	{} es una pila de {} switches ({}). El primer enlace está en {}.
+Where should each extra link go?	¿Adónde debe ir cada enlace adicional?
+Link {}	Enlace {}
+the same device	el mismo dispositivo
+Make the port channel	Crear el port channel
+Switch {}	Switch {}
 # Status bar
 Page {} of {} = Página {} de {}
 {} items selected = {} elementos seleccionados

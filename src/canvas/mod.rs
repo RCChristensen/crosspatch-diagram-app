@@ -105,7 +105,10 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
             let sb = view.rect_to_screen(b);
             near.intersects(sb.expand(sb.width().max(sb.height()) * 0.5 + 40.0))
         };
-        for s in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer) && (on_screen(s.bounds()) || app.editing == Some(Sel::Shape(s.id)))) {
+        // Shapes are drawn behind the lines, except the ones set to sit in front of them (drawn after the lines, below).
+        let editing_now = app.editing;
+        let draw_shapes = |over: bool| {
+            for s in page.shapes.iter().filter(|s| s.over_lines == over && !page.layer_hidden(s.layer) && (on_screen(s.bounds()) || editing_now == Some(Sel::Shape(s.id)))) {
             // Color-by-data rules recolor shapes (pictures get a colored outline).
             let ruled = crate::netdocs::styled_for_rules(page, s);
             if let Some((t, Some(c))) = &ruled {
@@ -122,14 +125,16 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
             } else {
                 s
             };
-            if app.editing == Some(Sel::Shape(s.id)) {
+            if editing_now == Some(Sel::Shape(s.id)) {
                 let mut t = s.clone();
                 t.text.clear();
                 render::draw_shape(&page_painter, &view, &t, false);
             } else {
                 render::draw_shape(&page_painter, &view, s, false);
             }
-        }
+                    }
+        };
+        draw_shapes(false);
         let paths = page.connector_paths_in(Rect::from_min_max(view.to_page(near.min), view.to_page(near.max)));
         let port_spots = crate::netdocs::port_label_layout_with(page, &paths);
         for (id, path) in &paths {
@@ -143,6 +148,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
                 render::draw_connector_path(&page_painter, &view, path, c, sel);
             }
         }
+        draw_shapes(true);
         // Port names are a top layer: no line is ever drawn over one.
         for (id, path) in &paths {
             let Some(c) = page.connector(*id) else { continue };

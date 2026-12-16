@@ -301,19 +301,13 @@ fn marker_shape(kind: ArrowHead, start: bool, c: &str) -> String {
     }
 }
 
-pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
-    set_line_style(&Style::default());
-    let size = page.size();
-    let mut out = String::new();
-    let _ = writeln!(out, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">", w = size.x, h = size.y);
-    let _ = writeln!(out, "<rect width=\"100%\" height=\"100%\" fill=\"{}\"/>", color(page.background));
-    out.push_str(&crate::watermark::svg(page));
-
-    for s0 in page.shapes.iter().filter(|s| !page.layer_hidden(s.layer)) {
+/// The shapes of the page, as SVG: the ones behind the lines (`over` false) or the ones set to sit in front of them (`over` true).
+fn draw_shapes_svg(out: &mut String, page: &Page, images: &BTreeMap<String, String>, over: bool) {
+    for s0 in page.shapes.iter().filter(|s| s.over_lines == over && !page.layer_hidden(s.layer)) {
         // Color-by-data rules (pictures get a colored outline instead).
         let ruled = net::styled_for_rules(page, s0);
         if let Some((t, Some(c))) = &ruled {
-            draw_rect(&mut out, t.bounds().expand(4.0), c.gamma_multiply(0.18), Some((*c, 2.5, LinePattern::Solid)));
+            draw_rect(out, t.bounds().expand(4.0), c.gamma_multiply(0.18), Some((*c, 2.5, LinePattern::Solid)));
         }
         let s = ruled.as_ref().map(|r| &r.0).unwrap_or(s0);
         let st = &s.style;
@@ -321,13 +315,13 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         if s.kind == ShapeKind::Custom {
             let polys: Vec<Vec<Pos2>> = if crate::effects::any(st) { s.paths.iter().filter(|p| p.closed && p.fill && p.pts.len() >= 3).map(|p| p.pts.iter().map(|q| s.to_page(Pos2::new(q.x * s.size.x, q.y * s.size.y))).collect()).collect() } else { Vec::new() };
             for poly_pts in &polys {
-                crate::effects::svg_behind(&mut out, poly_pts, st, s.id);
+                crate::effects::svg_behind(out, poly_pts, st, s.id);
             }
-            custom_shape(&mut out, s, images);
+            custom_shape(out, s, images);
             for poly_pts in &polys {
-                crate::effects::svg_after(&mut out, poly_pts, st);
+                crate::effects::svg_after(out, poly_pts, st);
             }
-            shape_text(&mut out, s);
+            shape_text(out, s);
             continue;
         }
         let (main, deco) = s.outline();
@@ -337,24 +331,24 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         if st.shadow {
             let off = st.shadow_offset();
             let sp: Vec<Pos2> = p.iter().map(|q| *q + vec2(off, off)).collect();
-            poly(&mut out, &sp, true, Some(Color32::from_black_alpha(55)), None);
+            poly(out, &sp, true, Some(Color32::from_black_alpha(55)), None);
         }
         if crate::effects::any(st) {
-            crate::effects::svg_behind(&mut out, &p, st, s.id);
+            crate::effects::svg_behind(out, &p, st, s.id);
         }
-        let soft = crate::effects::svg_soft_filter(&mut out, st, s.id);
+        let soft = crate::effects::svg_soft_filter(out, st, s.id);
         match st.fill2 {
             _ if soft.is_some() => {
                 let _ = writeln!(out, "<polygon points=\"{}\" fill=\"{}\" filter=\"{}\"/>", pts(&p), color(st.fill), soft.unwrap_or_default());
-                poly(&mut out, &p, true, None, line);
+                poly(out, &p, true, None, line);
             }
             Some(c2) if !st.no_fill => {
                 let (x2, y2) = if st.grad_vertical { (0, 1) } else { (1, 0) };
                 let middle = st.fill_mid.map(|m| format!("<stop offset=\"0.5\" stop-color=\"{}\"/>", color(m))).unwrap_or_default();
                 let _ = writeln!(out, "<defs><linearGradient id=\"g{id}\" x1=\"0\" y1=\"0\" x2=\"{x2}\" y2=\"{y2}\"><stop offset=\"0\" stop-color=\"{}\"/>{middle}<stop offset=\"1\" stop-color=\"{}\"/></linearGradient></defs>", color(st.fill), color(c2), id = s.id);
-                poly_s(&mut out, &p, true, format!("url(#g{})", s.id), line);
+                poly_s(out, &p, true, format!("url(#g{})", s.id), line);
             }
-            _ => poly(&mut out, &p, true, fill, line),
+            _ => poly(out, &p, true, fill, line),
         }
         if st.fill_pattern > 0 && !st.no_fill {
             let ink = color(st.fill2.unwrap_or(st.line));
@@ -366,13 +360,24 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             let closed = d.len() > 8 && d[0].distance(*d.last().unwrap()) < 30.0;
             let white = matches!(s.kind, ShapeKind::Switch | ShapeKind::Router);
             let l: Line = if white { Some((Color32::WHITE, st.line_width * 2.0, LinePattern::Solid)) } else { line.map(|(c, w, _)| (c, w, LinePattern::Solid)) };
-            poly(&mut out, &dp, closed, if s.kind == ShapeKind::Person && closed { fill } else { None }, l);
+            poly(out, &dp, closed, if s.kind == ShapeKind::Person && closed { fill } else { None }, l);
         }
         if crate::effects::any(st) {
-            crate::effects::svg_after(&mut out, &p, st);
+            crate::effects::svg_after(out, &p, st);
         }
-        shape_text(&mut out, s);
+        shape_text(out, s);
     }
+}
+
+pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
+    set_line_style(&Style::default());
+    let size = page.size();
+    let mut out = String::new();
+    let _ = writeln!(out, "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" viewBox=\"0 0 {w} {h}\">", w = size.x, h = size.y);
+    let _ = writeln!(out, "<rect width=\"100%\" height=\"100%\" fill=\"{}\"/>", color(page.background));
+    out.push_str(&crate::watermark::svg(page));
+
+    draw_shapes_svg(&mut out, page, images, false);
 
     set_line_style(&Style::default());
     out.push_str(&crate::rack::svg(page));
@@ -437,6 +442,7 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
         }
     }
 
+    draw_shapes_svg(&mut out, page, images, true);
     for (spot, label, line, back) in &top {
         let ls = Style { font_size: 9.0, text_color: Color32::from_gray(30), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
         let r = Rect::from_center_size(*spot, vec2(text_w(label, ls.font_size, false) + 6.0, ls.font_size * 1.3));

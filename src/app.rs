@@ -279,6 +279,10 @@ pub struct App {
     pub show_format: bool,
     pub snap: bool,
     pub show_guides: bool,
+    /// The question about which switch of a stack each extra link of a port channel should use (see `portchannel`).
+    pub bundle_ask: Option<crate::portchannel::BundleAsk>,
+    /// Making a port channel also draws an oval round the lines (the choice in the Connector menu).
+    pub bundle_ring: bool,
     /// Whether the Mac opens Visio drawings with this app (File > Open With), and when that was last asked (seconds), so it is not asked every frame.
     pub visio_default: (crate::macwin::DefaultApp, f64),
     /// The colour last copied from a colour swatch (right-click > Copy color), ready to paste onto another.
@@ -510,6 +514,8 @@ impl App {
             show_format: true,
             snap: true,
             show_guides: true,
+            bundle_ask: None,
+            bundle_ring: true,
             visio_default: (crate::macwin::DefaultApp::Unknown, f64::NEG_INFINITY),
             color_clip: None,
             style_run: None,
@@ -836,6 +842,7 @@ impl App {
             }
         }
         self.handle_screenshot(&ctx);
+        self.refresh_bundle_ovals();
         self.handle_shortcuts(&ctx);
         self.handle_dropped_files(&ctx);
         if let Some(b) = self.bundled_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
@@ -903,6 +910,7 @@ impl App {
         self.ports_edit_ui(&ctx);
         self.point_rename_ui(&ctx);
         self.import_folder_ui(&ctx);
+        self.bundle_ask_ui(&ctx);
         self.privacy_window(&ctx);
         self.link_confirm_ui(&ctx);
         self.access_window(&ctx);

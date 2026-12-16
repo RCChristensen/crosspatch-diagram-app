@@ -2717,3 +2717,66 @@ fn a_page_tab_dragged_sideways_moves_the_page_and_a_plain_click_still_just_switc
     h.app.do_undo();
     assert_eq!(h.app.doc.pages.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), names);
 }
+
+#[test]
+fn a_stack_of_switches_copied_to_another_page_arrives_as_one_stack() {
+    let mut h = Harness::new();
+    let item = crate::stencils::bundled().into_iter().flat_map(|s| s.items).find(|i| i.name.contains("C9300-48P") || i.name.contains("PA-1420")).expect("a stencil switch");
+    let id = h.app.doc.alloc_id();
+    let mut s = item.shape.clone();
+    s.id = id;
+    s.center = pos2(600.0, 300.0);
+    s.size = crate::stencils::dropped_size(s.size);
+    s.text = "core-sw".into();
+    h.app.cur_mut().shapes.push(s);
+    h.app.make_stack(id, 3);
+    let members = |h: &Harness| h.app.cur().shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Stack")).map(|s| s.id).collect::<Vec<_>>();
+    assert_eq!(members(&h).len(), 3);
+    // Click one unit of the stack: the whole stack is selected, and copying takes all of it.
+    h.app.selection.clear();
+    h.app.select_shape(id, false);
+    assert_eq!(h.app.selected_shapes().len(), 3, "{:?}", h.app.selection);
+    h.events.push(Event::Copy);
+    h.frame();
+    assert_eq!(h.app.clipboard.0.len(), 3);
+    h.app.new_page();
+    h.frame();
+    h.events.push(Event::Paste("x".into()));
+    h.frame();
+    let page = h.app.cur();
+    assert_eq!(page.shapes.len(), 3);
+    let groups: std::collections::HashSet<_> = page.shapes.iter().map(|s| s.group).collect();
+    assert_eq!(groups.len(), 1, "one group: {groups:?}");
+    assert!(groups.iter().next().unwrap().is_some());
+    // Clicking one unit on the new page selects all three again, and the stack still lists its address once.
+    let first = page.shapes[0].id;
+    h.app.selection.clear();
+    h.app.select_shape(first, false);
+    assert_eq!(h.app.selected_shapes().len(), 3);
+}
+
+#[test]
+fn the_port_channel_question_for_a_stack_is_shown_in_a_window_with_a_choice_per_extra_link() {
+    let mut h = Harness::new();
+    let mut ids = Vec::new();
+    for (x, y, stack, host) in [(300.0, 300.0, "core-a", "core-a-1"), (300.0, 360.0, "core-a", "core-a-2"), (800.0, 300.0, "dist-b", "dist-b-1"), (800.0, 360.0, "dist-b", "dist-b-2")] {
+        let id = h.app.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+        s.size = vec2(80.0, 50.0);
+        s.data = vec![DataField { label: "Stack".into(), value: stack.into() }, DataField { label: "Hostname".into(), value: host.into() }];
+        h.app.cur_mut().shapes.push(s);
+        ids.push(id);
+    }
+    let line = h.app.doc.alloc_id();
+    h.app.cur_mut().connectors.push(Connector::new(line, End::Shape { shape: ids[0] }, End::Shape { shape: ids[2] }, Routing::Straight));
+    h.app.selection = vec![Sel::Conn(line)];
+    h.app.bundle_selected_lines();
+    for _ in 0..3 {
+        h.frame();
+    }
+    let text = h.last_text.clone();
+    assert!(text.contains("core-a is a stack of 2 switches"), "{text}");
+    assert!(text.contains("dist-b is a stack of 2 switches"), "{text}");
+    assert!(text.contains("Where should each extra link go?") && text.contains("Link 2"), "{text}");
+    assert!(h.app.bundle_ask.is_some(), "still waiting for the answer");
+}

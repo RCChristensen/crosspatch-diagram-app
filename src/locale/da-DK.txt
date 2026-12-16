@@ -1343,6 +1343,36 @@ The folder {}	Mappen {}
 Move them	Flyt dem
 Not now	Ikke nu
 Put {} stencil(s) in a folder	Lagde {} stencil(s) i en mappe
+Showing the first {} of {}: type more of the name to narrow it down	Viser de første {} af {}: skriv mere af navnet for at indsnævre
+In front of lines	Foran linjer
+Draw the selected shapes over the lines, for example an oval around lines that make a port channel	Tegn de valgte figurer over linjerne, for eksempel en oval rundt om linjer, der danner en port channel
+Behind lines	Bag linjer
+Draw the selected shapes under the lines again (the usual)	Tegn de valgte figurer under linjerne igen (det sædvanlige)
+In front of the lines	Foran linjerne
+Behind the lines	Bag linjerne
+Port channel (bundle of lines)	Port channel (bundt af linjer)
+{} links	{} links
+Ring them with an oval	Ring dem ind med en oval
+Draws an oval round the lines, in front of them, when you choose a number above	Tegner en oval rundt om linjerne, foran dem, når du vælger et antal ovenfor
+Back to one link	Tilbage til ét link
+Turn this line into several side by side (two links, three links...), like a port channel; each can be given its own port names	Gør denne linje til flere side om side (to links, tre links...), som en port channel; hver kan få sine egne portnavne
+Port channel of {} links	Port channel med {} links
+Port channel: select one line first	Port channel: vælg først én linje
+Make a port channel (2 links)	Lav en port channel (2 links)
+Bundle these {} lines as a port channel	Saml de {} linjer som en port channel
+One line becomes two side by side with an oval round them; several lines between the same two devices are merged into one bundle. More links: Connector > Port channel	Én linje bliver til to side om side med en oval rundt om; flere linjer mellem de samme to enheder samles i ét bundt. Flere links: Forbindelse > Port channel
+Bundled {} lines as a port channel	Samlede {} linjer som en port channel
+Port channel: select a line first	Port channel: vælg først en linje
+Port channel: select two or more lines between the same two devices	Port channel: vælg to eller flere linjer mellem de samme to enheder
+Ungrouped (the groups inside it stay)	Gruppering opløst (grupperne indeni bliver)
+Grouped (the groups inside it stay)	Grupperet (grupperne indeni bliver)
+Set up the port channel	Opsæt port channel
+{} is a stack of {} switches ({}). The first link is on {}.	{} er en stak med {} switche ({}). Det første link sidder på {}.
+Where should each extra link go?	Hvor skal hvert ekstra link hen?
+Link {}	Link {}
+the same device	samme enhed
+Make the port channel	Lav port channel
+Switch {}	Switch {}
 # Status bar
 Page {} of {} = Side {} af {}
 {} items selected = {} elementer markeret

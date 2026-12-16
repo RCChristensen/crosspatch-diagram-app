@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.9.8 (installer `dist/Diagram++-0.9.8.dmg`, tag `v0.9.8`, 2026-12-15)
+
+Security-relevant changes since 0.9.7 (details: `REMAINING-ISSUES.md` item 94). **No new library, no network code, no `unsafe`, no new entitlement, no file or system access added.** Drawing and panel behaviour only: port channels (extra lines and an oval made from the line's own ends), a draw-order setting per shape, groups of groups, spaces kept while typing, a fix to the colour swatch popup, search and version-stamp fixes in the Shapes panel, and a window asking which switch of a stack an extra link should use. New optional fields in the saved drawing (`over_lines`, `bundle_of`, `bundle_at`, `outer_group` on shapes; `bundle_of`, `group` on lines) are left out of the file when unused and read with a default. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 756 tests and the three language hunts: clean.
+
 ## 0.9.7 (installer `dist/Diagram++-0.9.7.dmg`, tag `v0.9.7`, 2026-12-15)
 
 Security-relevant changes since 0.9.6 (details: `REMAINING-ISSUES.md` item 93). **No new library, no network code, no `unsafe`, no new entitlement.** Two built-in stencil files were added by the person (Dell EMC, Dell PowerEdge rack servers and XR) and their checksums put in `installer/bundled-stencils.sha256`, which the installer script still checks. Everything else is drawing and panel behaviour: lines can belong to groups, page tabs can be dragged, the Shapes panel has a Dell folder and asks where newly imported stencils should go, two new sets of icons are drawn in code, and the status bar buttons moved. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 739 tests and the three language hunts: clean.

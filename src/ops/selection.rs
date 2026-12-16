@@ -80,7 +80,14 @@ impl App {
         let mut out: Vec<u64> = Vec::new();
         for id in ids {
             if let Some(s) = page.shape(*id) {
-                if let Some(g) = s.group {
+                if let Some(g) = s.outer_group {
+                    // A group of groups (a stack and its module): all of it.
+                    for o in page.shapes.iter().filter(|o| o.outer_group == Some(g)) {
+                        if !out.contains(&o.id) {
+                            out.push(o.id);
+                        }
+                    }
+                } else if let Some(g) = s.group {
                     for o in page.shapes.iter().filter(|o| o.group == Some(g)) {
                         if !out.contains(&o.id) {
                             out.push(o.id);

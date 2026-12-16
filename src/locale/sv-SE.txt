@@ -1343,6 +1343,36 @@ The folder {}	Mappen {}
 Move them	Flytta dem
 Not now	Inte nu
 Put {} stencil(s) in a folder	Lade {} stencil(er) i en mapp
+Showing the first {} of {}: type more of the name to narrow it down	Visar de första {} av {}: skriv mer av namnet för att begränsa
+In front of lines	Framför linjer
+Draw the selected shapes over the lines, for example an oval around lines that make a port channel	Rita de markerade formerna över linjerna, till exempel en oval runt linjer som bildar en portkanal
+Behind lines	Bakom linjer
+Draw the selected shapes under the lines again (the usual)	Rita de markerade formerna under linjerna igen (det vanliga)
+In front of the lines	Framför linjerna
+Behind the lines	Bakom linjerna
+Port channel (bundle of lines)	Portkanal (knippe av linjer)
+{} links	{} länkar
+Ring them with an oval	Ringa in dem med en oval
+Draws an oval round the lines, in front of them, when you choose a number above	Ritar en oval runt linjerna, framför dem, när du väljer ett antal ovan
+Back to one link	Tillbaka till en länk
+Turn this line into several side by side (two links, three links...), like a port channel; each can be given its own port names	Gör den här linjen till flera bredvid varandra (två länkar, tre länkar...), som en portkanal; varje kan få egna portnamn
+Port channel of {} links	Portkanal med {} länkar
+Port channel: select one line first	Portkanal: markera en linje först
+Make a port channel (2 links)	Gör en portkanal (2 länkar)
+Bundle these {} lines as a port channel	Knyt ihop de {} linjerna som en portkanal
+One line becomes two side by side with an oval round them; several lines between the same two devices are merged into one bundle. More links: Connector > Port channel	En linje blir två bredvid varandra med en oval runt; flera linjer mellan samma två enheter slås ihop till ett knippe. Fler länkar: Anslutning > Portkanal
+Bundled {} lines as a port channel	Knöt ihop {} linjer som en portkanal
+Port channel: select a line first	Portkanal: markera en linje först
+Port channel: select two or more lines between the same two devices	Portkanal: markera två eller fler linjer mellan samma två enheter
+Ungrouped (the groups inside it stay)	Grupperingen upplöst (grupperna inuti finns kvar)
+Grouped (the groups inside it stay)	Grupperat (grupperna inuti finns kvar)
+Set up the port channel	Ställ in portkanalen
+{} is a stack of {} switches ({}). The first link is on {}.	{} är en stack med {} switchar ({}). Första länken sitter på {}.
+Where should each extra link go?	Vart ska varje extra länk gå?
+Link {}	Länk {}
+the same device	samma enhet
+Make the port channel	Skapa portkanalen
+Switch {}	Switch {}
 # Status bar
 Page {} of {} = Sida {} av {}
 {} items selected = {} objekt markerade

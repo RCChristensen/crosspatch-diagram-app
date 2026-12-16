@@ -280,7 +280,7 @@ impl App {
         let (label_w, value_w) = data_box_widths(ui);
         // The name shown on the device, right here: it follows the Hostname when one is typed, and can be typed over for something else.
         if let Some(s) = self.cur().shape(id).filter(|s| crate::multifield::takes_data(s)) {
-            let shown = crate::multifield::first_line(s);
+            let shown = crate::multifield::raw_first_line(s);
             let mut name = shown.clone();
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = DATA_BOX_GAP;
@@ -296,7 +296,7 @@ impl App {
                     self.dirty = true;
                 }
                 if let Some(s) = self.cur_mut().shape_mut(id) {
-                    crate::multifield::set_first_line(s, name.trim_end());
+                    crate::multifield::set_first_line(s, &name);
                 }
             }
         }

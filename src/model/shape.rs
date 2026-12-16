@@ -28,6 +28,19 @@ pub struct Shape {
     /// Put the label underneath the shape (icons).
     #[serde(default)]
     pub text_below: bool,
+    /// A second, outer group: a stack of switches (one group) grouped with its expansion module keeps its own group and also belongs to this one. Ungroup takes
+    /// the outer one off first. (Visio files hold one level of groups, so a saved .vsdx keeps the inner group and not this.)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outer_group: Option<u64>,
+    /// Where along the line an oval round a port channel sits, as a fraction of the line's length (None: the middle); slid with the pointer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle_at: Option<f32>,
+    /// The oval round a port channel: the number of the line the bundle is made on (it goes when the bundle does).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle_of: Option<u64>,
+    /// Drawn in front of the lines (an oval ringing a bundle of lines); the usual is behind them, so a line is never hidden by a shape.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub over_lines: bool,
     /// Shape data: custom fields such as IP address or serial number.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub data: Vec<DataField>,
@@ -247,6 +260,10 @@ impl Shape {
             paths: Vec::new(),
             images: Vec::new(),
             text_below: false,
+            over_lines: false,
+            outer_group: None,
+            bundle_at: None,
+            bundle_of: None,
             data: Vec::new(),
             layer: None,
             page_link: None,

@@ -1,0 +1,663 @@
+//! A port channel (link aggregation): one line turned into a bundle of several that run side by side, with an oval round them to mark the bundle. The extra lines
+//! are copies of the first that follow its route (the same way the lines drawn from neighbor data for a dual uplink do), so they stay together when anything moves.
+
+use crate::app::*;
+use crate::model::*;
+use eframe::egui::{Pos2, vec2};
+
+/// How far apart the lines of a bundle run (pixels).
+const GAP: f32 = 7.0;
+/// The most lines a bundle can have.
+pub const MAX_LINKS: usize = 16;
+
+/// Where each extra line (the 2nd, 3rd...) runs, as its sideways distance from the first: alternately to one side and the other, so the bundle is centred on the
+/// original line.
+pub fn offsets(links: usize) -> Vec<f32> {
+    (1..links.clamp(1, MAX_LINKS)).map(|j| if j % 2 == 1 { j.div_ceil(2) as f32 * GAP } else { -((j / 2) as f32) * GAP }).collect()
+}
+
+/// The answer to the stack question: the switches at each end and, for each extra link, which one it uses at each end.
+pub type StackPicks<'a> = (&'a [(u64, String)], &'a [(u64, String)], &'a [(usize, usize)]);
+
+/// The question asked before a port channel is made on a line whose end is a stack: which switch of the stack each extra link should come from.
+#[derive(Clone, Debug)]
+pub struct BundleAsk {
+    pub lead: u64,
+    pub links: usize,
+    pub ring: bool,
+    /// The switches at each end (more than one for a stack, one for an ordinary device) with a name to show for each.
+    pub a_units: Vec<(u64, String)>,
+    pub b_units: Vec<(u64, String)>,
+    /// For each extra link: which switch (a place in the lists above) it uses at each end.
+    pub picks: Vec<(usize, usize)>,
+    /// The names of the devices at each end, for the question.
+    pub a_name: String,
+    pub b_name: String,
+}
+
+impl App {
+    /// The name that makes two units "the same device": a stack's name for each of its units, otherwise the shape itself.
+    fn device_key(&self, shape: u64) -> String {
+        self.cur().shape(shape).and_then(|s| s.data.iter().find(|d| d.label == "Stack" && !d.value.is_empty()).map(|d| format!("stack:{}", d.value))).unwrap_or_else(|| format!("shape:{shape}"))
+    }
+
+    /// The switches a device is made of: every unit of its stack, top to bottom (one entry for an ordinary device), each with a name to show.
+    pub fn stack_units(&self, shape: u64) -> Vec<(u64, String)> {
+        let page = self.cur();
+        let Some(me) = page.shape(shape) else { return Vec::new() };
+        let name_of = |s: &Shape, k: usize| {
+            let host = s.data.iter().find(|d| d.label == "Hostname" && !d.value.trim().is_empty()).map(|d| d.value.trim().to_string());
+            host.or_else(|| Some(s.text.lines().next().unwrap_or("").trim().to_string()).filter(|t| !t.is_empty())).unwrap_or_else(|| crate::locale::tf("Switch {}", &[&(k + 1)]))
+        };
+        let Some(stack) = me.data.iter().find(|d| d.label == "Stack" && !d.value.is_empty()).map(|d| d.value.clone()) else { return vec![(shape, name_of(me, 0))] };
+        let mut units: Vec<&Shape> = page.shapes.iter().filter(|s| s.data.iter().any(|d| d.label == "Stack" && d.value == stack)).collect();
+        units.sort_by(|a, b| a.center.y.total_cmp(&b.center.y).then(a.center.x.total_cmp(&b.center.x)));
+        units.iter().enumerate().map(|(k, s)| (s.id, name_of(s, k))).collect()
+    }
+
+    /// The name of the device at a line's end, for the question: its stack's name, or its label.
+    fn end_device_name(&self, shape: u64) -> String {
+        let Some(s) = self.cur().shape(shape) else { return String::new() };
+        s.data.iter().find(|d| d.label == "Stack" && !d.value.is_empty()).map(|d| d.value.clone()).or_else(|| s.data.iter().find(|d| d.label == "Hostname" && !d.value.trim().is_empty()).map(|d| d.value.trim().to_string())).unwrap_or_else(|| s.text.lines().next().unwrap_or("").trim().to_string())
+    }
+
+    /// The one action behind the "Port channel" buttons: one selected line becomes a bundle of 2; two or more selected lines between the same two devices are merged into
+    /// one bundle (lines between the same two units become side-by-side lines, each keeping its own labels and port names; lines between the units of two stacks stay
+    /// exactly where they are and only get the oval).
+    pub fn bundle_selected_lines(&mut self) {
+        let lines = self.selected_conns();
+        match lines.len() {
+            0 => self.status = "Port channel: select a line first".into(),
+            1 => {
+                let ring = self.bundle_ring;
+                self.make_port_channel(2, ring);
+            }
+            n => {
+                let page = self.cur();
+                // Page order decides which is the first.
+                let ordered: Vec<&Connector> = page.connectors.iter().filter(|c| lines.contains(&c.id)).collect();
+                let exact = |c: &Connector| c.from.glued_shape().zip(c.to.glued_shape()).map(|(a, b)| (a.min(b), a.max(b)));
+                let keyed = |c: &Connector| {
+                    c.from.glued_shape().zip(c.to.glued_shape()).map(|(a, b)| {
+                        let (ka, kb) = (self.device_key(a), self.device_key(b));
+                        if ka <= kb { (ka, kb) } else { (kb, ka) }
+                    })
+                };
+                let first_key = keyed(ordered[0]);
+                if first_key.is_none() || ordered.iter().any(|c| keyed(c) != first_key) {
+                    self.status = "Port channel: select two or more lines between the same two devices".into();
+                    return;
+                }
+                let first_exact = exact(ordered[0]);
+                let same_units = ordered.iter().all(|c| exact(c) == first_exact);
+                let lead = ordered[0].id;
+                if !same_units {
+                    // Between the units of stacks (switch 1 to switch 1, switch 2 to switch 2): the lines stay as they are; they only become one bundle with an oval.
+                    let others: Vec<u64> = ordered[1..].iter().map(|c| c.id).collect();
+                    self.checkpoint();
+                    for c in self.cur_mut().connectors.iter_mut().filter(|c| others.contains(&c.id)) {
+                        c.bundle_of = Some((lead, false));
+                    }
+                    self.cur_mut().shapes.retain(|s| s.bundle_of != Some(lead));
+                    if self.bundle_ring {
+                        self.add_bundle_oval(lead);
+                    }
+                    self.selection = vec![Sel::Conn(lead)];
+                    self.status = crate::locale::tf("Bundled {} lines as a port channel", &[&n]);
+                    return;
+                }
+                // What the other lines say (their text and port names), to put on the new side-by-side lines in the same order.
+                let said: Vec<(String, String, String)> = ordered[1..].iter().map(|c| (c.text.clone(), c.start_label.clone(), c.end_label.clone())).collect();
+                let gone: Vec<u64> = ordered[1..].iter().map(|c| c.id).collect();
+                self.checkpoint();
+                self.cur_mut().connectors.retain(|c| !gone.contains(&c.id));
+                self.selection = vec![Sel::Conn(lead)];
+                let before = self.undo.len();
+                let ring = self.bundle_ring;
+                self.build_port_channel(lead, n, ring, None);
+                // build_port_channel made its own undo step; drop it so that one undo takes back the whole merge.
+                if self.undo.len() > before {
+                    self.undo.pop();
+                }
+                let followers: Vec<u64> = self.cur().connectors.iter().filter(|c| c.parallel.is_some_and(|(l, _)| l == lead)).map(|c| c.id).collect();
+                for (id, (text, start, end)) in followers.iter().zip(said) {
+                    if let Some(c) = self.cur_mut().connectors.iter_mut().find(|c| c.id == *id) {
+                        (c.text, c.start_label, c.end_label) = (text, start, end);
+                    }
+                }
+                self.selection = vec![Sel::Conn(lead)];
+                self.status = crate::locale::tf("Bundled {} lines as a port channel", &[&n]);
+            }
+        }
+    }
+
+    /// The line a bundle is made on: the selected line, or the line it runs beside (or is bundled with).
+    fn bundle_lead(&self) -> Option<u64> {
+        let [Sel::Conn(id)] = self.selection[..] else { return None };
+        let c = self.cur().connector(id)?;
+        let lead = c.parallel.map(|(lead, _)| lead).or(c.bundle_of.map(|(lead, _)| lead)).unwrap_or(id);
+        Some(lead).filter(|l| self.cur().connector(*l).is_some())
+    }
+
+    /// An end of a line moved to the point `at`: still on the same device (at the nearest spot of its outline), or loose where it is.
+    fn shifted_end(&self, end: &End, at: Pos2) -> End {
+        match *end {
+            End::Shape { shape } | End::Point { shape, .. } | End::Edge { shape, .. } => match self.cur().shape(shape) {
+                Some(s) => {
+                    let (_, _, fx, fy) = s.nearest_edge(at);
+                    End::Edge { shape, fx, fy }
+                }
+                None => *end,
+            },
+            End::Free(_) => End::Free(at),
+            End::Line { .. } => *end,
+        }
+    }
+
+    /// How many lines the bundle on the selected line has now (1 for a plain line).
+    pub fn bundle_size(&self) -> usize {
+        self.bundle_lead().map_or(1, |lead| 1 + self.cur().connectors.iter().filter(|c| c.parallel.is_some_and(|(l, _)| l == lead) || c.bundle_of.is_some_and(|(l, _)| l == lead)).count())
+    }
+
+    /// Make the selected line a bundle of `links` lines (2 or more), or take the bundle back to a single line (1). `ring` adds an oval round the bundle. An
+    /// existing bundle on the line is rebuilt, so this can be used to change the number. When an end of the line is a stack of switches this first asks which
+    /// switch each extra link should come from.
+    pub fn make_port_channel(&mut self, links: usize, ring: bool) {
+        let Some(lead) = self.bundle_lead() else {
+            self.status = "Port channel: select one line first".into();
+            return;
+        };
+        let links = links.clamp(1, MAX_LINKS);
+        if links >= 2
+            && let Some(first) = self.cur().connector(lead)
+            && let (Some(a), Some(b)) = (first.from.glued_shape(), first.to.glued_shape())
+        {
+            let (a_units, b_units) = (self.stack_units(a), self.stack_units(b));
+            if a_units.len() >= 2 || b_units.len() >= 2 {
+                // The extra links start on the next switch after the first line's, round and round.
+                let at = |units: &[(u64, String)], shape: u64| units.iter().position(|u| u.0 == shape).unwrap_or(0);
+                let (ia, ib) = (at(&a_units, a), at(&b_units, b));
+                let picks = (0..links - 1).map(|j| ((ia + 1 + j) % a_units.len().max(1), (ib + 1 + j) % b_units.len().max(1))).collect();
+                self.bundle_ask = Some(BundleAsk { lead, links, ring, a_name: self.end_device_name(a), b_name: self.end_device_name(b), a_units, b_units, picks });
+                return;
+            }
+        }
+        self.build_port_channel(lead, links, ring, None);
+    }
+
+    /// Build (or take back) the bundle on `lead`. `units` is the stack answer: the switches at each end and, for each extra link, which one it uses.
+    pub fn build_port_channel(&mut self, lead: u64, links: usize, ring: bool, units: Option<StackPicks>) {
+        let links = links.clamp(1, MAX_LINKS);
+        self.checkpoint();
+        // Whatever bundle is there goes first: the extra lines (the ones it made) and the oval; lines that were only grouped in it are let go.
+        let page = self.cur_mut();
+        let old: Vec<u64> = page.connectors.iter().filter(|c| c.parallel.is_some_and(|(l, _)| l == lead) || c.bundle_of == Some((lead, true))).map(|c| c.id).collect();
+        page.connectors.retain(|c| !old.contains(&c.id));
+        for c in page.connectors.iter_mut().filter(|c| c.bundle_of.is_some_and(|(l, _)| l == lead)) {
+            c.bundle_of = None;
+        }
+        page.shapes.retain(|s| s.bundle_of != Some(lead));
+        self.selection = vec![Sel::Conn(lead)];
+        if links < 2 {
+            self.status = "Back to one link".into();
+            return;
+        }
+        let Some(first) = self.cur().connector(lead).cloned() else { return };
+        let offs = offsets(links);
+        let ((a, da), (b, db)) = self.cur().connector_ends(&first);
+        // Each extra line's two ends sit a little way along the side of the device from the first line's, on the line's own left or right.
+        let (na, nb) = (vec2(-da.y, da.x), vec2(db.y, -db.x));
+        for (k, off) in offs.iter().enumerate() {
+            let mut c = first.clone();
+            // At a stack, the extra link leaves from the switch that was picked for it; otherwise from beside the first line's end.
+            let (from_unit, to_unit) = match units {
+                Some((au, bu, picks)) => {
+                    let (pa, pb) = picks.get(k).copied().unwrap_or((0, 0));
+                    (if au.len() >= 2 { au.get(pa).map(|u| u.0) } else { None }, if bu.len() >= 2 { bu.get(pb).map(|u| u.0) } else { None })
+                }
+                None => (None, None),
+            };
+            c.from = match from_unit {
+                Some(u) => End::Shape { shape: u },
+                None => self.shifted_end(&first.from, a + na * *off),
+            };
+            c.to = match to_unit {
+                Some(u) => End::Shape { shape: u },
+                None => self.shifted_end(&first.to, b + nb * *off),
+            };
+            c.id = self.doc.alloc_id();
+            // The extra lines carry no label of their own.
+            c.text.clear();
+            c.start_label.clear();
+            c.end_label.clear();
+            c.label_at = None;
+            c.start_label_at = None;
+            c.end_label_at = None;
+            c.waypoints.clear();
+            c.snap_undo = None;
+            c.bundle_end = None;
+            if from_unit.is_some() || to_unit.is_some() {
+                // Its own route and ends (from a different switch of a stack): bundled with the first line, not drawn along it.
+                c.parallel = None;
+                c.bundle_of = Some((lead, true));
+            } else {
+                // The first line's route, a little to the side.
+                c.parallel = Some((lead, off.abs()));
+                c.bundle_of = None;
+            }
+            self.cur_mut().connectors.push(c);
+        }
+        if ring {
+            self.add_bundle_oval(lead);
+        }
+        self.status = crate::locale::tf("Port channel of {} links", &[&links]);
+    }
+
+    /// The oval round the bundle on `lead`, in front of the lines, at the middle of the line.
+    fn add_bundle_oval(&mut self, lead: u64) {
+        let Some(first) = self.cur().connector(lead).cloned() else { return };
+        let id = self.doc.alloc_id();
+        let mut oval = Shape::new(id, ShapeKind::Ellipse, Pos2::ZERO);
+        oval.size = vec2(16.0, 24.0);
+        oval.style.no_fill = true;
+        oval.style.line = first.style.line;
+        oval.style.line_width = 1.5;
+        oval.text.clear();
+        oval.over_lines = true;
+        oval.bundle_of = Some(lead);
+        self.cur_mut().shapes.push(oval);
+        self.place_bundle_oval(id);
+    }
+
+    /// The window that asks which switch of a stack each extra link should come from.
+    pub fn bundle_ask_ui(&mut self, ctx: &eframe::egui::Context) {
+        let Some(mut ask) = self.bundle_ask.take() else { return };
+        if self.cur().connector(ask.lead).is_none() {
+            return;
+        }
+        let (mut make, mut cancel) = (false, false);
+        let mut open = true;
+        crate::app::window("Set up the port channel").open(&mut open).collapsible(false).resizable(false).default_width(420.0).pivot(eframe::egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            let units_line = |units: &[(u64, String)]| units.iter().map(|u| u.1.as_str()).collect::<Vec<_>>().join(", ");
+            for (name, units, first_unit) in [(&ask.a_name, &ask.a_units, self.cur().connector(ask.lead).and_then(|c| c.from.glued_shape())), (&ask.b_name, &ask.b_units, self.cur().connector(ask.lead).and_then(|c| c.to.glued_shape()))] {
+                if units.len() >= 2 {
+                    let on = first_unit.and_then(|f| units.iter().find(|u| u.0 == f)).map(|u| u.1.clone()).unwrap_or_default();
+                    ui.label(crate::locale::tf("{} is a stack of {} switches ({}). The first link is on {}.", &[name, &units.len(), &units_line(units), &on]));
+                }
+            }
+            ui.label(eframe::egui::RichText::new(&*crate::locale::t("Where should each extra link go?")).strong());
+            eframe::egui::Grid::new("bundle-picks").num_columns(3).spacing([8.0, 6.0]).show(ui, |ui| {
+                for (j, pick) in ask.picks.iter_mut().enumerate() {
+                    ui.label(crate::locale::tf("Link {}", &[&(j + 2)]));
+                    for (side, units, p) in [(0, &ask.a_units, &mut pick.0), (1, &ask.b_units, &mut pick.1)] {
+                        if units.len() >= 2 {
+                            let shown = units.get(*p).map(|u| u.1.clone()).unwrap_or_default();
+                            eframe::egui::ComboBox::from_id_salt(("bundle-pick", j, side)).selected_text(shown).show_ui(ui, |ui| {
+                                for (k, u) in units.iter().enumerate() {
+                                    ui.selectable_value(p, k, &u.1);
+                                }
+                            });
+                        } else {
+                            ui.label(&*crate::locale::t("the same device"));
+                        }
+                    }
+                    ui.end_row();
+                }
+            });
+            ui.horizontal(|ui| {
+                if ui.add(primary_button(&*crate::locale::t("Make the port channel"))).clicked() {
+                    make = true;
+                }
+                if ui.button(&*crate::locale::t("Cancel")).clicked() {
+                    cancel = true;
+                }
+            });
+        });
+        if make {
+            let (a, b, picks) = (ask.a_units.clone(), ask.b_units.clone(), ask.picks.clone());
+            self.build_port_channel(ask.lead, ask.links, ask.ring, Some((&a, &b, &picks)));
+        } else if !cancel && open {
+            self.bundle_ask = Some(ask);
+        }
+    }
+}
+
+impl App {
+    /// Put the oval round a port channel on its line: at its place along the line, turned to run across the lines, centred on the bundle and as long as the bundle is wide.
+    pub fn place_bundle_oval(&mut self, oval: u64) {
+        let Some((lead, f)) = self.cur().shape(oval).and_then(|s| s.bundle_of.map(|l| (l, s.bundle_at.filter(|f| f.is_finite()).unwrap_or(0.5).clamp(0.02, 0.98)))) else { return };
+        let page = self.cur();
+        let Some(lead_conn) = page.connector(lead) else { return };
+        let path = page.connector_path(lead_conn);
+        if path.len() < 2 {
+            return;
+        }
+        let at = crate::model::polyline_at(&path, f);
+        let angle = tangent_at(&path, at);
+        let normal = vec2(-angle.sin(), angle.cos());
+        // Where each line of the bundle is at this place along it.
+        let mut across: Vec<f32> = vec![0.0];
+        for c in page.connectors.iter().filter(|c| c.parallel.is_some_and(|(l, _)| l == lead) || c.bundle_of.is_some_and(|(l, _)| l == lead)) {
+            let p = page.connector_path(c);
+            if p.len() >= 2 {
+                across.push((crate::model::polyline_at(&p, f) - at).dot(normal));
+            }
+        }
+        let (lo, hi) = across.iter().fold((f32::MAX, f32::MIN), |(lo, hi), v| (lo.min(*v), hi.max(*v)));
+        if let Some(s) = self.cur_mut().shape_mut(oval) {
+            s.center = at + normal * ((lo + hi) / 2.0);
+            s.angle = angle.to_degrees();
+            s.size = vec2(s.size.x.max(8.0), hi - lo + 18.0);
+        }
+    }
+
+    /// Keep every port-channel oval on its line (they follow the lines when devices move).
+    pub fn refresh_bundle_ovals(&mut self) {
+        // An oval whose line has been deleted goes with it.
+        if self.cur().shapes.iter().any(|s| s.bundle_of.is_some_and(|l| self.cur().connector(l).is_none())) {
+            let page = self.cur_mut();
+            let alive: std::collections::HashSet<u64> = page.connectors.iter().map(|c| c.id).collect();
+            page.shapes.retain(|s| s.bundle_of.is_none_or(|l| alive.contains(&l)));
+        }
+        let ovals: Vec<u64> = self.cur().shapes.iter().filter(|s| s.bundle_of.is_some()).map(|s| s.id).collect();
+        for id in ovals {
+            self.place_bundle_oval(id);
+        }
+    }
+
+    /// An oval dragged: it slides along its line to the spot nearest where it was dragged to, and stays on the line.
+    pub fn slide_bundle_oval(&mut self, oval: u64) {
+        let Some((lead, at)) = self.cur().shape(oval).and_then(|s| s.bundle_of.map(|l| (l, s.center))) else { return };
+        let Some(c) = self.cur().connector(lead) else { return };
+        let path = self.cur().connector_path(c);
+        if path.len() < 2 {
+            return;
+        }
+        let f = crate::model::polyline_fraction(&path, at);
+        if let Some(s) = self.cur_mut().shape_mut(oval) {
+            s.bundle_at = Some(f);
+        }
+        self.place_bundle_oval(oval);
+    }
+}
+
+/// The direction (radians) of the line at the point `at` on it.
+fn tangent_at(path: &[Pos2], at: Pos2) -> f32 {
+    let mut best = (f32::MAX, 0.0);
+    for w in path.windows(2) {
+        let (a, b) = (w[0], w[1]);
+        let ab = b - a;
+        let len2 = ab.length_sq();
+        if len2 <= f32::EPSILON {
+            continue;
+        }
+        let t = ((at - a).dot(ab) / len2).clamp(0.0, 1.0);
+        let d = at.distance(a + ab * t);
+        if d < best.0 {
+            best = (d, ab.y.atan2(ab.x));
+        }
+    }
+    best.1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use eframe::egui::pos2;
+
+    fn app_with_line() -> (App, u64) {
+        let mut a = App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::blank();
+        let mk = |a: &mut App, x: f32| {
+            let id = a.doc.alloc_id();
+            let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, 300.0));
+            s.size = vec2(80.0, 60.0);
+            a.cur_mut().shapes.push(s);
+            id
+        };
+        let (l, r) = (mk(&mut a, 100.0), mk(&mut a, 500.0));
+        let id = a.doc.alloc_id();
+        let mut c = Connector::new(id, End::Shape { shape: l }, End::Shape { shape: r }, Routing::Straight);
+        c.start_label = "Gi1/0/1".into();
+        c.text = "uplink".into();
+        a.cur_mut().connectors.push(c);
+        a.selection = vec![Sel::Conn(id)];
+        (a, id)
+    }
+
+    #[test]
+    fn the_extra_lines_of_a_bundle_run_on_both_sides_of_the_first_line() {
+        assert_eq!(offsets(1), Vec::<f32>::new());
+        assert_eq!(offsets(2), [7.0]);
+        assert_eq!(offsets(3), [7.0, -7.0]);
+        assert_eq!(offsets(4), [7.0, -7.0, 14.0]);
+        assert_eq!(offsets(99).len(), MAX_LINKS - 1, "never more than the limit");
+    }
+
+    #[test]
+    fn one_button_bundles_a_single_line_into_two_or_merges_selected_lines_keeping_their_port_names() {
+        // One line: a bundle of 2.
+        let (mut a, _lead) = app_with_line();
+        a.bundle_selected_lines();
+        assert_eq!(a.bundle_size(), 2);
+        // Two lines already drawn between the same devices: merged into one bundle, each keeping its port names.
+        let (mut a, first) = app_with_line();
+        let (l, r) = {
+            let c = a.cur().connector(first).unwrap();
+            (c.from.glued_shape().unwrap(), c.to.glued_shape().unwrap())
+        };
+        let second = a.doc.alloc_id();
+        let mut c2 = Connector::new(second, End::Shape { shape: l }, End::Shape { shape: r }, Routing::Straight);
+        c2.start_label = "Gi1/0/2".into();
+        c2.end_label = "Gi1/0/9".into();
+        a.cur_mut().connectors.push(c2);
+        a.selection = vec![Sel::Conn(first), Sel::Conn(second)];
+        a.bundle_selected_lines();
+        assert_eq!(a.bundle_size(), 2, "{}", a.status);
+        let page = a.cur();
+        assert!(page.connector(second).is_none(), "the second line was folded into the bundle");
+        let side = page.connectors.iter().find(|c| c.parallel.is_some()).unwrap();
+        assert_eq!((side.start_label.as_str(), side.end_label.as_str()), ("Gi1/0/2", "Gi1/0/9"), "it kept its own port names");
+        assert_eq!(page.connector(first).unwrap().start_label, "Gi1/0/1");
+        assert!(page.shapes.iter().any(|s| s.bundle_of == Some(first)));
+        // The whole merge is one undo step.
+        a.do_undo();
+        assert_eq!(a.cur().connectors.len(), 2);
+        assert!(a.cur().connector(second).is_some() && a.cur().connectors.iter().all(|c| c.parallel.is_none()));
+        // Lines that do not join the same two devices are refused, and nothing changes.
+        let (mut a, first) = app_with_line();
+        let other = a.add_shape(ShapeKind::Switch, pos2(300.0, 600.0));
+        let l = a.cur().connector(first).unwrap().from.glued_shape().unwrap();
+        let stray = a.doc.alloc_id();
+        a.cur_mut().connectors.push(Connector::new(stray, End::Shape { shape: l }, End::Shape { shape: other }, Routing::Straight));
+        a.selection = vec![Sel::Conn(first), Sel::Conn(stray)];
+        a.bundle_selected_lines();
+        assert_eq!(a.cur().connectors.len(), 2);
+        assert!(a.status.contains("same two devices"), "{}", a.status);
+        // No line selected: says so.
+        a.selection.clear();
+        a.bundle_selected_lines();
+        assert!(a.status.contains("select a line"), "{}", a.status);
+    }
+
+    /// Two stacks of two switches facing each other, and a line from the top switch of one to the top switch of the other.
+    fn two_stacks() -> (App, [u64; 4], u64) {
+        let mut a = App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::blank();
+        let mut ids = [0u64; 4];
+        for (k, (x, y, stack, host)) in [(100.0, 200.0, "sw-a", "sw-a-1"), (100.0, 260.0, "sw-a", "sw-a-2"), (600.0, 200.0, "sw-b", "sw-b-1"), (600.0, 260.0, "sw-b", "sw-b-2")].into_iter().enumerate() {
+            let id = a.doc.alloc_id();
+            let mut sh = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+            sh.size = vec2(80.0, 50.0);
+            sh.text = host.into();
+            sh.data = vec![DataField { label: "Stack".into(), value: stack.into() }, DataField { label: "Hostname".into(), value: host.into() }];
+            a.cur_mut().shapes.push(sh);
+            ids[k] = id;
+        }
+        let line = a.doc.alloc_id();
+        let mut c = Connector::new(line, End::Shape { shape: ids[0] }, End::Shape { shape: ids[2] }, Routing::Straight);
+        c.start_label = "Gi1/0/1".into();
+        a.cur_mut().connectors.push(c);
+        a.selection = vec![Sel::Conn(line)];
+        (a, ids, line)
+    }
+
+    #[test]
+    fn making_a_second_line_at_a_stack_asks_which_switch_it_should_come_from() {
+        let (mut a, ids, lead) = two_stacks();
+        a.make_port_channel(2, true);
+        let ask = a.bundle_ask.clone().expect("a stack at the end asks first");
+        assert_eq!(a.cur().connectors.len(), 1, "nothing is made until it is answered");
+        assert_eq!((ask.a_units.len(), ask.b_units.len(), ask.links), (2, 2, 2));
+        assert_eq!((ask.a_name.as_str(), ask.b_name.as_str()), ("sw-a", "sw-b"));
+        assert_eq!(ask.a_units[1].1, "sw-a-2", "units are named by their hostname, top to bottom");
+        assert_eq!(ask.picks, [(1, 1)], "the second link starts on the next switch at each end");
+        // Taking the default: switch 2 to switch 2, a line of its own bundled with the first, and the oval.
+        a.build_port_channel(ask.lead, ask.links, ask.ring, Some((&ask.a_units, &ask.b_units, &ask.picks)));
+        let page = a.cur();
+        assert_eq!(page.connectors.len(), 2);
+        let second = page.connectors.iter().find(|c| c.id != lead).unwrap();
+        assert_eq!((second.from.glued_shape(), second.to.glued_shape()), (Some(ids[1]), Some(ids[3])));
+        assert_eq!((second.bundle_of, second.parallel), (Some((lead, true)), None));
+        assert!(page.shapes.iter().any(|s| s.bundle_of == Some(lead)));
+        a.selection = vec![Sel::Conn(lead)];
+        assert_eq!(a.bundle_size(), 2);
+        // A different choice: the second link from switch 1 of the first stack to switch 2 of the other.
+        a.make_port_channel(2, false);
+        let ask = a.bundle_ask.clone().unwrap();
+        a.build_port_channel(ask.lead, 2, false, Some((&ask.a_units, &ask.b_units, &[(0, 1)])));
+        let second = a.cur().connectors.iter().find(|c| c.id != lead).unwrap();
+        assert_eq!((second.from.glued_shape(), second.to.glued_shape()), (Some(ids[0]), Some(ids[3])));
+        assert!(a.cur().shapes.iter().all(|s| s.bundle_of.is_none()), "no oval this time");
+        // Back to one link takes away the line the bundle made.
+        a.selection = vec![Sel::Conn(lead)];
+        a.build_port_channel(lead, 1, false, None);
+        assert_eq!(a.cur().connectors.len(), 1);
+        // Only one end a stack: only that end is asked about.
+        let (mut a, ids, lead) = two_stacks();
+        a.cur_mut().shapes.retain(|s| s.id != ids[3]);
+        a.cur_mut().shape_mut(ids[2]).unwrap().data.retain(|d| d.label != "Stack");
+        a.make_port_channel(3, true);
+        let ask = a.bundle_ask.clone().unwrap();
+        assert_eq!((ask.a_units.len(), ask.b_units.len(), ask.picks.len()), (2, 1, 2));
+        a.build_port_channel(lead, 3, true, Some((&ask.a_units, &ask.b_units, &ask.picks)));
+        assert_eq!(a.cur().connectors.len(), 3);
+        // A device that is not a stack does not ask.
+        let (mut a, ids, _) = two_stacks();
+        for id in ids {
+            a.cur_mut().shape_mut(id).unwrap().data.retain(|d| d.label != "Stack");
+        }
+        a.make_port_channel(2, true);
+        assert!(a.bundle_ask.is_none() && a.bundle_size() == 2);
+    }
+
+    #[test]
+    fn lines_between_the_units_of_two_stacks_are_bundled_where_they_are_with_only_an_oval_added() {
+        let (mut a, ids, first) = two_stacks();
+        let second = a.doc.alloc_id();
+        let mut c2 = Connector::new(second, End::Shape { shape: ids[1] }, End::Shape { shape: ids[3] }, Routing::Straight);
+        c2.start_label = "Gi2/0/1".into();
+        a.cur_mut().connectors.push(c2);
+        a.selection = vec![Sel::Conn(first), Sel::Conn(second)];
+        a.bundle_selected_lines();
+        let page = a.cur();
+        assert_eq!(page.connectors.len(), 2, "both lines stay: {}", a.status);
+        let c2 = page.connector(second).unwrap();
+        assert_eq!((c2.from.glued_shape(), c2.to.glued_shape(), c2.start_label.as_str()), (Some(ids[1]), Some(ids[3]), "Gi2/0/1"), "switch 2 to switch 2, untouched");
+        assert_eq!((c2.bundle_of, c2.parallel), (Some((first, false)), None));
+        let oval = page.shapes.iter().find(|s| s.bundle_of == Some(first)).expect("the oval");
+        assert!(oval.size.y > 40.0, "it spans both lines, which are 60 apart: {:?}", oval.size);
+        a.selection = vec![Sel::Conn(second)];
+        assert_eq!(a.bundle_size(), 2, "either line is the bundle");
+        // Back to one link lets the lines go; neither is deleted.
+        a.make_port_channel(1, false);
+        assert_eq!(a.cur().connectors.len(), 2);
+        assert!(a.cur().connectors.iter().all(|c| c.bundle_of.is_none()));
+        assert!(a.cur().shapes.iter().all(|s| s.bundle_of.is_none()));
+        // Lines between two different pairs of devices are still refused.
+        let (mut a, ids, first) = two_stacks();
+        let other = a.add_shape(ShapeKind::Switch, pos2(600.0, 600.0));
+        let stray = a.doc.alloc_id();
+        a.cur_mut().connectors.push(Connector::new(stray, End::Shape { shape: ids[1] }, End::Shape { shape: other }, Routing::Straight));
+        a.selection = vec![Sel::Conn(first), Sel::Conn(stray)];
+        a.bundle_selected_lines();
+        assert!(a.status.contains("same two devices") && a.cur().connectors.iter().all(|c| c.bundle_of.is_none()));
+    }
+
+    #[test]
+    fn the_oval_slides_along_its_line_follows_it_when_devices_move_and_is_copied_with_it() {
+        let (mut a, lead) = app_with_line();
+        a.make_port_channel(3, true);
+        let oval = a.cur().shapes.iter().find(|s| s.bundle_of == Some(lead)).unwrap().id;
+        let x = |a: &App| a.cur().shape(oval).unwrap().center.x;
+        assert!((x(&a) - 300.0).abs() < 1.0, "in the middle at first: {}", x(&a));
+        // Dragged toward the right-hand device (and off to one side): it ends on the line, nearer that device.
+        a.cur_mut().shape_mut(oval).unwrap().center = pos2(430.0, 380.0);
+        a.slide_bundle_oval(oval);
+        let o = a.cur().shape(oval).unwrap();
+        assert!(o.bundle_at.is_some_and(|f| f > 0.6), "{:?}", o.bundle_at);
+        assert!((o.center.y - 300.0).abs() < 12.0, "back on the line, not at the pointer: {:?}", o.center);
+        // The right-hand device moves: the oval stays at the same fraction of the (now longer) line.
+        let right = a.cur().connector(lead).unwrap().to.glued_shape().unwrap();
+        let f = a.cur().shape(oval).unwrap().bundle_at.unwrap();
+        a.cur_mut().shape_mut(right).unwrap().center = pos2(900.0, 300.0);
+        a.refresh_bundle_ovals();
+        let o = a.cur().shape(oval).unwrap();
+        assert!(o.center.x > 450.0 && (o.center.y - 300.0).abs() < 12.0, "it followed the line: {:?}", o.center);
+        assert_eq!(o.bundle_at, Some(f));
+        // A copy of the line and its oval is a bundle with its own oval.
+        a.selection = vec![Sel::Conn(lead), Sel::Shape(oval), Sel::Shape(right), Sel::Shape(a.cur().connector(lead).unwrap().from.glued_shape().unwrap())];
+        a.copy_selection();
+        a.paste();
+        let copies: Vec<&Shape> = a.cur().shapes.iter().filter(|s| s.bundle_of.is_some() && s.id != oval).collect();
+        assert_eq!(copies.len(), 1);
+        let new_lead = copies[0].bundle_of.unwrap();
+        assert_ne!(new_lead, lead);
+        assert!(a.cur().connector(new_lead).is_some(), "its oval belongs to the copied line");
+    }
+
+    #[test]
+    fn one_line_becomes_a_port_channel_of_several_with_an_oval_and_goes_back() {
+        let (mut a, lead) = app_with_line();
+        assert_eq!(a.bundle_size(), 1);
+        a.make_port_channel(3, true);
+        assert_eq!(a.bundle_size(), 3);
+        let page = a.cur();
+        let extra: Vec<&Connector> = page.connectors.iter().filter(|c| c.parallel.is_some()).collect();
+        assert_eq!(extra.len(), 2);
+        assert!(extra.iter().all(|c| c.parallel.unwrap().0 == lead && c.text.is_empty() && c.start_label.is_empty()), "no copied labels");
+        assert_eq!(page.connector(lead).unwrap().start_label, "Gi1/0/1", "the first line keeps its labels");
+        // The lines really run side by side (a few pixels apart), and meet the same two devices.
+        let (p0, p1, p2) = (page.connector_path(page.connector(lead).unwrap()), page.connector_path(extra[0]), page.connector_path(extra[1]));
+        let ys = [p0[0].y, p1[0].y, p2[0].y];
+        assert!((ys[1] - ys[0]).abs() > 5.0 && (ys[2] - ys[0]).abs() > 5.0 && (ys[1] - ys[2]).abs() > 12.0, "spread either side: {ys:?}");
+        let ye = [p0.last().unwrap().y, p1.last().unwrap().y, p2.last().unwrap().y];
+        assert!((ye[1] - ye[0]).abs() > 5.0 && (ye[2] - ye[0]).abs() > 5.0, "and at the far end: {ye:?}");
+        // The oval is in front of the lines, rings the bundle, and belongs to it.
+        let oval = page.shapes.iter().find(|s| s.bundle_of == Some(lead)).expect("an oval");
+        assert!(oval.over_lines && oval.style.no_fill && oval.kind == ShapeKind::Ellipse);
+        assert!(oval.size.y > 14.0 + 10.0 && oval.size.x < oval.size.y, "long across the lines: {:?}", oval.size);
+        assert!((oval.center.x - 300.0).abs() < 60.0, "in the middle of the line: {:?}", oval.center);
+        // Changing the number rebuilds it; no oval when not asked for.
+        a.selection = vec![Sel::Conn(lead)];
+        a.make_port_channel(2, false);
+        assert_eq!(a.bundle_size(), 2);
+        assert!(a.cur().shapes.iter().all(|s| s.bundle_of.is_none()), "the old oval went");
+        // Selecting an extra line works on its bundle.
+        let follower = a.cur().connectors.iter().find(|c| c.parallel.is_some()).unwrap().id;
+        a.selection = vec![Sel::Conn(follower)];
+        a.make_port_channel(4, true);
+        assert_eq!(a.bundle_size(), 4);
+        // Back to one line takes everything away; one undo brings the bundle back.
+        a.selection = vec![Sel::Conn(lead)];
+        a.make_port_channel(1, true);
+        assert_eq!(a.cur().connectors.len(), 1);
+        assert!(a.cur().shapes.iter().all(|s| s.bundle_of.is_none()));
+        a.do_undo();
+        assert_eq!(a.bundle_size(), 4);
+        // With no line selected nothing happens.
+        a.selection.clear();
+        a.make_port_channel(3, true);
+        assert_eq!(a.bundle_size(), 1);
+    }
+}

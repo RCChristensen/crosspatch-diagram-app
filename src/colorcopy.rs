@@ -49,7 +49,10 @@ pub fn parse_color(text: &str) -> Option<Color32> {
 pub fn color_button(ui: &mut Ui, clip: &mut Option<Color32>, c: &mut Color32) -> Response {
     let resp = ui.color_edit_button_srgba(c).on_hover_text(&*crate::locale::t("Right-click to copy this color, or paste a color onto it"));
     let id = resp.id.with("typed_color");
-    resp.context_menu(|ui| {
+    // The right-click menu is its own popup (not `Response::context_menu`, which uses the swatch's own popup id and closes it on every ordinary click, so the
+    // colour picker the click opens would shut at once).
+    let command = resp.secondary_clicked().then_some(egui::SetOpenCommand::Bool(true));
+    egui::Popup::menu(&resp).id(resp.id.with("copy_paste_menu")).open_memory(command).at_pointer().close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         if ui.button(format!("{} {}", crate::locale::t("Copy color"), color_text(*c))).clicked() {
             *clip = Some(*c);
             ui.ctx().copy_text(color_text(*c));
@@ -85,6 +88,36 @@ pub fn color_button(ui: &mut Ui, clip: &mut Option<Color32>, c: &mut Color32) ->
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Draw one swatch, then press and let go of the pointer on it, a frame each; returns whether a popup is open after it.
+    fn click_swatch(button: egui::PointerButton) -> bool {
+        use egui::{Event, Pos2, RawInput, Rect, vec2};
+        let ctx = egui::Context::default();
+        let (mut colour, mut clip) = (Color32::from_rgb(200, 30, 30), None);
+        let rect = std::cell::Cell::new(Rect::NOTHING);
+        let mut run = |events: Vec<Event>| {
+            let raw = RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(400.0, 300.0))), events, focused: true, ..Default::default() };
+            let mut out = ctx.run_ui(raw, |ui| {
+                rect.set(color_button(ui, &mut clip, &mut colour).rect);
+            });
+            out.textures_delta.clear();
+        };
+        run(vec![]);
+        run(vec![]);
+        let at = rect.get().center();
+        run(vec![Event::PointerMoved(at)]);
+        run(vec![Event::PointerButton { pos: at, button, pressed: true, modifiers: egui::Modifiers::NONE }]);
+        run(vec![Event::PointerButton { pos: at, button, pressed: false, modifiers: egui::Modifiers::NONE }]);
+        run(vec![]);
+        run(vec![]);
+        egui::Popup::is_any_open(&ctx)
+    }
+
+    #[test]
+    fn a_left_click_on_a_colour_swatch_opens_the_picker_and_a_right_click_opens_the_copy_menu() {
+        assert!(click_swatch(egui::PointerButton::Primary), "the colour picker stays open after a click");
+        assert!(click_swatch(egui::PointerButton::Secondary), "the copy and paste menu opens on a right-click");
+    }
 
     #[test]
     fn colours_are_written_as_hex_and_read_back_from_the_ways_people_write_them() {

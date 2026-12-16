@@ -203,14 +203,21 @@ impl App {
         let mut map = std::collections::HashMap::new();
         let mut group_map = std::collections::HashMap::new();
         let mut new_sel = Vec::new();
+        let mut ovals: Vec<(u64, u64)> = Vec::new();
         for mut s in ss {
             let id = self.doc.alloc_id();
             map.insert(s.id, id);
+            if let Some(lead) = s.bundle_of {
+                ovals.push((id, lead));
+            }
             s.id = id;
             s.center += off;
             if let Some(g) = s.group {
                 let ng = *group_map.entry(g).or_insert_with(|| self.doc.alloc_id());
                 s.group = Some(ng);
+            }
+            if let Some(g) = s.outer_group {
+                s.outer_group = Some(*group_map.entry(g).or_insert_with(|| self.doc.alloc_id()));
             }
             new_sel.push(Sel::Shape(id));
             self.cur_mut().shapes.push(s);
@@ -225,6 +232,7 @@ impl App {
             if let Some(g) = c.group {
                 c.group = Some(*group_map.entry(g).or_insert_with(|| self.doc.alloc_id()));
             }
+            c.bundle_of = c.bundle_of.and_then(|(lead, made)| conn_map.get(&lead).map(|n| (*n, made)));
             c.id = id;
             let remap = |e: End| match e {
                 End::Point { shape, idx } => End::Point { shape: map[&shape], idx },
@@ -241,6 +249,13 @@ impl App {
             }
             new_sel.push(Sel::Conn(id));
             self.cur_mut().connectors.push(c);
+        }
+        // A copied port-channel oval goes with the copy of its line (or, when the line was not copied, is just an oval).
+        for (oval, lead) in ovals {
+            let to = conn_map.get(&lead).copied();
+            if let Some(s) = self.cur_mut().shape_mut(oval) {
+                s.bundle_of = to;
+            }
         }
         (new_sel, map, conn_map)
     }
@@ -261,6 +276,19 @@ impl App {
             .map(|s| Sel::Shape(s.id))
             .chain(page.connectors.iter().map(|c| Sel::Conn(c.id)))
             .collect();
+    }
+
+    /// Draw the selected shapes in front of the lines (`true`), or behind them again (`false`, the usual).
+    pub fn set_over_lines(&mut self, over: bool) {
+        let ids = self.selected_shapes();
+        if ids.is_empty() {
+            return;
+        }
+        self.checkpoint();
+        for s in self.cur_mut().shapes.iter_mut().filter(|s| ids.contains(&s.id)) {
+            s.over_lines = over;
+        }
+        self.status = if over { "In front of the lines".into() } else { "Behind the lines".into() };
     }
 
     pub fn bring_to_front(&mut self, front: bool) {
@@ -289,21 +317,35 @@ impl App {
         let lines = self.selected_conns();
         self.checkpoint();
         let g = self.doc.alloc_id();
+        // Grouping things that are already in groups (a stack of switches with its module) makes a group of groups: each keeps its own group inside.
+        let nested = ids.iter().any(|id| self.cur().shape(*id).is_some_and(|s| s.group.is_some()));
         for id in ids {
             if let Some(s) = self.cur_mut().shape_mut(id) {
-                s.group = Some(g);
+                if nested {
+                    s.outer_group = Some(g);
+                } else {
+                    s.group = Some(g);
+                }
             }
         }
         for c in self.cur_mut().connectors.iter_mut().filter(|c| lines.contains(&c.id)) {
             c.group = Some(g);
         }
-        self.status = "Grouped".into();
+        self.status = if nested { "Grouped (the groups inside it stay)".into() } else { "Grouped".into() };
     }
 
     pub fn ungroup(&mut self) {
         let ids = self.selected_shapes();
         let lines = self.selected_conns();
         self.checkpoint();
+        // A group of groups comes apart one level at a time: the outer group first, the groups inside it staying.
+        if ids.iter().any(|id| self.cur().shape(*id).is_some_and(|s| s.outer_group.is_some())) {
+            for s in self.cur_mut().shapes.iter_mut().filter(|s| ids.contains(&s.id)) {
+                s.outer_group = None;
+            }
+            self.status = "Ungrouped (the groups inside it stay)".into();
+            return;
+        }
         let mut groups: Vec<u64> = Vec::new();
         for id in ids {
             if let Some(s) = self.cur_mut().shape_mut(id) {

@@ -369,7 +369,7 @@ impl Page {
         let obstacles: Vec<Rect> = self
             .shapes
             .iter()
-            .filter(|s| !s.kind.is_container() && s.kind != ShapeKind::Text && !self.layer_hidden(s.layer))
+            .filter(|s| !s.kind.is_container() && s.kind != ShapeKind::Text && !s.over_lines && !self.layer_hidden(s.layer))
             .map(|s| s.bounds())
             .collect();
         if !crate::routing::blocked(&simple, &obstacles) {

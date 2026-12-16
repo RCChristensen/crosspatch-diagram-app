@@ -121,6 +121,10 @@ pub struct Connector {
     /// this link's last stretch is moved from the lead's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bundle_end: Option<bool>,
+    /// This line is one of the lines of a port channel but keeps its own route and ends (lines between the units of two stacks): the first line of the bundle, and
+    /// whether the bundle made this line (true: it goes when the bundle is undone) or it was already there (false: it stays, just no longer bundled).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle_of: Option<(u64, bool)>,
     /// The group this line belongs to, if it was grouped with shapes (the same number as theirs): it is selected, moved and copied with them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<u64>,
@@ -296,6 +300,7 @@ impl Connector {
             start_label_at: None,
             end_label_at: None,
             group: None,
+            bundle_of: None,
             rounded: false,
             arrow_size: 1,
             label_box: USUAL_LABEL_BOX,
