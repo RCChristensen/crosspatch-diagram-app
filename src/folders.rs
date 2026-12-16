@@ -21,7 +21,7 @@ pub struct Folders {
     /// The built-in vendors were turned into folders once, on first run.
     #[serde(default)]
     pub seeded: bool,
-    /// Which set of standard folders (Cisco, Palo Alto, Fortinet, Racks) has been applied.
+    /// Which set of standard folders (Cisco, Palo Alto, Fortinet, Dell) has been applied.
     #[serde(default)]
     pub defaults_version: u32,
     /// The order of everything in the Shapes panel: "cat:<built-in category>" and "folder:<folder>" entries.
@@ -41,10 +41,11 @@ pub struct Folders {
 }
 
 /// The standard folders (the vendors) and the stencil names (lower case, start of the name) that belong in each.
-pub const STANDARD_FOLDERS: [(&str, &[&str]); 3] = [
+pub const STANDARD_FOLDERS: [(&str, &[&str]); 4] = [
     ("Cisco", &["cisco"]),
     ("Palo Alto", &["palo", "panw"]),
     ("Fortinet", &["forti", "faz fac"]),
+    ("Dell", &["dell"]),
 ];
 
 /// Rack-vendor stencils (CommScope and friends, and the "Visio Template v5" that came in their download)
@@ -242,7 +243,7 @@ impl Folders {
     /// Keep folders tidy as stencils come and go. On first run the built-in vendors become folders;
     /// afterwards a new stencil joins the folder named after its vendor. Returns true if anything changed.
     pub fn sync(&mut self, stencils: &[(String, bool)]) -> bool {
-        if self.seeded && self.defaults_version >= 5 && stencils.len() == self.synced_with {
+        if self.seeded && self.defaults_version >= 6 && stencils.len() == self.synced_with {
             return false;
         }
         self.synced_with = stencils.len();
@@ -306,6 +307,25 @@ impl Folders {
             let gone: Vec<String> = self.folders.iter().filter(|f| (f.name.eq_ignore_ascii_case("Labeling") || f.name.eq_ignore_ascii_case("Generic")) && own(f)).map(|f| f.name.clone()).collect();
             self.folders.retain(|f| !gone.contains(&f.name));
             self.hidden.retain(|h| !gone.iter().any(|g| h.eq_ignore_ascii_case(&format!("folder:{g}"))));
+        }
+        if self.defaults_version < 6 {
+            self.defaults_version = 6;
+            changed = true;
+            // The Dell folder joins the standard ones (after Fortinet) and takes the Dell stencils; with none there (a build without them) it is not made.
+            let dell: Vec<&String> = stencils.iter().map(|(n, _)| n).filter(|n| standard_folder_for(n) == Some("Dell")).collect();
+            if !dell.is_empty() {
+                let at = match self.folders.iter().position(|f| f.name.eq_ignore_ascii_case("Dell")) {
+                    Some(i) => i,
+                    None => {
+                        let after = self.folders.iter().position(|f| f.name == "Fortinet").map_or(self.folders.len(), |i| i + 1);
+                        self.folders.insert(after, Folder { name: "Dell".into(), members: Vec::new(), open: false });
+                        after
+                    }
+                };
+                for name in dell {
+                    self.assign(name, Some(at));
+                }
+            }
         }
         let filed: HashSet<String> = self.folders.iter().flat_map(|f| f.members.iter().cloned()).collect();
         for (name, _) in stencils {
@@ -373,6 +393,36 @@ mod tests {
 
     fn of_name(f: &Folders, n: &str) -> Option<String> {
         f.folder_of(n).map(|i| f.folders[i].name.clone())
+    }
+
+    #[test]
+    fn the_dell_stencils_go_in_a_dell_folder_for_new_and_existing_setups() {
+        let dell = ["Dell EMC", "Dell PowerEdge RackServers", "Dell PowerEdge XR"];
+        let mut list = names(&["Generic icons", "Cisco: Switches", "Palo Alto: Firewalls", "FortiGate Series R23 2026Q2"]);
+        list.extend(names(&dell));
+        // A new setup gets all four standard folders, in order.
+        let mut fresh = Folders::default();
+        assert!(fresh.sync(&list));
+        let order: Vec<&str> = fresh.folders.iter().map(|x| x.name.as_str()).collect();
+        assert_eq!(order[..4], ["Cisco", "Palo Alto", "Fortinet", "Dell"]);
+        for d in dell {
+            assert_eq!(of_name(&fresh, d).as_deref(), Some("Dell"), "{d}");
+        }
+        // A setup from before the Dell stencils (its folders already exist, the Dell ones are loose) gets the folder and the stencils in it, once.
+        let folder = |n: &str, m: &[&str]| Folder { name: n.into(), members: m.iter().map(|s| s.to_string()).collect(), open: false };
+        let mut old = Folders { seeded: true, defaults_version: 5, folders: vec![folder("Cisco", &["Cisco: Switches"]), folder("Palo Alto", &["Palo Alto: Firewalls"]), folder("Fortinet", &["FortiGate Series R23 2026Q2"]), folder("Zebra", &[])], ..Default::default() };
+        assert!(old.sync(&list));
+        let order: Vec<&str> = old.folders.iter().map(|x| x.name.as_str()).collect();
+        assert_eq!(order, ["Cisco", "Palo Alto", "Fortinet", "Dell", "Zebra"], "Dell comes after Fortinet");
+        for d in dell {
+            assert_eq!(of_name(&old, d).as_deref(), Some("Dell"), "{d}");
+        }
+        assert!(!old.sync(&list), "nothing to do the second time");
+        // A Dell stencil imported later follows too.
+        let mut more = list.clone();
+        more.push(("Dell PowerEdge MX".into(), false));
+        assert!(old.sync(&more));
+        assert_eq!(of_name(&old, "Dell PowerEdge MX").as_deref(), Some("Dell"));
     }
 
     #[test]

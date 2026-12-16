@@ -39,6 +39,6 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
-    // The number in the app is the Cargo.toml one (0.9.6: 0.9.5 plus the Catalyst 9350 switches in the built-in Cisco stencil).
-    assert_eq!(crate::app::VERSION, "0.9.6");
+    // The number in the app is the Cargo.toml one (0.9.7: 0.9.6 plus Dell, SAN and host stencils, stencil folders, dragging pages, lines in groups).
+    assert_eq!(crate::app::VERSION, "0.9.7");
 }

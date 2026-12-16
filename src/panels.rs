@@ -64,9 +64,13 @@ impl App {
                     let mut bg_choose: Option<(usize, Option<String>)> = None;
                     let mut bg_everywhere: Option<String> = None;
                     let can_delete = self.doc.pages.len() > 1;
+                    // Dragging a page tab sideways moves the page: where each tab is, the one being dragged, and the one just let go.
+                    let mut tab_rects: Vec<egui::Rect> = Vec::new();
+                    let (mut dragging, mut dropped): (Option<usize>, Option<usize>) = (None, None);
                     for i in 0..self.doc.pages.len() {
                         if self.renaming_page == Some(i) {
                             let r = ui.add(egui::TextEdit::singleline(&mut self.rename_text).desired_width(90.0));
+                            tab_rects.push(r.rect);
                             if !self.rename_focused {
                                 r.request_focus();
                                 self.rename_focused = true;
@@ -82,7 +86,15 @@ impl App {
                         let active = i == self.page;
                         let name = if self.doc.pages[i].is_background { format!("\u{25A6} {}", self.doc.pages[i].name) } else { self.doc.pages[i].name.clone() };
                         let galley = ui.painter().layout_no_wrap(name.clone(), FontId::proportional(12.5), Color32::BLACK);
-                        let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, 24.0), Sense::click());
+                        let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, 24.0), Sense::click_and_drag());
+                        tab_rects.push(rect);
+                        if resp.dragged() {
+                            dragging = Some(i);
+                            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+                        }
+                        if resp.drag_stopped() {
+                            dropped = Some(i);
+                        }
                         a11y_button(ui, &resp, &format!("Page {name}"), Some(i == self.page));
                         let p = ui.painter();
                         if active {
@@ -154,6 +166,22 @@ impl App {
                                 ui.close();
                             }
                         });
+                    }
+                    if let (Some(from), Some(x)) = (dragging.or(dropped), ui.input(|inp| inp.pointer.interact_pos().or(inp.pointer.latest_pos()).map(|q| q.x))) {
+                        let centers: Vec<f32> = tab_rects.iter().map(|r| r.center().x).collect();
+                        let to = drop_slot(&centers, from, x);
+                        if dragging.is_some() && tab_rects.len() > 1 {
+                            // A line where the page would go.
+                            let others: Vec<egui::Rect> = tab_rects.iter().enumerate().filter(|(k, _)| *k != from).map(|(_, r)| *r).collect();
+                            let mx = if to < others.len() { others[to].min.x - 1.0 } else { others.last().map_or(0.0, |r| r.max.x + 1.0) };
+                            let (top, bottom) = (tab_rects[0].min.y, tab_rects[0].max.y);
+                            ui.painter().line_segment([pos2(mx, top), pos2(mx, bottom)], Stroke::new(2.5, ACCENT));
+                        }
+                        if let Some(d) = dropped
+                            && to != d
+                        {
+                            self.move_page(d, to);
+                        }
                     }
                     if ui.add(egui::Button::new(RichText::new(&*crate::locale::t("+")).size(15.0)).frame(false)).on_hover_text(&*crate::locale::t("Insert page")).clicked() {
                         self.new_page();
@@ -234,10 +262,6 @@ impl App {
                         {
                             self.need_fit = true;
                         }
-                        let label = if self.privacy.follow_system { "System" } else if self.privacy.dark { "Dark" } else { "Light" };
-                        if ui.selectable_label(self.privacy.dark, &*crate::locale::t(label)).on_hover_text(&*crate::locale::t("Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colors do not change")).clicked() {
-                            self.cycle_appearance();
-                        }
                         if ui.selectable_label(self.show_grid, &*crate::locale::t("Grid")).on_hover_text(&*crate::locale::t("Show or hide the grid lines on the page")).clicked() {
                             self.show_grid = !self.show_grid;
                         }
@@ -254,6 +278,11 @@ impl App {
                             self.zoom_by(1.0 / 1.2);
                         }
                         ui.separator();
+                        // Light, dark or follow the Mac: beside the language, since both are about how the app looks and reads.
+                        let label = if self.privacy.follow_system { "System" } else if self.privacy.dark { "Dark" } else { "Light" };
+                        if ui.selectable_label(self.privacy.dark, &*crate::locale::t(label)).on_hover_text(&*crate::locale::t("Click to go round: Light, Dark, then System (follow the Mac's own light or dark setting). The drawing's colors do not change")).clicked() {
+                            self.cycle_appearance();
+                        }
                         // The language and spelling: US English unless another is chosen (saved with the other settings).
                         let here = crate::locale::current();
                         ui.menu_button(small(here.label().into()), |ui| {
@@ -270,6 +299,12 @@ impl App {
                 });
             });
     }
+}
+
+/// Where a page tab dragged to `x` lands: how many of the other tabs have their middle to the left of it (so the tab ends up between them and the rest).
+/// `centers` are the middles of all the tabs, `dragged` the one being moved.
+pub fn drop_slot(centers: &[f32], dragged: usize, x: f32) -> usize {
+    centers.iter().enumerate().filter(|(k, c)| *k != dragged && **c < x).count()
 }
 
 fn qat_button(ui: &mut egui::Ui, icon: &str, tip: &str) -> egui::Response {

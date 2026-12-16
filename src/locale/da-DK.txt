@@ -278,6 +278,8 @@ Callouts & Containers = Billedforklaringer og beholdere
 Cabling & Telecom = Kabling og telekom
 Cloud Services = Cloudtjenester
 Data Center = Datacenter
+SAN & Storage = SAN og lagring
+Hosts & Servers = Værter og servere
 Generic = Generelt
 Generic icons = Generelle ikoner
 Labeling = Mærkning
@@ -783,7 +785,6 @@ Only ports like:	Kun porte som:
 Open as a new drawing	Åbn som en ny tegning
 Open the link	Åbn linket
 Order	Rækkefølge
-Order One Step	Ordn ét trin
 Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel.	Udeluft gennem en spjæld, filter, varme- og kølebatterier og en ventilator til en VAV-boks og en diffusor, med en termostat. HVAC-figurerne findes i panelet Figurer.
 Page link	Sidelink
 Paste in Place	Sæt ind på plads
@@ -1334,6 +1335,14 @@ This copy is not running as an installed app, so it can't be made the default: i
 Make Diagram++ the default app for Visio files	Gør Diagram++ til standardappen for Visio-filer
 Visio files	Visio-filer
 Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Dobbeltklik på en Visio-tegning i Finder for at åbne den her. For at gøre Diagram++ til den app, din Mac bruger til dem, brug knappen nedenfor (din Mac kan bede dig bekræfte).
+Put the new stencils in a folder	Læg de nye stencils i en mappe
+{} new stencil(s): {}	{} ny(e) stencil(s): {}
+Leave them loose in the Shapes panel	Lad dem ligge løst i figurpanelet
+A new folder named	En ny mappe kaldet
+The folder {}	Mappen {}
+Move them	Flyt dem
+Not now	Ikke nu
+Put {} stencil(s) in a folder	Lagde {} stencil(s) i en mappe
 # Status bar
 Page {} of {} = Side {} af {}
 {} items selected = {} elementer markeret

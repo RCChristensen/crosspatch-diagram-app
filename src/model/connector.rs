@@ -121,6 +121,9 @@ pub struct Connector {
     /// this link's last stretch is moved from the lead's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub bundle_end: Option<bool>,
+    /// The group this line belongs to, if it was grouped with shapes (the same number as theirs): it is selected, moved and copied with them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<u64>,
     /// Bends are drawn with rounded corners (a line with bends only; the route itself is unchanged).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub rounded: bool,
@@ -292,6 +295,7 @@ impl Connector {
             label_at: None,
             start_label_at: None,
             end_label_at: None,
+            group: None,
             rounded: false,
             arrow_size: 1,
             label_box: USUAL_LABEL_BOX,

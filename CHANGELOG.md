@@ -1,5 +1,21 @@
 # Diagram++ change log
 
+## 0.9.7 (installer `dist/Diagram++-0.9.7.dmg`, tag `v0.9.7`, 2026-12-15)
+
+0.9.6 plus the work below. A patch of what changed since 0.9.6 is `patches/0024-0.9.6-to-0.9.7.patch`. Test count 739. **No new library, no network code, no new entitlement, no change to the build-time rules; three Dell stencil files added on purpose (see the licence note).**
+
+Folders for stencils. The Dell stencils now go in a "Dell" folder in the Shapes panel (a fourth standard folder after Cisco, Palo Alto and Fortinet; for a setup that already exists it is made once, and only if a Dell stencil is there). After you import stencils (Import Stencil, Import Folder or dropping files on the window), a window asks where the ones that did not land in a vendor folder should go: leave them loose, a new folder with a name you type (the vendor's name is suggested), or any folder that is already there (a folder with the vendor's name is picked first). "Not now" leaves everything as it was. Eight new messages in all seven languages; no new library, network or build change.
+
+Dell stencils. The built-in Shapes now include Dell's stencils from VisioCafe: Dell EMC (Data Domain and the other storage, 54 shapes), Dell PowerEdge RackServers (the R-series servers and their parts, 382 shapes) and Dell PowerEdge XR (57 shapes). Their checksums are in the approved list of built-in stencil files (`installer/bundled-stencils.sha256`). **Licence:** the readme that comes with them says the materials may not be redistributed, which is the owner's to settle before the installer is shared with anyone outside; the same applies to the other vendor stencils built in. No new message, library, network or build change.
+
+Stencils for SANs and individual hosts. Two new built-in sets in the Shapes panel (drawn by the program, like the Data Center set). "SAN & Storage": SAN array, disk shelf, NAS, Fibre Channel switch, Fibre Channel director, SAN fabric, storage controller, HBA, iSCSI target, LUN / volume, storage pool and object storage. "Hosts & Servers": 1U and 2U rack servers, tower server, blade server, virtual machine, container host, and servers by their job (web, database, file, application, DNS / DHCP, jump host, backup). They are ordinary shapes: resize, recolour, label and connect them like any other; the two set names are translated in all seven languages. No new library, network or build change.
+
+Reordering pages by dragging. A page tab at the bottom can be dragged left or right: a line shows where the page will land, and letting go moves it there (one undo step; the page on screen stays on screen). A plain click still switches page and a double-click still renames. "Move left" and "Move right" in the right-click menu stay. No new message, library, network or build change.
+
+Lines in groups. Grouping shapes now groups the lines selected with them too: a line that is joined to nothing, or only to some of the shapes (like the legend lines beside a drawing), travels with the group when it is moved, is selected when any part of the group is clicked or marqueed, is copied and pasted with it as a group of its own, and is ungrouped with it. A container also carries the loose lines that lie inside it when it is moved. (Visio files have no way to hold a line in a group, so a saved .vsdx keeps the line but not its grouping; Diagram++ files keep it.) The right-click menu has one Order menu with Bring to Front, Bring Forward, Send Backward and Send to Back, in place of the separate "Order One Step" menu that hid the other two. No new message, library, network or build change.
+
+The light / dark / system button in the status bar now sits beside the language picker (it used to be between the Grid and Fit buttons, which have nothing to do with it). No new message, library, network or build change.
+
 ## 0.9.6 (installer `dist/Diagram++-0.9.6.dmg`, tag `v0.9.6`, 2026-12-15)
 
 0.9.5 plus the work below. A patch of what changed since 0.9.5 is `patches/0023-0.9.5-to-0.9.6.patch`. Test count 731. **No new library, no network code, no new entitlement, no change to the build-time rules; one built-in stencil file replaced on purpose.**

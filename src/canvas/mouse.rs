@@ -136,6 +136,7 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                 Hit::Conn(id) => {
                     if !app.selection.contains(&Sel::Conn(id)) {
                         app.selection = vec![Sel::Conn(id)];
+                        app.select_group_of_line(id);
                     }
                     // Dragging a line that is attached to a device (or already has its own route) reshapes it;
                     // a line with both ends loose still moves as a whole.
@@ -338,6 +339,14 @@ pub(super) fn begin_move(app: &mut App, start: Pos2, primary: Option<u64>) -> Dr
         .filter(|s| s.kind.is_container())
         .map(|s| s.bounds())
         .collect();
+    // The lines that are joined to nothing and lie inside a container travel with it, like the shapes.
+    let free_inside: Vec<u64> = page
+        .connectors
+        .iter()
+        .filter(|c| matches!(c.from, End::Free(_)) && matches!(c.to, End::Free(_)))
+        .filter(|c| containers.iter().any(|r| page.connector_path(c).iter().all(|q| r.contains(*q))))
+        .map(|c| c.id)
+        .collect();
     for c in containers {
         for s in &page.shapes {
             if !ids.contains(&s.id) && c.contains_rect(s.bounds()) {
@@ -352,7 +361,7 @@ pub(super) fn begin_move(app: &mut App, start: Pos2, primary: Option<u64>) -> Dr
     let conn_orig: Vec<(u64, End, End)> = page
         .connectors
         .iter()
-        .filter(|c| app.selection.contains(&Sel::Conn(c.id)))
+        .filter(|c| app.selection.contains(&Sel::Conn(c.id)) || free_inside.contains(&c.id))
         .map(|c| (c.id, c.from, c.to))
         .collect();
     // A line with its own bends keeps its shape when everything it joins moves together.
@@ -362,7 +371,7 @@ pub(super) fn begin_move(app: &mut App, start: Pos2, primary: Option<u64>) -> Dr
         .iter()
         .filter(|c| !c.waypoints.is_empty())
         .filter(|c| {
-            let selected = app.selection.contains(&Sel::Conn(c.id));
+            let selected = app.selection.contains(&Sel::Conn(c.id)) || free_inside.contains(&c.id);
             let travels = |e: &End| match e.glued_shape() {
                 Some(s) => moving.contains(&s),
                 None => selected,
@@ -723,6 +732,7 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
                     app.selection.push(Sel::Shape(id));
                 }
             }
+            app.add_group_lines();
         }
         Drag::NewConnector { from, start, bends } => {
             if start.distance(p) * view.zoom < 8.0 {

@@ -413,6 +413,8 @@ impl App {
 
     /// One collapsible stencil. Returns true if the list changed (removed or moved to another folder).
     fn custom_stencil_section(&mut self, ui: &mut egui::Ui, i: usize, in_folder: Option<usize>) -> bool {
+        // One open / closed flag per stencil, always (a list that came up short would otherwise be indexed past its end).
+        self.custom_open.resize(self.custom_stencils.len(), false);
         let mut remove = None;
         let mut move_to: Option<Option<usize>> = None;
         let mut new_folder_with = false;

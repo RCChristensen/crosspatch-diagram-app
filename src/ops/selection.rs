@@ -94,6 +94,31 @@ impl App {
         out
     }
 
+    /// The lines that were grouped with the selected shapes join the selection (selecting a group selects all of it).
+    pub fn add_group_lines(&mut self) {
+        let page = self.cur();
+        let groups: Vec<u64> = self.selected_shapes().iter().filter_map(|id| page.shape(*id).and_then(|s| s.group)).collect();
+        if groups.is_empty() {
+            return;
+        }
+        let lines: Vec<u64> = page.connectors.iter().filter(|c| c.group.is_some_and(|g| groups.contains(&g))).map(|c| c.id).collect();
+        for id in lines {
+            if !self.selection.contains(&Sel::Conn(id)) {
+                self.selection.push(Sel::Conn(id));
+            }
+        }
+    }
+
+    /// Clicking a line that is part of a group selects the group (its shapes and its other lines).
+    pub fn select_group_of_line(&mut self, id: u64) {
+        let Some(g) = self.cur().connector(id).and_then(|c| c.group) else { return };
+        let mut sel: Vec<Sel> = self.cur().shapes.iter().filter(|s| s.group == Some(g)).map(|s| Sel::Shape(s.id)).collect();
+        sel.extend(self.cur().connectors.iter().filter(|c| c.group == Some(g)).map(|c| Sel::Conn(c.id)));
+        if !sel.is_empty() {
+            self.selection = sel;
+        }
+    }
+
     pub fn select_shape(&mut self, id: u64, add: bool) {
         let ids = self.expand_groups(&[id]);
         if add {
@@ -108,5 +133,6 @@ impl App {
         } else {
             self.selection = ids.into_iter().map(Sel::Shape).collect();
         }
+        self.add_group_lines();
     }
 }

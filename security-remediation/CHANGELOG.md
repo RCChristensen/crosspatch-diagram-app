@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.9.7 (installer `dist/Diagram++-0.9.7.dmg`, tag `v0.9.7`, 2026-12-15)
+
+Security-relevant changes since 0.9.6 (details: `REMAINING-ISSUES.md` item 93). **No new library, no network code, no `unsafe`, no new entitlement.** Two built-in stencil files were added by the person (Dell EMC, Dell PowerEdge rack servers and XR) and their checksums put in `installer/bundled-stencils.sha256`, which the installer script still checks. Everything else is drawing and panel behaviour: lines can belong to groups, page tabs can be dragged, the Shapes panel has a Dell folder and asks where newly imported stencils should go, two new sets of icons are drawn in code, and the status bar buttons moved. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 739 tests and the three language hunts: clean.
+
 ## 0.9.6 (installer `dist/Diagram++-0.9.6.dmg`, tag `v0.9.6`, 2026-12-15)
 
 Security-relevant changes since 0.9.5 (details: `REMAINING-ISSUES.md` item 92). **No code change, no new library, no network code, no new entitlement.** One built-in stencil file was replaced by the person with Cisco's newer Catalyst 9000 stencil (it adds the C9350 switches), and its checksum in `installer/bundled-stencils.sha256` was updated to match; the installer script still refuses a build if any built-in stencil differs from the approved list. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 731 tests and the three language hunts: clean.

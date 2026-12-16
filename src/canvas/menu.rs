@@ -99,9 +99,18 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                     ui.close();
                 }
             }
+            // All four ways to change what is in front of what, in one place.
             ui.menu_button(&*crate::locale::t("Order"), |ui| {
                 if ui.button(&*crate::locale::t("Bring to Front")).clicked() {
                     app.bring_to_front(true);
+                    ui.close();
+                }
+                if ui.button(&*crate::locale::t("Bring Forward")).on_hover_text(&*crate::locale::t("Move the selection one step in front: past the nearest shape it overlaps")).clicked() {
+                    app.step_order(true);
+                    ui.close();
+                }
+                if ui.button(&*crate::locale::t("Send Backward")).on_hover_text(&*crate::locale::t("Move the selection one step behind: past the nearest shape it overlaps")).clicked() {
+                    app.step_order(false);
                     ui.close();
                 }
                 if ui.button(&*crate::locale::t("Send to Back")).clicked() {

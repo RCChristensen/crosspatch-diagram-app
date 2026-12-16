@@ -41,6 +41,7 @@ mod pivot;
 mod richtext;
 mod dxf;
 mod colorcopy;
+mod importfolder;
 mod compare;
 mod deltatabs;
 mod help;

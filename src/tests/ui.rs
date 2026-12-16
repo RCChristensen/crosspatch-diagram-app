@@ -490,7 +490,7 @@ fn stencil_folders_show_in_the_panel_and_can_be_renamed_and_reordered() {
     }
     // First run: one folder per built-in vendor; the person's own stencil stays loose.
     let f = &h.app.folders;
-    assert_eq!(f.folders.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Cisco", "Palo Alto", "Fortinet"]);
+    assert_eq!(f.folders.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Cisco", "Palo Alto", "Fortinet", "Dell"]);
     assert_eq!(f.folders[1].members.len(), 2);
     assert_eq!(f.folder_of("My icons"), None);
 
@@ -505,7 +505,7 @@ fn stencil_folders_show_in_the_panel_and_can_be_renamed_and_reordered() {
     h.app.folder_rename = None;
     h.app.folders.assign("My icons", Some(n));
     // Reorder: the new folder goes to the top, and the order is kept when reloaded.
-    for pos in (1..=3).rev() {
+    for pos in (1..=4).rev() {
         h.app.folders.move_by(pos, -1);
     }
     h.app.folders.save();
@@ -513,7 +513,7 @@ fn stencil_folders_show_in_the_panel_and_can_be_renamed_and_reordered() {
         h.frame();
     }
     let names: Vec<&str> = h.app.folders.folders.iter().map(|x| x.name.as_str()).collect();
-    assert_eq!(names, ["Mine", "Cisco", "Palo Alto", "Fortinet"]);
+    assert_eq!(names, ["Mine", "Cisco", "Palo Alto", "Fortinet", "Dell"]);
     let back: crate::folders::Folders = serde_json::from_str(&std::fs::read_to_string(std::env::temp_dir().join("ds_ui_folders.json")).unwrap()).unwrap();
     assert_eq!(back.folders[0].name, "Mine");
     assert_eq!(back.folders[0].members, ["My icons"]);
@@ -2674,4 +2674,46 @@ fn a_picture_paste_message_pastes_the_copied_shapes_too_and_a_copy_puts_words_on
     let mut long = Shape::new(2, ShapeKind::Switch, egui::pos2(0.0, 0.0));
     long.text = "x".repeat(5000);
     assert_eq!(crate::ops::words_of_copy(&[long]).chars().count(), 2000);
+}
+
+#[test]
+fn a_page_tab_dragged_sideways_moves_the_page_and_a_plain_click_still_just_switches() {
+    // Where a tab lands: between the tabs whose middles it has passed.
+    let centers = [50.0, 130.0, 210.0];
+    assert_eq!(crate::panels::drop_slot(&centers, 0, 40.0), 0, "not past anything");
+    assert_eq!(crate::panels::drop_slot(&centers, 0, 150.0), 1, "past the second tab's middle");
+    assert_eq!(crate::panels::drop_slot(&centers, 0, 900.0), 2, "to the far end (the other two are before it)");
+    assert_eq!(crate::panels::drop_slot(&centers, 2, 10.0), 0);
+    assert_eq!(crate::panels::drop_slot(&centers, 1, 60.0), 1, "between the first and the last");
+
+    let mut h = Harness::new();
+    h.app.new_page();
+    h.app.new_page();
+    h.app.switch_page(0);
+    for _ in 0..3 {
+        h.frame();
+    }
+    let names: Vec<String> = h.app.doc.pages.iter().map(|p| p.name.clone()).collect();
+    assert_eq!(names.len(), 3);
+    // Find the row of tabs: a click on the first tab's name switches to it from another page.
+    let mut y_found = None;
+    for y in (800..900).step_by(2) {
+        h.app.switch_page(2);
+        h.frame();
+        h.click(egui::pos2(70.0, y as f32));
+        if h.app.page == 0 {
+            y_found = Some(y as f32);
+            break;
+        }
+    }
+    let y = y_found.expect("the page tabs were found");
+    assert_eq!(h.app.doc.pages[0].name, names[0], "a click moves nothing");
+    // Drag the first tab far to the right: it becomes the last page.
+    h.drag(egui::pos2(70.0, y), egui::pos2(600.0, y));
+    let after: Vec<String> = h.app.doc.pages.iter().map(|p| p.name.clone()).collect();
+    assert_eq!(after, [names[1].clone(), names[2].clone(), names[0].clone()], "{after:?}");
+    // It is one undo step, and the page that was on screen is still on screen.
+    assert_eq!(h.app.doc.pages[h.app.page].name, names[0]);
+    h.app.do_undo();
+    assert_eq!(h.app.doc.pages.iter().map(|p| p.name.clone()).collect::<Vec<_>>(), names);
 }

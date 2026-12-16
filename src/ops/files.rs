@@ -289,6 +289,7 @@ impl App {
         if !dupes.is_empty() {
             report.push_str(&format!(". Already built in, so not imported again: {}", dupes.iter().map(|d| d.name.clone()).collect::<Vec<_>>().join(", ")));
         }
+        let new_names: Vec<String> = new.iter().map(|s| s.name.clone()).collect();
         for st in new {
             if let Err(e) = crate::stencils::save(&st) {
                 failed.push(format!("{} ({e})", st.name));
@@ -309,6 +310,8 @@ impl App {
             report.push_str(&format!(". They are in the panel now but could NOT be saved for next time: {}", failed.join("; ")));
         }
         self.status = report;
+        // Which folder should they go in? (Asked only about the ones that did not land in a vendor folder by their name.)
+        self.ask_import_folder(new_names);
     }
 
     pub fn remove_stencil(&mut self, i: usize) {

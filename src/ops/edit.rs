@@ -222,6 +222,9 @@ impl App {
         for mut c in cs {
             let id = conn_map[&c.id];
             c.parallel = c.parallel.and_then(|(lead, gap)| conn_map.get(&lead).map(|l| (*l, gap)));
+            if let Some(g) = c.group {
+                c.group = Some(*group_map.entry(g).or_insert_with(|| self.doc.alloc_id()));
+            }
             c.id = id;
             let remap = |e: End| match e {
                 End::Point { shape, idx } => End::Point { shape: map[&shape], idx },
@@ -277,11 +280,13 @@ impl App {
         }
     }
 
+    /// Group the selected shapes, and the lines selected with them (a line that is not joined to anything, or only to some of them, travels with the group too).
     pub fn group(&mut self) {
         let ids = self.selected_shapes();
         if ids.len() < 2 {
             return;
         }
+        let lines = self.selected_conns();
         self.checkpoint();
         let g = self.doc.alloc_id();
         for id in ids {
@@ -289,15 +294,26 @@ impl App {
                 s.group = Some(g);
             }
         }
+        for c in self.cur_mut().connectors.iter_mut().filter(|c| lines.contains(&c.id)) {
+            c.group = Some(g);
+        }
         self.status = "Grouped".into();
     }
 
     pub fn ungroup(&mut self) {
         let ids = self.selected_shapes();
+        let lines = self.selected_conns();
         self.checkpoint();
+        let mut groups: Vec<u64> = Vec::new();
         for id in ids {
             if let Some(s) = self.cur_mut().shape_mut(id) {
+                groups.extend(s.group);
                 s.group = None;
+            }
+        }
+        for c in self.cur_mut().connectors.iter_mut() {
+            if lines.contains(&c.id) || c.group.is_some_and(|g| groups.contains(&g)) {
+                c.group = None;
             }
         }
         self.status = "Ungrouped".into();

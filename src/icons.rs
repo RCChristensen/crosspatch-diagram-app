@@ -12,11 +12,13 @@ mod diagrams;
 mod engineering;
 mod facilities;
 mod services;
+mod storage;
 
 pub use diagrams::*;
 pub use engineering::*;
 pub use facilities::*;
 pub use services::*;
+pub use storage::*;
 
 type Pt = (f32, f32);
 
@@ -361,7 +363,7 @@ pub fn labeling_icons() -> CustomStencil {
 /// Every built-in picture set, for tests.
 #[cfg(test)]
 fn all_sets() -> Vec<CustomStencil> {
-    vec![generic_icons(), labeling_icons(), power_icons(), office_icons(), cloud_icons(), cabling_icons(), wireless_icons(), security_icons(), datacenter_icons(), wan_icons(), voice_icons(), project_icons()]
+    vec![generic_icons(), labeling_icons(), power_icons(), office_icons(), cloud_icons(), cabling_icons(), wireless_icons(), security_icons(), datacenter_icons(), san_icons(), host_icons(), wan_icons(), voice_icons(), project_icons()]
 }
 
 #[cfg(test)]

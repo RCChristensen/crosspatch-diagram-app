@@ -278,6 +278,8 @@ Callouts & Containers = Bulles et conteneurs
 Cabling & Telecom = Câblage et télécoms
 Cloud Services = Services cloud
 Data Center = Centre de données
+SAN & Storage = SAN et stockage
+Hosts & Servers = Hôtes et serveurs
 Generic = Générique
 Generic icons = Icônes génériques
 Labeling = Étiquetage
@@ -783,7 +785,6 @@ Only ports like:	Seulement les ports comme :
 Open as a new drawing	Ouvrir comme nouveau dessin
 Open the link	Ouvrir le lien
 Order	Ordre
-Order One Step	Ordonner d'un cran
 Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel.	Air extérieur à travers un registre, un filtre, des batteries de chauffage et de refroidissement et un ventilateur jusqu'à un caisson VAV et un diffuseur, avec un thermostat. Les formes CVC sont dans le panneau Formes.
 Page link	Lien de page
 Paste in Place	Coller au même endroit
@@ -1334,6 +1335,14 @@ This copy is not running as an installed app, so it can't be made the default: i
 Make Diagram++ the default app for Visio files	Faire de Diagram++ l'app par défaut pour les fichiers Visio
 Visio files	Fichiers Visio
 Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Double-cliquez sur un dessin Visio dans le Finder pour l'ouvrir ici. Pour faire de Diagram++ l'app que le Mac utilise pour eux, utilisez le bouton ci-dessous (le Mac peut vous demander de confirmer).
+Put the new stencils in a folder	Mettre les nouveaux stencils dans un dossier
+{} new stencil(s): {}	{} nouveau(x) stencil(s) : {}
+Leave them loose in the Shapes panel	Les laisser en vrac dans le panneau des formes
+A new folder named	Un nouveau dossier nommé
+The folder {}	Le dossier {}
+Move them	Les déplacer
+Not now	Pas maintenant
+Put {} stencil(s) in a folder	{} stencil(s) placé(s) dans un dossier
 # Status bar
 Page {} of {} = Page {} sur {}
 {} items selected = {} éléments sélectionnés

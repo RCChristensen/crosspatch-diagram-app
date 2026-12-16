@@ -278,6 +278,8 @@ Callouts & Containers = Callout e contenitori
 Cabling & Telecom = Cablaggio e telecomunicazioni
 Cloud Services = Servizi cloud
 Data Center = Data center
+SAN & Storage = SAN e storage
+Hosts & Servers = Host e server
 Generic = Generico
 Generic icons = Icone generiche
 Labeling = Etichettatura
@@ -783,7 +785,6 @@ Only ports like:	Solo porte come:
 Open as a new drawing	Apri come nuovo disegno
 Open the link	Apri il link
 Order	Ordine
-Order One Step	Ordina di un passo
 Outside air through a damper, filter, heating and cooling coils and a fan to a VAV box and a diffuser, with a thermostat. The HVAC shapes are in the Shapes panel.	Aria esterna attraverso una serranda, un filtro, batterie di riscaldamento e raffreddamento e un ventilatore fino a una cassa VAV e un diffusore, con un termostato. Le forme HVAC si trovano nel pannello Forme.
 Page link	Link di pagina
 Paste in Place	Incolla sul posto
@@ -1334,6 +1335,14 @@ This copy is not running as an installed app, so it can't be made the default: i
 Make Diagram++ the default app for Visio files	Rendi Diagram++ l'app predefinita per i file Visio
 Visio files	File Visio
 Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Fai doppio clic su un disegno Visio nel Finder per aprirlo qui. Per rendere Diagram++ l'app che il Mac usa per questi file, usa il pulsante qui sotto (il Mac può chiederti di confermare).
+Put the new stencils in a folder	Metti i nuovi stencil in una cartella
+{} new stencil(s): {}	{} nuovo/i stencil: {}
+Leave them loose in the Shapes panel	Lasciali sciolti nel pannello delle forme
+A new folder named	Una nuova cartella chiamata
+The folder {}	La cartella {}
+Move them	Spostali
+Not now	Non ora
+Put {} stencil(s) in a folder	Messi {} stencil in una cartella
 # Status bar
 Page {} of {} = Pagina {} di {}
 {} items selected = {} elementi selezionati

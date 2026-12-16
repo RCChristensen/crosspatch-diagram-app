@@ -598,3 +598,71 @@ fn a_narrower_shape_centred_under_a_wider_one_shows_the_middle_line_and_a_level_
     assert_eq!(a.cur().shape(narrow).unwrap().center.x, 300.0);
     assert_eq!(a.guides.iter().filter(|g| g.0).map(|g| g.1).collect::<Vec<_>>(), [300.0], "just the middle line: {:?}", a.guides);
 }
+
+fn two_boxes_and_a_free_line() -> (App, u64, u64, u64) {
+    let mut a = app();
+    let mk = |a: &mut App, x: f32| {
+        let id = a.doc.alloc_id();
+        let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, 300.0));
+        s.size = vec2(100.0, 60.0);
+        a.cur_mut().shapes.push(s);
+        id
+    };
+    let (s1, s2) = (mk(&mut a, 200.0), mk(&mut a, 500.0));
+    let line = a.doc.alloc_id();
+    a.cur_mut().connectors.push(Connector::new(line, End::Free(pos2(700.0, 280.0)), End::Free(pos2(820.0, 280.0)), Routing::Straight));
+    (a, s1, s2, line)
+}
+
+#[test]
+fn a_line_selected_with_shapes_joins_their_group_follows_it_and_selecting_one_selects_all() {
+    let (mut a, s1, s2, line) = two_boxes_and_a_free_line();
+    a.selection = vec![Sel::Shape(s1), Sel::Shape(s2), Sel::Conn(line)];
+    a.group();
+    assert!(a.cur().connector(line).unwrap().group.is_some());
+    assert_eq!(a.cur().connector(line).unwrap().group, a.cur().shape(s1).unwrap().group);
+    // Clicking a shape of the group selects the line too, and clicking the line selects the shapes.
+    a.select_shape(s1, false);
+    assert!(a.selection.contains(&Sel::Conn(line)) && a.selection.contains(&Sel::Shape(s2)), "{:?}", a.selection);
+    a.selection.clear();
+    a.select_group_of_line(line);
+    assert_eq!(a.selection.len(), 3, "{:?}", a.selection);
+    // Moving the group moves the loose line with it.
+    let start = a.cur().shape(s1).unwrap().center;
+    a.drag = begin_move(&mut a, start, Some(s1));
+    update_drag(&mut a, start + vec2(40.0, 25.0), &view(), false, false);
+    let c = a.cur().connector(line).unwrap();
+    assert_eq!((c.from, c.to), (End::Free(pos2(740.0, 305.0)), End::Free(pos2(860.0, 305.0))));
+    // A copy of the group is a group of its own, line included.
+    a.copy_selection();
+    let before = a.cur().connectors.len();
+    a.paste();
+    assert_eq!(a.cur().connectors.len(), before + 1);
+    let new_line = a.cur().connectors.last().unwrap();
+    let new_group = new_line.group.expect("the copy is grouped");
+    assert_ne!(Some(new_group), a.cur().connector(line).unwrap().group, "a new group, not the old one");
+    assert_eq!(a.cur().shapes.iter().filter(|s| s.group == Some(new_group)).count(), 2);
+    // Ungroup takes the line out too.
+    a.selection = vec![Sel::Shape(s1)];
+    a.add_group_lines();
+    a.ungroup();
+    assert_eq!(a.cur().connector(line).unwrap().group, None);
+    assert_eq!(a.cur().shape(s1).unwrap().group, None);
+}
+
+#[test]
+fn a_container_carries_the_loose_lines_inside_it_but_not_those_outside() {
+    let (mut a, _s1, _s2, line) = two_boxes_and_a_free_line();
+    let outside = a.doc.alloc_id();
+    a.cur_mut().connectors.push(Connector::new(outside, End::Free(pos2(100.0, 600.0)), End::Free(pos2(200.0, 600.0)), Routing::Straight));
+    let cid = a.doc.alloc_id();
+    let mut c = Shape::new(cid, ShapeKind::Container, pos2(500.0, 300.0));
+    c.size = vec2(900.0, 200.0);
+    a.cur_mut().shapes.insert(0, c);
+    a.selection = vec![Sel::Shape(cid)];
+    let start = pos2(500.0, 300.0);
+    a.drag = begin_move(&mut a, start, Some(cid));
+    update_drag(&mut a, start + vec2(30.0, 0.0), &view(), false, false);
+    assert!(matches!(a.cur().connector(line).unwrap().from, End::Free(p) if (p.x - 730.0).abs() < 0.01), "the line inside moved with the container");
+    assert!(matches!(a.cur().connector(outside).unwrap().from, End::Free(p) if (p.x - 100.0).abs() < 0.01), "the line outside stayed");
+}

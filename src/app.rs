@@ -395,6 +395,8 @@ pub struct App {
     /// The "add numbered ports" and "name this port" windows.
     pub ports_edit: Option<crate::connpoints::PortsEdit>,
     pub point_rename: Option<crate::connpoints::PointRename>,
+    /// The question about which folder just-imported stencils should go in (see `importfolder`).
+    pub import_folder_ask: Option<crate::importfolder::ImportFolderAsk>,
     /// A window close was asked for in full screen: it leaves full screen first, then closes.
     pub closing_after_fs: bool,
     /// The window was asked to close: drawings with unsaved changes are asked about one by one first.
@@ -591,6 +593,7 @@ impl App {
             privacy_confirm: false,
             ports_edit: None,
             point_rename: None,
+            import_folder_ask: None,
             closing_after_fs: false,
             quitting: false,
             templates_open: false,
@@ -899,6 +902,7 @@ impl App {
         self.multi_field_ui(&ctx);
         self.ports_edit_ui(&ctx);
         self.point_rename_ui(&ctx);
+        self.import_folder_ui(&ctx);
         self.privacy_window(&ctx);
         self.link_confirm_ui(&ctx);
         self.access_window(&ctx);

@@ -435,18 +435,6 @@ pub fn tools_menu(app: &mut App, ui: &mut eframe::egui::Ui) {
         .response
         .on_hover_text(&*crate::locale::t("Select every shape on the page that matches the selected one"));
     });
-    ui.add_enabled_ui(shapes >= 1, |ui| {
-        ui.menu_button(&*crate::locale::t("Order One Step"), |ui| {
-            if ui.button(&*crate::locale::t("Bring Forward")).on_hover_text(&*crate::locale::t("Move the selection one step in front: past the nearest shape it overlaps")).clicked() {
-                app.step_order(true);
-                ui.close();
-            }
-            if ui.button(&*crate::locale::t("Send Backward")).on_hover_text(&*crate::locale::t("Move the selection one step behind: past the nearest shape it overlaps")).clicked() {
-                app.step_order(false);
-                ui.close();
-            }
-        });
-    });
     if ui.add_enabled(shapes >= 1, eframe::egui::Button::new(&*crate::locale::t("Array..."))).on_hover_text(&*crate::locale::t("Copy the selected shapes into a grid of rows and columns")).clicked() {
         app.feat.array.open = true;
         ui.close();

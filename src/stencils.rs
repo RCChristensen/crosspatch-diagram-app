@@ -276,6 +276,8 @@ pub fn bundled() -> Vec<CustomStencil> {
     out.push(crate::icons::wireless_icons());
     out.push(crate::icons::security_icons());
     out.push(crate::icons::datacenter_icons());
+    out.push(crate::icons::san_icons());
+    out.push(crate::icons::host_icons());
     out.push(crate::icons::wan_icons());
     out.push(crate::icons::voice_icons());
     out.push(crate::icons::project_icons());
@@ -453,6 +455,17 @@ mod tests {
         assert_eq!(unreadable, ["Broken one"], "a file that can't be read is named");
         assert!(std::fs::read_dir(&folder).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().ends_with(".saving")), "no half-written leftovers");
         let _ = std::fs::remove_dir_all(&folder);
+    }
+
+    #[test]
+    fn the_built_in_dell_stencils_load_with_their_servers_and_storage() {
+        let all = bundled();
+        let find = |name: &str| all.iter().find(|s| s.name == name).unwrap_or_else(|| panic!("a built-in stencil called {name}: {:?}", all.iter().map(|s| s.name.as_str()).collect::<Vec<_>>()));
+        let has = |set: &str, item: &str| find(set).items.iter().any(|i| i.name == item);
+        assert!(find("Dell PowerEdge RackServers").items.len() > 300);
+        assert!(has("Dell PowerEdge XR", "XR2 Front") && has("Dell EMC", "DD140 Front"));
+        // The shapes are real pictures or outlines, not empty.
+        assert!(find("Dell EMC").items.iter().filter(|i| i.name.ends_with("Front")).all(|i| !i.shape.paths.is_empty() || !i.shape.images.is_empty()));
     }
 
     #[test]
