@@ -100,6 +100,22 @@ fn today_is_one_date_everywhere() {
 }
 
 #[test]
+fn today_is_the_date_on_this_macs_own_clock_not_the_date_in_london() {
+    // 2026-12-16 00:00:00 UTC is 6 pm on the 15th in Chicago (UTC-6) and already the 16th in Berlin (UTC+1) and Tokyo (UTC+9).
+    let midnight_utc = days_from_civil(2026, 12, 16) * 86_400;
+    assert_eq!(civil_from_days(day_at(midnight_utc, 0)), (2026, 12, 16));
+    assert_eq!(civil_from_days(day_at(midnight_utc, -6 * 3600)), (2026, 12, 15), "Chicago");
+    assert_eq!(civil_from_days(day_at(midnight_utc, 9 * 3600)), (2026, 12, 16), "Tokyo");
+    assert_eq!(civil_from_days(day_at(midnight_utc - 1, 9 * 3600)), (2026, 12, 16), "Tokyo is already into the 16th an hour before");
+    assert_eq!(civil_from_days(day_at(midnight_utc - 1, 0)), (2026, 12, 15));
+    // The offset this Mac reports is a real one, and today() is built from it.
+    let now = unix_secs();
+    let off = local_offset_secs(now);
+    assert!(off.abs() <= 14 * 3600 && off % 900 == 0, "{off}");
+    assert!((today() - day_at(now, off)).abs() <= 1, "today() is the local day (one off only if midnight passed while testing)");
+}
+
+#[test]
 fn dates_in_many_spellings_and_back() {
     let d = |y, m, dd| days_from_civil(y, m, dd);
     assert_eq!(parse_date("2026-11-09"), Some(d(2026, 11, 9)));

@@ -1,5 +1,13 @@
 # Diagram++ change log
 
+## 0.9.6 (installer `dist/Diagram++-0.9.6.dmg`, tag `v0.9.6`, 2026-12-15)
+
+0.9.5 plus the work below. A patch of what changed since 0.9.5 is `patches/0023-0.9.5-to-0.9.6.patch`. Test count 731. **No new library, no network code, no new entitlement, no change to the build-time rules; one built-in stencil file replaced on purpose.**
+
+Copy and paste. Pasting shapes with the keyboard (⌘V) did nothing whenever the Mac's clipboard held no text: the window toolkit no longer passes the key press on, it only reports a paste when the clipboard holds text or a picture, and copying shapes put nothing on the Mac's clipboard (the shapes live in the program's own clipboard). It also explains pasting a picture of an old icon instead of the shapes (a picture left on the clipboard from "Copy as Picture" earlier). Copying shapes now also puts their labels on the Mac's clipboard as text (so there is always a paste to react to, and an old picture is gone), and a picture-paste message from the toolkit counts as a paste too. Tested copying shapes, stencil devices, lines and groups from one page to another. No new message, library, network or build change.
+
+Catalyst 9350. The built-in Cisco Catalyst 9000 stencil is the newer file from Cisco, with the C9350 switches (front and rear views of the 12 to 48 port models, and their network modules) alongside the 9200, 9300, 9400, 9500, 9600 and the rest. The list of approved built-in stencil files (`installer/bundled-stencils.sha256`) has the new file's checksum, which was updated on purpose. No new message, library, network or build change.
+
 ## 0.9.5 (installer `dist/Diagram++-0.9.5.dmg`, tag `v0.9.5`, 2026-12-15)
 
 0.9.4 plus the work below. A patch of what changed since 0.9.4 is `patches/0022-0.9.4-to-0.9.5.patch`. Test count 726. **No new library code, no network code, no new entitlement, no change to the build-time rules; two libraries already in the program are now named in Cargo.toml.**

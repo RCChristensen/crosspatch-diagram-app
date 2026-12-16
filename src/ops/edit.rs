@@ -38,6 +38,14 @@ pub fn apply_port_link_look(c: &mut Connector) {
 /// How close (in pixels) two devices must be for a line between their ports to be a direct link.
 const DIRECT_GAP: f32 = 14.0;
 
+/// What goes on the Mac's clipboard when shapes are copied: their labels, one per line (what pasting into a text document would give), or a note when none has one.
+pub fn words_of_copy(shapes: &[Shape]) -> String {
+    let words: Vec<String> = shapes.iter().map(|s| s.text.trim().to_string()).filter(|t| !t.is_empty()).collect();
+    let text = words.join("\n");
+    let text: String = text.chars().take(2000).collect();
+    if text.trim().is_empty() { "Diagram++ shapes".to_string() } else { text }
+}
+
 impl App {
     pub fn add_shape(&mut self, kind: ShapeKind, center: Pos2) -> u64 {
         self.checkpoint();
@@ -157,6 +165,15 @@ impl App {
             return;
         }
         self.status = format!("Copied {} item(s)", ss.len() + cs.len());
+        // The Mac's own clipboard gets the words of what was copied. Without something on it, the window toolkit sends no paste message at all when ⌘V is
+        // pressed (it only reports a paste when the clipboard holds text or a picture), so the copied shapes could not be pasted; and a picture left on it
+        // from earlier would be pasted instead of the shapes. (The shapes themselves stay in the program's own clipboard.)
+        if !cfg!(test) {
+            let words = words_of_copy(&ss);
+            if let Ok(mut c) = arboard::Clipboard::new() {
+                let _ = c.set_text(words);
+            }
+        }
         self.clipboard = (ss, cs);
         self.paste_count = 0;
     }

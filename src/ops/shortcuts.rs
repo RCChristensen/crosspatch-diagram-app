@@ -69,6 +69,8 @@ impl App {
                     egui::Event::Copy => actions.push("copy"),
                     egui::Event::Cut => actions.push("cut"),
                     egui::Event::Paste(_) => actions.push("paste"),
+                    // A picture on the clipboard: the toolkit reports it as its own event (and no key press), so it counts as a paste too.
+                    egui::Event::PasteImage(_) => actions.push("paste"),
                     // A picture on the clipboard doesn't produce a Paste event, so watch for the key too.
                     egui::Event::Key { key: Key::V, pressed: true, modifiers, .. } if modifiers.command && !modifiers.shift && !modifiers.alt => actions.push("paste"),
                     egui::Event::Key { key: Key::Enter, pressed: true, .. } if self.tool == Tool::Curve && !self.curve_pts.is_empty() => actions.push("curvedone"),
@@ -82,7 +84,8 @@ impl App {
                 }
             }
         });
-        // Cmd-V arrives as both a key and a paste event, and Cmd-Shift-C may also look like a plain copy.
+        // Cmd-V arrives as a paste event (text on the clipboard) or a picture-paste event, only: the key press itself is not passed on. A key and a paste may
+        // both arrive from other sources, so only one paste is done per frame. Cmd-Shift-C may also look like a plain copy.
         let mut seen_paste = false;
         let copy_picture = actions.contains(&"copypic") || actions.contains(&"brushpick");
         let brush_apply = actions.contains(&"brushapply");

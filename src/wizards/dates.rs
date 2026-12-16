@@ -71,9 +71,34 @@ pub fn unix_secs() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs() as i64).unwrap_or(0)
 }
 
-/// Today as days since 1970-01-01.
+/// How many seconds this Mac's clock is ahead of UTC at `at` (seconds since 1970 UTC): minus six hours (-21600) in Central Standard Time. 0 if it can't be told.
+pub fn local_offset_secs(at: i64) -> i64 {
+    #[cfg(unix)]
+    {
+        let t = at as libc::time_t;
+        // SAFETY: `tm` is a plain struct of integers that localtime_r fills in; both pointers are valid for the call.
+        let off = unsafe {
+            let mut tm: libc::tm = std::mem::zeroed();
+            if libc::localtime_r(&t, &mut tm).is_null() { 0 } else { tm.tm_gmtoff as i64 }
+        };
+        // No real zone is further than 14 hours from UTC; anything else is a failed answer.
+        return if off.abs() <= 14 * 3600 { off } else { 0 };
+    }
+    #[allow(unreachable_code)]
+    {
+        let _ = at;
+        0
+    }
+}
+
+/// The day it is on this Mac's own clock, as days since 1970-01-01 (the date a person sees, not the date in London: at 6 pm in Chicago it is still today).
 pub(super) fn today() -> i64 {
-    unix_secs().div_euclid(86_400)
+    day_at(unix_secs(), local_offset_secs(unix_secs()))
+}
+
+/// The day (days since 1970-01-01) that a moment, in seconds since 1970 UTC, falls on for a clock that is `offset` seconds ahead of UTC.
+pub fn day_at(secs: i64, offset: i64) -> i64 {
+    (secs + offset).div_euclid(86_400)
 }
 
 /// Today's date as (year, month, day).

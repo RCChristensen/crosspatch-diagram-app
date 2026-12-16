@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 0.9.6 (installer `dist/Diagram++-0.9.6.dmg`, tag `v0.9.6`, 2026-12-15)
+
+Security-relevant changes since 0.9.5 (details: `REMAINING-ISSUES.md` item 92). **No code change, no new library, no network code, no new entitlement.** One built-in stencil file was replaced by the person with Cisco's newer Catalyst 9000 stencil (it adds the C9350 switches), and its checksum in `installer/bundled-stencils.sha256` was updated to match; the installer script still refuses a build if any built-in stencil differs from the approved list. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 731 tests and the three language hunts: clean.
+
 ## 0.9.5 (installer `dist/Diagram++-0.9.5.dmg`, tag `v0.9.5`, 2026-12-15)
 
 Security-relevant changes since 0.9.4 (details: `REMAINING-ISSUES.md` item 91). **No network code, no new entitlement, no change to the sandbox.** `Cargo.toml` now names two libraries that were already in the program at the same versions (`block2`, `objc2-uniform-type-identifiers`; the lock file only gains the two edges from this program to them), and the toolkit features that use them are switched on. One new `unsafe` block in `macwin.rs` (registering a notification observer so the app is ready to take a file Finder starts it with; its reason is written beside it). A new button asks macOS, through its own "default app" request, to open Visio drawings with Diagram++: the system decides and may ask the person to confirm. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 726 tests and the three language hunts: clean.

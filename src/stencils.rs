@@ -456,6 +456,16 @@ mod tests {
     }
 
     #[test]
+    fn the_built_in_catalyst_9000_stencil_has_the_9350_switches_front_and_rear() {
+        let names: Vec<String> = bundled().into_iter().flat_map(|s| s.items).map(|i| i.name).collect();
+        for want in ["C9350-48P Front", "C9350-24T Front", "C9350-48HX Front", "C9350-48 HXG Rear"] {
+            assert!(names.iter().any(|n| n == want), "the Catalyst 9000 stencil should have {want}");
+        }
+        // The older 9300s are still there.
+        assert!(names.iter().any(|n| n.starts_with("C9300-48")));
+    }
+
+    #[test]
     fn the_built_in_stencils_bring_their_own_anchor_points_along_inside_the_shape() {
         let all = bundled();
         let with: Vec<&StencilItem> = all.iter().flat_map(|st| st.items.iter()).filter(|i| !i.shape.custom_points.is_empty()).collect();

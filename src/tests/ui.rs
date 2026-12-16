@@ -2595,3 +2595,83 @@ fn a_page_name_is_kept_with_return_or_a_click_elsewhere_and_given_up_with_escape
         }
     }
 }
+
+#[test]
+fn a_shape_copied_on_one_page_pastes_onto_another_page_with_the_keyboard_and_the_menu() {
+    let mut h = Harness::new();
+    h.app.selection = vec![Sel::Shape(REQUEST)];
+    h.events.push(Event::Copy);
+    h.frame();
+    assert!(!h.app.clipboard.0.is_empty(), "copied: {}", h.app.status);
+    h.app.new_page();
+    h.frame();
+    assert_eq!(h.app.page, 1);
+    assert!(h.app.cur().shapes.is_empty());
+    // The keyboard (⌘V): with text on the Mac's clipboard it arrives as a Paste event, otherwise as the key itself.
+    h.key(Key::V, Modifiers::COMMAND);
+    assert_eq!(h.app.cur().shapes.len(), 1, "pasted with the key: {}", h.app.status);
+    h.app.new_page();
+    h.events.push(Event::Paste("anything".into()));
+    h.frame();
+    assert_eq!(h.app.cur().shapes.len(), 1, "pasted with a Paste event: {}", h.app.status);
+}
+
+#[test]
+fn stencil_devices_with_lines_and_a_group_copied_on_one_page_paste_onto_another_page_intact() {
+    let mut h = Harness::new();
+    let item = crate::stencils::bundled().into_iter().flat_map(|s| s.items).find(|i| i.name.contains("PA-1420")).expect("the stencil has a PA-1420");
+    let mut ids = Vec::new();
+    for x in [300.0, 800.0] {
+        let id = h.app.doc.alloc_id();
+        let mut s = item.shape.clone();
+        s.id = id;
+        s.center = pos2(x, 400.0);
+        s.size = crate::stencils::dropped_size(s.size);
+        s.layer = Some(7);
+        h.app.cur_mut().shapes.push(s);
+        ids.push(id);
+    }
+    let line = h.app.doc.alloc_id();
+    let c = Connector::new(line, End::Point { shape: ids[0], idx: 4 }, End::Point { shape: ids[1], idx: 4 }, Routing::RightAngle);
+    h.app.cur_mut().connectors.push(c);
+    h.app.selection = vec![Sel::Shape(ids[0]), Sel::Shape(ids[1])];
+    h.app.group();
+    h.app.selection = ids.iter().map(|i| Sel::Shape(*i)).collect();
+    h.app.selection = h.app.expand_groups(&ids).into_iter().map(Sel::Shape).collect();
+    h.events.push(Event::Copy);
+    h.frame();
+    assert_eq!(h.app.clipboard.0.len(), 2, "{}", h.app.status);
+    h.app.new_page();
+    h.frame();
+    h.events.push(Event::Paste("x".into()));
+    h.frame();
+    let page = h.app.cur();
+    assert_eq!(page.shapes.len(), 2, "both devices pasted: {}", h.app.status);
+    assert_eq!(page.connectors.len(), 1, "and the line between their ports");
+    assert!(matches!(page.connectors[0].from, End::Point { idx: 4, .. }));
+    assert!(page.shapes.iter().all(|s| s.group.is_some() && !s.custom_points.is_empty()));
+    assert!(page.shapes.iter().all(|s| !page.layer_hidden(s.layer) && !page.layer_blocked(s.layer)), "visible and clickable although the page has no layer 7");
+}
+
+#[test]
+fn a_picture_paste_message_pastes_the_copied_shapes_too_and_a_copy_puts_words_on_the_clipboard() {
+    let mut h = Harness::new();
+    h.app.selection = vec![Sel::Shape(REQUEST), Sel::Shape(FULFILLS)];
+    h.events.push(Event::Copy);
+    h.frame();
+    let before = h.app.cur().shapes.len();
+    // The toolkit sends this (and no key press) when the Mac's clipboard holds a picture.
+    h.events.push(Event::PasteImage(std::sync::Arc::new(egui::ColorImage::filled([2, 2], egui::Color32::RED))));
+    h.frame();
+    assert_eq!(h.app.cur().shapes.len(), before + 2, "the copied shapes were pasted: {}", h.app.status);
+    // What a copy puts on the Mac's clipboard (so that pasting always arrives as a paste message).
+    let words = crate::ops::words_of_copy(&h.app.clipboard.0);
+    assert!(words.contains("Receive request") && words.contains("Fulfills order"), "{words}");
+    assert_eq!(crate::ops::words_of_copy(&[]), "Diagram++ shapes");
+    let mut blank = Shape::new(1, ShapeKind::Switch, egui::pos2(0.0, 0.0));
+    blank.text.clear();
+    assert_eq!(crate::ops::words_of_copy(&[blank]), "Diagram++ shapes");
+    let mut long = Shape::new(2, ShapeKind::Switch, egui::pos2(0.0, 0.0));
+    long.text = "x".repeat(5000);
+    assert_eq!(crate::ops::words_of_copy(&[long]).chars().count(), 2000);
+}

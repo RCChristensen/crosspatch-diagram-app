@@ -11,6 +11,8 @@ pub const UNDO_WEIGHT_LIMIT: usize = 250_000;
 mod selection;
 mod edit;
 pub use edit::{apply_direct_look, apply_port_link_look, is_direct_pair, is_port_link};
+#[cfg(test)]
+pub use edit::words_of_copy;
 mod pages;
 mod files;
 mod arrange;
