@@ -117,7 +117,7 @@ impl App {
                     for c in self.cur_mut().connectors.iter_mut().filter(|c| others.contains(&c.id)) {
                         c.bundle_of = Some((lead, false));
                     }
-                    self.cur_mut().shapes.retain(|s| s.bundle_of != Some(lead));
+                    self.drop_shapes_and_lines(|s| s.bundle_of == Some(lead), &[]);
                     if self.bundle_ring {
                         self.add_bundle_oval(lead);
                         // Lines that part company (to different devices) are ringed next to the device they share, not in the middle of the lead.
@@ -139,7 +139,7 @@ impl App {
                 let said: Vec<(String, String, String)> = ordered[1..].iter().map(|c| (c.text.clone(), c.start_label.clone(), c.end_label.clone())).collect();
                 let gone: Vec<u64> = ordered[1..].iter().map(|c| c.id).collect();
                 self.checkpoint();
-                self.cur_mut().connectors.retain(|c| !gone.contains(&c.id));
+                self.drop_shapes_and_lines(|_| false, &gone);
                 self.selection = vec![Sel::Conn(lead)];
                 let before = self.undo.len();
                 let ring = self.bundle_ring;
@@ -219,13 +219,12 @@ impl App {
         let links = links.clamp(1, MAX_LINKS);
         self.checkpoint();
         // Whatever bundle is there goes first: the extra lines (the ones it made) and the oval; lines that were only grouped in it are let go.
-        let page = self.cur_mut();
+        let page = self.cur();
         let old: Vec<u64> = page.connectors.iter().filter(|c| c.parallel.is_some_and(|(l, _)| l == lead) || c.bundle_of == Some((lead, true))).map(|c| c.id).collect();
-        page.connectors.retain(|c| !old.contains(&c.id));
-        for c in page.connectors.iter_mut().filter(|c| c.bundle_of.is_some_and(|(l, _)| l == lead)) {
+        for c in self.cur_mut().connectors.iter_mut().filter(|c| c.bundle_of.is_some_and(|(l, _)| l == lead)) {
             c.bundle_of = None;
         }
-        page.shapes.retain(|s| s.bundle_of != Some(lead));
+        self.drop_shapes_and_lines(|s| s.bundle_of == Some(lead), &old);
         self.selection = vec![Sel::Conn(lead)];
         if links < 2 {
             self.status = "Back to one link".into();
@@ -385,13 +384,42 @@ impl App {
         }
     }
 
+    /// Take away the shapes `gone` picks and the lines numbered in `lines`; a line that was attached to one of them (someone drew a line to a bundle's oval) stays
+    /// where its end was, as a free end, like after Delete.
+    fn drop_shapes_and_lines(&mut self, gone: impl Fn(&Shape) -> bool, lines: &[u64]) {
+        let shapes: Vec<u64> = self.cur().shapes.iter().filter(|s| gone(s)).map(|s| s.id).collect();
+        if shapes.is_empty() && lines.is_empty() {
+            return;
+        }
+        let page = self.cur_mut();
+        let ends: Vec<(u64, Pos2, Pos2)> = page
+            .connectors
+            .iter()
+            .map(|c| {
+                let ((a, _), (b, _)) = page.connector_ends(c);
+                (c.id, a, b)
+            })
+            .collect();
+        for c in &mut page.connectors {
+            let Some(&(_, a, b)) = ends.iter().find(|u| u.0 == c.id) else { continue };
+            let off = |e: &End| e.glued_shape().is_some_and(|s| shapes.contains(&s)) || e.glued_line().is_some_and(|l| lines.contains(&l));
+            if off(&c.from) {
+                c.from = End::Free(a);
+            }
+            if off(&c.to) {
+                c.to = End::Free(b);
+            }
+        }
+        page.shapes.retain(|s| !shapes.contains(&s.id));
+        page.connectors.retain(|c| !lines.contains(&c.id));
+    }
+
     /// Keep every port-channel oval on its line (they follow the lines when devices move).
     pub fn refresh_bundle_ovals(&mut self) {
         // An oval whose line has been deleted goes with it.
         if self.cur().shapes.iter().any(|s| s.bundle_of.is_some_and(|l| self.cur().connector(l).is_none())) {
-            let page = self.cur_mut();
-            let alive: std::collections::HashSet<u64> = page.connectors.iter().map(|c| c.id).collect();
-            page.shapes.retain(|s| s.bundle_of.is_none_or(|l| alive.contains(&l)));
+            let alive: std::collections::HashSet<u64> = self.cur().connectors.iter().map(|c| c.id).collect();
+            self.drop_shapes_and_lines(|s| s.bundle_of.is_some_and(|l| !alive.contains(&l)), &[]);
         }
         let ovals: Vec<u64> = self.cur().shapes.iter().filter(|s| s.bundle_of.is_some()).map(|s| s.id).collect();
         for id in ovals {
@@ -457,6 +485,21 @@ mod tests {
         a.cur_mut().connectors.push(c);
         a.selection = vec![Sel::Conn(id)];
         (a, id)
+    }
+
+    #[test]
+    fn a_line_someone_attached_to_an_oval_stays_where_it_was_when_the_bundle_goes() {
+        let (mut a, lead) = app_with_line();
+        a.make_port_channel(2, true);
+        let oval = a.cur().shapes.iter().find(|s| s.bundle_of == Some(lead)).expect("the oval").id;
+        let extra = a.doc.alloc_id();
+        let mut c = Connector::new(extra, End::Shape { shape: oval }, End::Free(pos2(300.0, 600.0)), Routing::Straight);
+        c.text = "note".into();
+        a.cur_mut().connectors.push(c);
+        a.make_port_channel(1, false);
+        assert!(a.cur().shapes.iter().all(|s| s.bundle_of.is_none()), "the oval went with the bundle");
+        let kept = a.cur().connector(extra).expect("the line is still there");
+        assert!(kept.from.glued_shape().is_none(), "its end is free, not attached to a shape that is gone");
     }
 
     #[test]

@@ -134,6 +134,11 @@ pub(super) fn design_tab(app: &mut App, ui: &mut Ui) {
                 app.relayout(false);
                 ui.close();
             }
+            ui.separator();
+            if ui.button(&*crate::locale::t("Re-route Lines")).on_hover_text(&*crate::locale::t("Put lines back on their own automatic routes, dropping the bends made for places the shapes have left (the selected lines, or the lines between the selected shapes, or every line)")).clicked() {
+                app.reroute_lines();
+                ui.close();
+            }
         });
         // (Two columns: five rows in one were taller than the ribbon and ran out of its bottom edge.)
         column(ui, |ui| {

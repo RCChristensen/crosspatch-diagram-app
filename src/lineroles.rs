@@ -96,6 +96,7 @@ pub fn bpmn_problems(page: &Page) -> Vec<String> {
             _ => {}
         }
     }
+    out.extend(crate::sequencefx::boundary_problems(page));
     out
 }
 
@@ -196,6 +197,7 @@ impl App {
         (if ret { Role::SequenceReturn } else { Role::SequenceMessage }).apply(&mut c);
         self.checkpoint();
         self.cur_mut().connectors.push(c);
+        self.refresh_activation_bars();
         self.selection = vec![Sel::Conn(cid)];
         self.status = if ret { "Added a return message" } else { "Added a message: type its text with F2" }.into();
     }

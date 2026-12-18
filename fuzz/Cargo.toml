@@ -216,3 +216,38 @@ path = "fuzz_targets/legacy_sheets.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "file_graph"
+path = "fuzz_targets/file_graph.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "png_doc"
+path = "fuzz_targets/png_doc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "process_table"
+path = "fuzz_targets/process_table.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_layout"
+path = "fuzz_targets/text_layout.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "date_text"
+path = "fuzz_targets/date_text.rs"
+test = false
+doc = false
+bench = false

@@ -18,10 +18,17 @@ pub enum Layout {
     Radial,
     Circle,
     Grid,
+    /// Children listed in a column under their parent, each level indented (a folder tree), in a few rows instead of one wide one.
+    CompactDown,
+    /// The same turned on its side: children listed in a row after their parent, each level stepped down.
+    CompactRight,
+    /// A flowchart: the main flow runs straight, and the other branches of a decision go off to the sides.
+    FlowDown,
+    FlowRight,
 }
 
 impl Layout {
-    pub const ALL: [Layout; 5] = [Layout::TreeDown, Layout::TreeRight, Layout::Radial, Layout::Circle, Layout::Grid];
+    pub const ALL: [Layout; 9] = [Layout::TreeDown, Layout::TreeRight, Layout::CompactDown, Layout::CompactRight, Layout::FlowDown, Layout::FlowRight, Layout::Radial, Layout::Circle, Layout::Grid];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -30,6 +37,10 @@ impl Layout {
             Layout::Radial => "Radial (rings around the root)",
             Layout::Circle => "Circle",
             Layout::Grid => "Grid",
+            Layout::CompactDown => "Compact tree, top to bottom",
+            Layout::CompactRight => "Compact tree, left to right",
+            Layout::FlowDown => "Flowchart, top to bottom",
+            Layout::FlowRight => "Flowchart, left to right",
         }
     }
 }
@@ -174,6 +185,24 @@ pub fn compute(ids: &[u64], edges: &[(u64, u64)], sizes: &HashMap<u64, Vec2>, la
                 x0 += width[root] + GAP * 1.5;
             }
         }
+        Layout::CompactDown | Layout::CompactRight => {
+            let t = tree(ids, edges);
+            let down = layout == Layout::CompactDown;
+            // Laid out as the "down" form with the sides swapped, then turned over.
+            let size = |id: &u64| if down { ext(id) } else { vec2(ext(id).y, ext(id).x) };
+            let mut x0 = 0.0f32;
+            for root in &t.roots {
+                let mut local: HashMap<u64, Pos2> = HashMap::new();
+                place_compact(root, 0.0, 0.0, &t, &size, &mut local);
+                let right = local.iter().map(|(id, p)| p.x + size(id).x / 2.0).fold(0.0, f32::max);
+                for (id, p) in local {
+                    let q = pos2(x0 + p.x, p.y);
+                    out.insert(id, if down { q } else { pos2(q.y, q.x) });
+                }
+                x0 += right + GAP * 1.5;
+            }
+        }
+        Layout::FlowDown | Layout::FlowRight => flow(ids, edges, &ext, layout == Layout::FlowDown, &mut out),
         Layout::Radial => {
             let t = tree(ids, edges);
             let ring = max_w.max(max_h) * 1.15 + 50.0;
@@ -279,6 +308,80 @@ fn tree(ids: &[u64], edges: &[(u64, u64)]) -> Tree {
     t
 }
 
+/// How far a level of a compact tree steps in from its parent.
+const COMPACT_STEP: f32 = 36.0;
+
+/// A compact tree: `id` with its top-left at (x, y), its children one under another below it and stepped in, each with its own children the same way.
+/// Returns the y just under everything placed.
+fn place_compact(id: &u64, x: f32, y: f32, t: &Tree, size: &dyn Fn(&u64) -> Vec2, out: &mut HashMap<u64, Pos2>) -> f32 {
+    let s = size(id);
+    out.insert(*id, pos2(x + s.x / 2.0, y + s.y / 2.0));
+    let mut next = y + s.y + GAP * 0.5;
+    for c in &t.children[id] {
+        next = place_compact(c, x + COMPACT_STEP, next, t, size, out);
+    }
+    if t.children[id].is_empty() { y + s.y + GAP * 0.5 } else { next }
+}
+
+/// A flowchart: boxes in rows by how far along the flow they are; a box's first branch stays in its lane (so the main flow runs straight) and the other
+/// branches take the nearest free lanes beside it. `edges` are in the order the lines were drawn, which is the order of a decision's branches.
+fn flow(ids: &[u64], edges: &[(u64, u64)], ext: &dyn Fn(&u64) -> Vec2, down: bool, out: &mut HashMap<u64, Pos2>) {
+    let index: HashMap<u64, usize> = ids.iter().enumerate().map(|(i, id)| (*id, i)).collect();
+    let pairs: Vec<(usize, usize)> = edges.iter().filter_map(|(a, b)| Some((*index.get(a)?, *index.get(b)?))).collect();
+    let rank = crate::filegraph::layer_ranks(ids.len(), &pairs);
+    let mut lane: Vec<Option<i32>> = vec![None; ids.len()];
+    let mut taken: HashSet<(usize, i32)> = HashSet::new();
+    // The nearest lane to `want` that nothing at this rank has.
+    let free = |rank: usize, want: i32, taken: &HashSet<(usize, i32)>| -> i32 {
+        (0..).flat_map(|k: i32| [want + k, want - k]).find(|l| !taken.contains(&(rank, *l))).unwrap_or(want)
+    };
+    let mut order: Vec<usize> = (0..ids.len()).collect();
+    order.sort_by_key(|i| (rank[*i], *i));
+    let mut next_root = 0i32;
+    for &n in &order {
+        if lane[n].is_none() {
+            // Something nothing leads to (or the first of a loop): its own lane, to the right of the roots so far.
+            let l = free(rank[n], next_root, &taken);
+            lane[n] = Some(l);
+            taken.insert((rank[n], l));
+            next_root = l + 1;
+        }
+        let here = lane[n].unwrap_or(0);
+        let mut side = 0;
+        for (a, b) in pairs.iter().filter(|(a, b)| *a == n && rank[*b] > rank[n]) {
+            let _ = a;
+            if lane[*b].is_some() {
+                continue;
+            }
+            // The first branch carries straight on; the next go to the right and the left in turn.
+            let want = if side == 0 { here } else if side % 2 == 1 { here + (side + 1) / 2 } else { here - side / 2 };
+            let l = free(rank[*b], want, &taken);
+            lane[*b] = Some(l);
+            taken.insert((rank[*b], l));
+            side += 1;
+        }
+    }
+    // Rows follow the flow; lanes are as wide as the widest box.
+    let main = |i: usize| if down { ext(&ids[i]).y } else { ext(&ids[i]).x };
+    let cross = |i: usize| if down { ext(&ids[i]).x } else { ext(&ids[i]).y };
+    let levels = rank.iter().copied().max().unwrap_or(0) + 1;
+    let mut level_main = vec![0.0f32; levels];
+    for i in 0..ids.len() {
+        level_main[rank[i]] = level_main[rank[i]].max(main(i));
+    }
+    let mut start = vec![0.0f32; levels];
+    for l in 1..levels {
+        start[l] = start[l - 1] + level_main[l - 1] + GAP * 1.6;
+    }
+    let pitch = (0..ids.len()).map(cross).fold(0.0, f32::max) + GAP;
+    let lo = lane.iter().flatten().copied().min().unwrap_or(0);
+    for i in 0..ids.len() {
+        let m = start[rank[i]] + level_main[rank[i]] / 2.0;
+        let c = (lane[i].unwrap_or(0) - lo) as f32 * pitch + pitch / 2.0;
+        out.insert(ids[i], if down { pos2(c, m) } else { pos2(m, c) });
+    }
+}
+
 #[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
 fn place(id: &u64, x0: f32, t: &Tree, width: &HashMap<u64, f32>, start: &[f32], level_main: &[f32], depth: &HashMap<u64, usize>, down: bool, out: &mut HashMap<u64, Pos2>) {
     let d = depth[id];
@@ -342,6 +445,33 @@ impl App {
         }
         self.need_fit = true;
         self.status = format!("Layout: {}", layout.label());
+    }
+
+    /// Put lines back on their own automatic routes, dropping the bends made for places the shapes have since left: the selected lines, else the lines between the
+    /// selected shapes, else every line on the page. Returns how many lines were given back their routes.
+    pub fn reroute_lines(&mut self) -> usize {
+        let lines = self.selected_conns();
+        let shapes = self.selected_shapes();
+        let page = self.cur();
+        let ids: Vec<u64> = if !lines.is_empty() {
+            lines
+        } else if shapes.len() >= 2 {
+            page.connectors.iter().filter(|c| c.from.glued_shape().is_some_and(|s| shapes.contains(&s)) && c.to.glued_shape().is_some_and(|s| shapes.contains(&s))).map(|c| c.id).collect()
+        } else {
+            page.connectors.iter().map(|c| c.id).collect()
+        };
+        let bent: Vec<u64> = ids.into_iter().filter(|id| page.connector(*id).is_some_and(|c| !c.waypoints.is_empty() || c.snap_undo.is_some())).collect();
+        if bent.is_empty() {
+            self.status = "Re-route Lines: no line has a bend of its own to drop".into();
+            return 0;
+        }
+        self.checkpoint();
+        for c in self.cur_mut().connectors.iter_mut().filter(|c| bent.contains(&c.id)) {
+            c.waypoints.clear();
+            c.snap_undo = None;
+        }
+        self.status = format!("{} line{} put back on {} own route{}", bent.len(), if bent.len() == 1 { "" } else { "s" }, if bent.len() == 1 { "its" } else { "their" }, if bent.len() == 1 { "" } else { "s" });
+        bent.len()
     }
 
     /// Make every selected shape as wide and/or tall as the first one selected.
@@ -464,6 +594,82 @@ mod tests {
         assert!(c(&app, 0).y < c(&app, 1).y, "back to the top-to-bottom layout");
         app.do_undo();
         assert_eq!(c(&app, 3), pos2(130.0, 100.0));
+    }
+
+    fn no_overlaps(app: &App) {
+        let b: Vec<Rect> = app.cur().shapes.iter().map(|s| s.bounds()).collect();
+        for i in 0..b.len() {
+            for j in i + 1..b.len() {
+                assert!(!b[i].intersects(b[j]), "{i} overlaps {j}");
+            }
+        }
+    }
+
+    #[test]
+    fn a_compact_tree_lists_children_under_their_parent_stepped_in() {
+        // 0 -> 1, 2, 3 ; 1 -> 4, 5
+        let mut app = world(6, &[(0, 1), (0, 2), (0, 3), (1, 4), (1, 5)]);
+        app.apply_layout(Layout::CompactDown);
+        no_overlaps(&app);
+        // The children are under the parent, one below the other, all stepped in the same amount.
+        assert!(c(&app, 0).y < c(&app, 1).y && c(&app, 1).y < c(&app, 4).y && c(&app, 4).y < c(&app, 5).y && c(&app, 5).y < c(&app, 2).y && c(&app, 2).y < c(&app, 3).y, "depth-first order, top to bottom");
+        assert!(c(&app, 1).x > c(&app, 0).x && (c(&app, 1).x - c(&app, 2).x).abs() < 0.1 && (c(&app, 2).x - c(&app, 3).x).abs() < 0.1, "children line up under each other");
+        assert!(c(&app, 4).x > c(&app, 1).x && (c(&app, 4).x - c(&app, 5).x).abs() < 0.1, "grandchildren step in again");
+        // Much narrower than the ordinary tree for the same shapes.
+        let wide = {
+            let mut a = world(6, &[(0, 1), (0, 2), (0, 3), (1, 4), (1, 5)]);
+            a.apply_layout(Layout::TreeDown);
+            a.cur().shapes.iter().fold(Rect::NOTHING, |r, s| r.union(s.bounds())).width()
+        };
+        assert!(app.cur().shapes.iter().fold(Rect::NOTHING, |r, s| r.union(s.bounds())).width() < wide);
+        // Turned on its side: children are listed to the right, one after the other.
+        app.apply_layout(Layout::CompactRight);
+        no_overlaps(&app);
+        assert!(c(&app, 0).x < c(&app, 1).x && c(&app, 1).x < c(&app, 4).x && c(&app, 1).y > c(&app, 0).y - 1.0);
+        assert!(c(&app, 1).x < c(&app, 2).x && c(&app, 2).x < c(&app, 3).x, "the siblings run along");
+    }
+
+    #[test]
+    fn a_flowchart_layout_keeps_the_main_flow_straight_and_sends_other_branches_sideways() {
+        // 0 -> 1 -> 2 -> 3 straight on; 1 also -> 4 (a decision's other branch, drawn second); 4 -> 3 joins back.
+        let mut app = world(5, &[(0, 1), (1, 2), (1, 4), (2, 3), (4, 3)]);
+        app.apply_layout(Layout::FlowDown);
+        no_overlaps(&app);
+        let x = |i: usize| c(&app, i).x;
+        let y = |i: usize| c(&app, i).y;
+        assert!((x(0) - x(1)).abs() < 0.1 && (x(1) - x(2)).abs() < 0.1 && (x(2) - x(3)).abs() < 0.1, "the main flow is in one column: {:?}", (0..4).map(x).collect::<Vec<_>>());
+        assert!(y(0) < y(1) && y(1) < y(2) && y(2) < y(3));
+        assert!((y(2) - y(4)).abs() < 0.1 && (x(4) - x(2)).abs() > 50.0, "the second branch is beside the first, in the same row");
+        // Left to right turns it round.
+        app.apply_layout(Layout::FlowRight);
+        no_overlaps(&app);
+        assert!((c(&app, 0).y - c(&app, 3).y).abs() < 0.1 && c(&app, 0).x < c(&app, 3).x && (c(&app, 2).x - c(&app, 4).x).abs() < 0.1);
+        // A loop back and a shape with nothing joined to it do not hang or overlap.
+        let mut loops = world(4, &[(0, 1), (1, 2), (2, 0)]);
+        loops.apply_layout(Layout::FlowDown);
+        no_overlaps(&loops);
+    }
+
+    #[test]
+    fn rerouting_lines_drops_old_bends_for_the_selected_lines_or_the_shapes_or_the_page() {
+        let mut app = world(3, &[(0, 1), (1, 2)]);
+        assert_eq!(app.reroute_lines(), 0);
+        assert!(app.status.contains("no line has a bend"));
+        for c in &mut app.cur_mut().connectors {
+            c.waypoints = vec![pos2(5.0, 5.0)];
+        }
+        let first = app.cur().connectors[0].id;
+        app.selection = vec![Sel::Conn(first)];
+        assert_eq!(app.reroute_lines(), 1);
+        assert!(app.cur().connectors[0].waypoints.is_empty() && !app.cur().connectors[1].waypoints.is_empty());
+        let (a, b) = (app.cur().shapes[1].id, app.cur().shapes[2].id);
+        app.selection = vec![Sel::Shape(a), Sel::Shape(b)];
+        assert_eq!(app.reroute_lines(), 1, "the line between the selected shapes");
+        app.cur_mut().connectors[0].waypoints = vec![pos2(1.0, 1.0)];
+        app.selection.clear();
+        assert_eq!(app.reroute_lines(), 1, "no selection: the whole page");
+        app.do_undo();
+        assert!(!app.cur().connectors[0].waypoints.is_empty(), "undo brings the bends back");
     }
 
     #[test]

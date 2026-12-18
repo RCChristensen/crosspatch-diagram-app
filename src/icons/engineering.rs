@@ -444,6 +444,282 @@ pub fn floor_plan_icons() -> CustomStencil {
     CustomStencil { name: "Floor Plan Parts".into(), items: vec![wall(), door(), double_door(), window(), sliding_door(), column(), stairs(), lift(), room()], bundled: true }
 }
 
+// ---------------------------------------------------------------- Piping fittings
+
+fn elbow_90() -> StencilItem {
+    symbol("Elbow 90", "", vec![line(&[(-0.5, 0.0), (0.0, 0.0), (0.0, 0.5)]), solid(&circle(0.0, 0.0, 0.04))], false)
+}
+
+fn pipe_tee() -> StencilItem {
+    symbol("Tee", "", vec![line(&[(-0.5, 0.0), (0.5, 0.0)]), line(&[(0.0, 0.0), (0.0, 0.5)]), solid(&circle(0.0, 0.0, 0.05))], false)
+}
+
+fn reducer() -> StencilItem {
+    let mut parts = leads(-0.2, 0.2);
+    parts.push(outline_closed(&[(-0.2, -0.2), (0.2, -0.09), (0.2, 0.09), (-0.2, 0.2)]));
+    symbol("Reducer", "", parts, false)
+}
+
+fn flange() -> StencilItem {
+    let mut parts = leads(-0.05, 0.05);
+    parts.push(line(&[(-0.05, -0.2), (-0.05, 0.2)]));
+    parts.push(line(&[(0.05, -0.2), (0.05, 0.2)]));
+    symbol("Flange", "", parts, false)
+}
+
+fn union_fitting() -> StencilItem {
+    let mut parts = leads(-0.12, 0.12);
+    parts.push(outline_closed(&rect(-0.12, -0.14, 0.12, 0.14)));
+    parts.push(line(&[(0.0, -0.14), (0.0, 0.14)]));
+    symbol("Union", "", parts, false)
+}
+
+fn strainer() -> StencilItem {
+    let mut parts = leads(-0.18, 0.18);
+    parts.push(line(&[(-0.18, 0.0), (0.18, 0.0)]));
+    parts.push(line(&[(0.0, 0.0), (0.14, 0.26)]));
+    parts.push(solid(&rect(0.1, 0.24, 0.2, 0.3)));
+    symbol("Strainer", "", parts, false)
+}
+
+fn expansion_joint() -> StencilItem {
+    symbol("Expansion joint", "", with_leads(-0.2, 0.2, vec![line(&[(-0.2, 0.0), (-0.12, -0.2), (-0.04, 0.2), (0.04, -0.2), (0.12, 0.2), (0.2, 0.0)])]), false)
+}
+
+fn orifice_plate() -> StencilItem {
+    let mut parts = leads(-0.06, 0.06);
+    parts.push(line(&[(-0.06, -0.22), (-0.06, 0.22)]));
+    parts.push(line(&[(0.06, -0.22), (0.06, 0.22)]));
+    parts.push(solid(&rect(-0.02, -0.14, 0.02, -0.04)));
+    parts.push(solid(&rect(-0.02, 0.04, 0.02, 0.14)));
+    symbol("Orifice plate", "", parts, false)
+}
+
+fn pipe_support() -> StencilItem {
+    symbol("Pipe support", "", vec![line(&[(0.0, -0.4), (0.0, 0.0)]), outline_closed(&[(0.0, 0.0), (-0.2, 0.3), (0.2, 0.3)]), line(&[(-0.32, 0.3), (0.32, 0.3)])], false)
+}
+
+fn spec_break() -> StencilItem {
+    symbol("Specification break", "", with_leads(-0.02, 0.02, vec![line(&[(0.0, -0.3), (0.0, 0.3)]), outline_closed(&[(-0.02, -0.3), (0.12, -0.3), (0.02, -0.16)])]), false)
+}
+
+/// The "Piping Fittings" stencil: fittings to go with the valves and pumps of "Process & Instrumentation" (the left and right side points are where the pipe joins).
+pub fn piping_icons() -> CustomStencil {
+    CustomStencil { name: "Piping Fittings".into(), items: vec![elbow_90(), pipe_tee(), reducer(), flange(), union_fitting(), strainer(), expansion_joint(), orifice_plate(), pipe_support(), spec_break()], bundled: true }
+}
+
+// ---------------------------------------------------------------- Civil and structural
+
+/// A closed section in the line color with the shape's fill.
+fn section(name: &str, text: &str, outline_pts: &[Pt]) -> StencilItem {
+    symbol(name, text, vec![outlined(outline_pts)], false)
+}
+
+/// Diagonal hatch lines across a box (concrete and earth in section drawings).
+fn hatch(x0: f32, y0: f32, x1: f32, y1: f32, n: usize) -> Vec<GeomPath> {
+    let (w, h) = (x1 - x0, y1 - y0);
+    (1..=n)
+        .map(|k| {
+            let t = k as f32 / (n as f32 + 1.0);
+            // A line at 45 degrees clipped to the box: from the left or top edge to the bottom or right.
+            let d = t * (w + h);
+            let (ax, ay) = if d <= h { (x0, y0 + d) } else { (x0 + (d - h), y1) };
+            let (bx, by) = if d <= w { (x0 + d, y0) } else { (x1, y0 + (d - w)) };
+            line(&[(ax, ay), (bx, by)])
+        })
+        .collect()
+}
+
+fn i_beam() -> StencilItem {
+    section("Steel I-beam", "", &[(-0.3, -0.4), (0.3, -0.4), (0.3, -0.28), (0.06, -0.28), (0.06, 0.28), (0.3, 0.28), (0.3, 0.4), (-0.3, 0.4), (-0.3, 0.28), (-0.06, 0.28), (-0.06, -0.28), (-0.3, -0.28)])
+}
+
+fn steel_channel() -> StencilItem {
+    section("Steel channel", "", &[(-0.3, -0.4), (0.3, -0.4), (0.3, -0.28), (-0.16, -0.28), (-0.16, 0.28), (0.3, 0.28), (0.3, 0.4), (-0.3, 0.4)])
+}
+
+fn steel_angle() -> StencilItem {
+    section("Steel angle", "", &[(-0.3, -0.4), (-0.14, -0.4), (-0.14, 0.24), (0.3, 0.24), (0.3, 0.4), (-0.3, 0.4)])
+}
+
+fn square_column() -> StencilItem {
+    symbol("Square column", "", vec![outlined(&rect(-0.3, -0.3, 0.3, 0.3)), line(&[(-0.3, -0.3), (0.3, 0.3)]), line(&[(-0.3, 0.3), (0.3, -0.3)])], false)
+}
+
+fn round_column() -> StencilItem {
+    let mut ring_path = arc(0.0, 0.0, 0.3, 0.3, 0.0, 360.0);
+    ring_path.pop();
+    symbol("Round column", "", vec![outlined(&ring_path), line(&[(-0.21, -0.21), (0.21, 0.21)]), line(&[(-0.21, 0.21), (0.21, -0.21)])], false)
+}
+
+fn footing() -> StencilItem {
+    symbol("Footing", "", vec![outlined(&rect(-0.45, 0.05, 0.45, 0.35)), outlined(&rect(-0.15, -0.4, 0.15, 0.05))], false)
+}
+
+fn concrete_wall() -> StencilItem {
+    let mut parts = vec![outlined(&rect(-0.2, -0.45, 0.2, 0.45))];
+    parts.extend(hatch(-0.2, -0.45, 0.2, 0.45, 7));
+    symbol("Concrete wall", "", parts, false)
+}
+
+fn concrete_slab() -> StencilItem {
+    let mut parts = vec![outlined(&rect(-0.5, -0.12, 0.5, 0.12))];
+    parts.extend(hatch(-0.5, -0.12, 0.5, 0.12, 10));
+    symbol("Concrete slab", "", parts, false)
+}
+
+fn pile() -> StencilItem {
+    symbol("Pile", "", vec![outlined(&[(-0.1, -0.45), (0.1, -0.45), (0.1, 0.25), (0.0, 0.45), (-0.1, 0.25)])], false)
+}
+
+fn retaining_wall() -> StencilItem {
+    let mut parts = vec![outlined(&[(-0.1, -0.45), (0.05, -0.45), (0.05, 0.3), (0.4, 0.3), (0.4, 0.45), (-0.1, 0.45)])];
+    for k in 0..4 {
+        let y = -0.35 + k as f32 * 0.2;
+        parts.push(line(&[(-0.4, y + 0.1), (-0.12, y)]));
+    }
+    symbol("Retaining wall", "", parts, false)
+}
+
+fn manhole() -> StencilItem {
+    symbol("Manhole", "", vec![ring(0.0, 0.0, 0.32), ring(0.0, 0.0, 0.2), line(&[(-0.2, 0.0), (0.2, 0.0)]), line(&[(0.0, -0.2), (0.0, 0.2)])], false)
+}
+
+fn benchmark() -> StencilItem {
+    symbol("Benchmark", "BM", vec![outlined(&[(0.0, -0.36), (0.32, 0.2), (-0.32, 0.2)]), solid(&circle(0.0, 0.02, 0.05))], false)
+}
+
+fn north_arrow() -> StencilItem {
+    symbol("North arrow", "N", vec![ring(0.0, 0.0, 0.34), solid(&[(0.0, -0.3), (0.12, 0.22), (0.0, 0.1), (-0.12, 0.22)])], false)
+}
+
+fn grid_bubble() -> StencilItem {
+    symbol("Grid bubble", "1", vec![ring(0.0, -0.18, 0.26), line(&[(0.0, 0.08), (0.0, 0.5)])], true)
+}
+
+/// The "Civil & Structural" stencil: steel sections, columns, footings, concrete in section, piles, manholes and the marks of a site or structural plan.
+pub fn civil_icons() -> CustomStencil {
+    CustomStencil {
+        name: "Civil & Structural".into(),
+        items: vec![i_beam(), steel_channel(), steel_angle(), square_column(), round_column(), footing(), concrete_wall(), concrete_slab(), pile(), retaining_wall(), manhole(), benchmark(), north_arrow(), grid_bubble()],
+        bundled: true,
+    }
+}
+
+// ---------------------------------------------------------------- Furniture (plan view)
+
+fn furniture(name: &str, size: (f32, f32), parts: Vec<GeomPath>) -> StencilItem {
+    let mut it = symbol(name, "", parts, false);
+    it.shape.size = vec2(size.0, size.1);
+    it
+}
+
+fn bed() -> StencilItem {
+    furniture("Bed", (72.0, 90.0), vec![outlined(&rect(-0.5, -0.5, 0.5, 0.5)), outlined(&rrect(-0.42, -0.44, -0.04, -0.2, 0.06)), outlined(&rrect(0.04, -0.44, 0.42, -0.2, 0.06)), line(&[(-0.5, -0.05), (0.5, -0.05)])])
+}
+
+fn sofa() -> StencilItem {
+    furniture("Sofa", (96.0, 48.0), vec![outlined(&rrect(-0.5, -0.5, 0.5, 0.5, 0.1)), outlined(&rrect(-0.42, -0.4, 0.42, -0.02, 0.06)), line(&[(-0.14, -0.4), (-0.14, -0.02)]), line(&[(0.14, -0.4), (0.14, -0.02)])])
+}
+
+fn armchair() -> StencilItem {
+    furniture("Armchair", (52.0, 52.0), vec![outlined(&rrect(-0.5, -0.5, 0.5, 0.5, 0.12)), outlined(&rrect(-0.28, -0.4, 0.28, 0.0, 0.06)), line(&[(-0.5, 0.1), (-0.3, 0.1)]), line(&[(0.3, 0.1), (0.5, 0.1)])])
+}
+
+fn round_table() -> StencilItem {
+    furniture("Round table", (60.0, 60.0), vec![ring(0.0, 0.0, 0.5), ring(0.0, 0.0, 0.36)])
+}
+
+fn table() -> StencilItem {
+    furniture("Table", (84.0, 48.0), vec![outlined(&rect(-0.5, -0.5, 0.5, 0.5)), outline(&rect(-0.42, -0.38, 0.42, 0.38))])
+}
+
+fn chair() -> StencilItem {
+    furniture("Chair", (28.0, 28.0), vec![outlined(&rrect(-0.5, -0.5, 0.5, 0.5, 0.1)), line(&[(-0.5, -0.28), (0.5, -0.28)])])
+}
+
+fn desk() -> StencilItem {
+    furniture("Desk", (84.0, 40.0), vec![outlined(&rect(-0.5, -0.5, 0.5, 0.5)), outline(&rect(0.1, -0.5, 0.5, 0.1)), outline(&rect(0.14, -0.46, 0.46, 0.06)), line(&[(-0.5, 0.1), (-0.1, 0.1)])])
+}
+
+fn wardrobe() -> StencilItem {
+    furniture("Wardrobe", (84.0, 34.0), vec![outlined(&rect(-0.5, -0.5, 0.5, 0.5)), line(&[(0.0, -0.5), (0.0, 0.5)]), line(&[(-0.5, -0.5), (0.5, 0.5)]), line(&[(-0.5, 0.5), (0.5, -0.5)])])
+}
+
+fn toilet() -> StencilItem {
+    furniture("Toilet", (30.0, 44.0), vec![outlined(&rrect(-0.5, -0.5, 0.5, -0.05, 0.1)), outlined(&{
+        let mut v = arc(0.0, 0.05, 0.45, 0.45, 0.0, 180.0);
+        v.push((0.45, 0.05));
+        v
+    })])
+}
+
+fn sink() -> StencilItem {
+    furniture("Sink", (44.0, 34.0), vec![outlined(&rrect(-0.5, -0.5, 0.5, 0.5, 0.15)), ring(0.0, 0.05, 0.28), solid(&circle(0.0, -0.36, 0.06))])
+}
+
+fn bath() -> StencilItem {
+    furniture("Bath", (72.0, 36.0), vec![outlined(&rrect(-0.5, -0.5, 0.5, 0.5, 0.12)), outline(&rrect(-0.42, -0.38, 0.42, 0.38, 0.2)), solid(&circle(-0.34, 0.0, 0.05))])
+}
+
+fn cooker() -> StencilItem {
+    furniture("Cooker", (48.0, 48.0), vec![outlined(&rect(-0.5, -0.5, 0.5, 0.5)), ring(-0.22, -0.22, 0.14), ring(0.22, -0.22, 0.14), ring(-0.22, 0.22, 0.14), ring(0.22, 0.22, 0.14)])
+}
+
+/// The "Furniture" stencil: plan-view furniture and fittings for floor plans.
+pub fn furniture_icons() -> CustomStencil {
+    CustomStencil { name: "Furniture".into(), items: vec![bed(), sofa(), armchair(), round_table(), table(), chair(), desk(), wardrobe(), toilet(), sink(), bath(), cooker()], bundled: true }
+}
+
+// ---------------------------------------------------------------- Plant layout (plan view)
+
+fn tank_plan() -> StencilItem {
+    symbol("Tank (plan)", "", vec![ring(0.0, 0.0, 0.42), ring(0.0, 0.0, 0.3), line(&[(-0.3, 0.0), (0.3, 0.0)]), line(&[(0.0, -0.3), (0.0, 0.3)])], false)
+}
+
+fn vessel_plan() -> StencilItem {
+    symbol("Vessel (plan)", "", vec![outlined(&rrect(-0.46, -0.2, 0.46, 0.2, 0.18)), line(&[(-0.28, -0.2), (-0.28, 0.2)]), line(&[(0.28, -0.2), (0.28, 0.2)])], false)
+}
+
+fn pump_skid() -> StencilItem {
+    symbol("Pump skid", "", vec![outlined(&rect(-0.42, -0.3, 0.42, 0.3)), ring(-0.16, 0.0, 0.15), outlined(&rect(0.04, -0.1, 0.32, 0.1)), line(&[(-0.02, 0.0), (0.04, 0.0)])], false)
+}
+
+fn pipe_rack() -> StencilItem {
+    let mut parts = vec![line(&[(-0.5, -0.14), (0.5, -0.14)]), line(&[(-0.5, 0.14), (0.5, 0.14)])];
+    for k in 0..6 {
+        let x = -0.4 + k as f32 * 0.16;
+        parts.push(line(&[(x, -0.24), (x, 0.24)]));
+    }
+    symbol("Pipe rack", "", parts, false)
+}
+
+fn building_plan() -> StencilItem {
+    symbol("Building", "", vec![outlined(&rect(-0.45, -0.34, 0.45, 0.34)), outline(&[(-0.38, -0.27), (0.38, -0.27), (0.38, 0.27), (-0.38, 0.27)]), line(&[(-0.45, 0.34), (-0.3, 0.2)]), line(&[(0.45, 0.34), (0.3, 0.2)])], false)
+}
+
+fn crane_plan() -> StencilItem {
+    symbol("Crane", "", vec![solid(&circle(0.0, 0.0, 0.1)), line(&[(0.0, 0.0), (0.46, -0.3)]), line(&[(0.0, 0.0), (-0.2, 0.12)]), ring(0.0, 0.0, 0.2)], false)
+}
+
+fn conveyor() -> StencilItem {
+    let mut parts = vec![outlined(&rrect(-0.5, -0.12, 0.5, 0.12, 0.1))];
+    for k in 0..7 {
+        let x = -0.36 + k as f32 * 0.12;
+        parts.push(line(&[(x, -0.12), (x, 0.12)]));
+    }
+    symbol("Conveyor", "", parts, false)
+}
+
+fn loading_bay() -> StencilItem {
+    symbol("Loading bay", "", vec![outline(&[(-0.4, -0.4), (-0.4, 0.4), (0.4, 0.4), (0.4, -0.4)]), outlined(&rect(-0.4, -0.4, 0.4, -0.28)), line(&[(-0.2, 0.3), (-0.2, -0.1)]), line(&[(0.2, 0.3), (0.2, -0.1)]), line(&[(-0.28, -0.02), (-0.2, -0.12), (-0.12, -0.02)]), line(&[(0.12, -0.02), (0.2, -0.12), (0.28, -0.02)])], false)
+}
+
+/// The "Plant Layout" stencil: equipment footprints for a site or plant plan.
+pub fn plant_icons() -> CustomStencil {
+    CustomStencil { name: "Plant Layout".into(), items: vec![tank_plan(), vessel_plan(), pump_skid(), pipe_rack(), building_plan(), crane_plan(), conveyor(), loading_bay()], bundled: true }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -493,6 +769,65 @@ mod tests {
         // Electrical parts have leads that reach the left and right side points.
         let r = electrical_icons().items.into_iter().find(|i| i.name == "Resistor").unwrap();
         assert!(r.shape.paths.iter().any(|p| p.pts.iter().any(|q| q.x == -0.5 && q.y == 0.0)) && r.shape.paths.iter().any(|p| p.pts.iter().any(|q| q.x == 0.5 && q.y == 0.0)));
+    }
+
+    #[test]
+    fn the_piping_civil_and_plant_sets_are_built_in_named_once_and_draw_inside_their_boxes() {
+        let sets = [piping_icons(), civil_icons(), plant_icons(), furniture_icons()];
+        assert_eq!(sets.iter().map(|s| s.items.len()).collect::<Vec<_>>(), [10, 14, 8, 12]);
+        let built_in: Vec<String> = crate::stencils::bundled().iter().map(|s| s.name.clone()).collect();
+        for set in &sets {
+            assert!(set.bundled && built_in.contains(&set.name), "{}", set.name);
+            let names: std::collections::HashSet<&str> = set.items.iter().map(|i| i.name.as_str()).collect();
+            assert_eq!(names.len(), set.items.len(), "{}", set.name);
+            for it in &set.items {
+                let s = &it.shape;
+                assert!(!s.paths.is_empty() && s.size.x >= 8.0 && s.size.y >= 8.0, "{}", it.name);
+                for p in &s.paths {
+                    assert!(p.pts.len() >= 2 && p.pts.iter().all(|q| q.x.is_finite() && q.y.is_finite() && q.x.abs() <= 0.62 && q.y.abs() <= 0.62), "{}: a point outside its box", it.name);
+                }
+                for p in s.paths.iter().filter(|p| p.closed && p.fill) {
+                    let pts: Vec<_> = p.pts.iter().map(|q| pos2(q.x * s.size.x, q.y * s.size.y)).collect();
+                    assert!(!crate::render::triangulate(&pts).is_empty(), "{} has a path that can't be filled", it.name);
+                }
+            }
+        }
+        for want in ["Elbow 90", "Reducer", "Flange", "Orifice plate"] {
+            assert!(sets[0].items.iter().any(|i| i.name == want), "{want}");
+        }
+        for want in ["Steel I-beam", "Concrete wall", "Manhole", "North arrow"] {
+            assert!(sets[1].items.iter().any(|i| i.name == want), "{want}");
+        }
+        // Pipe fittings have their leads on the left and right side points, so a line can join them.
+        let reducer = sets[0].items.iter().find(|i| i.name == "Reducer").unwrap();
+        assert!(reducer.shape.paths.iter().any(|p| p.pts.iter().any(|q| q.x == -0.5 && q.y == 0.0)));
+        // They survive every save, like the others.
+        let mut doc = Document::blank();
+        for (k, it) in sets.iter().flat_map(|s| s.items.iter()).enumerate() {
+            let mut s = it.shape.clone();
+            s.id = k as u64 + 1;
+            s.center = pos2(100.0 + (k % 10) as f32 * 110.0, 120.0 + (k / 10) as f32 * 110.0);
+            doc.pages[0].shapes.push(s);
+        }
+        let v = std::env::temp_dir().join("ds_engineering2.vsdx");
+        crate::vsdx_write::write(&doc, &v).unwrap();
+        assert_eq!(crate::vsdx_check::validate(&v), Vec::<String>::new());
+        assert!(crate::export::render_page(&doc.pages[0], &Default::default(), 1.0).is_ok());
+    }
+
+    #[test]
+    #[ignore = "writes a picture to the temporary folder"]
+    fn preview_the_new_engineering_sets() {
+        let mut doc = Document::blank();
+        for (k, it) in [piping_icons(), civil_icons(), plant_icons()].iter().flat_map(|s| s.items.iter()).enumerate() {
+            let mut s = it.shape.clone();
+            s.id = k as u64 + 1;
+            s.size *= 1.4;
+            s.center = pos2(90.0 + (k % 8) as f32 * 120.0, 100.0 + (k / 8) as f32 * 130.0);
+            doc.pages[0].shapes.push(s);
+        }
+        let img = crate::export::render_page(&doc.pages[0], &Default::default(), 1.0).unwrap();
+        img.save(std::env::temp_dir().join("dpp_eng_preview.png")).unwrap();
     }
 
     #[test]

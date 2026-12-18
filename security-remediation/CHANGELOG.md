@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 1.0.0 (installer `dist/Diagram++-1.0.0.dmg`, tag `v1.0.0`, 2026-12-17)
+
+Security-relevant changes since 0.9.9 (details: `REMAINING-ISSUES.md` item 98). **No new library, no network code, no `unsafe`, no new entitlement.** New readers of untrusted files: docker-compose, Kubernetes, Terraform, Ansible and JSON or YAML (file size 2 MB, nesting 40, 400 boxes), a PNG with a drawing inside (inflated under the usual 256 MB part limit), process tables, and Fortinet and Junos configs and neighbor output; each has a fuzz target and a full-depth run found nothing. Writing the drawing into an exported PNG is off unless chosen (anyone with the picture can read it). Linked pictures read a file only when the person asks. Five libraries moved to newer patch releases.
+
 ## 0.9.9 (installer `dist/Diagram++-0.9.9.dmg`, tag `v0.9.9`, 2026-12-16)
 
 Security-relevant changes since 0.9.8 (details: `REMAINING-ISSUES.md` item 95). **No new library, no network code, no `unsafe`, no new entitlement.** Four libraries updated to their newest patch release (`jobserver` 0.1.36, `rustc-hash` 2.1.5, `zlib-rs` 0.6.10, `zune-core` 0.5.5; the advisory list was refreshed by `cargo deny`: no advisory). Otherwise drawing behaviour only: which lines can be bundled as a port channel, where the bundle's oval sits and that it cannot cut lines or stretch a container, and tests moved into better files. `cargo deny`, `audit.sh`, clippy on the app and the fuzz project, 761 tests and the three language hunts: clean.

@@ -25,15 +25,18 @@
 //! the chart wizards in `wizards/tests.rs`; the network checks in `netcheck/tests.rs`; the config readers in `runconfig/tests.rs` and `vendorconfig/tests.rs`.
 
 pub(crate) mod compat;
+pub(crate) mod finishing;
 pub(crate) mod harness;
 pub(crate) mod languages;
 pub(crate) mod locale_files;
 pub(crate) mod legacy_sheets;
 pub(crate) mod line_looks;
 pub(crate) mod limits;
+pub(crate) mod parity_batch;
 pub(crate) mod pictures;
 pub(crate) mod random_edits;
 pub(crate) mod security;
+pub(crate) mod sketch;
 pub(crate) mod ui;
 pub(crate) mod ui_hunts;
 pub(crate) mod ui_workflows;

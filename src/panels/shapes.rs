@@ -30,16 +30,16 @@ impl App {
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
                     if !search.is_empty() {
+                        // Every word typed must be in the stencil's name or the shape's name ("dell r750" finds the R750 in the Dell stencils).
+                        let terms: Vec<String> = search.split_whitespace().map(String::from).collect();
                         let mut found: Vec<ShapeKind> = Vec::new();
                         for st in &self.stencils {
                             for k in &st.kinds {
-                                if k.label().to_lowercase().contains(&search) && !found.contains(k) {
+                                if kind_matches_search(*k, &terms) && !found.contains(k) {
                                     found.push(*k);
                                 }
                             }
                         }
-                        // Every word typed must be in the stencil's name or the shape's name ("dell r750" finds the R750 in the Dell stencils).
-                        let terms: Vec<String> = search.split_whitespace().map(String::from).collect();
                         let mut custom: Vec<(usize, usize)> = Vec::new();
                         for (si, st) in self.custom_stencils.iter().enumerate() {
                             for (ii, it) in st.items.iter().enumerate() {
@@ -639,6 +639,12 @@ pub(super) fn stencil_header(ui: &mut egui::Ui, name: &str, open: bool) -> egui:
 
 /// The most search results drawn at once (a search for a vendor's name can match hundreds of shapes).
 const MAX_SEARCH_RESULTS: usize = 150;
+
+/// Whether a built-in shape is a search result: every word typed (lower case) is in its name or in the other words people know it by ("if" finds the decision diamond).
+pub fn kind_matches_search(kind: ShapeKind, terms: &[String]) -> bool {
+    let hay = format!("{} {}", kind.label().to_lowercase(), kind.search_words());
+    !terms.is_empty() && terms.iter().all(|t| hay.contains(t.as_str()))
+}
 
 /// Whether a shape is a search result: every word typed (lower case) is somewhere in the stencil's name or the shape's name.
 pub fn matches_search(stencil: &str, item: &str, terms: &[String]) -> bool {

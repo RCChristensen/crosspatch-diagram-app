@@ -310,6 +310,110 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                 });
             }
             ui.separator();
+            if !app.selected_shapes().is_empty() && ui.button(&*crate::locale::t("Select Attached Lines")).on_hover_text(&*crate::locale::t("Add to the selection every line that ends on the selected shapes")).clicked() {
+                app.select_attached_lines();
+                ui.close();
+            }
+            if !app.selected_shapes().is_empty() && ui.button(&*crate::locale::t("Tags...")).on_hover_text(&*crate::locale::t("Put a word on the selected shapes (core, dmz, needs review) and find them again by it")).clicked() {
+                app.feat.tags_open = true;
+                ui.close();
+            }
+            if app.selection_has_master() {
+                if ui.button(&*crate::locale::t("Update from Stencil")).on_hover_text(&*crate::locale::t("Bring the selected shapes up to date with the stencil shape they were made from (their outline and pictures; their size, text, data and colors stay)")).clicked() {
+                    app.update_from_stencil();
+                    ui.close();
+                }
+                if ui.button(&*crate::locale::t("Detach from Stencil")).on_hover_text(&*crate::locale::t("Forget which stencil shape this one was made from; it stays as it is")).clicked() {
+                    app.detach_from_stencil();
+                    ui.close();
+                }
+            }
+            if app.selection_has_linked_picture() {
+                if ui.button(&*crate::locale::t("Update Linked Picture")).on_hover_text(&*crate::locale::t("Bring the picture up to date from the file it was linked to")).clicked() {
+                    app.update_linked_pictures();
+                    ui.close();
+                }
+                if ui.button(&*crate::locale::t("Break Picture Link")).on_hover_text(&*crate::locale::t("Forget the file the picture came from; the picture stays in the drawing")).clicked() {
+                    app.break_picture_links();
+                    ui.close();
+                }
+            }
+            if app.selection_can_round() {
+                ui.menu_button(&*crate::locale::t("Round Corners"), |ui| {
+                    for (name, r) in crate::looks::CORNER_SIZES {
+                        if ui.button(&*crate::locale::t(name)).clicked() {
+                            app.set_corner_radius(r);
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            if app.selection_has_containers() {
+                ui.menu_button(&*crate::locale::t("Container Looks"), |ui| {
+                    for (i, l) in crate::looks::CONTAINER_LOOKS.iter().enumerate() {
+                        if ui.button(&*crate::locale::t(l.name)).clicked() {
+                            app.apply_gallery_look(false, i);
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            if app.selection_has_callouts() {
+                ui.menu_button(&*crate::locale::t("Callout Looks"), |ui| {
+                    for (i, l) in crate::looks::CALLOUT_LOOKS.iter().enumerate() {
+                        if ui.button(&*crate::locale::t(l.name)).clicked() {
+                            app.apply_gallery_look(true, i);
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            if !app.selected_shapes().is_empty() {
+                ui.menu_button(&*crate::locale::t("Select Related"), |ui| {
+                    for (label, kind) in [("Parents", crate::edittools::Related::Parents), ("Children", crate::edittools::Related::Children), ("Siblings", crate::edittools::Related::Siblings), ("All Below (descendants)", crate::edittools::Related::Descendants)] {
+                        if ui.button(&*crate::locale::t(label)).on_hover_text(&*crate::locale::t("Add to the selection the shapes joined to it by lines, the way the lines point")).clicked() {
+                            app.select_related(kind);
+                            ui.close();
+                        }
+                    }
+                });
+                ui.menu_button(&*crate::locale::t("Edit Tools"), |ui| {
+                    let n = app.selected_shapes().len();
+                    if ui.add_enabled(n == 2, egui::Button::new(&*crate::locale::t("Swap the Two Shapes"))).clicked() {
+                        app.swap_selected();
+                        ui.close();
+                    }
+                    if ui.add_enabled(n >= 3, egui::Button::new(&*crate::locale::t("Tidy Up"))).on_hover_text(&*crate::locale::t("Put the selected shapes in neat rows: each row level, with equal gaps in a row and between rows")).clicked() {
+                        app.tidy_up();
+                        ui.close();
+                    }
+                    ui.separator();
+                    for (label, act) in [("Copy Size", 0), ("Paste Size", 1), ("Copy Data", 2), ("Paste Data", 3), ("Copy as Text", 4)] {
+                        if ui.button(&*crate::locale::t(label)).clicked() {
+                            match act {
+                                0 => drop(app.copy_size()),
+                                1 => drop(app.paste_size()),
+                                2 => drop(app.copy_data()),
+                                3 => drop(app.paste_data()),
+                                _ => drop(app.copy_as_text()),
+                            }
+                            ui.close();
+                        }
+                    }
+                });
+            }
+            if app.selected_shapes().len() >= 2 && ui.button(&*crate::locale::t("Wire Up in Order")).on_hover_text(&*crate::locale::t("Join the selected parts one to the next, in reading order, with right-angle lines between the sides that face each other")).clicked() {
+                app.wire_up_in_order();
+                ui.close();
+            }
+            if !app.selected_shapes().is_empty() && ui.button(&*crate::locale::t("Text Layout...")).on_hover_text(&*crate::locale::t("Columns, a hanging indent, tab stops, and moving or turning the text apart from its shape")).clicked() {
+                app.feat.textlayout_open = true;
+                ui.close();
+            }
+            if app.selection_has_adjustment() && ui.button(&*crate::locale::t("Reset Shape Adjustment")).on_hover_text(&*crate::locale::t("Put the shape back to its usual look after dragging its yellow handle")).clicked() {
+                app.reset_adjustment();
+                ui.close();
+            }
             if ui.button(&*crate::locale::t("Format Shape...")).clicked() {
                 app.show_format = true;
                 ui.close();
@@ -324,6 +428,11 @@ pub(super) fn context_menu(app: &mut App, resp: &Response) {
                 ui.close();
             }
             if ui.button(&*crate::locale::t("Fit to Window")).clicked() {
+                app.need_fit = true;
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Fit Page Width")).on_hover_text(&*crate::locale::t("Fill the window's width with the page and start at its top (Shift-Command-0)")).clicked() {
+                app.fit_width = true;
                 app.need_fit = true;
                 ui.close();
             }

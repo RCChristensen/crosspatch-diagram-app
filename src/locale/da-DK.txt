@@ -970,6 +970,12 @@ Array: one row and one column is the selection itself	Mønster: én række og é
 Array: select the shapes to copy first	Mønster: markér først de figurer, der skal kopieres
 Array: that would make too many shapes at once; select fewer or make fewer copies	Mønster: det ville give for mange figurer på én gang; markér færre eller lav færre kopier
 AutoConnect: added and connected a shape	AutoConnect: en figur tilføjet og forbundet
+AutoConnect: dropped a connected copy of the shape	AutoConnect: en forbundet kopi af figuren er sat ind
+This file changed on disk	Filen er ændret på disken
+Another program changed this file after you opened it or last saved it. Saving now would replace those changes:	Et andet program har ændret filen, efter at du åbnede eller sidst gemte den. Hvis du gemmer nu, bliver de ændringer overskrevet:
+Save As keeps both: your drawing goes into a new file and the changed one stays as it is.	Gem som beholder begge: din tegning kommer i en ny fil, og den ændrede fil forbliver, som den er.
+Replace it	Erstat den
+Not saved: the file on disk was changed by another program	Ikke gemt: filen på disken blev ændret af et andet program
 Bend added: the line is now Straight, through its bends. Set it back to Right angle to start over.	Knæk tilføjet: linjen er nu Ret, gennem sine knæk. Sæt den tilbage til Retvinklet for at starte forfra.
 Big pale text slanting across this page, behind everything: DRAFT, CONFIDENTIAL...	Stor bleg tekst på skrå hen over denne side, bag alt: UDKAST, FORTROLIGT...
 Bold	Fed
@@ -1384,3 +1390,229 @@ System = System
 Dark = Mørk
 Light = Lys
 Grid = Gitter
+A small circle on the edge of the selected task, grouped with it, for something that can happen while the task runs	En lille cirkel på kanten af den valgte opgave, grupperet med den, til noget der kan ske mens opgaven kører
+A tag is a word you put on shapes to find them again: core, dmz, needs review. Separate several with commas.	Et mærke er et ord, du sætter på figurer for at finde dem igen: core, dmz, skal gennemses. Adskil flere med kommaer.
+Activation bars: select a lifeline (a tall thin shape that messages arrive at) first	Aktiveringsbjælker: vælg først en livslinje (en høj smal figur som beskeder når frem til)
+Add Activation Bars	Tilføj aktiveringsbjælker
+Add Boundary Event	Tilføj grænsebegivenhed
+Add a tab stop	Tilføj et tabulatorstop
+Add phase bands across the lanes of a cross-functional flowchart (Plan, Build, Run...). Drag the dashed lines to change how wide each phase is	Tilføj fasebånd på tværs af banerne i et tværfunktionelt rutediagram (Planlæg, Byg, Drift ...). Træk de stiplede linjer for at ændre bredden på hver fase
+Add phases to the lanes	Tilføj faser til banerne
+Add to selected shapes	Føj til de valgte figurer
+Add to the selection every line that ends on the selected shapes	Føj til markeringen alle linjer, der ender på de valgte figurer
+After the first line of a paragraph the lines start this many steps in; a bullet or number hangs out to the left of the text	Efter første linje i et afsnit starter linjerne så mange trin inde; en punkttegn eller et nummer hænger ud til venstre for teksten
+Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Diagram++ either way.	Skriv også glød, bløde kanter, spejling og affasning som Visios egne effektindstillinger, når en .vsdx gemmes. Ikke kontrolleret i Visio til computer (det er ikke tilgængeligt her), så det er slået fra, medmindre du vælger det; effekterne kommer tilbage i Diagram++ under alle omstændigheder.
+Boundary event: select the task to put it on first	Grænsebegivenhed: vælg først den opgave, den skal sættes på
+Check tags	Kontroller mærker
+Clear tab stops	Ryd tabulatorstop
+Columns, a hanging indent, tab stops, and moving or turning the text apart from its shape	Kolonner, hængende indrykning, tabulatorstop og flytning eller drejning af teksten adskilt fra figuren
+Columns, by heading: Step ID, Description, Next Step ID (commas between several), Connector Label (| between several), Shape Type (Start, End, Process, Decision, Document, Data, Subprocess...), Function (the lane), Phase.	Kolonner, efter overskrift: Trin-ID, Beskrivelse, Næste trin-ID (kommaer mellem flere), Linjemærkat (| mellem flere), Figurtype (Start, Slut, Proces, Beslutning, Dokument, Data, Underproces ...), Funktion (banen), Fase.
+Count the parts on the selection, the page or the whole drawing, with part numbers, and save the list as CSV or Excel	Tæl delene i markeringen, på siden eller i hele tegningen, med delnumre, og gem listen som CSV eller Excel
+Draw a cross-functional flowchart from a spreadsheet with one row for each step. Open the table again after changing it and the drawing is updated in place; Save Table writes the drawing back out as a table.	Tegn et tværfunktionelt rutediagram ud fra et regneark med én række for hvert trin. Åbn tabellen igen efter ændringer, så opdateres tegningen på stedet; Gem tabel skriver tegningen ud som en tabel igen.
+Draw a cross-functional flowchart from a spreadsheet with one row for each step; open the table again to update the drawing, or save the drawing back out as a table	Tegn et tværfunktionelt rutediagram ud fra et regneark med én række for hvert trin; åbn tabellen igen for at opdatere tegningen, eller gem tegningen som en tabel igen
+Draw the thin bar on a lifeline for as long as it is busy: from each call that reaches it to the dashed return it sends back. Select a lifeline, or none for every lifeline that is called. The bars follow the messages when these are moved	Tegn den tynde bjælke på en livslinje så længe den er optaget: fra hvert kald, der når den, til den stiplede returbesked, den sender tilbage. Vælg en livslinje, eller ingen for alle livslinjer der kaldes. Bjælkerne følger beskederne, når de flyttes
+First loop number	Første sløjfenummer
+Function letters	Funktionsbogstaver
+Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Giv de valgte instrumentbobler ISA-mærker i læserækkefølge: funktionsbogstaver over et sløjfenummer (FIC over 101)
+Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Giv de valgte instrumentbobler ISA-mærker i læserækkefølge: funktionsbogstaverne over sløjfenummeret (FIC over 101), gemt i figurens Tag-felt.
+Hanging indent	Hængende indrykning
+Hover tips	Svævetips
+How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.	Hvordan teksten i de valgte figurer er opstillet: i kolonner, med hængende indrykning, med tabulatorstop, og hvor tekstblokken sidder.
+Include the drawing in the PNG	Medtag tegningen i PNG-filen
+List tags that more than one shape on this page has	Vis mærker, som mere end én figur på denne side har
+List which parts and pins are joined together by the lines of an electrical drawing, and save it as CSV or Excel	Vis hvilke dele og ben der er forbundet af linjerne i en elektrisk tegning, og gem den som CSV eller Excel
+No lines are attached to the selected shapes	Ingen linjer er knyttet til de valgte figurer
+No shape on this page has a tag yet.	Ingen figur på denne side har et mærke endnu.
+Non-interrupting (dashed ring)	Ikke-afbrydende (stiplet ring)
+Nothing to save: this page has no flowchart steps	Intet at gemme: denne side har ingen rutediagramtrin
+Number selected shapes	Nummerér de valgte figurer
+Open Table...	Åbn tabel ...
+Parts are counted by what they are, with the part number, manufacturer and description from their shape data (Part Number or Model, Manufacturer, Description).	Delene tælles efter hvad de er, med delnummer, producent og beskrivelse fra deres figurdata (Part Number eller Model, Manufacturer, Description).
+Phases	Faser
+Phases are the bands across the lanes of a cross-functional flowchart. Type their names, separated by commas. Drag the dashed lines to change how wide each is.	Faser er båndene på tværs af banerne i et tværfunktionelt rutediagram. Skriv deres navne adskilt af kommaer. Træk de stiplede linjer for at ændre bredden på hver.
+Plan, Build, Run	Planlæg, Byg, Drift
+Process Map	Procesdiagram
+Put a word on the selected shapes (core, dmz, needs review) and find them again by it	Sæt et ord på de valgte figurer (core, dmz, skal gennemses) og find dem igen med det
+Put the shape back to its usual look after dragging its yellow handle	Sæt figuren tilbage til dens sædvanlige udseende efter at have trukket i dens gule håndtag
+Remove from selected shapes	Fjern fra de valgte figurer
+Remove this tab stop	Fjern dette tabulatorstop
+Reset Shape Adjustment	Nulstil figurjustering
+Reset all	Nulstil alt
+Save CSV...	Gem CSV ...
+Save Excel...	Gem Excel ...
+Save Table...	Gem tabel ...
+Select Attached Lines	Markér tilknyttede linjer
+Select a shape with text first.	Vælg først en figur med tekst.
+Select one or more shapes first to add or remove tags.	Vælg først en eller flere figurer for at tilføje eller fjerne mærker.
+Selected the lines attached to the selected shapes	Markerede de linjer, der er knyttet til de valgte figurer
+Shape put back to its usual look	Figuren er sat tilbage til sit sædvanlige udseende
+Step	Trin
+Store the whole drawing inside the picture, so opening the PNG here brings the drawing back for editing. Anyone who gets the picture can read every detail of the drawing from it: addresses, VLANs, descriptions. Off by default.	Gem hele tegningen inde i billedet, så åbning af PNG-filen her giver tegningen tilbage til redigering. Enhver, der får billedet, kan læse alle detaljer i tegningen fra det: adresser, VLAN, beskrivelser. Slået fra som standard.
+Tab stops (distance from the left of the text; drag a number or type it)	Tabulatorstop (afstand fra venstre side af teksten; træk et tal eller skriv det)
+Tags on this page (click one to select its shapes)	Mærker på denne side (klik på et for at markere dets figurer)
+Tags...	Mærker ...
+Text Layout...	Tekstopsætning ...
+Text block: move and turn the text apart from its shape	Tekstblok: flyt og drej teksten adskilt fra figuren
+The points of this page that are joined by lines, with the part and pin at each. A junction dot joins the lines that reach it, and every ground symbol is the net GND. Lines not joined to a shape at both ends are left out.	Punkterne på denne side, der er forbundet af linjer, med delen og benet ved hver. En forbindelsesprik forbinder de linjer, der når den, og hvert jordsymbol er nettet GND. Linjer, der ikke er forbundet til en figur i begge ender, udelades.
+The task carries on when the event happens; without this the task is stopped	Opgaven fortsætter, når begivenheden indtræffer; uden dette afbrydes opgaven
+The text flows down one column and on into the next	Teksten løber ned gennem én kolonne og videre ind i den næste
+Turn (degrees)	Drej (grader)
+Visio effect settings in Visio files	Visio-effektindstillinger i Visio-filer
+With tab stops set, the Tab key types a tab while you edit the text.	Når der er sat tabulatorstop, skriver Tab-tasten en tabulator, mens du redigerer teksten.
+connections	forbindelser
+lines	linjer
+lines are not joined to a shape at both ends and are left out	linjer er ikke forbundet til en figur i begge ender og udelades
+nets	net
+parts	dele
+parts share a reference with another (their shape number is added)	dele deler en reference med en anden (deres figurnummer tilføjes)
+Bill of Materials...	Stykliste ...
+Engineering drawings	Tekniske tegninger
+Flowchart phases and the process map from a table, and for engineering drawings the instrument tags, the bill of materials and the net list	Faser i rutediagrammer og procesdiagrammet fra en tabel, og til tekniske tegninger instrumentmærker, styklisten og netlisten
+Flowcharts	Rutediagrammer
+Instrument Tags...	Instrumentmærker ...
+Net List...	Netliste ...
+Process Map from a Table...	Procesdiagram fra en tabel ...
+Process Tools	Procesværktøjer
+Hover tips are on	Svævetips er slået til
+Hover tips are off	Svævetips er slået fra
+A cable schedule of every line with its ports, type, speed and length; ports used and free on each device; and power draw against capacity by rack and by feed. Save as CSV or Excel	En kabelliste over alle linjer med porte, type, hastighed og længde; porte brugt og ledige på hver enhed; og strømforbrug mod kapacitet pr. rack og pr. forsyning. Gem som CSV eller Excel
+Arrange in Tiers	Arrangér i niveauer
+Arrange in Tiers: the page needs two or more devices joined by lines	Arrangér i niveauer: siden skal have to eller flere enheder forbundet med linjer
+Break Picture Link	Fjern billedlink
+Bring the picture up to date from the file it was linked to	Opdatér billedet fra den fil, det var knyttet til
+Cable, Port and Power Schedules...	Kabel-, port- og strømlister ...
+Cable, Port and Power Schedules	Kabel-, port- og strømlister
+Callout Looks	Udseender til bobler
+Clear windows	Ryd vinduer
+Colour devices by lifecycle or compliance, plan maintenance windows, and try moving a virtual machine to another host before deciding	Farvelæg enheder efter livscyklus eller overholdelse, planlæg vedligeholdelsesvinduer, og prøv at flytte en virtuel maskine til en anden vært, før du beslutter dig
+Colour every device by its lifecycle (its End of Support, End of Life, EoS or EoL date) or by its Compliance field (pass, fail, warning).	Farvelæg hver enhed efter dens livscyklus (dens End of Support-, End of Life-, EoS- eller EoL-dato) eller dens Compliance-felt (pass, fail, warning).
+Container Looks	Udseender til beholdere
+Diagram from a File...	Diagram fra en fil ...
+Draw a docker-compose file, Kubernetes YAML, Terraform, an Ansible inventory, or a JSON or YAML tree (as an org chart); the file is only read	Tegn en docker-compose-fil, Kubernetes-YAML, Terraform, en Ansible-inventar eller et JSON- eller YAML-træ (som et organisationsdiagram); filen læses kun
+Every cluster survives losing a host	Alle klynger overlever tab af en vært
+Forget the file the picture came from; the picture stays in the drawing	Glem den fil, billedet kom fra; billedet bliver i tegningen
+Give the selected devices a maintenance window. Devices joined by a line that are down at the same time are flagged.	Giv de valgte enheder et vedligeholdelsesvindue. Enheder forbundet med en linje, der er nede samtidig, markeres.
+Hours	Timer
+Join the selected parts one to the next, in reading order, with right-angle lines between the sides that face each other	Forbind de valgte dele én til den næste, i læserækkefølge, med retvinklede linjer mellem de sider, der vender mod hinanden
+Lay the devices out in rows by distance from the core (or from the selected devices)	Placér enhederne i rækker efter afstand fra kernen (eller fra de valgte enheder)
+Make this move	Foretag dette træk
+New problem:	Nyt problem:
+Planning...	Planlægning ...
+Planning	Planlægning
+Round Corners	Afrund hjørner
+Round Corners: select a shape with straight sides first	Afrund hjørner: vælg først en figur med rette sider
+Runbook PDF...	Driftsvejledning som PDF ...
+Runbook: no device has data or a line yet (or select the devices to include)	Driftsvejledning: ingen enhed har data eller en linje endnu (eller vælg de enheder, der skal med)
+Save a PDF with one page for each device or server (or each selected one): its details, its connections with both port names, and what it needs	Gem en PDF med én side for hver enhed eller server (eller hver valgt): dens detaljer, dens forbindelser med begge portnavne, og hvad den har brug for
+Select a virtual machine first (a shape with a vCPU or Host field).	Vælg først en virtuel maskine (en figur med et vCPU- eller Host-felt).
+Select a virtual machine, pick a host, and see what moving it would do to each host and to the N+1 check, without changing the drawing.	Vælg en virtuel maskine, vælg en vært, og se hvad flytning ville betyde for hver vært og for N+1-kontrollen, uden at ændre tegningen.
+Select the red ones	Markér de røde
+Set for selected devices	Sæt for valgte enheder
+Set the machine's Host field to this host	Sæt maskinens Host-felt til denne vært
+Solved:	Løst:
+Starts	Starter
+Take the window off the selected devices, or off every device when none is selected	Fjern vinduet fra de valgte enheder, eller fra alle enheder, når ingen er valgt
+Update Linked Picture	Opdatér linket billede
+Update Linked Pictures: no picture on this page is linked to a file	Opdatér linkede billeder: intet billede på denne side er knyttet til en fil
+Wall corners: nothing to clean	Vægtilslutninger: intet at rydde op
+Wire Up in Order	Forbind i rækkefølge
+Wire Up in Order: select two or more parts first	Forbind i rækkefølge: vælg først to eller flere dele
+fine	i orden
+rows	rækker
+with nothing to read	uden noget at aflæse
+past their end date	forbi deres slutdato
+ending within a year	slutter inden for et år
+failing	fejler
+with a warning	med en advarsel
+Status overlays	Statuslag
+Maintenance windows	Vedligeholdelsesvinduer
+Capacity what-if	Kapacitet: hvad hvis
+Lifecycle	Livscyklus
+Compliance	Overholdelse
+Cable schedule	Kabelliste
+Port budget	Portbudget
+Power budget	Strømbudget
+Every line between two shapes: both ends' devices and ports, with the cable's type, speed and length from the line's own data (Cable ID, Cable type, Speed, Length).	Hver linje mellem to figurer: begge ænders enheder og porte, med kablets type, hastighed og længde fra linjens egne data (Cable ID, Cable type, Speed, Length).
+Ports each device has (its Ports field, or its named ports) against the ports its lines use.	De porte, hver enhed har (dens Ports-felt eller dens navngivne porte), mod de porte, dens linjer bruger.
+Device draw (a Power (W) field) against capacity (a Capacity (W) field), by Rack, and for each device with a capacity, what is joined to it.	Enhedernes forbrug (et Power (W)-felt) mod kapacitet (et Capacity (W)-felt), pr. Rack, og for hver enhed med en kapacitet, hvad der er forbundet til den.
+Cable	Kabel
+From device	Fra enhed
+From port	Fra port
+To device	Til enhed
+To port	Til port
+Type	Type
+Length	Længde
+Notes	Noter
+Device	Enhed
+Ports	Porte
+Used	Brugt
+Free	Ledige
+Used %	Brugt %
+Kind	Slags
+Devices	Enheder
+Draw (W)	Forbrug (W)
+Capacity (W)	Kapacitet (W)
+Headroom (W)	Margen (W)
+Blue	Blå
+Green	Grøn
+Amber	Rav
+Red	Rød
+Grey	Grå
+Information	Information
+Warning	Advarsel
+Alert	Alarm
+Success	Succes
+Plain	Almindelig
+Off	Fra
+Bring the selected shapes up to date with the stencil shape they were made from (their outline and pictures; their size, text, data and colors stay)	Opdatér de valgte figurer efter den skabelonfigur, de blev lavet af (deres omrids og billeder; deres størrelse, tekst, data og farver bevares)
+Detach from Stencil	Frigør fra skabelon
+Forget which stencil shape this one was made from; it stays as it is	Glem hvilken skabelonfigur denne blev lavet af; den bliver som den er
+Put lines back on their own automatic routes, dropping the bends made for places the shapes have left (the selected lines, or the lines between the selected shapes, or every line)	Sæt linjer tilbage på deres egne automatiske ruter og fjern de knæk, der blev lavet til steder, figurerne har forladt (de valgte linjer, linjerne mellem de valgte figurer eller alle linjer)
+Re-route Lines	Omlæg linjer
+Re-route Lines: no line has a bend of its own to drop	Omlæg linjer: ingen linje har et eget knæk at fjerne
+Update from Stencil	Opdatér fra skabelon
+Update from Stencil: no shape on this page was made from a stencil	Opdatér fra skabelon: ingen figur på denne side er lavet af en skabelon
+Compact tree, top to bottom	Kompakt træ, oppefra og ned
+Compact tree, left to right	Kompakt træ, fra venstre mod højre
+Flowchart, top to bottom	Rutediagram, oppefra og ned
+Flowchart, left to right	Rutediagram, fra venstre mod højre
+Add to the selection the shapes joined to it by lines, the way the lines point	Føj til markeringen de figurer, der er forbundet til den med linjer, i den retning linjerne peger
+Copy Data: select a shape that has shape data	Kopiér data: vælg en figur, der har figurdata
+Copy Size: select a shape first	Kopiér størrelse: vælg først en figur
+Copy as Text: the clipboard could not be used	Kopiér som tekst: udklipsholderen kunne ikke bruges
+Copy as Text: there is no text to copy	Kopiér som tekst: der er ingen tekst at kopiere
+Edit Tools	Redigeringsværktøjer
+Paste Data: copy some shape data first	Indsæt data: kopiér først nogle figurdata
+Paste Data: select the shapes to give it to	Indsæt data: vælg de figurer, de skal gives til
+Paste Size: copy a size first	Indsæt størrelse: kopiér først en størrelse
+Paste Size: nothing to change (select shapes of another size that are not locked)	Indsæt størrelse: intet at ændre (vælg figurer af en anden størrelse, der ikke er låst)
+Put the selected shapes in neat rows: each row level, with equal gaps in a row and between rows	Sæt de valgte figurer i pæne rækker: hver række vandret, med lige store mellemrum i en række og mellem rækker
+Select Related	Markér relaterede
+Select a shape first, then choose which related shapes to add	Vælg først en figur, og vælg derefter hvilke relaterede figurer, der skal med
+Show shapes and lines as if drawn by hand. Only how the drawing looks on screen: the file and its exports are not changed	Vis figurer og linjer, som om de var tegnet i hånden. Kun hvordan tegningen ser ud på skærmen: filen og dens eksporter ændres ikke
+Sketch look	Skitseudseende
+Swap the Two Shapes	Byt de to figurer om
+Swap: one of the shapes has its position locked	Byt om: en af figurerne har låst position
+Swap: select exactly two shapes	Byt om: vælg præcis to figurer
+Swapped the two shapes	De to figurer er byttet om
+Tidy Up	Ryd op
+Tidy Up: select three or more shapes	Ryd op: vælg tre eller flere figurer
+Tidy Up: the shapes are tidy already	Ryd op: figurerne er allerede ryddelige
+Parents	Forældre
+Children	Børn
+Siblings	Søskende
+All Below (descendants)	Alle nedenunder (efterkommere)
+Copy Size	Kopiér størrelse
+Paste Size	Indsæt størrelse
+Copy Data	Kopiér data
+Paste Data	Indsæt data
+Copy as Text	Kopiér som tekst
+Sketch look is on	Skitseudseende er slået til
+Sketch look is off	Skitseudseende er slået fra
+Fit Page Width	Tilpas sidebredde
+Fill the window's width with the page and start at its top (Shift-Command-0)	Lad siden fylde vinduets bredde og start øverst (Skift-Kommando-0)
+Circle with a plus	Cirkel med plus
+Half circle (socket)	Halvcirkel (sokkel)
+Double arrow	Dobbelt pil
+Cross	Kryds
+Half arrow (asynchronous)	Halv pil (asynkron)

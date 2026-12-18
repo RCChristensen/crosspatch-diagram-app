@@ -240,6 +240,10 @@ fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
     let framed = crate::render::text_frame(s);
     let s = &*framed;
     let st = &s.style;
+    if rt::advanced(s) {
+        advanced_shape_text(cv, s);
+        return;
+    }
     let tr = rt::indent_rect(s, crate::render::text_rect_local(s));
     let lines = rt::wrap_lines(&s.text, &s.rich, st, rt::Marks::of(s), tr.width().max(8.0));
     let spacing = rt::spacing(s);
@@ -309,6 +313,65 @@ fn rich_shape_text(cv: &mut Canvas, s: &Shape) {
             dx += *w;
         }
         y += h;
+    }
+}
+
+/// A label with tab stops, columns, a hanging indent or a moved or turned text block: each run of each line is drawn where the shared layout puts it.
+fn advanced_shape_text(cv: &mut Canvas, s: &Shape) {
+    use crate::richtext as rt;
+    let st = &s.style;
+    let tr = rt::indent_rect(s, crate::render::text_rect_local(s));
+    let measure = rt::export_measure(st);
+    let adv = rt::layout_advanced(&s.text, &s.rich, st, rt::Marks::of(s), &s.tabs, s.columns, s.hang, rt::spacing(s), tr.width().max(8.0), &measure);
+    let top = crate::render::block_top(s, tr, adv.height);
+    for line in &adv.lines {
+        for seg in &line.segs {
+            let local = pos2(tr.min.x + seg.x, top + line.y + line.h * 0.8);
+            let (start, total) = rt::place(s, s.angle, tr, local);
+            let angle = if s.label_below() { total - s.angle } else { total };
+            let (ts, tc) = angle.to_radians().sin_cos();
+            let (ps, pc) = (-angle.to_radians()).sin_cos();
+            let along = eframe::egui::vec2(tc, ts);
+            let up = eframe::egui::vec2(ts, -tc);
+            let mut dx = 0.0;
+            for (t, c) in &seg.pieces {
+                // (the PDF font has no wide space, so two ordinary ones stand in)
+                let t = t.replace('\u{2003}', "  ");
+                let w = text_w(&t, rt::run_size(st, c), rt::run_bold(st, c)) * if c.mono { 1.1 } else { 1.0 };
+                let size = rt::run_size(st, c);
+                let lift = match c.script.signum() {
+                    1 => size * 0.6,
+                    -1 => -size * 0.25,
+                    _ => 0.0,
+                };
+                let at = start + along * dx + up * lift;
+                let (x, yy) = cv.p(at);
+                let (bold, italic) = (rt::run_bold(st, c), st.italic || c.italic);
+                let font = if c.mono {
+                    "F5"
+                } else {
+                    match (bold, italic) {
+                        (false, false) => "F1",
+                        (true, false) => "F2",
+                        (false, true) => "F3",
+                        (true, true) => "F4",
+                    }
+                };
+                let color = c.color.unwrap_or(st.text_color);
+                let _ = write!(cv.out, "q BT /{font} {:.2} Tf {} rg {pc:.4} {ps:.4} {:.4} {pc:.4} {x:.2} {yy:.2} Tm {} Tj ET ", (size * cv.k).max(1.0), rgb(color), -ps, pdf_str(&t));
+                let end = at + along * w;
+                for (on, offset) in [(c.underline, -size * 0.12), (c.strike, size * 0.3)] {
+                    if on {
+                        let shift = up * offset;
+                        let (x1, y1) = cv.p(at + shift);
+                        let (x2, y2) = cv.p(end + shift);
+                        let _ = write!(cv.out, "{} RG {:.2} w {x1:.2} {y1:.2} m {x2:.2} {y2:.2} l S ", rgb(color), (size * 0.06 * cv.k).max(0.3));
+                    }
+                }
+                cv.out.push_str("Q\n");
+                dx += w;
+            }
+        }
     }
 }
 
@@ -405,7 +468,7 @@ fn draw_shapes_pdf(cv: &mut Canvas, w: &mut Writer, image_ids: &mut BTreeMap<Str
                 }
             }
         } else {
-            let (main, deco) = outline_for(s.kind, s.size);
+            let (main, deco) = s.outline();
             if st.shadow {
                 let off = st.shadow_offset();
                 let sh: Vec<Pos2> = main.iter().map(|q| to_page(*q) + eframe::egui::vec2(off, off)).collect();
@@ -530,6 +593,31 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                     ArrowHead::DiamondOpen => {
                         let mid = tip - d * head * 0.5;
                         cv.draw(&[tip, mid + n * head * 0.4, tip - d * head, mid - n * head * 0.4], true, Some(Color32::WHITE), Some((st.line, st.line_width, LinePattern::Solid)));
+                    }
+                    ArrowHead::DoubleArrow => {
+                        cv.draw(&tri, true, Some(st.line), None);
+                        let back = [base + n * head * 0.45 - d * head * 0.8, base - d * head * 0.2, base - n * head * 0.45 - d * head * 0.8];
+                        cv.draw(&back, true, Some(st.line), None);
+                    }
+                    ArrowHead::HalfArrow => cv.draw(&[tip, base + n * head * 0.45, base], true, Some(st.line), None),
+                    ArrowHead::Cross => {
+                        let c = tip - d * head * 0.5;
+                        let ln = Some((st.line, st.line_width * 1.3, LinePattern::Solid));
+                        cv.draw(&[c + (n + d) * head * 0.3, c - (n + d) * head * 0.3], false, None, ln);
+                        cv.draw(&[c + (n - d) * head * 0.3, c - (n - d) * head * 0.3], false, None, ln);
+                    }
+                    ArrowHead::CirclePlus => {
+                        let c = tip - d * head * 0.5;
+                        let ring: Vec<Pos2> = (0..16).map(|i| c + eframe::egui::vec2((i as f32 / 16.0 * std::f32::consts::TAU).cos(), (i as f32 / 16.0 * std::f32::consts::TAU).sin()) * head * 0.45).collect();
+                        let ln = Some((st.line, st.line_width, LinePattern::Solid));
+                        cv.draw(&ring, true, Some(Color32::WHITE), ln);
+                        cv.draw(&[c + d * head * 0.3, c - d * head * 0.3], false, None, ln);
+                        cv.draw(&[c + n * head * 0.3, c - n * head * 0.3], false, None, ln);
+                    }
+                    ArrowHead::HalfCircle => {
+                        let c = tip - d * head * 0.5;
+                        let arc: Vec<Pos2> = (0..=10).map(|i| { let a = (i as f32 / 10.0 - 0.5) * std::f32::consts::PI; c + (d * a.cos() + n * a.sin()) * head * 0.45 }).collect();
+                        cv.draw(&arc, false, None, Some((st.line, st.line_width * 1.3, LinePattern::Solid)));
                     }
                     ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne => {
                         let ln = Some((st.line, st.line_width, LinePattern::Solid));
@@ -830,6 +918,38 @@ mod tests {
         super::write(&doc, &path).unwrap();
         assert!(drawing(&std::fs::read(&path).unwrap()).contains("\\233"), "a chevron bullet");
         assert!(out.contains("(2. "), "a number");
+    }
+
+    /// Tab stops put the second run where the stop is, and a turned text block turns the text matrix.
+    #[test]
+    fn tab_stops_and_a_turned_text_block_reach_the_pdf() {
+        use crate::model::*;
+        use eframe::egui::{pos2, vec2};
+        let mut doc = Document::blank();
+        let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(300.0, 200.0));
+        s.size = vec2(360.0, 100.0);
+        s.text = "Alice\tAdmin".into();
+        s.tabs = vec![150.0];
+        s.style.align = HAlign::Left;
+        let mut t = Shape::new(2, ShapeKind::Rectangle, pos2(300.0, 400.0));
+        t.size = vec2(160.0, 60.0);
+        t.text = "Turned".into();
+        t.block = Some(TextBlock { dx: 0.0, dy: 0.0, angle: 90.0 });
+        doc.pages[0].shapes.extend([s, t]);
+        let path = std::env::temp_dir().join("ds_layout_tabs.pdf");
+        super::write(&doc, &path).unwrap();
+        let out = drawing(&std::fs::read(&path).unwrap());
+        let at = |word: &str| -> (f32, f32) {
+            let before = out.split(&format!("Tm ({word}) Tj")).next().unwrap();
+            let n: Vec<f32> = before.split_whitespace().rev().take(2).map(|t| t.parse().unwrap()).collect();
+            (n[1], n[0])
+        };
+        let (a, b) = (at("Alice"), at("Admin"));
+        assert!(b.0 - a.0 > 100.0 && (b.1 - a.1).abs() < 0.5, "Admin is on the same line, a tab stop to the right: {a:?} {b:?}");
+        // The turned text has a rotated text matrix: its first number (cos) is about zero and the second (sin) about one.
+        let before = out.split("Tm (Turned) Tj").next().unwrap();
+        let m: Vec<f32> = before.split_whitespace().rev().take(6).map(|t| t.parse().unwrap()).collect();
+        assert!(m[5].abs() < 0.01 && (m[4].abs() - 1.0).abs() < 0.01, "a quarter turn: {m:?}");
     }
 }
 

@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 /// PNG quality choices: (label, scale where 1.0 = 96 dpi).
 pub const PNG_SCALES: [(&str, f32); 4] = [("Screen (96 dpi)", 1.0), ("Good (192 dpi)", 2.0), ("Print (288 dpi)", 3.0), ("Very high (384 dpi)", 4.0)];
 
-const PICTURE_EXTS: [&str; 7] = ["png", "jpg", "jpeg", "gif", "bmp", "svg", "svgz"];
+pub(crate) const PICTURE_EXTS: [&str; 7] = ["png", "jpg", "jpeg", "gif", "bmp", "svg", "svgz"];
 
 /// Shape data of every shape as CSV (page, shape type, text, then one column per field).
 pub fn shape_data_csv(doc: &Document) -> String {
@@ -304,13 +304,17 @@ impl App {
     pub fn export_png_to(&mut self, path: PathBuf) {
         let scale = self.png_scale;
         let out = self.output_doc();
+        // Only when asked for: the whole drawing rides inside the picture, readable by anyone who has it.
+        let embedded = if self.png_embed { Some(crate::pngdoc::pack(&self.doc)) } else { None };
         let result = export::render_page(&out.pages[self.page], &out.images, scale).and_then(|img| {
-            let bytes = export::encode_png(&img, 96.0 * scale)?;
+            let packed = embedded.transpose()?;
+            let bytes = export::encode_png_with(&img, 96.0 * scale, packed.as_deref())?;
             std::fs::write(&path, bytes).map_err(|e| e.to_string())?;
             Ok((img.width(), img.height()))
         });
         let name = path.file_name().unwrap_or_default().to_string_lossy().to_string();
         match result {
+            Ok((w, h)) if self.png_embed => self.status = format!("Saved {name} ({w} \u{D7} {h} px) \u{2014} the drawing is inside it: open the picture to get it back, and anyone who has the picture can read the drawing's details"),
             Ok((w, h)) => self.status = format!("Saved {name} ({w} \u{D7} {h} px)"),
             Err(e) => self.status = format!("Couldn't save {name}: {e}"),
         }

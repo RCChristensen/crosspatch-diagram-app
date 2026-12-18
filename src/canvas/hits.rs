@@ -5,6 +5,8 @@ use super::*;
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Hit {
     Rotate(u64),
+    /// The yellow adjust handle of the selected shape.
+    Adjust(u64),
     Resize(u64, usize),
     /// A handle of the box around several selected shapes (0 to 7), and its turn handle.
     BlockResize(usize),
@@ -62,6 +64,9 @@ pub(super) fn hit_test(app: &App, view: &View, p: Pos2, hover: Option<u64>) -> H
     let sel_shapes = app.selected_shapes();
     if sel_shapes.len() == 1 && app.tool == Tool::Pointer
         && let Some(s) = page.shape(sel_shapes[0]) {
+            if s.is_adjustable() && !s.lock.size && s.adjust_handle_pos().distance(p) <= tol + 2.0 / view.zoom {
+                return Hit::Adjust(s.id);
+            }
             if rotate_handle(s, view.zoom).distance(p) <= tol + 1.0 / view.zoom {
                 return Hit::Rotate(s.id);
             }

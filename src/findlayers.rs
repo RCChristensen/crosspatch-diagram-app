@@ -56,6 +56,55 @@ pub struct FeatureState {
     pub servers: crate::servers::ServersState,
     /// The Array window and its choices.
     pub array: crate::arrayshapes::ArrayState,
+    /// The Tags window and the tags typed in it.
+    pub tags_open: bool,
+    pub tag_input: String,
+    /// The Phases window (names typed, last answer) and the Process Map from a Table window (last answer).
+    pub phases_open: bool,
+    pub phase_names: String,
+    pub phase_note: String,
+    pub process_open: bool,
+    pub process_note: String,
+    /// Boundary events are added as non-interrupting (a dashed ring) when set.
+    pub boundary_non_interrupting: bool,
+    /// The engineering windows: Instrument Tags (letters, first number, step, last answer), Bill of Materials (what it counts: 0 selection, 1 page, 2 drawing) and Net List.
+    pub isa_open: bool,
+    pub isa_letters: String,
+    pub isa_start: u32,
+    pub isa_step: u32,
+    pub isa_note: String,
+    pub bom_open: bool,
+    pub bom_scope: u8,
+    pub net_open: bool,
+    pub eng_note: String,
+    /// The Text Layout window (columns, hanging indent, tab stops, text block).
+    pub textlayout_open: bool,
+    /// The Cable, Port and Power Schedules window and the tab it shows.
+    pub sched_open: bool,
+    pub sched_tab: u8,
+    /// The Planning window: its tab, the status overlay (0 off, 1 lifecycle, 2 compliance), the maintenance window being typed and the what-if host.
+    pub plan_open: bool,
+    pub plan_tab: u8,
+    pub overlay: u8,
+    pub maint_start: String,
+    pub maint_hours: String,
+    pub plan_note: String,
+    pub whatif_host: String,
+    /// A size and a set of data fields copied from a shape, to be pasted onto others (Copy Size, Copy Data).
+    pub copied_size: Option<eframe::egui::Vec2>,
+    pub copied_data: Option<Vec<DataField>>,
+}
+
+impl FeatureState {
+    /// Open the Instrument Tags window, with FIC and 101 to start from the first time.
+    pub fn open_instrument_tags(&mut self) {
+        if self.isa_letters.is_empty() {
+            self.isa_letters = "FIC".into();
+            self.isa_start = 101;
+            self.isa_step = 1;
+        }
+        self.isa_open = true;
+    }
 }
 
 /// The document properties while the window is open (applied with the button).
@@ -583,6 +632,24 @@ impl App {
         }
         if self.feat.find_open {
             self.find_window(ctx);
+        }
+        if self.feat.tags_open {
+            self.tags_window(ctx);
+        }
+        if self.feat.phases_open || self.feat.process_open {
+            self.crossfunc_windows(ctx);
+        }
+        if self.feat.plan_open {
+            self.planning_window(ctx);
+        }
+        if self.feat.sched_open {
+            self.schedules_window(ctx);
+        }
+        if self.feat.textlayout_open {
+            self.text_layout_window(ctx);
+        }
+        if self.feat.isa_open || self.feat.bom_open || self.feat.net_open {
+            self.engineering_windows(ctx);
         }
         if self.feat.comments_open {
             self.comments_window(ctx);

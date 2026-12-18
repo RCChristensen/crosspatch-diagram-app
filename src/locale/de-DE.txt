@@ -970,6 +970,12 @@ Array: one row and one column is the selection itself	Anordnung: eine Zeile und 
 Array: select the shapes to copy first	Anordnung: Wählen Sie zuerst die zu kopierenden Formen aus
 Array: that would make too many shapes at once; select fewer or make fewer copies	Anordnung: Das würde zu viele Formen auf einmal ergeben; wählen Sie weniger aus oder machen Sie weniger Kopien
 AutoConnect: added and connected a shape	AutoConnect: Form hinzugefügt und verbunden
+AutoConnect: dropped a connected copy of the shape	AutoConnect: verbundene Kopie der Form abgelegt
+This file changed on disk	Die Datei wurde auf dem Datenträger geändert
+Another program changed this file after you opened it or last saved it. Saving now would replace those changes:	Ein anderes Programm hat diese Datei geändert, nachdem Sie sie geöffnet oder zuletzt gespeichert haben. Beim Speichern würden diese Änderungen überschrieben:
+Save As keeps both: your drawing goes into a new file and the changed one stays as it is.	Mit „Speichern unter“ bleibt beides erhalten: Ihre Zeichnung kommt in eine neue Datei, und die geänderte bleibt, wie sie ist.
+Replace it	Ersetzen
+Not saved: the file on disk was changed by another program	Nicht gespeichert: Die Datei auf dem Datenträger wurde von einem anderen Programm geändert
 Bend added: the line is now Straight, through its bends. Set it back to Right angle to start over.	Knick hinzugefügt: Die Linie ist jetzt Gerade, durch ihre Knicke. Stellen Sie sie wieder auf Rechtwinklig, um neu zu beginnen.
 Big pale text slanting across this page, behind everything: DRAFT, CONFIDENTIAL...	Großer blasser Text schräg über dieser Seite, hinter allem: ENTWURF, VERTRAULICH...
 Bold	Fett
@@ -1384,3 +1390,229 @@ System = System
 Dark = Dunkel
 Light = Hell
 Grid = Raster
+A small circle on the edge of the selected task, grouped with it, for something that can happen while the task runs	Ein kleiner Kreis am Rand der gewählten Aufgabe, mit ihr gruppiert, für etwas, das während der Aufgabe passieren kann
+A tag is a word you put on shapes to find them again: core, dmz, needs review. Separate several with commas.	Ein Tag ist ein Wort, das Sie an Formen anbringen, um sie wiederzufinden: core, dmz, Prüfung nötig. Mehrere durch Kommas trennen.
+Activation bars: select a lifeline (a tall thin shape that messages arrive at) first	Aktivierungsbalken: Wählen Sie zuerst eine Lebenslinie (eine hohe schmale Form, bei der Nachrichten ankommen)
+Add Activation Bars	Aktivierungsbalken hinzufügen
+Add Boundary Event	Grenzereignis hinzufügen
+Add a tab stop	Tabstopp hinzufügen
+Add phase bands across the lanes of a cross-functional flowchart (Plan, Build, Run...). Drag the dashed lines to change how wide each phase is	Phasenbänder über die Bahnen eines funktionsübergreifenden Flussdiagramms legen (Planung, Aufbau, Betrieb ...). Die gestrichelten Linien ziehen, um die Breite jeder Phase zu ändern
+Add phases to the lanes	Phasen zu den Bahnen hinzufügen
+Add to selected shapes	Zu den gewählten Formen hinzufügen
+Add to the selection every line that ends on the selected shapes	Alle Linien, die an den gewählten Formen enden, zur Auswahl hinzufügen
+After the first line of a paragraph the lines start this many steps in; a bullet or number hangs out to the left of the text	Nach der ersten Zeile eines Absatzes beginnen die Zeilen so viele Stufen weiter innen; ein Aufzählungszeichen oder eine Nummer steht links vom Text
+Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Diagram++ either way.	Beim Speichern einer .vsdx auch Leuchten, weiche Kanten, Spiegelung und Abschrägung als Visios eigene Effekteinstellungen schreiben. In Visio für den Desktop nicht geprüft (hier nicht verfügbar), daher aus, solange Sie es nicht wählen; die Effekte kommen in Diagram++ in jedem Fall zurück.
+Boundary event: select the task to put it on first	Grenzereignis: Wählen Sie zuerst die Aufgabe, an der es angebracht werden soll
+Check tags	Tags prüfen
+Clear tab stops	Tabstopps löschen
+Columns, a hanging indent, tab stops, and moving or turning the text apart from its shape	Spalten, ein hängender Einzug, Tabstopps und das Verschieben oder Drehen des Textes unabhängig von seiner Form
+Columns, by heading: Step ID, Description, Next Step ID (commas between several), Connector Label (| between several), Shape Type (Start, End, Process, Decision, Document, Data, Subprocess...), Function (the lane), Phase.	Spalten nach Überschrift: Step ID, Description, Next Step ID (mehrere durch Kommas getrennt), Connector Label (mehrere durch | getrennt), Shape Type (Start, End, Process, Decision, Document, Data, Subprocess ...), Function (die Bahn), Phase.
+Count the parts on the selection, the page or the whole drawing, with part numbers, and save the list as CSV or Excel	Die Teile der Auswahl, der Seite oder der ganzen Zeichnung mit Teilenummern zählen und die Liste als CSV oder Excel speichern
+Draw a cross-functional flowchart from a spreadsheet with one row for each step. Open the table again after changing it and the drawing is updated in place; Save Table writes the drawing back out as a table.	Ein funktionsübergreifendes Flussdiagramm aus einer Tabelle zeichnen, mit einer Zeile je Schritt. Öffnen Sie die Tabelle nach einer Änderung erneut, und die Zeichnung wird an Ort und Stelle aktualisiert; „Tabelle speichern“ schreibt die Zeichnung wieder als Tabelle aus.
+Draw a cross-functional flowchart from a spreadsheet with one row for each step; open the table again to update the drawing, or save the drawing back out as a table	Ein funktionsübergreifendes Flussdiagramm aus einer Tabelle mit einer Zeile je Schritt zeichnen; die Tabelle erneut öffnen, um die Zeichnung zu aktualisieren, oder die Zeichnung wieder als Tabelle speichern
+Draw the thin bar on a lifeline for as long as it is busy: from each call that reaches it to the dashed return it sends back. Select a lifeline, or none for every lifeline that is called. The bars follow the messages when these are moved	Den dünnen Balken auf einer Lebenslinie zeichnen, solange sie beschäftigt ist: von jedem Aufruf, der sie erreicht, bis zur gestrichelten Rückgabe, die sie zurückschickt. Eine Lebenslinie wählen, oder keine für jede aufgerufene Lebenslinie. Die Balken folgen den Nachrichten, wenn diese verschoben werden
+First loop number	Erste Schleifennummer
+Function letters	Funktionsbuchstaben
+Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Den gewählten Instrumentenblasen ISA-Tags in Leserichtung geben: Funktionsbuchstaben über einer Schleifennummer (FIC über 101)
+Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Den gewählten Instrumentenblasen ISA-Tags in Leserichtung geben: die Funktionsbuchstaben über der Schleifennummer (FIC über 101), gespeichert im Tag-Feld der Form.
+Hanging indent	Hängender Einzug
+Hover tips	Hinweise beim Darüberfahren
+How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.	Wie der Text der gewählten Formen angeordnet ist: in Spalten, mit hängendem Einzug, mit Tabstopps und wo sein Textblock sitzt.
+Include the drawing in the PNG	Die Zeichnung in die PNG-Datei einbetten
+List tags that more than one shape on this page has	Tags auflisten, die mehr als eine Form auf dieser Seite hat
+List which parts and pins are joined together by the lines of an electrical drawing, and save it as CSV or Excel	Auflisten, welche Teile und Anschlüsse durch die Linien einer elektrischen Zeichnung verbunden sind, und als CSV oder Excel speichern
+No lines are attached to the selected shapes	An den gewählten Formen sind keine Linien angebracht
+No shape on this page has a tag yet.	Keine Form auf dieser Seite hat bisher ein Tag.
+Non-interrupting (dashed ring)	Nicht unterbrechend (gestrichelter Ring)
+Nothing to save: this page has no flowchart steps	Nichts zu speichern: Diese Seite hat keine Flussdiagrammschritte
+Number selected shapes	Gewählte Formen nummerieren
+Open Table...	Tabelle öffnen ...
+Parts are counted by what they are, with the part number, manufacturer and description from their shape data (Part Number or Model, Manufacturer, Description).	Teile werden nach dem gezählt, was sie sind, mit Teilenummer, Hersteller und Beschreibung aus ihren Formdaten (Part Number oder Model, Manufacturer, Description).
+Phases	Phasen
+Phases are the bands across the lanes of a cross-functional flowchart. Type their names, separated by commas. Drag the dashed lines to change how wide each is.	Phasen sind die Bänder über die Bahnen eines funktionsübergreifenden Flussdiagramms. Geben Sie ihre Namen durch Kommas getrennt ein. Ziehen Sie die gestrichelten Linien, um die Breite jeder Phase zu ändern.
+Plan, Build, Run	Planung, Aufbau, Betrieb
+Process Map	Prozesskarte
+Put a word on the selected shapes (core, dmz, needs review) and find them again by it	Den gewählten Formen ein Wort geben (core, dmz, Prüfung nötig) und sie damit wiederfinden
+Put the shape back to its usual look after dragging its yellow handle	Die Form nach dem Ziehen ihres gelben Griffs wieder in ihr übliches Aussehen zurückversetzen
+Remove from selected shapes	Von den gewählten Formen entfernen
+Remove this tab stop	Diesen Tabstopp entfernen
+Reset Shape Adjustment	Formanpassung zurücksetzen
+Reset all	Alles zurücksetzen
+Save CSV...	CSV speichern ...
+Save Excel...	Excel speichern ...
+Save Table...	Tabelle speichern ...
+Select Attached Lines	Angebrachte Linien auswählen
+Select a shape with text first.	Wählen Sie zuerst eine Form mit Text.
+Select one or more shapes first to add or remove tags.	Wählen Sie zuerst eine oder mehrere Formen, um Tags hinzuzufügen oder zu entfernen.
+Selected the lines attached to the selected shapes	Die an den gewählten Formen angebrachten Linien wurden ausgewählt
+Shape put back to its usual look	Form wurde in ihr übliches Aussehen zurückversetzt
+Step	Schritt
+Store the whole drawing inside the picture, so opening the PNG here brings the drawing back for editing. Anyone who gets the picture can read every detail of the drawing from it: addresses, VLANs, descriptions. Off by default.	Die ganze Zeichnung im Bild speichern, sodass das Öffnen der PNG-Datei hier die Zeichnung zum Bearbeiten zurückbringt. Jeder, der das Bild erhält, kann jedes Detail der Zeichnung daraus lesen: Adressen, VLANs, Beschreibungen. Standardmäßig aus.
+Tab stops (distance from the left of the text; drag a number or type it)	Tabstopps (Abstand vom linken Rand des Textes; eine Zahl ziehen oder eintippen)
+Tags on this page (click one to select its shapes)	Tags auf dieser Seite (zum Auswählen der Formen anklicken)
+Tags...	Tags ...
+Text Layout...	Textlayout ...
+Text block: move and turn the text apart from its shape	Textblock: den Text unabhängig von seiner Form verschieben und drehen
+The points of this page that are joined by lines, with the part and pin at each. A junction dot joins the lines that reach it, and every ground symbol is the net GND. Lines not joined to a shape at both ends are left out.	Die Punkte dieser Seite, die durch Linien verbunden sind, mit Teil und Anschluss an jedem. Ein Verbindungspunkt verbindet die Linien, die ihn erreichen, und jedes Massesymbol ist das Netz GND. Linien, die nicht an beiden Enden mit einer Form verbunden sind, bleiben außen vor.
+The task carries on when the event happens; without this the task is stopped	Die Aufgabe läuft weiter, wenn das Ereignis eintritt; ohne dies wird die Aufgabe unterbrochen
+The text flows down one column and on into the next	Der Text läuft eine Spalte hinunter und weiter in die nächste
+Turn (degrees)	Drehen (Grad)
+Visio effect settings in Visio files	Visio-Effekteinstellungen in Visio-Dateien
+With tab stops set, the Tab key types a tab while you edit the text.	Sind Tabstopps gesetzt, fügt die Tabulatortaste beim Bearbeiten des Textes einen Tabulator ein.
+connections	Verbindungen
+lines	Zeilen
+lines are not joined to a shape at both ends and are left out	Linien sind nicht an beiden Enden mit einer Form verbunden und bleiben außen vor
+nets	Netze
+parts	Teile
+parts share a reference with another (their shape number is added)	Teile teilen sich eine Referenz mit einem anderen (ihre Formnummer wird angehängt)
+Bill of Materials...	Stückliste ...
+Engineering drawings	Technische Zeichnungen
+Flowchart phases and the process map from a table, and for engineering drawings the instrument tags, the bill of materials and the net list	Phasen von Flussdiagrammen und die Prozesskarte aus einer Tabelle, und für technische Zeichnungen die Instrumenten-Tags, die Stückliste und die Netzliste
+Flowcharts	Flussdiagramme
+Instrument Tags...	Instrumenten-Tags ...
+Net List...	Netzliste ...
+Process Map from a Table...	Prozesskarte aus einer Tabelle ...
+Process Tools	Prozesswerkzeuge
+Hover tips are on	Hinweise beim Darüberfahren sind an
+Hover tips are off	Hinweise beim Darüberfahren sind aus
+A cable schedule of every line with its ports, type, speed and length; ports used and free on each device; and power draw against capacity by rack and by feed. Save as CSV or Excel	Ein Kabelplan aller Linien mit Anschlüssen, Typ, Geschwindigkeit und Länge; belegte und freie Anschlüsse je Gerät; und Stromaufnahme gegenüber der Kapazität je Rack und je Einspeisung. Als CSV oder Excel speichern
+Arrange in Tiers	In Ebenen anordnen
+Arrange in Tiers: the page needs two or more devices joined by lines	In Ebenen anordnen: Die Seite braucht zwei oder mehr durch Linien verbundene Geräte
+Break Picture Link	Bildverknüpfung aufheben
+Bring the picture up to date from the file it was linked to	Das Bild aus der verknüpften Datei aktualisieren
+Cable, Port and Power Schedules...	Kabel-, Port- und Stromlisten ...
+Cable, Port and Power Schedules	Kabel-, Port- und Stromlisten
+Callout Looks	Aussehen für Legenden
+Clear windows	Fenster löschen
+Colour devices by lifecycle or compliance, plan maintenance windows, and try moving a virtual machine to another host before deciding	Geräte nach Lebenszyklus oder Konformität einfärben, Wartungsfenster planen und eine virtuelle Maschine probeweise auf einen anderen Host verschieben, bevor Sie entscheiden
+Colour every device by its lifecycle (its End of Support, End of Life, EoS or EoL date) or by its Compliance field (pass, fail, warning).	Jedes Gerät nach seinem Lebenszyklus (Datum in End of Support, End of Life, EoS oder EoL) oder nach seinem Feld Compliance (pass, fail, warning) einfärben.
+Container Looks	Aussehen für Container
+Diagram from a File...	Diagramm aus einer Datei ...
+Draw a docker-compose file, Kubernetes YAML, Terraform, an Ansible inventory, or a JSON or YAML tree (as an org chart); the file is only read	Eine docker-compose-Datei, Kubernetes-YAML, Terraform, ein Ansible-Inventar oder einen JSON- oder YAML-Baum (als Organigramm) zeichnen; die Datei wird nur gelesen
+Every cluster survives losing a host	Jeder Cluster übersteht den Ausfall eines Hosts
+Forget the file the picture came from; the picture stays in the drawing	Die Datei vergessen, aus der das Bild stammt; das Bild bleibt in der Zeichnung
+Give the selected devices a maintenance window. Devices joined by a line that are down at the same time are flagged.	Den gewählten Geräten ein Wartungsfenster geben. Durch eine Linie verbundene Geräte, die gleichzeitig ausfallen, werden markiert.
+Hours	Stunden
+Join the selected parts one to the next, in reading order, with right-angle lines between the sides that face each other	Die gewählten Teile der Reihe nach in Leserichtung mit rechtwinkligen Linien zwischen den einander zugewandten Seiten verbinden
+Lay the devices out in rows by distance from the core (or from the selected devices)	Die Geräte in Reihen nach Abstand vom Kern (oder von den gewählten Geräten) anordnen
+Make this move	Diesen Umzug durchführen
+New problem:	Neues Problem:
+Planning...	Planung ...
+Planning	Planung
+Round Corners	Ecken abrunden
+Round Corners: select a shape with straight sides first	Ecken abrunden: Wählen Sie zuerst eine Form mit geraden Seiten
+Runbook PDF...	Betriebshandbuch als PDF ...
+Runbook: no device has data or a line yet (or select the devices to include)	Betriebshandbuch: Noch kein Gerät hat Daten oder eine Linie (oder wählen Sie die Geräte aus, die aufgenommen werden sollen)
+Save a PDF with one page for each device or server (or each selected one): its details, its connections with both port names, and what it needs	Ein PDF mit einer Seite je Gerät oder Server (oder je gewähltem) speichern: seine Details, seine Verbindungen mit beiden Portnamen und was es braucht
+Select a virtual machine first (a shape with a vCPU or Host field).	Wählen Sie zuerst eine virtuelle Maschine (eine Form mit einem Feld vCPU oder Host).
+Select a virtual machine, pick a host, and see what moving it would do to each host and to the N+1 check, without changing the drawing.	Wählen Sie eine virtuelle Maschine und einen Host und sehen Sie, was ein Umzug für jeden Host und für die N+1-Prüfung bedeuten würde, ohne die Zeichnung zu ändern.
+Select the red ones	Die roten auswählen
+Set for selected devices	Für gewählte Geräte festlegen
+Set the machine's Host field to this host	Das Feld Host der Maschine auf diesen Host setzen
+Solved:	Gelöst:
+Starts	Beginnt
+Take the window off the selected devices, or off every device when none is selected	Das Fenster von den gewählten Geräten entfernen, oder von allen Geräten, wenn keines gewählt ist
+Update Linked Picture	Verknüpftes Bild aktualisieren
+Update Linked Pictures: no picture on this page is linked to a file	Verknüpfte Bilder aktualisieren: Kein Bild auf dieser Seite ist mit einer Datei verknüpft
+Wall corners: nothing to clean	Wandecken: nichts zu bereinigen
+Wire Up in Order	In Reihenfolge verdrahten
+Wire Up in Order: select two or more parts first	In Reihenfolge verdrahten: Wählen Sie zuerst zwei oder mehr Teile
+fine	in Ordnung
+rows	Zeilen
+with nothing to read	ohne lesbaren Wert
+past their end date	über ihr Enddatum hinaus
+ending within a year	enden innerhalb eines Jahres
+failing	nicht bestanden
+with a warning	mit Warnung
+Status overlays	Statusanzeigen
+Maintenance windows	Wartungsfenster
+Capacity what-if	Kapazität: Was wäre wenn
+Lifecycle	Lebenszyklus
+Compliance	Konformität
+Cable schedule	Kabelplan
+Port budget	Portbilanz
+Power budget	Strombilanz
+Every line between two shapes: both ends' devices and ports, with the cable's type, speed and length from the line's own data (Cable ID, Cable type, Speed, Length).	Jede Linie zwischen zwei Formen: Geräte und Anschlüsse beider Enden, mit Typ, Geschwindigkeit und Länge des Kabels aus den eigenen Daten der Linie (Cable ID, Cable type, Speed, Length).
+Ports each device has (its Ports field, or its named ports) against the ports its lines use.	Die Anschlüsse jedes Geräts (sein Feld Ports oder seine benannten Anschlüsse) gegenüber den Anschlüssen, die seine Linien belegen.
+Device draw (a Power (W) field) against capacity (a Capacity (W) field), by Rack, and for each device with a capacity, what is joined to it.	Stromaufnahme der Geräte (ein Feld Power (W)) gegenüber der Kapazität (ein Feld Capacity (W)), je Rack, und für jedes Gerät mit einer Kapazität das, was daran angeschlossen ist.
+Cable	Kabel
+From device	Von Gerät
+From port	Von Port
+To device	Zu Gerät
+To port	Zu Port
+Type	Typ
+Length	Länge
+Notes	Notizen
+Device	Gerät
+Ports	Anschlüsse
+Used	Belegt
+Free	Frei
+Used %	Belegt %
+Kind	Art
+Devices	Geräte
+Draw (W)	Aufnahme (W)
+Capacity (W)	Kapazität (W)
+Headroom (W)	Reserve (W)
+Blue	Blau
+Green	Grün
+Amber	Bernstein
+Red	Rot
+Grey	Grau
+Information	Information
+Warning	Warnung
+Alert	Alarm
+Success	Erfolg
+Plain	Schlicht
+Off	Aus
+Bring the selected shapes up to date with the stencil shape they were made from (their outline and pictures; their size, text, data and colors stay)	Die gewählten Formen auf den Stand der Schablonenform bringen, aus der sie gemacht wurden (Umriss und Bilder; Größe, Text, Daten und Farben bleiben)
+Detach from Stencil	Von Schablone lösen
+Forget which stencil shape this one was made from; it stays as it is	Vergessen, aus welcher Schablonenform diese gemacht wurde; sie bleibt wie sie ist
+Put lines back on their own automatic routes, dropping the bends made for places the shapes have left (the selected lines, or the lines between the selected shapes, or every line)	Linien wieder auf ihre eigene automatische Route setzen und die Knicke entfernen, die für Orte gemacht wurden, die die Formen verlassen haben (die gewählten Linien, die Linien zwischen den gewählten Formen oder alle Linien)
+Re-route Lines	Linien neu verlegen
+Re-route Lines: no line has a bend of its own to drop	Linien neu verlegen: Keine Linie hat einen eigenen Knick, der entfernt werden könnte
+Update from Stencil	Von Schablone aktualisieren
+Update from Stencil: no shape on this page was made from a stencil	Von Schablone aktualisieren: Keine Form auf dieser Seite stammt aus einer Schablone
+Compact tree, top to bottom	Kompakter Baum, von oben nach unten
+Compact tree, left to right	Kompakter Baum, von links nach rechts
+Flowchart, top to bottom	Flussdiagramm, von oben nach unten
+Flowchart, left to right	Flussdiagramm, von links nach rechts
+Add to the selection the shapes joined to it by lines, the way the lines point	Die durch Linien verbundenen Formen zur Auswahl hinzufügen, in der Richtung, in die die Linien zeigen
+Copy Data: select a shape that has shape data	Daten kopieren: Wählen Sie eine Form mit Formdaten
+Copy Size: select a shape first	Größe kopieren: Wählen Sie zuerst eine Form
+Copy as Text: the clipboard could not be used	Als Text kopieren: Die Zwischenablage konnte nicht verwendet werden
+Copy as Text: there is no text to copy	Als Text kopieren: Es gibt keinen Text zu kopieren
+Edit Tools	Bearbeitungswerkzeuge
+Paste Data: copy some shape data first	Daten einfügen: Kopieren Sie zuerst Formdaten
+Paste Data: select the shapes to give it to	Daten einfügen: Wählen Sie die Formen aus, die sie bekommen sollen
+Paste Size: copy a size first	Größe einfügen: Kopieren Sie zuerst eine Größe
+Paste Size: nothing to change (select shapes of another size that are not locked)	Größe einfügen: Nichts zu ändern (Wählen Sie Formen anderer Größe, die nicht gesperrt sind)
+Put the selected shapes in neat rows: each row level, with equal gaps in a row and between rows	Die gewählten Formen in ordentliche Reihen setzen: jede Reihe waagerecht, mit gleichen Abständen in der Reihe und zwischen den Reihen
+Select Related	Verwandte auswählen
+Select a shape first, then choose which related shapes to add	Wählen Sie zuerst eine Form und dann, welche verwandten Formen hinzukommen sollen
+Show shapes and lines as if drawn by hand. Only how the drawing looks on screen: the file and its exports are not changed	Formen und Linien so zeigen, als wären sie von Hand gezeichnet. Nur das Aussehen auf dem Bildschirm: Datei und Exporte bleiben unverändert
+Sketch look	Skizzenlook
+Swap the Two Shapes	Die beiden Formen tauschen
+Swap: one of the shapes has its position locked	Tauschen: Bei einer der Formen ist die Position gesperrt
+Swap: select exactly two shapes	Tauschen: Wählen Sie genau zwei Formen
+Swapped the two shapes	Die beiden Formen wurden getauscht
+Tidy Up	Aufräumen
+Tidy Up: select three or more shapes	Aufräumen: Wählen Sie drei oder mehr Formen
+Tidy Up: the shapes are tidy already	Aufräumen: Die Formen sind bereits ordentlich
+Parents	Übergeordnete
+Children	Untergeordnete
+Siblings	Gleichgeordnete
+All Below (descendants)	Alles darunter (Nachfolger)
+Copy Size	Größe kopieren
+Paste Size	Größe einfügen
+Copy Data	Daten kopieren
+Paste Data	Daten einfügen
+Copy as Text	Als Text kopieren
+Sketch look is on	Skizzenlook ist an
+Sketch look is off	Skizzenlook ist aus
+Fit Page Width	Seitenbreite anpassen
+Fill the window's width with the page and start at its top (Shift-Command-0)	Die Seite füllt die Breite des Fensters; Anzeige beginnt oben (Umschalt-Befehl-0)
+Circle with a plus	Kreis mit Plus
+Half circle (socket)	Halbkreis (Buchse)
+Double arrow	Doppelpfeil
+Cross	Kreuz
+Half arrow (asynchronous)	Halber Pfeil (asynchron)

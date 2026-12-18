@@ -190,6 +190,10 @@ pub enum Drag {
     Guide {
         idx: usize,
     },
+    /// The yellow handle that sets a shape's own shape (corner size, slant, point depth...).
+    Adjust {
+        id: u64,
+    },
     Rotate {
         id: u64,
     },
@@ -201,6 +205,8 @@ pub enum Drag {
         start: Pos2,
         /// Bends added with Space while dragging.
         bends: Vec<Pos2>,
+        /// Started on a hover (AutoConnect) arrow: with Shift held, letting go on open page drops a connected copy of the shape there.
+        auto: bool,
     },
     /// Dragging a bend or a stretch of a line.
     Reshape {
@@ -266,6 +272,8 @@ pub struct App {
     pub zoom: f32,
     pub pan: Vec2,
     pub need_fit: bool,
+    /// The next fit fills the window's width with the page (and starts at its top) instead of showing the whole page.
+    pub fit_width: bool,
     pub drag: Drag,
     pub editing: Option<Sel>,
     pub edit_text: String,
@@ -275,6 +283,8 @@ pub struct App {
     /// Draw where the printed sheets end on the page (View > Page Breaks), using the Print window's paper and size settings.
     pub show_page_breaks: bool,
     pub show_rulers: bool,
+    /// Resting the pointer on a shape that has shape data shows its fields in a small tip.
+    pub hover_tips: bool,
     pub show_shapes: bool,
     pub show_format: bool,
     pub snap: bool,
@@ -320,6 +330,8 @@ pub struct App {
     pub hide_chrome_for_export: bool,
     /// PNG export size: 1.0 is screen resolution (96 dpi).
     pub png_scale: f32,
+    /// Store the whole drawing inside exported PNG pictures so they reopen as editable drawings (off unless chosen: the picture then carries every detail).
+    pub png_embed: bool,
     pub theme_all_pages: bool,
     pub scale_open: bool,
     pub scale_draft: crate::scale::DrawingScale,
@@ -391,6 +403,9 @@ pub struct App {
     /// Links typed in this session (they open without asking) and the one waiting to be confirmed.
     pub trusted_links: std::collections::HashSet<String>,
     pub link_confirm: Option<crate::pagelinks::LinkConfirm>,
+    /// When each drawing file was last seen on disk by this program (opened or saved), and a file waiting for the person to say whether to replace changes made by another program.
+    pub disk_stamps: std::collections::HashMap<std::path::PathBuf, std::time::SystemTime>,
+    pub overwrite_confirm: Option<std::path::PathBuf>,
     /// What tests find was opened (tests never start another program).
     #[cfg(test)]
     pub launched_links: Vec<String>,
@@ -502,6 +517,7 @@ impl App {
             zoom: 1.0,
             pan: Vec2::ZERO,
             need_fit: true,
+            fit_width: false,
             drag: Drag::None,
             editing: None,
             edit_text: String::new(),
@@ -510,6 +526,7 @@ impl App {
             show_grid: true,
             show_page_breaks: false,
             show_rulers: true,
+            hover_tips: true,
             show_shapes: true,
             show_format: true,
             snap: true,
@@ -543,6 +560,7 @@ impl App {
             canvas_rect: Rect::NOTHING,
             hide_chrome_for_export: false,
             png_scale: 2.0,
+            png_embed: false,
             theme_all_pages: false,
             scale_open: false,
             scale_draft: crate::scale::DrawingScale { real_per_inch: 4.0, unit: crate::scale::LengthUnit::Feet },
@@ -594,6 +612,8 @@ impl App {
             privacy_open: false,
             trusted_links: Default::default(),
             link_confirm: None,
+            disk_stamps: Default::default(),
+            overwrite_confirm: None,
             #[cfg(test)]
             launched_links: Vec::new(),
             privacy_confirm: false,
@@ -913,6 +933,7 @@ impl App {
         self.bundle_ask_ui(&ctx);
         self.privacy_window(&ctx);
         self.link_confirm_ui(&ctx);
+        self.overwrite_confirm_ui(&ctx);
         self.access_window(&ctx);
         self.history_window(&ctx);
         self.header_footer_window(&ctx);

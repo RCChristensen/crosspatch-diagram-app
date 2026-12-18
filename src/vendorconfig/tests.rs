@@ -215,3 +215,40 @@ fn the_biggest_realistic_device_is_read_in_full() {
     assert_eq!(d[0].ifaces.len(), 576 + 4094 + 300 + 20);
     assert!(d[0].ifaces.len() < crate::runconfig::MAX_INTERFACES, "room to spare");
 }
+
+#[test]
+fn juniper_aggregated_ethernet_members_and_their_interface_become_a_port_channel() {
+    // The set form, with the newer and the older name for the member option.
+    let text = "set system host-name jx1\nset interfaces ge-0/0/0 gigether-options 802.3ad ae0\nset interfaces ge-0/0/1 ether-options 802.3ad ae0\nset interfaces ge-0/0/2 description to-server\nset interfaces ae0 description \"to core\"\nset interfaces ae0 aggregated-ether-options lacp active\nset interfaces ae0 unit 0 family ethernet-switching interface-mode trunk\nset interfaces ae0 unit 0 family ethernet-switching vlan members [ 10 20 ]\nset interfaces ae1 unit 0 family inet address 10.1.1.1/30\n";
+    let d = parse(text, "");
+    let j = dev(&d, "jx1");
+    assert_eq!(j.find("ge-0/0/0").unwrap().channel, Some(1), "ae0 is port-channel 1: channels count from 1 here");
+    assert_eq!(j.find("ge-0/0/1").unwrap().channel, Some(1));
+    assert_eq!(j.find("ge-0/0/2").unwrap().channel, None);
+    let ae = j.find("Po1").expect("ae0 is port-channel 1");
+    assert_eq!(ae.description, "to core");
+    assert!(ae.allowed.as_ref().is_some_and(|a| a.members().contains(&10) && a.members().contains(&20)), "the trunk's VLANs are on the channel");
+    let ae1 = j.find("Po2").unwrap();
+    assert_eq!((ae1.addrs.len(), ae1.description.as_str()), (1, "ae1"), "an aggregate with an address and no members is still a port-channel, and a bare one keeps its Junos name");
+    // The braces form says the same.
+    let braces = "system {\n    host-name jx2;\n}\ninterfaces {\n    ge-1/0/0 {\n        gigether-options {\n            802.3ad ae3;\n        }\n    }\n    ae3 {\n        description \"uplink\";\n    }\n}\n";
+    let d = parse(braces, "");
+    let j = dev(&d, "jx2");
+    assert_eq!(j.find("ge-1/0/0").unwrap().channel, Some(4));
+    assert_eq!(j.find("Po4").unwrap().description, "uplink");
+}
+
+#[test]
+fn fortigate_aggregate_and_redundant_interfaces_become_port_channels() {
+    let text = "config system global\n    set hostname \"fg1\"\nend\nconfig system interface\n    edit \"agg1\"\n        set vdom \"root\"\n        set type aggregate\n        set member \"port1\" \"port2\"\n        set ip 10.0.0.1 255.255.255.0\n        set alias \"to-core\"\n    next\n    edit \"port1\"\n        set type physical\n    next\n    edit \"port3\"\n        set type physical\n    next\n    edit \"red\"\n        set type redundant\n        set member \"port3\" \"port4\"\n    next\nend\nconfig firewall policy\nend\n";
+    let d = parse(text, "");
+    let f = dev(&d, "fg1");
+    assert_eq!(f.find("port1").unwrap().channel, Some(1));
+    assert_eq!(f.find("port2").unwrap().channel, Some(1));
+    let po = f.find("Po1").expect("agg1 is port-channel 1");
+    assert_eq!((po.addrs.len(), po.description.as_str()), (1, "to-core"));
+    assert!(f.find("agg1").is_none(), "the aggregate is known by its channel, not by its old name");
+    // A redundant interface without a number in its name takes the next free number, and its members are in it.
+    assert_eq!(f.find("port3").unwrap().channel, f.find("port4").unwrap().channel);
+    assert!(f.find("port3").unwrap().channel.is_some_and(|n| n != 1));
+}

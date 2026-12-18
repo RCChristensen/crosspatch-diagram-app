@@ -82,7 +82,8 @@ impl App {
                 }
                 // Templates open as new drawings.
                 // Templates and old-format drawings open as new drawings (Save asks where to write a .vsdx).
-                self.file = if matches!(ext.as_str(), "vstx" | "vstm" | "vsd" | "vdx" | "vtx" | "drawio" | "xml") { None } else { Some(p) };
+                self.remember_disk_state(&p);
+                self.file = if matches!(ext.as_str(), "vstx" | "vstm" | "vsd" | "vdx" | "vtx" | "drawio" | "xml" | "png") { None } else { Some(p) };
                 self.dirty = false;
                 self.need_fit = true;
             }
@@ -106,6 +107,9 @@ impl App {
             })
         } else if ext == "drawio" || (ext == "xml" && std::fs::read_to_string(p).is_ok_and(|t| crate::drawio::looks_like_drawio(&t))) {
             crate::drawio::read(p).map(|d| (d, format!(" {SYM_DASH} imported from draw.io; saving writes a new .vsdx")))
+        } else if ext == "png" {
+            // A picture exported with "Include the drawing in the PNG": the drawing comes back out of it.
+            std::fs::read(p).map_err(|e| e.to_string()).and_then(|b| crate::pngdoc::unpack(&b)).map(|d| (d, format!(" {SYM_DASH} the drawing was inside this picture; saving asks where to write it")))
         } else if matches!(ext, "vsdx" | "vsdm" | "vstx" | "vstm") {
             crate::vsdx_read::read(p).map(|v| {
                 let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
@@ -121,7 +125,8 @@ impl App {
 
     pub fn open_dialog(&mut self) {
         let picked = crate::dialog::FileDialog::new()
-            .add_filter("All drawings", &["vsdx", "vsdm", "vstx", "diagram", "vsd", "vdx", "vtx", "vssx", "vss", "vsx", "drawio", "xml"])
+            .add_filter("All drawings", &["vsdx", "vsdm", "vstx", "diagram", "vsd", "vdx", "vtx", "vssx", "vss", "vsx", "drawio", "xml", "png"])
+            .add_filter("Picture with the drawing inside (.png)", &["png"])
             .add_filter("draw.io / diagrams.net", &["drawio", "xml"])
             .add_filter("Visio drawing", &["vsdx", "vsdm", "vstx", "vsd", "vdx", "vtx"])
             .add_filter("Diagram++ drawing", &["diagram", "json"])
@@ -157,6 +162,8 @@ impl App {
     pub fn save(&mut self, save_as: bool) {
         let current = self.file.as_ref().map(|f| Self::ext_of(f));
         match (save_as, current.as_deref(), self.file.clone()) {
+            // A file that another program changed since it was opened or last saved is not replaced without asking.
+            (false, Some("vsdx" | "diagram" | "json"), Some(p)) if self.changed_on_disk(&p) => self.overwrite_confirm = Some(p),
             (false, Some("vsdx"), Some(p)) => self.write_to(p, 0, true),
             (false, Some("diagram" | "json"), Some(p)) => self.write_to(p, 1, true),
             _ => {
@@ -164,6 +171,17 @@ impl App {
                 self.save_dialog("Save As", default, true);
             }
         }
+    }
+
+    /// Export in one of the save formats without the save panel and without taking the drawing over (the command line uses this; the answer is in `status`).
+    pub(crate) fn export_headless(&mut self, p: PathBuf, idx: usize) {
+        self.write_to(p, idx, false);
+    }
+
+    /// Write to the file it came from, in the format its name says (after the person chose to replace changes made by another program).
+    pub(crate) fn save_over(&mut self, p: PathBuf) {
+        let idx = if matches!(Self::ext_of(&p).as_str(), "diagram" | "json") { 1 } else { 0 };
+        self.write_to(p, idx, true);
     }
 
     /// Show the save panel with its File Format menu and write in the chosen format.
@@ -234,6 +252,7 @@ impl App {
                     let _ = crate::history::snapshot(&self.history_root, &p, &self.doc, "");
                 }
                 self.status = format!("Saved {name}{verdict}");
+                self.remember_disk_state(&p);
                 self.file = Some(p);
                 self.dirty = false;
                 self.saved_depth = Some(self.undo.len());
@@ -327,6 +346,7 @@ impl App {
     /// Drop a shape from one of your own stencils onto the page.
     pub fn add_custom_item(&mut self, stencil: usize, item: usize, center: Pos2) -> Option<u64> {
         let it = self.custom_stencils.get(stencil)?.items.get(item)?.clone();
+        let link = MasterLink { stencil: self.custom_stencils[stencil].name.clone(), item: it.name.clone() };
         self.checkpoint();
         for (k, v) in it.images {
             self.doc.images.entry(k).or_insert(v);
@@ -335,6 +355,7 @@ impl App {
         let mut s = it.shape;
         s.id = id;
         s.group = None;
+        s.master = Some(link);
         s.center = center;
         // Big stencil shapes arrive page-sized, not mile-wide.
         s.size = crate::stencils::dropped_size(s.size);

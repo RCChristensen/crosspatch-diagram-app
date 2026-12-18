@@ -105,6 +105,63 @@ pub fn sqlite(data: &[u8]) {
     }
 }
 
+/// Diagrams from files: the first byte picks the kind (docker-compose, Kubernetes, Terraform, an Ansible inventory, a JSON tree, a YAML tree), the rest is the file.
+pub fn file_graph(data: &[u8]) {
+    let Some((kind, rest)) = data.split_first() else { return };
+    let text = String::from_utf8_lossy(rest);
+    let (name, ext) = match kind % 6 {
+        0 => ("docker-compose.yml", "yml"),
+        1 => ("app.yaml", "yaml"),
+        2 => ("main.tf", "tf"),
+        3 => ("inventory", ""),
+        4 => ("tree.json", "json"),
+        _ => ("tree.yaml", "yaml"),
+    };
+    if let Ok(g) = crate::filegraph::graph_from_text(name, ext, &text) {
+        let index: std::collections::HashMap<&str, usize> = g.nodes.iter().enumerate().map(|(i, n)| (n.key.as_str(), i)).collect();
+        let edges: Vec<(usize, usize)> = g.edges.iter().filter_map(|(a, b, _)| Some((*index.get(a.as_str())?, *index.get(b.as_str())?))).collect();
+        let _ = crate::filegraph::layer_ranks(g.nodes.len(), &edges);
+    }
+}
+
+/// A PNG picture opened in the hope of a drawing inside it.
+pub fn png_doc(data: &[u8]) {
+    let _ = crate::pngdoc::unpack(data);
+}
+
+/// A spreadsheet of process steps, read and laid out.
+pub fn process_table(data: &[u8]) {
+    let rows = crate::datalink::parse_csv(&String::from_utf8_lossy(data));
+    if rows.len() >= 2
+        && let Ok(steps) = crate::crossfunc::parse_table(&rows[0], &rows[1..])
+    {
+        let _ = crate::crossfunc::layout_columns(&steps);
+    }
+}
+
+/// A label laid out with tab stops, columns and a hanging indent: the first bytes are the width (any number at all, NaN too), the columns, the hang and a few
+/// tab stops, the rest is the text.
+pub fn text_layout(data: &[u8]) {
+    if data.len() < 12 {
+        return;
+    }
+    let width = f32::from_le_bytes([data[0], data[1], data[2], data[3]]);
+    let tabs: Vec<f32> = data[6..10].iter().map(|b| *b as f32 * 7.0).chain([f32::from_le_bytes([data[10], data[11], 0, 0x40])]).collect();
+    let text: String = String::from_utf8_lossy(&data[12..]).chars().take(20_000).collect();
+    let measure = |c: char, _: &CharStyle| if c == '\t' { 0.0 } else { 7.0 };
+    let _ = crate::richtext::layout_advanced(&text, &[], &Style::default(), crate::richtext::Marks::default(), &tabs, data[4], data[5], 1.0, width, &measure);
+}
+
+/// Dates, times, numbers with units and tags typed by a person, one per line.
+pub fn date_text(data: &[u8]) {
+    for line in String::from_utf8_lossy(data).lines().take(200) {
+        let _ = crate::planning::parse_when(line);
+        let _ = crate::wizards::parse_date(line);
+        let _ = crate::schedules::number_in(line);
+        let _ = crate::tags::parse_tags(line);
+    }
+}
+
 /// A pasted table (CSV).
 pub fn csv(data: &[u8]) {
     let _ = crate::datalink::parse_csv(&String::from_utf8_lossy(data));
@@ -467,6 +524,33 @@ mod seeds {
         put("config_text", "fortiswitch", b"config system global\n    set hostname \"fsw-1\"\nend\nconfig switch vlan\n    edit 10\n    next\nend\nconfig switch interface\n    edit \"port1\"\n        set native-vlan 10\n        set allowed-vlans 10,20\n    next\nend\nconfig switch trunk\n    edit \"trunk1\"\n        set members \"port1\" \"port2\"\n    next\nend\n");
         put("config_text", "mikrotik", b"# by RouterOS 7.13\n/interface ethernet\nset [ find default-name=ether1 ] comment=\"to isp\" name=ether1-wan\n/interface bridge port\nadd bridge=bridge1 interface=ether3 pvid=10\n/ip address\nadd address=203.0.113.2/30 interface=ether1-wan\n/ip route\nadd dst-address=0.0.0.0/0 gateway=203.0.113.1\n/system identity\nset name=mt-edge\n");
         put("config_text", "aruba", b"!Version ArubaOS-CX FL.10.09\nhostname cx1\nvlan 10\n    name Users\ninterface lag 1\n    vlan trunk allowed 10,20\ninterface 1/1/1\n    lag 1\ninterface 1/1/2\n    vlan access 10\ninterface vlan 10\n    ip address 10.10.0.1/24\n");
+        // Diagrams from files, process tables, pictures with a drawing inside, label layouts and typed dates.
+        let kinded = |k: u8, t: &[u8]| {
+            let mut v = vec![k];
+            v.extend_from_slice(t);
+            v
+        };
+        put("file_graph", "compose", &kinded(0, b"services:\n  web:\n    image: nginx\n    ports:\n      - \"80:80\"\n    depends_on:\n      - db\n    networks: [front]\n  db:\n    image: postgres\n    volumes:\n      - data:/var/lib\nnetworks:\n  front: {}\nvolumes:\n  data:\n"));
+        put("file_graph", "k8s", &kinded(1, b"apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: shop\nspec:\n  template:\n    metadata:\n      labels:\n        app: shop\n    spec:\n      containers:\n        - name: shop\n          image: shop:1\n---\napiVersion: v1\nkind: Service\nmetadata:\n  name: shop-svc\nspec:\n  selector:\n    app: shop\n"));
+        put("file_graph", "terraform", &kinded(2, b"resource \"aws_vpc\" \"main\" {\n  cidr_block = \"10.0.0.0/16\"\n}\nresource \"aws_subnet\" \"a\" {\n  vpc_id = aws_vpc.main.id\n}\n"));
+        put("file_graph", "inventory", &kinded(3, b"[web]\nweb1 ansible_host=10.0.0.11\n[prod:children]\nweb\n"));
+        put("file_graph", "tree", &kinded(4, br#"{"name":"CEO","reports":[{"name":"CTO"},{"name":"CFO"}]}"#));
+        put("file_graph", "yaml_tree", &kinded(5, b"name: Boss\nreports:\n  - name: A\n  - name: B\n"));
+        put("process_table", "steps", b"Step ID,Description,Next Step ID,Connector Label,Shape Type,Function,Phase\n1,Start,2,,Start,Sales,Plan\n2,Check,\"3,4\",Yes|No,Decision,Finance,Plan\n3,Ship,5,,Process,Warehouse,Run\n4,Refuse,5,,Document,Sales,Run\n5,End,,,End,Sales,Run\n");
+        {
+            let mut png = std::io::Cursor::new(Vec::new());
+            image::RgbaImage::from_pixel(4, 4, image::Rgba([1, 2, 3, 255])).write_to(&mut png, image::ImageFormat::Png).unwrap();
+            put("png_doc", "plain.png", &png.into_inner());
+            let packed = crate::pngdoc::pack(&crate::model::Document::blank()).unwrap();
+            let embedded = crate::export::encode_png_with(&image::RgbaImage::from_pixel(4, 4, image::Rgba([1, 2, 3, 255])), 96.0, Some(&packed)).unwrap();
+            put("png_doc", "with_drawing.png", &embedded);
+        }
+        let mut layout = Vec::new();
+        layout.extend(300.0f32.to_le_bytes());
+        layout.extend([2u8, 1, 10, 20, 0, 0, 5, 1]);
+        layout.extend(b"Name\tRole\tSite\nAlice\tAdmin\tHQ\nA long paragraph that has to wrap onto more lines than one\n");
+        put("text_layout", "table", &layout);
+        put("date_text", "dates", b"2027-01-10 22:30\n10/1/2027 08:00\n9 Nov 2026\n1.2 kW\n350 W\ncore, dmz, needs review\n2028-02-29T06:05\n");
         put("server_inventory", "linux", b"hostnamectl\n   Static hostname: web01\n  Operating System: Ubuntu 22.04 LTS\nip a\n    inet 10.0.5.20/24 brd 10.0.5.255 scope global eth0\nlscpu\nCPU(s):  8\nMem:  15987  3000  10000\n/dev/sda2  100G  40G  55G  43% /\n  nginx.service loaded active running web\nName,IP Address,Num CPU,Memory MB\nweb01.corp.local,10.0.5.20,8,16384\napp07,10.0.5.40,4,8192\nweb01;app;2;4\ndb01;;;storage;;\napp;db01;4;8;16;prod\n");
         put("server_inventory", "windows", b"Host Name: FILESRV02\nOS Name: Microsoft Windows Server 2022\nTotal Physical Memory: 32,767 MB\nNumberOfLogicalProcessors : 12\nIPv4 Address. . . : 10.0.9.30\nStatus Name DisplayName\nRunning Spooler Print Spooler\nname\tip\tcpu\tram\nfilesrv02\t10.0.9.30\t12\t32\nfilesrv02;web01;12;32;\n");
         put("config_text", "csv", b"local,port,remote,remote port\nsw1,Gi1/0/1,sw2,Gi1/0/2\nhostname core\nvlan 10\n name users\n");

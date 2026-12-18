@@ -54,6 +54,9 @@ pub struct Privacy {
     /// Rulers in centimeters instead of inches (View > Visual Aids).
     #[serde(default)]
     pub metric_rulers: bool,
+    /// Show the drawing with a hand-drawn look (View > Appearance). Only how it looks on screen: the drawing, its files and its exports are not changed.
+    #[serde(default)]
+    pub sketch_look: bool,
     /// The welcome tour has been shown (it appears by itself only on a first run).
     #[serde(default)]
     pub seen_tour: bool,
@@ -77,7 +80,7 @@ fn default_language() -> String {
 
 impl Default for Privacy {
     fn default() -> Self {
-        Privacy { autosave: true, keep_history: false, grid_step: default_grid(), snap_divisions: default_divisions(), metric_rulers: false, seen_tour: false, follow_system: true, dark: false, language: default_language(), path: None }
+        Privacy { autosave: true, keep_history: false, grid_step: default_grid(), snap_divisions: default_divisions(), metric_rulers: false, sketch_look: false, seen_tour: false, follow_system: true, dark: false, language: default_language(), path: None }
     }
 }
 

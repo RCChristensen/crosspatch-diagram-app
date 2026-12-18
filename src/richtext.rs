@@ -77,7 +77,7 @@ pub fn runs(text: &str, rich: &[CharStyle]) -> Vec<(String, CharStyle)> {
 
 /// Does this shape's label have any formatting beyond the shape's own style?
 pub fn is_rich(s: &Shape) -> bool {
-    (s.rich.len() == s.text.chars().count() && s.rich.iter().any(|c| !c.is_plain())) || s.bullets || s.numbered || s.indent > 0 || s.line_spacing > 0.0
+    (s.rich.len() == s.text.chars().count() && s.rich.iter().any(|c| !c.is_plain())) || s.bullets || s.numbered || s.indent > 0 || s.line_spacing > 0.0 || advanced(s)
 }
 
 pub fn spacing(s: &Shape) -> f32 {
@@ -287,6 +287,206 @@ pub fn wrap_lines(text: &str, rich: &[CharStyle], base: &Style, marks: Marks, wi
             out
         })
         .collect()
+}
+
+// ---------------------------------------------------------------- Tab stops, columns, hanging indents and the movable text block
+
+/// The distance between tab stops when none are set (and past the last one that is), in page pixels.
+pub const DEFAULT_TAB: f32 = 56.0;
+/// The space between columns of text.
+pub const COLUMN_GAP: f32 = 16.0;
+pub const MAX_COLUMNS: u8 = 4;
+pub const MAX_TABS: usize = 12;
+
+/// Does this label need the full layout (tab stops, columns, a hanging indent, or a text block moved or turned)? The plain and rich paths do the rest.
+pub fn advanced(s: &Shape) -> bool {
+    !s.tabs.is_empty() || s.columns > 1 || s.hang > 0 || s.block.is_some_and(|b| !b.is_none())
+}
+
+/// Characters with their styles, and where on the line they start: one run of a line before it is turned into styled pieces.
+type Run = (f32, Vec<(char, CharStyle)>);
+
+/// A run of text on one line: where it starts (page pixels from the left of the text area, columns and alignment included) and its styled pieces.
+#[derive(Clone, Debug)]
+pub struct Seg {
+    pub x: f32,
+    pub pieces: Vec<Piece>,
+}
+
+/// One line of a laid-out label: its top and height within its column (a column starts at 0), and its runs (a tab starts a new one).
+#[derive(Clone, Debug)]
+pub struct AdvLine {
+    pub y: f32,
+    pub h: f32,
+    pub segs: Vec<Seg>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct Advanced {
+    pub lines: Vec<AdvLine>,
+    /// The height of the tallest column.
+    pub height: f32,
+}
+
+/// The tab stops of a label, cleaned: finite, above zero, in order, at most `MAX_TABS`.
+pub fn clean_tabs(tabs: &[f32]) -> Vec<f32> {
+    let mut v: Vec<f32> = tabs.iter().copied().filter(|t| t.is_finite() && *t > 0.5 && *t < 5000.0).collect();
+    v.sort_by(f32::total_cmp);
+    v.dedup_by(|a, b| (*a - *b).abs() < 0.5);
+    v.truncate(MAX_TABS);
+    v
+}
+
+/// Where a tab from `x` ends up: the next stop to the right, or past the last stop (or with none set) the next multiple of the default width.
+pub fn next_tab_stop(stops: &[f32], x: f32) -> f32 {
+    if let Some(s) = stops.iter().find(|s| **s > x + 0.5) {
+        return *s;
+    }
+    let last = stops.last().copied().unwrap_or(0.0);
+    last + (((x - last) / DEFAULT_TAB).floor() + 1.0) * DEFAULT_TAB
+}
+
+fn pieces_of(chars: &[(char, CharStyle)]) -> Vec<Piece> {
+    let mut out: Vec<Piece> = Vec::new();
+    for (c, st) in chars {
+        match out.last_mut() {
+            Some((t, s)) if s == st => t.push(*c),
+            _ => out.push((c.to_string(), *st)),
+        }
+    }
+    out
+}
+
+/// The label laid out with tab stops, columns and a hanging indent: wrapped to the width given, a tab moving to its next stop, a bullet hanging out to the left of
+/// the text when `hang` is set, and the lines poured into `columns` columns of equal width. `measure` is each backend's own width of a character at its size.
+#[allow(clippy::too_many_arguments)] // the label, its look, its list marks, its tabs, columns and hang, its spacing and width, and the ruler: one call, one layout
+pub fn layout_advanced(text: &str, rich: &[CharStyle], base: &Style, marks: Marks, tabs: &[f32], columns: u8, hang: u8, spacing: f32, width: f32, measure: &dyn Fn(char, &CharStyle) -> f32) -> Advanced {
+    let raw: Vec<char> = text.chars().collect();
+    let fits = rich.len() == raw.len();
+    let chars: Vec<(char, CharStyle)> = raw.iter().enumerate().map(|(i, c)| (*c, if fits { rich[i] } else { CharStyle::default() })).collect();
+    let stops = clean_tabs(tabs);
+    let cols = columns.clamp(1, MAX_COLUMNS) as usize;
+    let col_w = ((width - COLUMN_GAP * (cols as f32 - 1.0)) / cols as f32).max(24.0);
+    let hang_px = (hang.min(MAX_INDENT) as f32 * INDENT_PX).min((col_w - 24.0).max(0.0));
+    let w_of = |chs: &[(char, CharStyle)]| -> f32 { chs.iter().map(|(c, s)| measure(*c, s)).sum() };
+    // Visual lines, each a list of (start x, characters).
+    let mut vlines: Vec<Vec<Run>> = Vec::new();
+    let mut i = 0;
+    let mut line_no = 0;
+    while i <= chars.len() {
+        let end = chars[i..].iter().position(|(c, _)| *c == '\n').map_or(chars.len(), |p| i + p);
+        let para = &chars[i..end];
+        let mut line: Vec<(f32, Vec<(char, CharStyle)>)> = Vec::new();
+        let mut x = 0.0f32;
+        let mut has_text = false;
+        if !para.is_empty() {
+            line_no += 1;
+            if let Some(lead) = marks.lead(line_no) {
+                let b = CharStyle { color: para[0].1.color, size: para[0].1.size, ..CharStyle::default() };
+                let lead_chars: Vec<(char, CharStyle)> = lead.chars().map(|c| (c, b)).collect();
+                x += w_of(&lead_chars);
+                line.push((0.0, lead_chars));
+                // The text starts where the hanging indent puts it, and the bullet hangs out to the left.
+                if hang_px > x {
+                    x = hang_px;
+                }
+                line.push((x, Vec::new()));
+            }
+        }
+        let mut k = 0;
+        while k < para.len() {
+            if para[k].0 == '\t' {
+                let stop = next_tab_stop(&stops, x);
+                if stop + 8.0 > col_w && has_text {
+                    vlines.push(std::mem::take(&mut line));
+                    x = hang_px;
+                    line.push((x, Vec::new()));
+                    has_text = false;
+                } else {
+                    x = stop;
+                    line.push((x, Vec::new()));
+                }
+                k += 1;
+                continue;
+            }
+            let stop_at = para[k..].iter().position(|(c, _)| *c == ' ' || *c == '\t').map_or(para.len(), |p| if para[k + p].0 == ' ' { k + p + 1 } else { k + p });
+            let word = &para[k..stop_at.max(k + 1)];
+            let ww = w_of(word);
+            let visible = ww - word.last().filter(|(c, _)| *c == ' ').map_or(0.0, |(c, s)| measure(*c, s));
+            if has_text && x + visible > col_w {
+                vlines.push(std::mem::take(&mut line));
+                x = hang_px;
+                line.push((x, Vec::new()));
+                has_text = false;
+            }
+            if line.is_empty() {
+                line.push((x, Vec::new()));
+            }
+            line.last_mut().expect("a segment was just made").1.extend_from_slice(word);
+            if word.iter().any(|(c, _)| *c != ' ') {
+                has_text = true;
+            }
+            x += ww;
+            k += word.len();
+        }
+        vlines.push(line);
+        if end >= chars.len() {
+            break;
+        }
+        i = end + 1;
+    }
+    // Heights and the x each run starts at (alignment, for lines with a single run), then pour the lines into columns.
+    let n = vlines.len();
+    let per = n.div_ceil(cols).max(1);
+    let mut lines: Vec<AdvLine> = Vec::new();
+    let mut col_y = vec![0.0f32; cols];
+    for (idx, vl) in vlines.into_iter().enumerate() {
+        let mut segs: Vec<(f32, Vec<(char, CharStyle)>)> = vl.into_iter().filter(|(_, c)| !c.is_empty()).collect();
+        // A line's trailing space is the wrap point, not text.
+        if let Some((_, last)) = segs.last_mut() {
+            while last.len() > 1 && last.last().is_some_and(|(c, _)| *c == ' ') {
+                last.pop();
+            }
+        }
+        let size = segs.iter().flat_map(|(_, c)| c.iter().map(|(_, s)| run_size(base, s))).fold(base.font_size, f32::max);
+        let h = size * 1.25 * spacing;
+        let col = (idx / per).min(cols - 1);
+        let shift = if segs.len() == 1 && hang == 0 {
+            let lw = segs[0].0 + w_of(&segs[0].1);
+            match base.align {
+                HAlign::Left => 0.0,
+                HAlign::Center => ((col_w - lw) / 2.0).max(0.0),
+                HAlign::Right => (col_w - lw).max(0.0),
+            }
+        } else {
+            0.0
+        };
+        let col_x = col as f32 * (col_w + COLUMN_GAP);
+        lines.push(AdvLine { y: col_y[col], h, segs: segs.into_iter().map(|(sx, c)| Seg { x: col_x + sx + shift, pieces: pieces_of(&c) }).collect() });
+        col_y[col] += h;
+    }
+    Advanced { lines, height: col_y.iter().copied().fold(0.0, f32::max) }
+}
+
+/// The ruler the picture exports and the PDF use for the width of a character (the same as `wrap_lines`).
+pub fn export_measure(base: &Style) -> impl Fn(char, &CharStyle) -> f32 + '_ {
+    move |c, st| crate::pdf::text_w(&c.to_string(), run_size(base, st), run_bold(base, st)) * if st.mono { 1.1 } else { 1.0 }
+}
+
+/// Where a point of the label's text area lands on the page, and how far the text there is turned (degrees): the text area of the shape, moved and turned by the
+/// shape's text block when it has one. `shape_angle` is how far the shape turns its text (a label under its shape may stay upright). `local` is in the shape's
+/// own coordinates, as `text_rect_local` gives them; `area` is that text area.
+pub fn place(s: &Shape, shape_angle: f32, area: eframe::egui::Rect, local: eframe::egui::Pos2) -> (eframe::egui::Pos2, f32) {
+    use eframe::egui::vec2;
+    let rot = |deg: f32, v: eframe::egui::Vec2| {
+        let (sn, cs) = deg.to_radians().sin_cos();
+        vec2(v.x * cs - v.y * sn, v.x * sn + v.y * cs)
+    };
+    let block = s.block.map(TextBlock::sane).unwrap_or_default();
+    let pivot = area.center();
+    let at = s.center + rot(shape_angle, pivot.to_vec2() + vec2(block.dx, block.dy));
+    let total = shape_angle + block.angle;
+    (at + rot(total, local - pivot), total)
 }
 
 /// The label as HTML for draw.io: bold, italic, underline, strike-through, super/subscript, color, size and typewriter font in spans.

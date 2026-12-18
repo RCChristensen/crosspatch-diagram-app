@@ -85,6 +85,11 @@ pub(super) fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Bui
                 (true, Some("CrowOne")) => ArrowHead::CrowOne,
                 (true, Some("CrowZeroMany")) => ArrowHead::CrowZeroMany,
                 (true, Some("CrowZeroOne")) => ArrowHead::CrowZeroOne,
+                (true, Some("CirclePlus")) => ArrowHead::CirclePlus,
+                (true, Some("HalfCircle")) => ArrowHead::HalfCircle,
+                (true, Some("DoubleArrow")) => ArrowHead::DoubleArrow,
+                (true, Some("Cross")) => ArrowHead::Cross,
+                (true, Some("HalfArrow")) => ArrowHead::HalfArrow,
                 (true, _) if code == 1.0 => ArrowHead::Open,
                 (true, _) => ArrowHead::Filled,
             }
@@ -237,6 +242,14 @@ pub(super) fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Bui
         if let [g, so, b, d, r] = n[..] {
             (s.style.glow, s.style.soft_edge, s.style.bevel, s.style.depth, s.style.reflection) = (g.min(3), so.min(3), b.min(3), d.min(3), r != 0);
         }
+    } else {
+        // A drawing made in Visio itself: its own effect cells (lengths in inches) become the nearest of the three levels.
+        let len_pt = |name: &str| ctx.cell(v, name).and_then(|c| c.v.trim().parse::<f32>().ok()).filter(|x| x.is_finite() && *x > 0.0).map(|inches| inches * 72.0);
+        let level = |points: Option<f32>, cuts: [f32; 2]| points.map_or(0u8, |p| if p < cuts[0] { 1 } else if p < cuts[1] { 2 } else { 3 });
+        s.style.glow = level(len_pt("GlowSize"), [6.0, 11.0]);
+        s.style.soft_edge = level(len_pt("SoftEdgesSize"), [4.5, 8.0]);
+        s.style.bevel = level(len_pt("BevelTopWidth"), [4.0, 6.5]);
+        s.style.reflection = ctx.cell(v, "ReflectionSize").and_then(|c| c.v.trim().parse::<f32>().ok()).is_some_and(|x| x.is_finite() && x > 0.0);
     }
     // The chosen font, by name.
     let font = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsFont")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
@@ -273,6 +286,30 @@ pub(super) fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Bui
             s.bullets = bullets;
             s.line_spacing = if spacing.is_finite() { spacing.clamp(0.0, 4.0) } else { 0.0 };
         }
+    }
+    // Tab stops, columns, the hanging indent and the text block, kept in a hidden cell (Visio shows the text plainly).
+    let layout = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsLayout")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
+    if let Some(j) = layout.filter(|j| j.len() <= 4096)
+        && let Ok((tabs, columns, hang, block)) = serde_json::from_str::<(Vec<f32>, u8, u8, Option<TextBlock>)>(&j)
+    {
+        s.tabs = crate::richtext::clean_tabs(&tabs);
+        s.columns = columns.min(crate::richtext::MAX_COLUMNS);
+        s.hang = hang.min(crate::richtext::MAX_INDENT);
+        s.block = block.map(TextBlock::sane).filter(|b| !b.is_none());
+    }
+    // The stencil shape it was made from, kept in a hidden cell.
+    let master = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsMaster")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
+    if let Some(j) = master.filter(|j| j.len() <= 1024)
+        && let Ok((stencil, item)) = serde_json::from_str::<(String, String)>(&j)
+        && !stencil.is_empty()
+        && !item.is_empty()
+    {
+        s.master = Some(MasterLink { stencil, item });
+    }
+    // Rounded corners, kept in a hidden cell.
+    let round = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsRound")).and_then(|r| r.cells.get("Value")).and_then(|c| c.v.trim_matches('"').trim().parse::<f32>().ok());
+    if let Some(r) = round.filter(|r| r.is_finite()) {
+        s.round = r.clamp(0.0, 200.0);
     }
     // The bullet's look, kept in its own hidden cell.
     if let Some(n) = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsBullet")).and_then(|r| r.cells.get("Value")).and_then(|c| c.v.trim_matches('"').parse::<u8>().ok()) {

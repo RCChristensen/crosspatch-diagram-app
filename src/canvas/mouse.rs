@@ -67,24 +67,24 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
             Tool::Arc => Drag::Arc { start },
             Tool::Wall => Drag::Wall { start },
             Tool::Connector => match hit {
-                Hit::ConnPoint(id, i) => Drag::NewConnector { from: End::Point { shape: id, idx: i }, start, bends: Vec::new() },
+                Hit::ConnPoint(id, i) => Drag::NewConnector { from: End::Point { shape: id, idx: i }, start, bends: Vec::new(), auto: false },
                 Hit::Shape(id) if app.cur().shape(id).is_some_and(|s| !s.kind.is_container()) => {
                     // Starting near a side sticks to that spot; in the middle of the shape it picks a side itself.
                     let from = match glue_at(app.cur(), start, view.zoom, None) {
                         End::Free(_) => End::Shape { shape: id },
                         e => e,
                     };
-                    Drag::NewConnector { from, start, bends: Vec::new() }
+                    Drag::NewConnector { from, start, bends: Vec::new(), auto: false }
                 }
                 // Starting on an existing line begins a junction: the new line leaves that line at that spot.
                 Hit::Conn(cid) => {
                     let from = glue_end_at(app.cur(), start, view.zoom, None, None);
                     let from = if from.glued_line().is_some() { from } else { End::Free(start) };
                     let _ = cid;
-                    Drag::NewConnector { from, start, bends: Vec::new() }
+                    Drag::NewConnector { from, start, bends: Vec::new(), auto: false }
                 }
                 Hit::ConnEnd(id, to) => Drag::ConnEnd { id, end_is_to: to },
-                _ => Drag::NewConnector { from: End::Free(start), start, bends: Vec::new() },
+                _ => Drag::NewConnector { from: End::Free(start), start, bends: Vec::new(), auto: false },
             },
             // Option-drag on one of a shape's own connection points moves it (a plain drag starts a line from it).
             // (A point sitting right on a side's middle is found by its own search, since the side's point is hit first.)
@@ -105,6 +105,10 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                     app.checkpoint();
                     Drag::Rotate { id }
                 }
+                Hit::Adjust(id) => {
+                    app.checkpoint();
+                    Drag::Adjust { id }
+                }
                 Hit::BlockResize(h) => app.begin_block(Some(h), start),
                 Hit::BlockRotate => app.begin_block(None, start),
                 Hit::Resize(id, _) if app.cur().shape(id).is_some_and(|s| s.lock.size) => {
@@ -124,9 +128,9 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
                 }
                 Hit::Auto(id, i) => {
                     let idx = i;
-                    Drag::NewConnector { from: End::Point { shape: id, idx }, start, bends: Vec::new() }
+                    Drag::NewConnector { from: End::Point { shape: id, idx }, start, bends: Vec::new(), auto: true }
                 }
-                Hit::ConnPoint(id, i) => Drag::NewConnector { from: End::Point { shape: id, idx: i }, start, bends: Vec::new() },
+                Hit::ConnPoint(id, i) => Drag::NewConnector { from: End::Point { shape: id, idx: i }, start, bends: Vec::new(), auto: false },
                 Hit::Reshape(lead, h) => begin_reshape(app, lead, h, start),
                 // The text of a selected line is grabbed and slid along the line.
                 Hit::Conn(id) if app.selection == vec![Sel::Conn(id)] && app.cur().connector(id).is_some_and(|c| crate::linelabels::label_hit(app.cur(), c, start, view.zoom)) => {
@@ -193,7 +197,9 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
     if resp.drag_stopped() {
         if let Some(cp) = cur.or(press_origin) {
             let p = view.to_page(cp);
-            finish_drag(app, p, view, additive);
+            finish_drag(app, p, view, additive, mods.shift);
+            // Activation bars follow the messages they are drawn from.
+            app.refresh_activation_bars();
             // A line that ended on a named port takes its name.
             app.name_ports_on_lines();
         }
@@ -617,6 +623,12 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
             let (id, start) = (*id, *start);
             crate::linelabels::move_port_label(app, id, start, p);
         }
+        Drag::Adjust { id } => {
+            let id = *id;
+            if let Some(s) = app.cur_mut().shape_mut(id) {
+                s.set_adjust_from_page(p);
+            }
+        }
         Drag::Rotate { id } => {
             let id = *id;
             if let Some(s) = app.cur_mut().shape_mut(id) {
@@ -680,7 +692,7 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
     }
 }
 
-pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
+pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool, shift: bool) {
     let drag = std::mem::replace(&mut app.drag, Drag::None);
     match drag {
         Drag::Move { moved, orig, .. } => {
@@ -739,12 +751,23 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
             }
             app.add_group_lines();
         }
-        Drag::NewConnector { from, start, bends } => {
+        Drag::NewConnector { from, start, bends, auto } => {
             if start.distance(p) * view.zoom < 8.0 {
                 return;
             }
             let from_shape = from.glued_shape();
             let to = glue_end_at(app.cur(), p, view.zoom, from_shape, None);
+            // Shift-drag from a hover arrow onto open page: a connected copy of the shape lands where you let go.
+            if auto && shift && matches!(to, End::Free(_))
+                && let End::Point { shape, idx } = from
+                && idx < 4
+            {
+                app.checkpoint();
+                let new_id = add_connected_copy(app, shape, idx, p);
+                app.selection = vec![Sel::Shape(new_id)];
+                app.status = "AutoConnect: dropped a connected copy of the shape".into();
+                return;
+            }
             app.checkpoint();
             let id = app.doc.alloc_id();
             let mut c = Connector::new(id, from, to, app.default_routing);
@@ -822,6 +845,22 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool) {
         }
         _ => {}
     }
+}
+
+/// A copy of shape `id` centered at `at`, joined to it by a new line from its side `dir` (0 up, 1 right, 2 down, 3 left) to the copy's opposite side.
+fn add_connected_copy(app: &mut App, id: u64, dir: usize, at: Pos2) -> u64 {
+    let Some(src) = app.cur().shape(id).cloned() else { return id };
+    let nid = app.doc.alloc_id();
+    let mut s = src.clone();
+    s.id = nid;
+    s.center = at;
+    s.text = src.kind.default_text();
+    s.group = None;
+    app.cur_mut().shapes.push(s);
+    let cid = app.doc.alloc_id();
+    let c = Connector::new(cid, End::Point { shape: id, idx: dir }, End::Point { shape: nid, idx: (dir + 2) % 4 }, app.default_routing);
+    app.cur_mut().connectors.push(c);
+    nid
 }
 
 /// Click on an AutoConnect arrow: add a copy of the shape in that direction and connect it.

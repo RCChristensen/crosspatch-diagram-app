@@ -51,11 +51,14 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     }
     app.pan = app.pan.clamp(vec2(-1.0e7, -1.0e7), vec2(1.0e7, 1.0e7));
     if app.need_fit && rect.width() > 50.0 {
-        let z = ((rect.width() - 48.0) / page_size.x).min((rect.height() - 48.0) / page_size.y);
+        let whole = ((rect.width() - 48.0) / page_size.x).min((rect.height() - 48.0) / page_size.y);
+        let z = if app.fit_width { (rect.width() - 48.0) / page_size.x } else { whole };
         let z = if z.is_finite() { z.clamp(0.05, 4.0) } else { 1.0 };
         app.zoom = z;
-        app.pan = (rect.size() - page_size * z) / 2.0;
+        // Fit to width starts at the top of the page; the whole page is centred.
+        app.pan = if app.fit_width { vec2((rect.width() - page_size.x * z) / 2.0, 24.0) } else { (rect.size() - page_size * z) / 2.0 };
         app.need_fit = false;
+        app.fit_width = false;
     }
 
     // Scroll to pan, pinch or cmd+scroll to zoom around the pointer.
@@ -92,6 +95,8 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
 
     // --- Shapes and connectors ---------------------------------------------------------
     let page_painter = painter.with_clip_rect(rect);
+    // (The hand-drawn view is for the shapes and lines only, not for the handles and other aids drawn over them.)
+    render::set_sketch(app.privacy.sketch_look && !app.hide_chrome_for_export);
     // The background page, underneath and not selectable.
     if let Some(bi) = app.background_index(app.page) {
         crate::background::draw_background(&page_painter, &view, &app.doc.pages[bi], &field_ctx);
@@ -149,6 +154,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
             }
         }
         draw_shapes(true);
+        render::set_sketch(false);
         // Port names are a top layer: no line is ever drawn over one.
         for (id, path) in &paths {
             let Some(c) = page.connector(*id) else { continue };
@@ -185,6 +191,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
         crate::rulerguides::draw(app, &page_painter, &view, rect);
         draw_selection(app, &page_painter, &view);
         crate::editpoints::overlay(app, ui, &resp, &view, &page_painter);
+        crate::planning::draw_overlay(app, &page_painter, &view);
         crate::datalink::draw_data_graphics(app, &page_painter, &view);
         crate::datavisuals::draw_data_visuals(app, &page_painter, &view);
         app.draw_rule_problems(&page_painter, &view);
@@ -209,6 +216,7 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
     }
 
     text_editor(app, ui, &view);
+    crate::tags::show_hover_tip(app, &resp, pointer_page);
     context_menu(app, &resp);
     set_cursor(app, ui, &resp, &view, hover);
 }
@@ -226,6 +234,7 @@ fn set_cursor(app: &App, ui: &Ui, resp: &Response, view: &View, hover: Option<u6
         Drag::ZoomBox { .. } => Some(CursorIcon::Crosshair),
         Drag::None if app.zoom_area_armed => Some(CursorIcon::ZoomIn),
         Drag::Rotate { .. } => Some(CursorIcon::Alias),
+        Drag::Adjust { .. } => Some(CursorIcon::Grabbing),
         Drag::NewConnector { .. } | Drag::ConnEnd { .. } | Drag::Draw { .. } | Drag::Freehand { .. } | Drag::Arc { .. } | Drag::Wall { .. } => Some(CursorIcon::Crosshair),
         Drag::MovePoint { .. } | Drag::Vertex { .. } => Some(CursorIcon::Grabbing),
         _ => None,
@@ -245,6 +254,7 @@ fn set_cursor(app: &App, ui: &Ui, resp: &Response, view: &View, hover: Option<u6
                     _ => CursorIcon::ResizeHorizontal,
                 },
                 Hit::Rotate(_) | Hit::BlockRotate => CursorIcon::Alias,
+                Hit::Adjust(_) => CursorIcon::Grab,
                 Hit::Auto(..) => CursorIcon::PointingHand,
                 Hit::ConnPoint(..) | Hit::ConnEnd(..) => CursorIcon::Crosshair,
                 Hit::Reshape(..) => CursorIcon::Grab,

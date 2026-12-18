@@ -33,6 +33,51 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Layout, "Swimlane", false, "Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbor, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab").clicked() {
             app.add_shape(ShapeKind::Swimlane, center);
         }
+        menu_big(ui, Icon::Layout, "Process Tools", "Flowchart phases and the process map from a table, and for engineering drawings the instrument tags, the bill of materials and the net list", |ui| {
+            ui.label(egui::RichText::new(&*crate::locale::t("Flowcharts")).size(11.0).color(gray(110)));
+            if ui.button(&*crate::locale::t("Phases...")).on_hover_text(&*crate::locale::t("Add phase bands across the lanes of a cross-functional flowchart (Plan, Build, Run...). Drag the dashed lines to change how wide each phase is")).clicked() {
+                app.feat.phases_open = true;
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Process Map from a Table...")).on_hover_text(&*crate::locale::t("Draw a cross-functional flowchart from a spreadsheet with one row for each step; open the table again to update the drawing, or save the drawing back out as a table")).clicked() {
+                app.feat.process_open = true;
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Diagram from a File...")).on_hover_text(&*crate::locale::t("Draw a docker-compose file, Kubernetes YAML, Terraform, an Ansible inventory, or a JSON or YAML tree (as an org chart); the file is only read")).clicked() {
+                app.diagram_from_file_dialog();
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Runbook PDF...")).on_hover_text(&*crate::locale::t("Save a PDF with one page for each device or server (or each selected one): its details, its connections with both port names, and what it needs")).clicked() {
+                app.export_runbook_dialog();
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Cable, Port and Power Schedules...")).on_hover_text(&*crate::locale::t("A cable schedule of every line with its ports, type, speed and length; ports used and free on each device; and power draw against capacity by rack and by feed. Save as CSV or Excel")).clicked() {
+                app.feat.sched_open = true;
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Planning...")).on_hover_text(&*crate::locale::t("Colour devices by lifecycle or compliance, plan maintenance windows, and try moving a virtual machine to another host before deciding")).clicked() {
+                app.feat.plan_open = true;
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Arrange in Tiers")).on_hover_text(&*crate::locale::t("Lay the devices out in rows by distance from the core (or from the selected devices)")).clicked() {
+                app.arrange_in_tiers();
+                ui.close();
+            }
+            ui.separator();
+            ui.label(egui::RichText::new(&*crate::locale::t("Engineering drawings")).size(11.0).color(gray(110)));
+            if ui.button(&*crate::locale::t("Instrument Tags...")).on_hover_text(&*crate::locale::t("Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)")).clicked() {
+                app.feat.open_instrument_tags();
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Bill of Materials...")).on_hover_text(&*crate::locale::t("Count the parts on the selection, the page or the whole drawing, with part numbers, and save the list as CSV or Excel")).clicked() {
+                app.feat.bom_open = true;
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Net List...")).on_hover_text(&*crate::locale::t("List which parts and pins are joined together by the lines of an electrical drawing, and save it as CSV or Excel")).clicked() {
+                app.feat.net_open = true;
+                ui.close();
+            }
+        });
         if big_button(ui, Icon::Callout, "Callout", false, "Insert a callout").clicked() {
             app.add_shape(ShapeKind::Callout, center);
         }
@@ -88,6 +133,22 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
                     app.add_sequence_message(true);
                     ui.close();
                 }
+                if ui.button(&*crate::locale::t("Add Activation Bars")).on_hover_text(&*crate::locale::t("Draw the thin bar on a lifeline for as long as it is busy: from each call that reaches it to the dashed return it sends back. Select a lifeline, or none for every lifeline that is called. The bars follow the messages when these are moved")).clicked() {
+                    app.add_activation_bars();
+                    ui.close();
+                }
+                ui.separator();
+                let has_task = !app.selected_shapes().is_empty();
+                ui.menu_button(&*crate::locale::t("Add Boundary Event"), |ui| {
+                    ui.checkbox(&mut app.feat.boundary_non_interrupting, &*crate::locale::t("Non-interrupting (dashed ring)")).on_hover_text(&*crate::locale::t("The task carries on when the event happens; without this the task is stopped"));
+                    for (kind, _) in crate::sequencefx::EVENT_KINDS {
+                        if ui.add_enabled(has_task, egui::Button::new(&*crate::locale::t(kind))).on_hover_text(&*crate::locale::t("A small circle on the edge of the selected task, grouped with it, for something that can happen while the task runs")).clicked() {
+                            let interrupting = !app.feat.boundary_non_interrupting;
+                            app.add_boundary_event(kind, interrupting);
+                            ui.close();
+                        }
+                    }
+                });
                 ui.separator();
                 if ui.button(&*crate::locale::t("Check BPMN Flows")).on_hover_text(&*crate::locale::t("Report a message flow inside one pool and a sequence flow that crosses pools")).clicked() {
                     app.check_bpmn_flows();

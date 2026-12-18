@@ -48,6 +48,138 @@ pub const COMMANDS: &[Command] = cmds![
     ("Duplicate", "Home", "clone copy twice", |a, _| a.duplicate()),
     ("Copy as Picture", "Home", "image clipboard", |a, _| a.copy_as_picture()),
     ("Select All", "Home", "everything", |a, _| a.select_all()),
+    ("Instrument Tags", "Insert", "isa fic loop number p&id tag instrument bubble engineering", |a, _| a.feat.open_instrument_tags()),
+    ("Bill of Materials", "Insert", "bom parts count quantity list engineering part number", |a, _| a.feat.bom_open = true),
+    ("Net List", "Insert", "electrical nets connections pins schematic engineering", |a, _| a.feat.net_open = true),
+    ("Add Activation Bars", "Insert", "sequence diagram lifeline busy uml bars follow messages", |a, _| {
+        a.add_activation_bars();
+    }),
+    ("Add Boundary Event: Timer", "Insert", "bpmn task edge event time", |a, _| {
+        a.add_boundary_event("Timer", true);
+    }),
+    ("Add Boundary Event: Message", "Insert", "bpmn task edge event", |a, _| {
+        a.add_boundary_event("Message", true);
+    }),
+    ("Add Boundary Event: Error", "Insert", "bpmn task edge event exception", |a, _| {
+        a.add_boundary_event("Error", true);
+    }),
+    ("Phases", "Insert", "cross-functional flowchart bands lanes stages", |a, _| a.feat.phases_open = true),
+    ("Process Map from a Table", "Insert", "cross-functional flowchart excel spreadsheet csv steps sync swimlane", |a, _| a.feat.process_open = true),
+    ("Save Process Table", "Insert", "flowchart steps csv export sync", |a, _| a.save_process_table_dialog()),
+    ("Planning", "Review", "lifecycle end of life compliance overlay maintenance window capacity what-if", |a, _| a.feat.plan_open = true),
+    ("Lifecycle Overlay", "Review", "end of life end of support color devices red amber green age", |a, _| {
+        a.feat.overlay = if a.feat.overlay == 1 { 0 } else { 1 };
+    }),
+    ("Compliance Overlay", "Review", "config compliance color devices pass fail audit", |a, _| {
+        a.feat.overlay = if a.feat.overlay == 2 { 0 } else { 2 };
+    }),
+    ("Fit Page Width", "View", "zoom fit width page across window scroll down", |a, _| {
+        a.fit_width = true;
+        a.need_fit = true;
+    }),
+    ("Sketch Look on or off", "View", "hand drawn sketch wobble rough alternate view", |a, _| {
+        a.privacy.sketch_look = !a.privacy.sketch_look;
+        a.privacy.save();
+        a.status = if a.privacy.sketch_look { "Sketch look is on".into() } else { "Sketch look is off".into() };
+    }),
+    ("Select Parents", "Home", "select related lines upstream shapes that lead to", |a, _| {
+        a.select_related(crate::edittools::Related::Parents);
+    }),
+    ("Select Children", "Home", "select related lines downstream shapes this leads to", |a, _| {
+        a.select_related(crate::edittools::Related::Children);
+    }),
+    ("Select Siblings", "Home", "select related lines same parent shapes beside", |a, _| {
+        a.select_related(crate::edittools::Related::Siblings);
+    }),
+    ("Select Descendants", "Home", "select related lines everything below downstream tree", |a, _| {
+        a.select_related(crate::edittools::Related::Descendants);
+    }),
+    ("Swap Two Shapes", "Home", "exchange places swap positions two selected", |a, _| {
+        a.swap_selected();
+    }),
+    ("Tidy Up", "Home", "tidy rows level even gaps align distribute selected shapes", |a, _| {
+        a.tidy_up();
+    }),
+    ("Copy Size", "Home", "copy size only dimensions width height", |a, _| {
+        a.copy_size();
+    }),
+    ("Paste Size", "Home", "paste size only dimensions width height", |a, _| {
+        a.paste_size();
+    }),
+    ("Copy Data", "Home", "copy shape data fields only", |a, _| {
+        a.copy_data();
+    }),
+    ("Paste Data", "Home", "paste shape data fields only", |a, _| {
+        a.paste_data();
+    }),
+    ("Copy as Text", "Home", "copy words labels plain text clipboard", |a, _| {
+        a.copy_as_text();
+    }),
+    ("Update Shapes from Stencil", "Home", "master stencil refresh linked shapes new version icons", |a, _| {
+        a.update_from_stencil();
+    }),
+    ("Detach from Stencil", "Home", "master stencil unlink shapes keep as they are", |a, _| {
+        a.detach_from_stencil();
+    }),
+    ("Layout: Compact Tree", "Home", "layout tree indented list children under parent org folder", |a, _| a.apply_layout(crate::arrange::Layout::CompactDown)),
+    ("Layout: Compact Tree, Left to Right", "Home", "layout tree indented list children beside parent", |a, _| a.apply_layout(crate::arrange::Layout::CompactRight)),
+    ("Layout: Flowchart, Top to Bottom", "Home", "layout flowchart decision branches lanes straight main flow", |a, _| a.apply_layout(crate::arrange::Layout::FlowDown)),
+    ("Layout: Flowchart, Left to Right", "Home", "layout flowchart decision branches lanes straight main flow", |a, _| a.apply_layout(crate::arrange::Layout::FlowRight)),
+    ("Re-route Lines", "Home", "lines bends waypoints reset automatic route after layout move shapes", |a, _| {
+        a.reroute_lines();
+    }),
+    ("Arrange in Tiers", "Home", "layout core distribution access rows hierarchy network devices", |a, _| {
+        a.arrange_in_tiers();
+    }),
+    ("Cable Schedule", "Insert", "cables ports power budget patch panel rack schedule list export csv excel", |a, _| {
+        a.feat.sched_tab = 0;
+        a.feat.sched_open = true;
+    }),
+    ("Port Budget", "Insert", "ports used free switch patch panel capacity schedule", |a, _| {
+        a.feat.sched_tab = 1;
+        a.feat.sched_open = true;
+    }),
+    ("Power Budget", "Insert", "power watts rack ups pdu capacity draw schedule", |a, _| {
+        a.feat.sched_tab = 2;
+        a.feat.sched_open = true;
+    }),
+    ("Runbook PDF", "File", "export pdf page per device server print handover documentation", |a, _| a.export_runbook_dialog()),
+    ("Diagram from a File", "Insert", "docker compose kubernetes terraform ansible inventory json yaml org chart import draw", |a, _| a.diagram_from_file_dialog()),
+    ("Insert Linked Picture", "Insert", "picture link file logo update source not embedded", |a, _| a.insert_linked_picture_dialog()),
+    ("Update Linked Pictures", "Insert", "picture link file refresh source changed logo", |a, _| {
+        a.update_linked_pictures();
+    }),
+    ("Round Corners: Small", "Home", "rounded outline corner radius shape soft", |a, _| {
+        a.set_corner_radius(6.0);
+    }),
+    ("Round Corners: Medium", "Home", "rounded outline corner radius shape soft", |a, _| {
+        a.set_corner_radius(14.0);
+    }),
+    ("Round Corners: Large", "Home", "rounded outline corner radius shape soft", |a, _| {
+        a.set_corner_radius(28.0);
+    }),
+    ("Square Corners", "Home", "sharp outline corner radius shape undo round", |a, _| {
+        a.set_corner_radius(0.0);
+    }),
+    ("Wire Up in Order", "Insert", "auto wire connect parts electrical schematic route lines selected", |a, _| {
+        a.wire_up_in_order();
+    }),
+    ("Clean Wall Corners", "Insert", "floor plan walls corner join square off", |a, _| {
+        a.clean_wall_corners();
+    }),
+    ("Openings Cut the Wall", "Insert", "floor plan door window gap wall cut opening", |a, _| {
+        a.cut_walls_at_openings();
+    }),
+    ("Find Rooms", "Insert", "floor plan rooms from walls closed space area", |a, _| {
+        a.find_rooms();
+    }),
+    ("Hover Tips on or off", "View", "tooltip tip shape data fields rest pointer", |a, _| {
+        a.hover_tips = !a.hover_tips;
+        a.status = if a.hover_tips { "Hover tips are on".into() } else { "Hover tips are off".into() };
+    }),
+    ("Text Layout", "Home", "columns tab stops hanging indent text block move turn rotate label paragraph", |a, _| a.feat.textlayout_open = true),
+    ("Tags", "Home", "label group filter select by tag find word mark", |a, _| a.feat.tags_open = true),
+    ("Select Attached Lines", "Home", "connectors tied edges lines of selected shapes", |a, _| a.select_attached_lines()),
     ("Delete", "Home", "remove erase", |a, _| a.delete_selection()),
     ("Group", "Home", "combine together", |a, _| a.group()),
     ("Ungroup", "Home", "separate split", |a, _| a.ungroup()),

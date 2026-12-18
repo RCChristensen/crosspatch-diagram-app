@@ -18,11 +18,11 @@ const END_SNAP: f32 = 10.0;
 /// Walls shorter than this are not drawn (a click, not a wall).
 const MIN_WALL: f32 = 12.0;
 
-fn is_wall(s: &Shape) -> bool {
+pub(crate) fn is_wall(s: &Shape) -> bool {
     s.data.iter().any(|d| d.label == "Type" && d.value == "Wall")
 }
 
-fn opening_of(s: &Shape) -> Option<&str> {
+pub(crate) fn opening_of(s: &Shape) -> Option<&str> {
     s.data.iter().find(|d| d.label == OPENING).map(|d| d.value.as_str())
 }
 

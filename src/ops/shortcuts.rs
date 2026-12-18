@@ -13,7 +13,7 @@ impl App {
         let mut typed: Option<String> = None;
         let mut nudge = Vec2::ZERO;
         ctx.input_mut(|i| {
-            let table: [(KeyboardShortcut, &'static str); 32] = [
+            let table: [(KeyboardShortcut, &'static str); 33] = [
                 (cmd(Key::K), "commands"),
                 (KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::ALT, Key::C), "brushpick"),
                 (KeyboardShortcut::new(Modifiers::COMMAND | Modifiers::ALT, Key::V), "brushapply"),
@@ -33,6 +33,7 @@ impl App {
                 (cmd(Key::W), "close"),
                 (KeyboardShortcut::new(Modifiers::CTRL, Key::Tab), "nexttab"),
                 (cmd(Key::Num0), "fit"),
+                (cmd_shift(Key::Num0), "fitwidth"),
                 (cmd(Key::Equals), "zoomin"),
                 (cmd(Key::Plus), "zoomin"),
                 (cmd(Key::Minus), "zoomout"),
@@ -116,6 +117,10 @@ impl App {
                 "print" => self.print(),
                 "nexttab" => self.switch_tab((self.active_tab + 1) % self.tabs.len()),
                 "fit" => self.need_fit = true,
+                "fitwidth" => {
+                    self.fit_width = true;
+                    self.need_fit = true;
+                }
                 "zoomin" => self.zoom_by(1.25),
                 "zoomout" => self.zoom_by(1.0 / 1.25),
                 "tool_pointer" => self.tool = Tool::Pointer,

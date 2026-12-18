@@ -215,7 +215,7 @@ fn shown_without_t() -> BTreeSet<String> {
 const SAME_IN_EVERY_LANGUAGE: &[&str] = &[
     "B", "I", "S", "U", "1.", "A+", "A-", "A\u{2212}", "x\u{B2}", "x\u{2082}", "\u{2022}\u{2261}", "ACME-", "SW-", "Diagram++", "AutoCAD (.dxf)", "draw.io (.drawio)",
     "10.1.0.0/24   or   /24   or   255.255.255.0", "10.1.1.10", "10.2.2.20", "Gi1/0/ or Port", "Gi1/0/12, Port 3, Uplink...", "VLAN, Location, Owner...",
-    "e.g. 1/1/*  or  Te*", "e.g. 10.1.0.1", "e.g. C9606R", "e.g. Gi1/0/1", "e.g. Te1/1/1", "https://10.0.0.1  or  ssh://core-sw1",
+    "core, dmz", "e.g. 1/1/*  or  Te*", "e.g. 10.1.0.1", "e.g. C9606R", "e.g. Gi1/0/1", "e.g. Te1/1/1", "https://10.0.0.1  or  ssh://core-sw1",
 ];
 const SAME_IN_EVERY_LANGUAGE_STARTING: &[&str] = &["Fonts from your Mac are used", "One line per connection", "select all", "core1#show interfaces status"];
 

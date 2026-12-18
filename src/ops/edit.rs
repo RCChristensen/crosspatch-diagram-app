@@ -278,6 +278,41 @@ impl App {
             .collect();
     }
 
+    /// Whether any selected shape has been given its own shape with the yellow handle.
+    pub fn selection_has_adjustment(&self) -> bool {
+        self.selected_shapes().iter().any(|id| self.cur().shape(*id).is_some_and(|s| s.adjust.is_some()))
+    }
+
+    /// Put the selected shapes back to their kind's usual shape (undoes the yellow handle).
+    pub fn reset_adjustment(&mut self) {
+        if !self.selection_has_adjustment() {
+            return;
+        }
+        let ids = self.selected_shapes();
+        self.checkpoint();
+        for s in self.cur_mut().shapes.iter_mut().filter(|s| ids.contains(&s.id)) {
+            s.adjust = None;
+        }
+        self.status = "Shape put back to its usual look".into();
+    }
+
+    /// Add to the selection every line that has an end on a selected shape (a line joined to a shape follows it, so this picks up everything that would move or break with it).
+    pub fn select_attached_lines(&mut self) {
+        let shapes = self.selected_shapes();
+        let page = self.cur();
+        let ids: Vec<u64> = page.connectors.iter().filter(|c| !page.layer_blocked(c.layer) && [c.from, c.to].iter().any(|e| e.glued_shape().is_some_and(|s| shapes.contains(&s)))).map(|c| c.id).collect();
+        if shapes.is_empty() || ids.is_empty() {
+            self.status = "No lines are attached to the selected shapes".into();
+            return;
+        }
+        for id in ids {
+            if !self.selection.contains(&Sel::Conn(id)) {
+                self.selection.push(Sel::Conn(id));
+            }
+        }
+        self.status = "Selected the lines attached to the selected shapes".into();
+    }
+
     /// Draw the selected shapes in front of the lines (`true`), or behind them again (`false`, the usual).
     pub fn set_over_lines(&mut self, over: bool) {
         let ids = self.selected_shapes();

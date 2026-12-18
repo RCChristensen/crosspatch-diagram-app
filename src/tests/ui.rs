@@ -91,6 +91,45 @@ fn autoconnect_click_adds_a_connected_shape() {
     assert_eq!(h.app.cur().connectors.len(), n_conns + 1, "and connected");
 }
 
+/// Drag from the right-hand hover arrow of the database to a spot on open page (nothing there), with or without Shift held.
+fn drag_arrow_to_open_page(shift: bool) -> (Harness, u64, Pos2, usize) {
+    let mut h = Harness::new();
+    let shapes_before = h.app.cur().shapes.len();
+    let db = h.app.cur().shapes.iter().find(|s| s.kind == ShapeKind::Database).unwrap().clone();
+    h.move_to(h.screen(db.center));
+    h.frame();
+    let arrow = h.screen(pos2(db.bounds().max.x, db.center.y)) + vec2(24.0, 0.0);
+    let target = pos2(db.center.x + 250.0, db.center.y + 120.0);
+    assert!(h.app.cur().hit_shape(target).is_none(), "the drop spot is open page");
+    let mods = if shift { Modifiers::SHIFT } else { Modifiers::NONE };
+    h.held = mods;
+    h.events.push(Event::ModifiersChanged(mods));
+    h.drag(arrow, h.screen(target));
+    h.held = Modifiers::NONE;
+    h.events.push(Event::ModifiersChanged(Modifiers::NONE));
+    h.frame();
+    (h, db.id, target, shapes_before)
+}
+
+#[test]
+fn shift_dragging_a_hover_arrow_to_open_page_drops_a_connected_copy_there() {
+    let (h, db_id, target, _) = drag_arrow_to_open_page(true);
+    let page = h.app.cur();
+    let copy = page.shapes.iter().find(|s| s.kind == ShapeKind::Database && s.id != db_id && s.center.distance(target) < 1.0).expect("a copy of the shape sits where the drag ended");
+    let c = page.connectors.last().unwrap();
+    assert_eq!(c.from.glued_shape(), Some(db_id));
+    assert_eq!(c.to.glued_shape(), Some(copy.id), "the new line joins the two");
+    assert_eq!(h.app.selection, vec![Sel::Shape(copy.id)]);
+}
+
+#[test]
+fn dragging_a_hover_arrow_to_open_page_without_shift_still_leaves_a_loose_line_end() {
+    let (h, _db_id, _, shapes_before) = drag_arrow_to_open_page(false);
+    assert_eq!(h.app.cur().shapes.len(), shapes_before, "no shape was added");
+    let c = h.app.cur().connectors.last().unwrap();
+    assert!(matches!(c.to, End::Free(_)), "the line ends in open page: {:?} (shapes {})", c.to, h.app.cur().shapes.len());
+}
+
 #[test]
 fn double_click_edits_text_and_typing_replaces_label() {
     let mut h = Harness::new();

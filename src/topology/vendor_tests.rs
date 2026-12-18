@@ -69,6 +69,11 @@ fn samples() -> Vec<(&'static str, &'static str, Want)> {
             "[admin@mt1] > /ip neighbor print\nColumns: INTERFACE, ADDRESS, MAC-ADDRESS, IDENTITY, VERSION, BOARD\n#  INTERFACE  ADDRESS   MAC-ADDRESS        IDENTITY  VERSION  BOARD\n0  ether1     10.0.0.2  AA:BB:CC:DD:EE:FF  sw2       7.13     CRS326\n1  ether5     10.0.0.9  AA:BB:CC:DD:EE:00  ap-lobby  7.13     cAP\n",
             vec![("local-sw", "ether1", "sw2", ""), ("local-sw", "ether5", "ap-lobby", "")],
         ),
+        (
+            "FortiSwitch LLDP summary",
+            "FS1D48T419000001 # get switch lldp neighbors-summary\nCapability codes:\n    R:Router, B:Bridge, T:Telephone, C:DOCSIS Cable Device\n    W:WLAN Access Point, P:Repeater, S:Station, O:Other\nPortname    Status  Device-name        TTL  Capability  MED-type  Port-ID\n__________  ______  _________________  ___  __________  ________  _______\nport1       Up      FortiGate-60E      120  BR          Network   port2\nport2       Down    -                  0\nport3       Up      core sw 1.corp     120  B           Network   Gi1/0/3\n",
+            vec![("local-sw", "port1", "FortiGate-60E", "port2"), ("local-sw", "port3", "core sw 1", "Gi1/0/3")],
+        ),
     ]
 }
 

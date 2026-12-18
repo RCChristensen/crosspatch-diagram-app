@@ -24,7 +24,17 @@ pub mod fuzzing;
 mod findlayers;
 mod datalink;
 mod netdocs;
+mod linkedpic;
+mod masters;
+mod looks;
 mod pictureio;
+mod planning;
+mod pngdoc;
+mod runbook;
+mod schedules;
+mod sequencefx;
+mod tags;
+mod textlayout;
 mod folders;
 mod areaview;
 mod arrange;
@@ -75,6 +85,14 @@ mod model;
 mod multifield;
 mod ops;
 mod printing;
+mod autowire;
+mod cli;
+mod crossfunc;
+mod diskcheck;
+mod edittools;
+mod engdocs;
+mod filegraph;
+mod floorplus;
 mod pagelinks;
 mod privacy;
 mod sandboxcheck;
@@ -196,6 +214,10 @@ pub fn run() -> eframe::Result {
         }
         return Ok(());
     }
+    // Export a drawing to PDF, PNG, SVG, a Visio or draw.io file and more from the command line, with no window.
+    if args.get(1).map(|a| a == "--export").unwrap_or(false) {
+        std::process::exit(cli::export(&args[2..]));
+    }
     // Export a drawing (.diagram or .vsdx) to PDF from the command line.
     if args.get(1).map(|a| a == "--to-pdf").unwrap_or(false) && args.len() >= 4 {
         let src = std::path::Path::new(&args[2]);
@@ -268,7 +290,7 @@ pub fn run() -> eframe::Result {
             std::process::exit(2);
         } else if args[i].starts_with("--") {
             // Never open a window for an option we don't know: it would just sit there.
-            eprintln!("Unknown option {}. Usage: diagramcraft [files to open] [--screenshot out.png] [--dark]", args[i]);
+            eprintln!("Unknown option {}. Usage: diagramcraft [files to open] [--screenshot out.png] [--dark]\n       diagramcraft --export <drawing> <output> [--page N] [--scale S] [--embed]", args[i]);
             std::process::exit(2);
         } else {
             open.push(std::path::PathBuf::from(&args[i]));

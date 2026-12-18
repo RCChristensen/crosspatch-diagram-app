@@ -509,6 +509,17 @@ fn junos_paths(text: &str) -> Vec<Vec<String>> {
         }
         if let Some(rest) = t.strip_prefix("set ") {
             let w = words(rest);
+            // "... members [ 10 20 ]" in the set form is one path per member, as in the braces form.
+            if let (Some(open), Some(close)) = (w.iter().position(|x| x == "["), w.iter().position(|x| x == "]"))
+                && open < close
+            {
+                for item in &w[open + 1..close] {
+                    let mut p: Vec<String> = w[..open].to_vec();
+                    p.push(item.clone());
+                    out.push(p);
+                }
+                continue;
+            }
             if !w.is_empty() {
                 out.push(w);
             }
@@ -550,6 +561,14 @@ fn junos_paths(text: &str) -> Vec<Vec<String>> {
     out
 }
 
+/// The port-channel number of a Junos aggregated Ethernet interface: the reader numbers channels from 1, and Junos from 0, so "ae0" is channel 1 ("ae12" is 13).
+/// (The channel keeps its Junos name in its description, so the two can be matched up.) None for any other name.
+fn ae_number(name: &str) -> Option<u32> {
+    let digits = name.strip_prefix("ae")?;
+    let n: u32 = (!digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())).then(|| digits.parse().ok()).flatten()?;
+    n.checked_add(1)
+}
+
 fn junos(text: &str) -> Dev {
     let paths = junos_paths(text);
     let mut d = Dev::default();
@@ -580,9 +599,16 @@ fn junos(text: &str) -> Dev {
             Some("system") if p.len() >= 3 && p[1] == "host-name" => d.host = p[2].clone(),
             Some("routing-options") if p.len() >= 6 && p[1] == "static" && p[2] == "route" && p[4] == "next-hop" => d.routes.push((p[3].clone(), p[5].clone())),
             Some("interfaces") if p.len() >= 3 => {
-                let phys = p[1].clone();
+                // An aggregated Ethernet interface (ae0) is a port-channel: its own settings go on Port-channel0, and the interfaces that name it are its members.
+                let phys = ae_number(&p[1]).map_or_else(|| p[1].clone(), |n| format!("Port-channel{n}"));
                 let rest = &p[2..];
                 match rest[0].as_str() {
+                    "gigether-options" | "ether-options" if rest.len() >= 3 && rest[1] == "802.3ad" => {
+                        if let Some(n) = ae_number(&rest[2]) {
+                            d.iface(&phys).channel = Some(n);
+                            d.iface(&format!("Port-channel{n}"));
+                        }
+                    }
                     "description" if rest.len() > 1 => d.iface(&phys).description = rest[1..].join(" "),
                     "disable" => d.iface(&phys).shutdown = true,
                     "speed" if rest.len() > 1 => d.iface(&phys).speed = speed_mbps(&rest[1]),
@@ -622,6 +648,12 @@ fn junos(text: &str) -> Dev {
                 }
             }
             _ => {}
+        }
+    }
+    // A port-channel that was given no description of its own is known by the Junos name it came from.
+    for f in d.ifaces.iter_mut().filter(|f| f.description.is_empty()) {
+        if let Some(n) = f.name.strip_prefix("Port-channel").and_then(|n| n.parse::<u32>().ok()) {
+            f.description = format!("ae{}", n.saturating_sub(1));
         }
     }
     for (name, list) in members {
@@ -859,6 +891,7 @@ fn get<'a>(e: &'a Edit, key: &str) -> Option<&'a Vec<String>> {
 fn forti(text: &str, switch: bool) -> Dev {
     let mut d = Dev { firewall: !switch, ..Default::default() };
     let mut trunk_no = 0u32;
+    let mut taken: std::collections::HashSet<u32> = Default::default();
     for e in &forti_entries(text) {
         match e.section.as_str() {
             "system global" => {
@@ -869,12 +902,36 @@ fn forti(text: &str, switch: bool) -> Dev {
             "system interface" if !e.name.is_empty() => {
                 let kind = get(e, "type").and_then(|v| v.first()).map(String::as_str).unwrap_or("physical");
                 let vlan = get(e, "vlanid").and_then(|v| v.first()).and_then(|v| vlan_id(v));
+                // An aggregate (LACP) or redundant interface is a port-channel: its members join channel N, N being the number in its name (or the next free one).
+                let channel = matches!(kind, "aggregate" | "redundant").then(|| {
+                    let named = e.name.trim_start_matches(|c: char| !c.is_ascii_digit()).parse::<u32>().ok().filter(|n| *n > 0 && !taken.contains(n));
+                    let n = named.unwrap_or_else(|| {
+                        // The next number nothing else has.
+                        loop {
+                            trunk_no += 1;
+                            if !taken.contains(&trunk_no) {
+                                break trunk_no;
+                            }
+                        }
+                    });
+                    taken.insert(n);
+                    n
+                });
                 // On a FortiSwitch a VLAN interface is the switch's own address in that VLAN.
-                let name = match vlan {
-                    Some(v) if switch => format!("Vlan{v}"),
+                let name = match (channel, vlan) {
+                    (Some(n), _) => format!("Port-channel{n}"),
+                    (None, Some(v)) if switch => format!("Vlan{v}"),
                     _ => e.name.clone(),
                 };
+                if let Some(n) = channel {
+                    for m in get(e, "member").cloned().unwrap_or_default() {
+                        d.iface(&m).channel = Some(n);
+                    }
+                }
                 let f = d.iface(&name);
+                if channel.is_some() && f.description.is_empty() {
+                    f.description = e.name.clone();
+                }
                 if let Some(a) = get(e, "ip").filter(|v| v.len() >= 2).and_then(|v| cidr(&v[0], &v[1]))
                     && !a.starts_with("0.0.0.0/")
                 {

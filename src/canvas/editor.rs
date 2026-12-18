@@ -144,10 +144,13 @@ pub(super) fn text_editor(app: &mut App, ui: &mut Ui, view: &View) {
         }
         ui.painter().layout_job(job)
     };
+    // A label with tab stops takes the Tab key as a tab (everywhere else Tab moves on).
+    let wants_tabs = matches!(app.editing, Some(Sel::Shape(id)) if app.cur().shape(id).is_some_and(|s| !s.tabs.is_empty()));
     let resp = ui.put(
         rect,
         egui::TextEdit::multiline(&mut app.edit_text)
             .id(editor_id)
+            .lock_focus(wants_tabs)
             .font(font)
             .text_color(Color32::from_gray(20))
             .align(egui::Align2([align, egui::Align::TOP]))

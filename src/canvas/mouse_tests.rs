@@ -106,7 +106,7 @@ fn dragging_a_guide_line_or_a_line_label_goes_through_the_normal_drag_path() {
     assert!(a.guides.contains(&(true, 260.0)));
     // Letting go of the guide on a ruler (left of the drawing area) takes it away.
     a.drag = Drag::Guide { idx: 0 };
-    finish_drag(&mut a, pos2(5.0, 100.0), &view(), false);
+    finish_drag(&mut a, pos2(5.0, 100.0), &view(), false, false);
     assert!(a.cur().ruler_guides.is_empty());
 }
 
@@ -128,8 +128,8 @@ fn junction_world() -> (App, u64, u64, u64, u64) {
 }
 
 fn drop_new_line(a: &mut App, from: u64, at: Pos2) -> u64 {
-    a.drag = Drag::NewConnector { from: End::Shape { shape: from }, start: a.cur().shape(from).unwrap().center, bends: Vec::new() };
-    finish_drag(a, at, &view(), false);
+    a.drag = Drag::NewConnector { from: End::Shape { shape: from }, start: a.cur().shape(from).unwrap().center, bends: Vec::new(), auto: false };
+    finish_drag(a, at, &view(), false, false);
     a.cur().connectors.last().unwrap().id
 }
 
@@ -237,7 +237,7 @@ fn dragging_with_option_held_leaves_the_original_and_moves_a_copy_in_one_undo_st
     a.drag = d;
     let undo_before = a.undo.len();
     update_drag(&mut a, pos2(200.0, 400.0), &view(), false, true);
-    finish_drag(&mut a, pos2(200.0, 400.0), &view(), false);
+    finish_drag(&mut a, pos2(200.0, 400.0), &view(), false, false);
     a.drag = Drag::None;
     assert_eq!(a.cur().shapes.len(), 4, "two originals and two copies");
     assert_eq!(a.cur().connectors.len(), 2, "the line between them was copied too");
@@ -261,7 +261,7 @@ fn dragging_with_option_held_leaves_the_original_and_moves_a_copy_in_one_undo_st
         *copy = true;
     }
     a.drag = d;
-    finish_drag(&mut a, pos2(200.0, 200.0), &view(), false);
+    finish_drag(&mut a, pos2(200.0, 200.0), &view(), false, false);
     assert_eq!((a.cur().shapes.len(), a.undo.len()), (2, before));
 }
 
@@ -276,7 +276,7 @@ fn zoom_to_area_draws_a_box_and_zooms_to_it_and_a_tiny_box_does_nothing() {
     let id = place(&mut a, 300.0, 300.0);
     a.selection.clear();
     a.drag = Drag::ZoomBox { start: pos2(250.0, 250.0) };
-    finish_drag(&mut a, pos2(350.0, 330.0), &view(), false);
+    finish_drag(&mut a, pos2(350.0, 330.0), &view(), false, false);
     assert!(a.zoom > 2.0, "zoomed in on a 100 by 80 box: {}", a.zoom);
     assert!(a.selection.is_empty() && a.cur().shape(id).is_some(), "nothing was selected or moved");
     // The middle of the box is the middle of the drawing area.
@@ -284,7 +284,7 @@ fn zoom_to_area_draws_a_box_and_zooms_to_it_and_a_tiny_box_does_nothing() {
     assert!((on_screen.x - 450.0).abs() < 1.0 && (on_screen.y - 300.0).abs() < 1.0, "{on_screen:?}");
     let z = a.zoom;
     a.drag = Drag::ZoomBox { start: pos2(250.0, 250.0) };
-    finish_drag(&mut a, pos2(252.0, 251.0), &view(), false);
+    finish_drag(&mut a, pos2(252.0, 251.0), &view(), false, false);
     assert_eq!(a.zoom, z, "a click is not a box");
 }
 
@@ -301,8 +301,8 @@ fn the_depends_on_pen_makes_every_line_dragged_a_needs_line_until_escape() {
     assert!(a.tool == Tool::Connector && a.draw_role.is_some(), "the pen is armed");
     // Two lines dragged: web01 to db01, app01 to db01. Both are Depends On lines, dashed, with an arrow at what is needed.
     for from in [web, app_server] {
-        a.drag = Drag::NewConnector { from: End::Shape { shape: from }, start: a.cur().shape(from).unwrap().center, bends: Vec::new() };
-        finish_drag(&mut a, pos2(400.0, 200.0), &view(), false);
+        a.drag = Drag::NewConnector { from: End::Shape { shape: from }, start: a.cur().shape(from).unwrap().center, bends: Vec::new(), auto: false };
+        finish_drag(&mut a, pos2(400.0, 200.0), &view(), false, false);
     }
     assert_eq!(a.cur().connectors.len(), 2);
     for c in &a.cur().connectors {
@@ -317,8 +317,8 @@ fn the_depends_on_pen_makes_every_line_dragged_a_needs_line_until_escape() {
     // Escape puts the ordinary pen back: the next line is plain.
     crate::servers::example_servers();
     a.draw_role = None;
-    a.drag = Drag::NewConnector { from: End::Shape { shape: web }, start: a.cur().shape(web).unwrap().center, bends: Vec::new() };
-    finish_drag(&mut a, pos2(250.0, 400.0), &view(), false);
+    a.drag = Drag::NewConnector { from: End::Shape { shape: web }, start: a.cur().shape(web).unwrap().center, bends: Vec::new(), auto: false };
+    finish_drag(&mut a, pos2(250.0, 400.0), &view(), false, false);
     assert!(a.cur().connectors.last().unwrap().data.is_empty(), "an ordinary line");
     // With a line selected the button gives it the role instead of arming the pen.
     let plain = a.cur().connectors.last().unwrap().id;
@@ -356,7 +356,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             for _ in 0..1 + rng.below(3) {
                 update_drag(a, at, &view(), rng.chance(20), rng.chance(20));
             }
-            finish_drag(a, at, &view(), false);
+            finish_drag(a, at, &view(), false, false);
             a.drag = Drag::None;
             "drag shapes"
         }
@@ -370,7 +370,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             for _ in 0..1 + rng.below(3) {
                 update_drag(a, at, &view(), rng.chance(30), rng.chance(20));
             }
-            finish_drag(a, at, &view(), false);
+            finish_drag(a, at, &view(), false, false);
             a.drag = Drag::None;
             "resize"
         }
@@ -380,9 +380,9 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             let from = if rng.chance(30) { End::Free(at) } else { End::Shape { shape: id } };
             a.draw_role = rng.chance(30).then_some(crate::lineroles::Role::DependsOn);
             a.tool = Tool::Connector;
-            a.drag = Drag::NewConnector { from, start: center_of(a, id), bends: Vec::new() };
+            a.drag = Drag::NewConnector { from, start: center_of(a, id), bends: Vec::new(), auto: false };
             let drop = if let (Some(l), true) = (line, rng.chance(50)) { crate::model::polyline_at(&a.cur().connector_path(a.cur().connector(l).unwrap()), rng.range(0.0, 1.0)) } else { at };
-            finish_drag(a, drop, &view(), false);
+            finish_drag(a, drop, &view(), false, false);
             a.drag = Drag::None;
             a.draw_role = None;
             a.tool = Tool::Pointer;
@@ -393,7 +393,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             let Some(id) = line else { return "no line" };
             a.drag = Drag::ConnEnd { id, end_is_to: rng.chance(50) };
             let drop = if let (Some(l), true) = (page_line_other(a, id, rng), rng.chance(50)) { crate::model::polyline_at(&a.cur().connector_path(a.cur().connector(l).unwrap()), rng.range(0.0, 1.0)) } else { at };
-            finish_drag(a, drop, &view(), false);
+            finish_drag(a, drop, &view(), false, false);
             a.drag = Drag::None;
             "move a line end"
         }
@@ -406,7 +406,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             let idx = a.cur().ruler_guides.len() - 1;
             a.drag = Drag::Guide { idx };
             update_drag(a, at, &view(), false, false);
-            finish_drag(a, if rng.chance(30) { pos2(5.0, 5.0) } else { at }, &view(), false);
+            finish_drag(a, if rng.chance(30) { pos2(5.0, 5.0) } else { at }, &view(), false, false);
             a.drag = Drag::None;
             "guide line"
         }
@@ -416,7 +416,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             a.cur_mut().connectors.iter_mut().filter(|c| c.id == id).for_each(|c| c.text = "label".into());
             a.drag = Drag::Label { id };
             update_drag(a, at, &view(), false, false);
-            finish_drag(a, at, &view(), false);
+            finish_drag(a, at, &view(), false, false);
             a.drag = Drag::None;
             "slide a label"
         }
@@ -426,7 +426,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             let handle = if rng.chance(30) { None } else { Some(rng.below(8)) };
             a.drag = a.begin_block(handle, at);
             update_drag(a, at + vec2(rng.range(-300.0, 300.0), rng.range(-300.0, 300.0)), &view(), rng.chance(30), false);
-            finish_drag(a, at, &view(), false);
+            finish_drag(a, at, &view(), false, false);
             a.drag = Drag::None;
             "block drag"
         }
@@ -434,7 +434,7 @@ fn mouse_step(a: &mut App, rng: &mut crate::tests::random_edits::Rng) -> &'stati
             // A zoom box, and a plain click-select.
             a.canvas_rect = Rect::from_min_max(pos2(20.0, 20.0), pos2(1300.0, 900.0));
             a.drag = Drag::ZoomBox { start: at };
-            finish_drag(a, at + vec2(rng.range(-200.0, 400.0), rng.range(-200.0, 400.0)), &view(), false);
+            finish_drag(a, at + vec2(rng.range(-200.0, 400.0), rng.range(-200.0, 400.0)), &view(), false, false);
             a.drag = Drag::None;
             if let Some(id) = shape {
                 a.click_select(id, rng.chance(30));
@@ -829,7 +829,7 @@ fn letting_go_of_a_port_channel_oval_does_not_cut_its_lines_in_two_inside_a_cont
     }
     let there = a.cur().shape(oval).unwrap().center;
     assert!(there.y > 400.0, "it followed the line out of the container: {there:?}");
-    finish_drag(&mut a, there, &view(), false);
+    finish_drag(&mut a, there, &view(), false, false);
     assert_eq!(a.cur().connectors.len(), lines, "no line was cut");
     assert!(a.cur().connectors.iter().all(|c| c.from.glued_shape() != Some(oval) && c.to.glued_shape() != Some(oval)), "nothing is glued to the oval");
     assert_eq!(a.cur().shape(cid).unwrap().bounds(), container_before, "the container did not stretch");

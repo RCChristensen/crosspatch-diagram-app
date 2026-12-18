@@ -65,7 +65,12 @@ svg_shapes 1800
 msproject 1200
 diagram_json 1800
 server_inventory 1800
-csv 1200}"
+csv 1200
+file_graph 2400
+png_doc 1200
+process_table 1200
+text_layout 1200
+date_text 600}"
 say "fuzzing $(echo "$PLAN" | wc -l | tr -d ' ') targets, $WORKERS at a time"
 echo "$PLAN" | xargs -P "$WORKERS" -L 1 bash -c 'run_one "$0" "$1"'
 say "finished. $(grep -c 'FOUND A PROBLEM' "$LOG") find(s): $(grep 'FOUND A PROBLEM' "$LOG" | sed -E 's/^[0-9:]+ ([a-z_]+).*/\1/' | tr '\n' ' ')"

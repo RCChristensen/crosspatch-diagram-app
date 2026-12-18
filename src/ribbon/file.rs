@@ -29,6 +29,9 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                 app.export_vsdx();
                 ui.close();
             }
+            if ui.checkbox(&mut app.doc.visio_effect_cells, &*crate::locale::t("Visio effect settings in Visio files")).on_hover_text(&*crate::locale::t("Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Diagram++ either way.")).changed() {
+                app.dirty = true;
+            }
             if ui.button(&*crate::locale::t("draw.io (.drawio)")).on_hover_text(&*crate::locale::t("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved")).clicked() {
                 app.export_drawio();
                 ui.close();
@@ -51,6 +54,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                     }
                 }
             });
+            ui.checkbox(&mut app.png_embed, &*crate::locale::t("Include the drawing in the PNG")).on_hover_text(&*crate::locale::t("Store the whole drawing inside the picture, so opening the PNG here brings the drawing back for editing. Anyone who gets the picture can read every detail of the drawing from it: addresses, VLANs, descriptions. Off by default."));
             for (idx, label) in [(5usize, "JPEG picture (.jpg)"), (6, "GIF picture (.gif)"), (7, "TIFF picture (.tiff)")] {
                 if ui.button(label).clicked() {
                     app.export_format(idx);

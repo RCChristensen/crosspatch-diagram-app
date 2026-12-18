@@ -63,10 +63,20 @@ pub enum ArrowHead {
     CrowZeroMany,
     /// Entity-relationship: zero or one.
     CrowZeroOne,
+    /// A hollow circle with a plus in it (UML "owned by", draw.io circlePlus).
+    CirclePlus,
+    /// A half circle open toward the line (the socket of a UML ball and socket).
+    HalfCircle,
+    /// Two filled arrowheads one behind the other.
+    DoubleArrow,
+    /// A cross (an X) across the line: "does not happen" or a blocked end.
+    Cross,
+    /// Half an arrowhead (a barb on one side only), as for an asynchronous message.
+    HalfArrow,
 }
 
 impl ArrowHead {
-    pub const ALL: [ArrowHead; 12] = [ArrowHead::None, ArrowHead::Filled, ArrowHead::Open, ArrowHead::Diamond, ArrowHead::Dot, ArrowHead::Bar, ArrowHead::Triangle, ArrowHead::DiamondOpen, ArrowHead::CrowMany, ArrowHead::CrowOne, ArrowHead::CrowZeroMany, ArrowHead::CrowZeroOne];
+    pub const ALL: [ArrowHead; 17] = [ArrowHead::None, ArrowHead::Filled, ArrowHead::Open, ArrowHead::Diamond, ArrowHead::Dot, ArrowHead::Bar, ArrowHead::Triangle, ArrowHead::DiamondOpen, ArrowHead::CrowMany, ArrowHead::CrowOne, ArrowHead::CrowZeroMany, ArrowHead::CrowZeroOne, ArrowHead::CirclePlus, ArrowHead::HalfCircle, ArrowHead::DoubleArrow, ArrowHead::Cross, ArrowHead::HalfArrow];
 
     /// Heads drawn as an outline over the line (the line stops at their base).
     pub fn is_hollow(self) -> bool {
@@ -86,6 +96,11 @@ impl ArrowHead {
             ArrowHead::CrowOne => "Exactly one",
             ArrowHead::CrowZeroMany => "Zero or many",
             ArrowHead::CrowZeroOne => "Zero or one",
+            ArrowHead::CirclePlus => "Circle with a plus",
+            ArrowHead::HalfCircle => "Half circle (socket)",
+            ArrowHead::DoubleArrow => "Double arrow",
+            ArrowHead::Cross => "Cross",
+            ArrowHead::HalfArrow => "Half arrow (asynchronous)",
         }
     }
 }

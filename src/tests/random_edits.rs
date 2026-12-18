@@ -138,6 +138,12 @@ pub(crate) fn export_everything(a: &App, tag: &str) -> Result<(), String> {
     crate::vsdx_read::read(&vsdx).map_err(|e| format!("vsdx read back: {e}"))?;
     let xml = crate::drawio_write::to_xml(&a.doc);
     roxmltree::Document::parse(&xml).map_err(|e| format!("draw.io is not well-formed: {e}"))?;
+    let drawio = dir.join(format!("ds_monkey_{tag}.drawio"));
+    crate::drawio_write::write(&a.doc, &drawio).map_err(|e| format!("draw.io: {e}"))?;
+    let problems = crate::drawio_check::validate(&drawio);
+    if !problems.is_empty() {
+        return Err(format!("draw.io check: {problems:?}"));
+    }
     crate::pdf::write(&a.doc, &dir.join(format!("ds_monkey_{tag}.pdf"))).map_err(|e| format!("pdf: {e}"))?;
     let svg = crate::export::page_to_svg(a.cur(), &a.doc.images);
     roxmltree::Document::parse(&svg).map_err(|e| format!("svg is not well-formed: {e}"))?;
@@ -174,7 +180,36 @@ pub(crate) fn step(a: &mut App, rng: &mut Rng) -> &'static str {
         a.selection = a.cur().shapes.iter().skip(40).map(|s| Sel::Shape(s.id)).collect();
         a.delete_selection();
     }
-    match rng.below(42) {
+    match rng.below(45) {
+        42 => {
+            // Port channels: one line becomes a bundle with its oval, or several lines are bundled (a stack question, if any, is left unanswered).
+            a.selection = some_ids(a, rng).into_iter().filter(|s| matches!(s, Sel::Conn(_))).collect();
+            a.bundle_selected_lines();
+            a.bundle_ask = None;
+            "port channel"
+        }
+        43 => {
+            // The newer look settings that only Diagram++ files keep: draw order, the box behind a line's text, slid port names.
+            let ids = some_ids(a, rng);
+            for s in a.cur_mut().shapes.iter_mut().filter(|s| ids.contains(&Sel::Shape(s.id))) {
+                s.over_lines = rng.chance(50);
+                s.bundle_at = rng.chance(50).then(|| rng.range(0.0, 1.0));
+            }
+            for c in a.cur_mut().connectors.iter_mut().filter(|c| ids.contains(&Sel::Conn(c.id))) {
+                c.label_box = rng.below(101) as u8;
+                c.start_label_at = rng.chance(50).then(|| rng.range(0.0, 1.0));
+                c.end_label_at = rng.chance(50).then(|| rng.range(0.0, 1.0));
+            }
+            "newer look settings"
+        }
+        44 => {
+            // Grouping twice: a group of groups.
+            a.selection = some_ids(a, rng);
+            a.group();
+            a.selection = a.cur().shapes.iter().filter(|s| s.group.is_some()).map(|s| Sel::Shape(s.id)).collect();
+            a.group();
+            "group of groups"
+        }
         39 => {
             // Pages come and go; what is selected belongs to the page that was current.
             match rng.below(3) {

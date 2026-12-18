@@ -122,6 +122,10 @@ fn rich_shape_text(out: &mut String, s: &Shape) {
     let framed = crate::render::text_frame(s);
     let s = &*framed;
     let st = &s.style;
+    if crate::richtext::advanced(s) {
+        advanced_shape_text(out, s);
+        return;
+    }
     let tr = crate::richtext::indent_rect(s, crate::render::text_rect_local(s));
     let lines = crate::richtext::wrap_lines(&s.text, &s.rich, st, crate::richtext::Marks::of(s), tr.width().max(8.0));
     let spacing = crate::richtext::spacing(s);
@@ -197,6 +201,65 @@ fn rich_shape_text(out: &mut String, s: &Shape) {
         }
         out.push_str("</text>\n");
         y += h;
+    }
+}
+
+/// A label with tab stops, columns, a hanging indent or a moved or turned text block: each run of each line is its own `<text>`, placed by the shared layout.
+fn advanced_shape_text(out: &mut String, s: &Shape) {
+    use crate::richtext as rt;
+    let st = &s.style;
+    let tr = rt::indent_rect(s, crate::render::text_rect_local(s));
+    let measure = rt::export_measure(st);
+    let adv = rt::layout_advanced(&s.text, &s.rich, st, rt::Marks::of(s), &s.tabs, s.columns, s.hang, rt::spacing(s), tr.width().max(8.0), &measure);
+    let top = crate::render::block_top(s, tr, adv.height);
+    for line in &adv.lines {
+        for seg in &line.segs {
+            let local = pos2(tr.min.x + seg.x, top + line.y + line.h / 2.0);
+            let (p, total) = rt::place(s, s.angle, tr, local);
+            // A label under its shape stays upright, whatever the shape does.
+            let angle = if s.label_below() { total - s.angle } else { total };
+            let _ = write!(
+                out,
+                "<text x=\"{:.2}\" y=\"{:.2}\" font-family=\"{}\" font-size=\"{}\" fill=\"{}\" text-anchor=\"start\" dominant-baseline=\"central\" xml:space=\"preserve\" transform=\"rotate({:.2} {:.2} {:.2})\">",
+                p.x,
+                p.y,
+                crate::fonts::entry(st.font).css,
+                st.font_size,
+                color(st.text_color),
+                angle,
+                p.x,
+                p.y
+            );
+            for (t, c) in &seg.pieces {
+                let mut attrs = String::new();
+                if rt::run_bold(st, c) {
+                    attrs += " font-weight=\"bold\"";
+                }
+                if st.italic || c.italic {
+                    attrs += " font-style=\"italic\"";
+                }
+                attrs += match (c.underline, c.strike) {
+                    (true, true) => " text-decoration=\"underline line-through\"",
+                    (true, false) => " text-decoration=\"underline\"",
+                    (false, true) => " text-decoration=\"line-through\"",
+                    _ => "",
+                };
+                if let Some(col) = c.color {
+                    let _ = write!(attrs, " fill=\"{}\"", color(col));
+                }
+                if c.size.is_some() || c.script != 0 {
+                    let _ = write!(attrs, " font-size=\"{}\"", rt::run_size(st, c));
+                }
+                if c.script != 0 {
+                    attrs += if c.script > 0 { " baseline-shift=\"super\"" } else { " baseline-shift=\"sub\"" };
+                }
+                if c.mono {
+                    attrs += " font-family=\"Menlo, Courier New, monospace\"";
+                }
+                let _ = write!(out, "<tspan{attrs}>{}</tspan>", esc(t));
+            }
+            out.push_str("</text>\n");
+        }
     }
 }
 
@@ -296,6 +359,14 @@ fn marker_shape(kind: ArrowHead, start: bool, c: &str) -> String {
         (ArrowHead::CrowZeroMany, true) => format!("<circle cx=\"8\" cy=\"4\" r=\"1.8\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M6,4 L0,0.5 M6,4 L0,4 M6,4 L0,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
         (ArrowHead::CrowZeroOne, false) => format!("<circle cx=\"3\" cy=\"4\" r=\"1.8\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M7,0.5 L7,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
         (ArrowHead::CrowZeroOne, true) => format!("<circle cx=\"7\" cy=\"4\" r=\"1.8\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M3,0.5 L3,7.5\" stroke=\"{c}\" stroke-width=\"1.2\" fill=\"none\"/>"),
+        (ArrowHead::CirclePlus, _) => format!("<circle cx=\"5\" cy=\"4\" r=\"3.6\" fill=\"#ffffff\" stroke=\"{c}\" stroke-width=\"1\"/><path d=\"M2.8,4 L7.2,4 M5,1.8 L5,6.2\" stroke=\"{c}\" stroke-width=\"1\" fill=\"none\"/>"),
+        (ArrowHead::HalfCircle, false) => format!("<path d=\"M2,0.4 A3.6,3.6 0 0 1 2,7.6\" stroke=\"{c}\" stroke-width=\"1.4\" fill=\"none\"/>"),
+        (ArrowHead::HalfCircle, true) => format!("<path d=\"M8,0.4 A3.6,3.6 0 0 0 8,7.6\" stroke=\"{c}\" stroke-width=\"1.4\" fill=\"none\"/>"),
+        (ArrowHead::DoubleArrow, false) => format!("<path d=\"M0,0.5 L5,4 L0,7.5 z M5,0.5 L10,4 L5,7.5 z\" fill=\"{c}\"/>"),
+        (ArrowHead::DoubleArrow, true) => format!("<path d=\"M10,0.5 L5,4 L10,7.5 z M5,0.5 L0,4 L5,7.5 z\" fill=\"{c}\"/>"),
+        (ArrowHead::Cross, _) => format!("<path d=\"M2.5,0.8 L7.5,7.2 M2.5,7.2 L7.5,0.8\" stroke=\"{c}\" stroke-width=\"1.4\" fill=\"none\"/>"),
+        (ArrowHead::HalfArrow, false) => format!("<path d=\"M0,0 L10,4 L0,4 z\" fill=\"{c}\"/>"),
+        (ArrowHead::HalfArrow, true) => format!("<path d=\"M10,0 L0,4 L10,4 z\" fill=\"{c}\"/>"),
         (_, false) => format!("<path d=\"M0,0 L10,4 L0,8 z\" fill=\"{c}\"/>"),
         (_, true) => format!("<path d=\"M10,0 L0,4 L10,8 z\" fill=\"{c}\"/>"),
     }
@@ -589,7 +660,8 @@ pub fn crop_to(img: &image::RgbaImage, page_rect: Rect, scale: f32) -> image::Rg
 }
 
 /// Encode a picture as PNG with the right resolution tag (pixels per meter).
-pub fn encode_png(img: &image::RgbaImage, dpi: f32) -> Result<Vec<u8>, String> {
+/// The drawing's packed text (see `pngdoc`) is stored in a text chunk of the picture when given.
+pub fn encode_png_with(img: &image::RgbaImage, dpi: f32, embedded_drawing: Option<&str>) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     {
         let mut enc = png::Encoder::new(&mut out, img.width(), img.height());
@@ -597,6 +669,9 @@ pub fn encode_png(img: &image::RgbaImage, dpi: f32) -> Result<Vec<u8>, String> {
         enc.set_depth(png::BitDepth::Eight);
         let ppm = (dpi / 0.0254).round() as u32;
         enc.set_pixel_dims(Some(png::PixelDimensions { xppu: ppm, yppu: ppm, unit: png::Unit::Meter }));
+        if let Some(text) = embedded_drawing {
+            enc.add_text_chunk(crate::pngdoc::KEYWORD.to_string(), text.to_string()).map_err(|e| e.to_string())?;
+        }
         let mut w = enc.write_header().map_err(|e| e.to_string())?;
         w.write_image_data(img.as_raw()).map_err(|e| e.to_string())?;
     }

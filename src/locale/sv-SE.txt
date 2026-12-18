@@ -970,6 +970,12 @@ Array: one row and one column is the selection itself	Mönster: en rad och en ko
 Array: select the shapes to copy first	Mönster: markera först formerna som ska kopieras
 Array: that would make too many shapes at once; select fewer or make fewer copies	Mönster: det skulle ge för många former på en gång; markera färre eller gör färre kopior
 AutoConnect: added and connected a shape	AutoConnect: en form tillagd och förbunden
+AutoConnect: dropped a connected copy of the shape	AutoConnect: en ansluten kopia av formen placerad
+This file changed on disk	Filen har ändrats på disken
+Another program changed this file after you opened it or last saved it. Saving now would replace those changes:	Ett annat program har ändrat filen efter att du öppnade eller senast sparade den. Om du sparar nu ersätts de ändringarna:
+Save As keeps both: your drawing goes into a new file and the changed one stays as it is.	Spara som behåller båda: din ritning hamnar i en ny fil och den ändrade filen förblir som den är.
+Replace it	Ersätt den
+Not saved: the file on disk was changed by another program	Inte sparad: filen på disken ändrades av ett annat program
 Bend added: the line is now Straight, through its bends. Set it back to Right angle to start over.	Böj tillagd: linjen är nu Rak, genom sina böjar. Sätt den tillbaka till Rätvinklig för att börja om.
 Big pale text slanting across this page, behind everything: DRAFT, CONFIDENTIAL...	Stor blek text som lutar över den här sidan, bakom allt: UTKAST, KONFIDENTIELLT...
 Bold	Fet
@@ -1384,3 +1390,229 @@ System = System
 Dark = Mörkt
 Light = Ljust
 Grid = Rutnät
+A small circle on the edge of the selected task, grouped with it, for something that can happen while the task runs	En liten cirkel på kanten av den valda uppgiften, grupperad med den, för något som kan hända medan uppgiften pågår
+A tag is a word you put on shapes to find them again: core, dmz, needs review. Separate several with commas.	En etikett är ett ord du sätter på former för att hitta dem igen: core, dmz, ska granskas. Skilj flera åt med kommatecken.
+Activation bars: select a lifeline (a tall thin shape that messages arrive at) first	Aktiveringsfält: välj först en livslinje (en hög smal form som meddelanden kommer till)
+Add Activation Bars	Lägg till aktiveringsfält
+Add Boundary Event	Lägg till gränshändelse
+Add a tab stop	Lägg till ett tabbstopp
+Add phase bands across the lanes of a cross-functional flowchart (Plan, Build, Run...). Drag the dashed lines to change how wide each phase is	Lägger till fasband över banorna i ett tvärfunktionellt flödesschema (Planera, Bygg, Drift ...). Dra de streckade linjerna för att ändra bredden på varje fas
+Add phases to the lanes	Lägg till faser på banorna
+Add to selected shapes	Lägg till på de valda formerna
+Add to the selection every line that ends on the selected shapes	Lägger till i markeringen alla linjer som slutar på de valda formerna
+After the first line of a paragraph the lines start this many steps in; a bullet or number hangs out to the left of the text	Efter första raden i ett stycke börjar raderna så många steg in; en punkt eller siffra hänger ut till vänster om texten
+Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Diagram++ either way.	Skriver också glöd, mjuka kanter, spegling och fasning som Visios egna effektinställningar när en .vsdx sparas. Inte kontrollerat i Visio för skrivbordet (det finns inte här), så det är av om du inte väljer det; effekterna kommer tillbaka i Diagram++ ändå.
+Boundary event: select the task to put it on first	Gränshändelse: välj först uppgiften den ska sitta på
+Check tags	Kontrollera etiketter
+Clear tab stops	Rensa tabbstopp
+Columns, a hanging indent, tab stops, and moving or turning the text apart from its shape	Kolumner, hängande indrag, tabbstopp och att flytta eller vrida texten fristående från formen
+Columns, by heading: Step ID, Description, Next Step ID (commas between several), Connector Label (| between several), Shape Type (Start, End, Process, Decision, Document, Data, Subprocess...), Function (the lane), Phase.	Kolumner, efter rubrik: Step ID, Description, Next Step ID (kommatecken mellan flera), Connector Label (| mellan flera), Shape Type (Start, End, Process, Decision, Document, Data, Subprocess ...), Function (banan), Phase.
+Count the parts on the selection, the page or the whole drawing, with part numbers, and save the list as CSV or Excel	Räknar delarna i markeringen, på sidan eller i hela ritningen, med artikelnummer, och sparar listan som CSV eller Excel
+Draw a cross-functional flowchart from a spreadsheet with one row for each step. Open the table again after changing it and the drawing is updated in place; Save Table writes the drawing back out as a table.	Ritar ett tvärfunktionellt flödesschema från ett kalkylblad med en rad för varje steg. Öppna tabellen igen efter att du ändrat den så uppdateras ritningen på plats; Spara tabell skriver ut ritningen som en tabell igen.
+Draw a cross-functional flowchart from a spreadsheet with one row for each step; open the table again to update the drawing, or save the drawing back out as a table	Ritar ett tvärfunktionellt flödesschema från ett kalkylblad med en rad för varje steg; öppna tabellen igen för att uppdatera ritningen, eller spara ritningen som en tabell igen
+Draw the thin bar on a lifeline for as long as it is busy: from each call that reaches it to the dashed return it sends back. Select a lifeline, or none for every lifeline that is called. The bars follow the messages when these are moved	Ritar det tunna fältet på en livslinje så länge den är upptagen: från varje anrop som når den till den streckade retur den skickar tillbaka. Välj en livslinje, eller ingen för alla livslinjer som anropas. Fälten följer meddelandena när de flyttas
+First loop number	Första slingnummer
+Function letters	Funktionsbokstäver
+Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Ger de valda instrumentbubblorna ISA-beteckningar i läsordning: funktionsbokstäver över ett slingnummer (FIC över 101)
+Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Ger de valda instrumentbubblorna ISA-beteckningar i läsordning: funktionsbokstäverna över slingnumret (FIC över 101), sparade i formens Tag-fält.
+Hanging indent	Hängande indrag
+Hover tips	Svävartips
+How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.	Hur texten i de valda formerna är lagd: i kolumner, med hängande indrag, med tabbstopp och var textblocket sitter.
+Include the drawing in the PNG	Ta med ritningen i PNG-filen
+List tags that more than one shape on this page has	Visar etiketter som fler än en form på den här sidan har
+List which parts and pins are joined together by the lines of an electrical drawing, and save it as CSV or Excel	Listar vilka delar och ben som är förbundna av linjerna i en elritning och spara den som CSV eller Excel
+No lines are attached to the selected shapes	Inga linjer är fästa vid de valda formerna
+No shape on this page has a tag yet.	Ingen form på den här sidan har någon etikett än.
+Non-interrupting (dashed ring)	Icke-avbrytande (streckad ring)
+Nothing to save: this page has no flowchart steps	Inget att spara: den här sidan har inga flödesschemasteg
+Number selected shapes	Numrera de valda formerna
+Open Table...	Öppna tabell ...
+Parts are counted by what they are, with the part number, manufacturer and description from their shape data (Part Number or Model, Manufacturer, Description).	Delarna räknas efter vad de är, med artikelnummer, tillverkare och beskrivning från formernas data (Part Number eller Model, Manufacturer, Description).
+Phases	Faser
+Phases are the bands across the lanes of a cross-functional flowchart. Type their names, separated by commas. Drag the dashed lines to change how wide each is.	Faser är banden över banorna i ett tvärfunktionellt flödesschema. Skriv deras namn åtskilda av kommatecken. Dra de streckade linjerna för att ändra bredden på varje.
+Plan, Build, Run	Planera, Bygg, Drift
+Process Map	Processkarta
+Put a word on the selected shapes (core, dmz, needs review) and find them again by it	Sätt ett ord på de valda formerna (core, dmz, ska granskas) och hitta dem igen med det
+Put the shape back to its usual look after dragging its yellow handle	Sätter tillbaka formen till sitt vanliga utseende efter att ha dragit i det gula handtaget
+Remove from selected shapes	Ta bort från de valda formerna
+Remove this tab stop	Ta bort det här tabbstoppet
+Reset Shape Adjustment	Återställ formjustering
+Reset all	Återställ allt
+Save CSV...	Spara CSV ...
+Save Excel...	Spara Excel ...
+Save Table...	Spara tabell ...
+Select Attached Lines	Markera fästa linjer
+Select a shape with text first.	Välj först en form med text.
+Select one or more shapes first to add or remove tags.	Välj först en eller flera former för att lägga till eller ta bort etiketter.
+Selected the lines attached to the selected shapes	Markerade de linjer som är fästa vid de valda formerna
+Shape put back to its usual look	Formen har återställts till sitt vanliga utseende
+Step	Steg
+Store the whole drawing inside the picture, so opening the PNG here brings the drawing back for editing. Anyone who gets the picture can read every detail of the drawing from it: addresses, VLANs, descriptions. Off by default.	Lagrar hela ritningen inuti bilden, så att PNG-filen här ger tillbaka ritningen för redigering. Alla som får bilden kan läsa varje detalj i ritningen ur den: adresser, VLAN, beskrivningar. Av som standard.
+Tab stops (distance from the left of the text; drag a number or type it)	Tabbstopp (avstånd från textens vänsterkant; dra ett tal eller skriv det)
+Tags on this page (click one to select its shapes)	Etiketter på den här sidan (klicka på en för att markera dess former)
+Tags...	Etiketter ...
+Text Layout...	Textlayout ...
+Text block: move and turn the text apart from its shape	Textblock: flytta och vrid texten fristående från formen
+The points of this page that are joined by lines, with the part and pin at each. A junction dot joins the lines that reach it, and every ground symbol is the net GND. Lines not joined to a shape at both ends are left out.	Punkterna på den här sidan som förbinds av linjer, med delen och benet vid var och en. En förgreningspunkt förenar de linjer som når den, och varje jordsymbol är nätet GND. Linjer som inte är förbundna med en form i båda ändar utelämnas.
+The task carries on when the event happens; without this the task is stopped	Uppgiften fortsätter när händelsen inträffar; utan detta avbryts uppgiften
+The text flows down one column and on into the next	Texten flyter nedför en kolumn och vidare in i nästa
+Turn (degrees)	Vrid (grader)
+Visio effect settings in Visio files	Visio-effektinställningar i Visio-filer
+With tab stops set, the Tab key types a tab while you edit the text.	När tabbstopp är satta skriver Tab-tangenten en tabb medan du redigerar texten.
+connections	anslutningar
+lines	rader
+lines are not joined to a shape at both ends and are left out	linjer är inte förbundna med en form i båda ändar och utelämnas
+nets	nät
+parts	delar
+parts share a reference with another (their shape number is added)	delar delar en referens med en annan (deras formnummer läggs till)
+Bill of Materials...	Materiallista ...
+Engineering drawings	Tekniska ritningar
+Flowchart phases and the process map from a table, and for engineering drawings the instrument tags, the bill of materials and the net list	Faser i flödesscheman och processkartan från en tabell, och för tekniska ritningar instrumentbeteckningar, materiallistan och nätlistan
+Flowcharts	Flödesscheman
+Instrument Tags...	Instrumentbeteckningar ...
+Net List...	Nätlista ...
+Process Map from a Table...	Processkarta från en tabell ...
+Process Tools	Processverktyg
+Hover tips are on	Svävartips är på
+Hover tips are off	Svävartips är av
+A cable schedule of every line with its ports, type, speed and length; ports used and free on each device; and power draw against capacity by rack and by feed. Save as CSV or Excel	En kabellista över varje linje med portar, typ, hastighet och längd; portar som används och lediga på varje enhet; och effektförbrukning mot kapacitet per rack och per matning. Spara som CSV eller Excel
+Arrange in Tiers	Ordna i nivåer
+Arrange in Tiers: the page needs two or more devices joined by lines	Ordna i nivåer: sidan behöver två eller fler enheter förbundna med linjer
+Break Picture Link	Bryt bildlänk
+Bring the picture up to date from the file it was linked to	Uppdatera bilden från filen den var länkad till
+Cable, Port and Power Schedules...	Kabel-, port- och effektlistor ...
+Cable, Port and Power Schedules	Kabel-, port- och effektlistor
+Callout Looks	Utseenden för pratbubblor
+Clear windows	Rensa fönster
+Colour devices by lifecycle or compliance, plan maintenance windows, and try moving a virtual machine to another host before deciding	Färglägg enheter efter livscykel eller efterlevnad, planera underhållsfönster och prova att flytta en virtuell maskin till en annan värd innan du bestämmer dig
+Colour every device by its lifecycle (its End of Support, End of Life, EoS or EoL date) or by its Compliance field (pass, fail, warning).	Färglägg varje enhet efter dess livscykel (datumet i End of Support, End of Life, EoS eller EoL) eller dess fält Compliance (pass, fail, warning).
+Container Looks	Utseenden för behållare
+Diagram from a File...	Diagram från en fil ...
+Draw a docker-compose file, Kubernetes YAML, Terraform, an Ansible inventory, or a JSON or YAML tree (as an org chart); the file is only read	Ritar en docker-compose-fil, Kubernetes-YAML, Terraform, en Ansible-inventering eller ett JSON- eller YAML-träd (som organisationsschema); filen läses bara
+Every cluster survives losing a host	Varje kluster klarar att förlora en värd
+Forget the file the picture came from; the picture stays in the drawing	Glöm filen bilden kom från; bilden stannar i ritningen
+Give the selected devices a maintenance window. Devices joined by a line that are down at the same time are flagged.	Ge de valda enheterna ett underhållsfönster. Enheter som förbinds med en linje och är nere samtidigt markeras.
+Hours	Timmar
+Join the selected parts one to the next, in reading order, with right-angle lines between the sides that face each other	Förbinder de valda delarna en efter en, i läsordning, med räta linjer mellan de sidor som vetter mot varandra
+Lay the devices out in rows by distance from the core (or from the selected devices)	Placerar enheterna i rader efter avstånd från kärnan (eller från de valda enheterna)
+Make this move	Gör den här flytten
+New problem:	Nytt problem:
+Planning...	Planering ...
+Planning	Planering
+Round Corners	Runda hörn
+Round Corners: select a shape with straight sides first	Runda hörn: välj först en form med raka sidor
+Runbook PDF...	Driftmanual som PDF ...
+Runbook: no device has data or a line yet (or select the devices to include)	Driftmanual: ingen enhet har data eller en linje än (eller välj de enheter som ska med)
+Save a PDF with one page for each device or server (or each selected one): its details, its connections with both port names, and what it needs	Sparar en PDF med en sida för varje enhet eller server (eller varje vald): dess detaljer, dess anslutningar med båda portnamnen och vad den behöver
+Select a virtual machine first (a shape with a vCPU or Host field).	Välj först en virtuell maskin (en form med ett vCPU- eller Host-fält).
+Select a virtual machine, pick a host, and see what moving it would do to each host and to the N+1 check, without changing the drawing.	Välj en virtuell maskin, välj en värd och se vad en flytt skulle göra med varje värd och med N+1-kontrollen, utan att ändra ritningen.
+Select the red ones	Markera de röda
+Set for selected devices	Ange för valda enheter
+Set the machine's Host field to this host	Sätt maskinens Host-fält till den här värden
+Solved:	Löst:
+Starts	Börjar
+Take the window off the selected devices, or off every device when none is selected	Tar bort fönstret från de valda enheterna, eller från alla enheter när ingen är vald
+Update Linked Picture	Uppdatera länkad bild
+Update Linked Pictures: no picture on this page is linked to a file	Uppdatera länkade bilder: ingen bild på den här sidan är länkad till en fil
+Wall corners: nothing to clean	Väggarnas hörn: inget att städa
+Wire Up in Order	Koppla i ordning
+Wire Up in Order: select two or more parts first	Koppla i ordning: välj först två eller fler delar
+fine	i ordning
+rows	rader
+with nothing to read	utan något att läsa
+past their end date	förbi sitt slutdatum
+ending within a year	slutar inom ett år
+failing	underkända
+with a warning	med en varning
+Status overlays	Statusöverlägg
+Maintenance windows	Underhållsfönster
+Capacity what-if	Kapacitet: tänk om
+Lifecycle	Livscykel
+Compliance	Efterlevnad
+Cable schedule	Kabellista
+Port budget	Portbudget
+Power budget	Effektbudget
+Every line between two shapes: both ends' devices and ports, with the cable's type, speed and length from the line's own data (Cable ID, Cable type, Speed, Length).	Varje linje mellan två former: enheter och portar i båda ändar, med kabelns typ, hastighet och längd från linjens egna data (Cable ID, Cable type, Speed, Length).
+Ports each device has (its Ports field, or its named ports) against the ports its lines use.	De portar varje enhet har (dess Ports-fält eller dess namngivna portar) mot de portar dess linjer använder.
+Device draw (a Power (W) field) against capacity (a Capacity (W) field), by Rack, and for each device with a capacity, what is joined to it.	Enheternas förbrukning (ett Power (W)-fält) mot kapacitet (ett Capacity (W)-fält), per Rack, och för varje enhet med en kapacitet, vad som är förbundet med den.
+Cable	Kabel
+From device	Från enhet
+From port	Från port
+To device	Till enhet
+To port	Till port
+Type	Typ
+Length	Längd
+Notes	Anteckningar
+Device	Enhet
+Ports	Portar
+Used	Använda
+Free	Lediga
+Used %	Använt %
+Kind	Slag
+Devices	Enheter
+Draw (W)	Förbrukning (W)
+Capacity (W)	Kapacitet (W)
+Headroom (W)	Marginal (W)
+Blue	Blå
+Green	Grön
+Amber	Bärnsten
+Red	Röd
+Grey	Grå
+Information	Information
+Warning	Varning
+Alert	Larm
+Success	Lyckat
+Plain	Enkel
+Off	Av
+Bring the selected shapes up to date with the stencil shape they were made from (their outline and pictures; their size, text, data and colors stay)	Uppdaterar de valda formerna efter den schablonform de gjordes av (deras kontur och bilder; storlek, text, data och färger behålls)
+Detach from Stencil	Lossa från schablon
+Forget which stencil shape this one was made from; it stays as it is	Glöm vilken schablonform den här gjordes av; den förblir som den är
+Put lines back on their own automatic routes, dropping the bends made for places the shapes have left (the selected lines, or the lines between the selected shapes, or every line)	Sätter tillbaka linjer på sina egna automatiska rutter och släpper de knickar som gjorts för platser formerna lämnat (de valda linjerna, linjerna mellan de valda formerna eller alla linjer)
+Re-route Lines	Dra om linjer
+Re-route Lines: no line has a bend of its own to drop	Dra om linjer: ingen linje har någon egen knick att släppa
+Update from Stencil	Uppdatera från schablon
+Update from Stencil: no shape on this page was made from a stencil	Uppdatera från schablon: ingen form på den här sidan gjordes av en schablon
+Compact tree, top to bottom	Kompakt träd, uppifrån och ned
+Compact tree, left to right	Kompakt träd, från vänster till höger
+Flowchart, top to bottom	Flödesschema, uppifrån och ned
+Flowchart, left to right	Flödesschema, från vänster till höger
+Add to the selection the shapes joined to it by lines, the way the lines point	Lägger till i markeringen de former som är förbundna med den med linjer, i den riktning linjerna pekar
+Copy Data: select a shape that has shape data	Kopiera data: välj en form som har formdata
+Copy Size: select a shape first	Kopiera storlek: välj först en form
+Copy as Text: the clipboard could not be used	Kopiera som text: urklippet kunde inte användas
+Copy as Text: there is no text to copy	Kopiera som text: det finns ingen text att kopiera
+Edit Tools	Redigeringsverktyg
+Paste Data: copy some shape data first	Klistra in data: kopiera först lite formdata
+Paste Data: select the shapes to give it to	Klistra in data: välj de former som ska få dem
+Paste Size: copy a size first	Klistra in storlek: kopiera först en storlek
+Paste Size: nothing to change (select shapes of another size that are not locked)	Klistra in storlek: inget att ändra (välj former av en annan storlek som inte är låsta)
+Put the selected shapes in neat rows: each row level, with equal gaps in a row and between rows	Ordnar de valda formerna i snygga rader: varje rad i våg, med lika stora mellanrum i en rad och mellan rader
+Select Related	Markera relaterade
+Select a shape first, then choose which related shapes to add	Välj först en form och välj sedan vilka relaterade former som ska med
+Show shapes and lines as if drawn by hand. Only how the drawing looks on screen: the file and its exports are not changed	Visar former och linjer som om de var ritade för hand. Bara hur ritningen ser ut på skärmen: filen och dess exporter ändras inte
+Sketch look	Skissutseende
+Swap the Two Shapes	Byt plats på de två formerna
+Swap: one of the shapes has its position locked	Byt plats: en av formerna har låst position
+Swap: select exactly two shapes	Byt plats: välj exakt två former
+Swapped the two shapes	De två formerna bytte plats
+Tidy Up	Städa upp
+Tidy Up: select three or more shapes	Städa upp: välj tre eller fler former
+Tidy Up: the shapes are tidy already	Städa upp: formerna är redan i ordning
+Parents	Föräldrar
+Children	Barn
+Siblings	Syskon
+All Below (descendants)	Allt nedanför (ättlingar)
+Copy Size	Kopiera storlek
+Paste Size	Klistra in storlek
+Copy Data	Kopiera data
+Paste Data	Klistra in data
+Copy as Text	Kopiera som text
+Sketch look is on	Skissutseende är på
+Sketch look is off	Skissutseende är av
+Fit Page Width	Anpassa till sidbredd
+Fill the window's width with the page and start at its top (Shift-Command-0)	Sidan fyller fönstrets bredd och visningen börjar överst (Skift-Kommando-0)
+Circle with a plus	Cirkel med plus
+Half circle (socket)	Halvcirkel (uttag)
+Double arrow	Dubbelpil
+Cross	Kors
+Half arrow (asynchronous)	Halv pil (asynkron)

@@ -215,6 +215,11 @@ fn arrow(h: ArrowHead) -> &'static str {
         ArrowHead::CrowOne => "ERmandOne",
         ArrowHead::CrowZeroMany => "ERzeroToMany",
         ArrowHead::CrowZeroOne => "ERzeroToOne",
+        ArrowHead::CirclePlus => "circlePlus",
+        ArrowHead::HalfCircle => "halfCircle",
+        ArrowHead::DoubleArrow => "doubleBlock",
+        ArrowHead::Cross => "cross",
+        ArrowHead::HalfArrow => "async",
     }
 }
 

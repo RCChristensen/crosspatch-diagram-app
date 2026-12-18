@@ -148,3 +148,92 @@ fn comments_title_block_legend_and_color_rules_survive_a_visio_save() {
     assert_eq!(b.data_graphics, ["Model"]);
     assert_eq!(b.shapes[down].style.fill, fill_before[down], "the shape's own fill comes back");
 }
+
+/// The newer Diagram++-only features (port channel oval and bundled lines, draw order, groups of groups, line groups, the box behind a line's text, slid port
+/// names) must never make a saved Visio file invalid, lose a shape or a line, or move anything; they live in the Diagram++ file, which must keep every one.
+#[test]
+fn the_newer_features_leave_a_visio_save_valid_and_complete_and_a_diagram_save_keeps_them_all() {
+    let mut doc = crate::tests::ui::network_demo();
+    let cids: Vec<u64> = doc.pages[0].connectors.iter().map(|c| c.id).collect();
+    for s in &mut doc.pages[0].shapes[1..3] {
+        s.group = Some(900);
+        s.outer_group = Some(901);
+    }
+    doc.pages[0].shapes[0].over_lines = true;
+    doc.pages[0].connectors[0].group = Some(900);
+    doc.pages[0].connectors[0].label_box = 20;
+    doc.pages[0].connectors[0].start_label_at = Some(0.3);
+    doc.pages[0].connectors[0].end_label_at = Some(0.7);
+    doc.pages[0].connectors[1].bundle_of = Some((cids[0], false));
+    let oval_id = doc.alloc_id();
+    let mut oval = Shape::new(oval_id, ShapeKind::Ellipse, pos2(400.0, 300.0));
+    oval.bundle_of = Some(cids[0]);
+    oval.bundle_at = Some(0.4);
+    oval.over_lines = true;
+    doc.pages[0].shapes.push(oval);
+
+    // A Visio save: follows Visio's rules, and every shape and line is there at the same place.
+    let path = std::env::temp_dir().join("ds_newer_features.vsdx");
+    write(&doc, &path).unwrap();
+    assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
+    let back = crate::vsdx_read::read(&path).unwrap().doc;
+    let (before, after) = (&doc.pages[0], &back.pages[0]);
+    assert_eq!(before.shapes.len(), after.shapes.len(), "no shape lost");
+    assert_eq!(before.connectors.len(), after.connectors.len(), "no line lost");
+    for s in &before.shapes {
+        let t = after.shapes.iter().find(|t| (t.center - s.center).length() < 1.0 && t.text == s.text);
+        assert!(t.is_some(), "shape {:?} stays where it was", s.text);
+    }
+
+    // A Diagram++ save: every one of them comes back.
+    let json = serde_json::to_string(&doc).unwrap();
+    let again: Document = serde_json::from_str(&json).unwrap();
+    let p = &again.pages[0];
+    assert!(p.shapes[0].over_lines);
+    assert_eq!((p.shapes[1].group, p.shapes[1].outer_group), (Some(900), Some(901)));
+    assert_eq!(p.connectors[0].group, Some(900));
+    assert_eq!(p.connectors[0].label_box, 20);
+    assert_eq!((p.connectors[0].start_label_at, p.connectors[0].end_label_at), (Some(0.3), Some(0.7)));
+    assert_eq!(p.connectors[1].bundle_of, Some((cids[0], false)));
+    let o = p.shapes.last().unwrap();
+    assert_eq!((o.bundle_of, o.bundle_at, o.over_lines), (Some(cids[0]), Some(0.4), true));
+}
+
+/// The same for draw.io: the newer Diagram++-only features never make the saved file invalid or lose a shape or a line, and everything stays where it was
+/// relative to everything else (draw.io files are read back with the drawing moved to start near the top left).
+#[test]
+fn the_newer_features_leave_a_drawio_save_valid_complete_and_in_place() {
+    let mut doc = crate::tests::ui::network_demo();
+    let cids: Vec<u64> = doc.pages[0].connectors.iter().map(|c| c.id).collect();
+    for s in &mut doc.pages[0].shapes[1..3] {
+        s.group = Some(900);
+        s.outer_group = Some(901);
+    }
+    doc.pages[0].shapes[0].over_lines = true;
+    doc.pages[0].connectors[0].group = Some(900);
+    doc.pages[0].connectors[0].label_box = 20;
+    doc.pages[0].connectors[0].start_label_at = Some(0.3);
+    doc.pages[0].connectors[1].bundle_of = Some((cids[0], false));
+    let oval_id = doc.alloc_id();
+    let mut oval = Shape::new(oval_id, ShapeKind::Ellipse, pos2(400.0, 300.0));
+    oval.bundle_of = Some(cids[0]);
+    oval.bundle_at = Some(0.4);
+    oval.over_lines = true;
+    oval.text = "ring".into();
+    doc.pages[0].shapes.push(oval);
+
+    let path = std::env::temp_dir().join("ds_newer_features.drawio");
+    crate::drawio_write::write(&doc, &path).unwrap();
+    // The check also reads the file back and compares the counts of pages, shapes and lines.
+    assert_eq!(crate::drawio_check::validate(&path), Vec::<String>::new());
+    let back = crate::drawio::read(&path).unwrap();
+    let (before, after) = (&doc.pages[0], &back.pages[0]);
+    let find = |page: &Page, text: &str| page.shapes.iter().find(|s| s.text == text).map(|s| (s.center, s.size));
+    let (a0, a1) = (find(before, "core-sw1").unwrap(), find(after, "core-sw1").unwrap());
+    let shift = a1.0 - a0.0;
+    for s in before.shapes.iter().filter(|s| !s.text.is_empty()) {
+        let (c, size) = find(after, &s.text).unwrap_or_else(|| panic!("shape {:?} is there", s.text));
+        assert!((c - s.center - shift).length() < 1.0, "shape {:?} keeps its place relative to the others", s.text);
+        assert!((size - s.size).length() < 1.0, "and its size");
+    }
+}

@@ -64,6 +64,51 @@ pub enum ShapeKind {
 }
 
 impl ShapeKind {
+    /// Other words people look a shape up by (the shapes panel search matches these as well as the name): "if" finds the decision diamond.
+    pub fn search_words(self) -> &'static str {
+        use ShapeKind::*;
+        match self {
+            Rectangle => "box block",
+            RoundedRect => "box pill button",
+            Square => "box block",
+            Ellipse => "oval",
+            Circle => "round dot ring",
+            Triangle => "warning delta",
+            Diamond | Decision => "decision if condition choice question branch yes no",
+            Pentagon => "home plate",
+            Star => "favorite rating",
+            Cross => "plus add",
+            Process => "step action task activity",
+            Terminator => "start end begin stop oval",
+            Data => "input output io",
+            Document | MultiDocument => "report paper file page",
+            PredefinedProcess => "subroutine subprocess",
+            ManualInput => "keyboard type",
+            Preparation => "setup initialize",
+            Database => "db sql storage cylinder disk",
+            OnPageRef => "connector link jump",
+            OffPageRef => "page connector link jump",
+            Delay => "wait pause",
+            Display => "screen output",
+            ArrowRight | ArrowLeft | ArrowUp | ArrowDown | ArrowLeftRight => "direction flow pointer",
+            Chevron | Pentagon5Arrow => "step phase process flow",
+            Person => "user actor people stick",
+            Position => "role job org chart",
+            Container => "group box frame region zone",
+            Swimlane => "lane pool column",
+            Note => "sticky comment annotation memo",
+            Callout => "speech bubble balloon comment",
+            Cloud => "internet wan cloud provider",
+            Switch => "layer 2 l2 ethernet lan",
+            Router => "layer 3 l3 gateway wan",
+            Server => "host machine vm rack",
+            Monitor => "screen computer pc display workstation desktop",
+            Firewall => "security fw wall protect",
+            Text => "label caption title words",
+            _ => "",
+        }
+    }
+
     pub fn label(self) -> &'static str {
         use ShapeKind::*;
         match self {

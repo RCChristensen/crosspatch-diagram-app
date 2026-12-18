@@ -399,6 +399,58 @@ pub fn text_frame(s: &Shape) -> std::borrow::Cow<'_, Shape> {
 }
 
 thread_local! {
+    /// Draw outlines and lines with a hand-drawn wobble (a view setting; set for the drawing area only, never for exports).
+    static SKETCH: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+pub fn set_sketch(on: bool) {
+    SKETCH.with(|s| s.set(on));
+}
+
+pub fn sketching() -> bool {
+    SKETCH.with(|s| s.get())
+}
+
+/// A steady pseudo-random number from 0 to 1 for a seed and a position (the same every frame, so the picture doesn't shimmer).
+fn noise(seed: u64, i: usize, k: u64) -> f32 {
+    let mut h = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (i as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F) ^ k.wrapping_mul(0x1656_67B1_9E37_79F9);
+    h ^= h >> 29;
+    h = h.wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    h ^= h >> 32;
+    (h & 0xFFFF) as f32 / 65535.0
+}
+
+/// The points of an outline or line made hand-drawn: long sides are broken into short pieces and every point nudged a little, the same way every time. An open
+/// line keeps both its ends where they are, so it still meets the shapes it joins.
+pub fn wobble(pts: &[Pos2], closed: bool, seed: u64, amp: f32) -> Vec<Pos2> {
+    if pts.len() < 2 || !amp.is_finite() || amp <= 0.0 {
+        return pts.to_vec();
+    }
+    let step = (amp * 9.0).max(10.0);
+    let mut out: Vec<Pos2> = Vec::with_capacity(pts.len() * 3);
+    let n = pts.len();
+    let last = if closed { n } else { n - 1 };
+    for i in 0..last {
+        let (a, b) = (pts[i], pts[(i + 1) % n]);
+        let pieces = ((a.distance(b) / step).floor() as usize).clamp(1, 40);
+        for k in 0..pieces {
+            let t = k as f32 / pieces as f32;
+            let p = a + (b - a) * t;
+            // The start of an open line stays put; every other point moves.
+            if !closed && i == 0 && k == 0 {
+                out.push(p);
+            } else {
+                out.push(p + vec2(noise(seed, out.len(), 1) - 0.5, noise(seed, out.len(), 2) - 0.5) * 2.0 * amp);
+            }
+        }
+    }
+    if !closed {
+        out.push(pts[n - 1]);
+    }
+    out
+}
+
+thread_local! {
     static TEXTURES: std::cell::RefCell<std::collections::HashMap<String, egui::TextureId>> = Default::default();
 }
 
@@ -530,6 +582,8 @@ pub fn draw_shape(painter: &Painter, view: &View, s: &Shape, ghost: bool) {
     let (main, deco) = s.outline();
     let to_s = |p: Pos2| view.to_screen(s.to_page(p));
     let pts: Vec<Pos2> = main.iter().map(|p| to_s(*p)).collect();
+    // The hand-drawn view: the same outline, wobbled a little.
+    let pts = if sketching() { wobble(&pts, true, s.id, (1.3 * view.zoom).clamp(0.7, 3.0)) } else { pts };
     let alpha = if ghost { 0.55 } else { 1.0 };
     let st = &s.style;
     let fill = if st.no_fill { Color32::TRANSPARENT } else { st.fill.gamma_multiply(alpha) };
@@ -626,6 +680,10 @@ pub fn draw_shape_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
     }
     let framed = text_frame(s);
     let s = &*framed;
+    if crate::richtext::advanced(s) {
+        draw_advanced_text(painter, view, s, alpha);
+        return;
+    }
     let tr = crate::richtext::indent_rect(s, text_rect_local(s));
     let wrap = (tr.width() * view.zoom).max(4.0);
     let color = s.style.text_color.gamma_multiply(alpha);
@@ -659,6 +717,52 @@ pub fn draw_shape_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
         let bold = painter.layout_job(crate::richtext::layout_job(&s.text, &s.rich, &s.style, crate::richtext::spacing(s), crate::richtext::Marks::of(s), view.zoom, wrap, color, crate::richtext::Pass::BoldOnly));
         for k in [0.5, 1.0] {
             painter.add(egui::epaint::TextShape::new(pos + vec2(thick * k, 0.0), bold.clone(), color).with_angle(a));
+        }
+    }
+}
+
+/// A label with tab stops, columns, a hanging indent or a text block moved or turned: every run of every line is placed by the layout in `richtext` (the same
+/// layout the picture exports and the PDF use) and drawn as a piece of text of its own.
+fn draw_advanced_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
+    use crate::richtext as rt;
+    let tr = rt::indent_rect(s, text_rect_local(s));
+    let color = s.style.text_color.gamma_multiply(alpha);
+    let measure = rt::export_measure(&s.style);
+    let adv = rt::layout_advanced(&s.text, &s.rich, &s.style, rt::Marks::of(s), &s.tabs, s.columns, s.hang, rt::spacing(s), tr.width().max(8.0), &measure);
+    let top = block_top(s, tr, adv.height);
+    let thick = bold_thickness(s.style.font_size * view.zoom);
+    let all_bold = s.style.bold;
+    for line in &adv.lines {
+        for seg in &line.segs {
+            let (mut text, mut rich) = (String::new(), Vec::new());
+            for (t, st) in &seg.pieces {
+                for ch in t.chars() {
+                    text.push(ch);
+                    rich.push(*st);
+                }
+            }
+            let job_for = |pass: rt::Pass| {
+                let mut job = rt::layout_job(&text, &rich, &s.style, 1.0, rt::Marks::default(), view.zoom, 1.0e6, color, pass);
+                job.halign = egui::Align::LEFT;
+                job
+            };
+            let galley = painter.layout_job(job_for(rt::Pass::All));
+            let gh = galley.size().y / view.zoom;
+            let local = pos2(tr.min.x + seg.x, top + line.y + (line.h - gh) / 2.0);
+            let (page, angle) = rt::place(s, s.angle, tr, local);
+            let pos = view.to_screen(page);
+            let a = angle.to_radians();
+            let along = vec2(a.cos(), a.sin());
+            let passes: &[f32] = if all_bold { &[0.0, 0.5, 1.0] } else { &[0.0] };
+            for k in passes {
+                painter.add(egui::epaint::TextShape::new(pos + along * (thick * k), galley.clone(), color).with_angle(a));
+            }
+            if !all_bold && rich.iter().any(|c| c.bold) {
+                let bold = painter.layout_job(job_for(rt::Pass::BoldOnly));
+                for k in [0.5, 1.0] {
+                    painter.add(egui::epaint::TextShape::new(pos + along * (thick * k), bold.clone(), color).with_angle(a));
+                }
+            }
         }
     }
 }
@@ -701,6 +805,32 @@ fn arrow_head(painter: &Painter, tip: Pos2, dir: Vec2, size: f32, color: Color32
         ArrowHead::DiamondOpen => {
             let mid = tip - d * size * 0.5;
             painter.add(EShape::convex_polygon(vec![tip, mid + n * size * 0.4, tip - d * size, mid - n * size * 0.4], Color32::WHITE, Stroke::new((size * 0.14).max(1.0), color)));
+        }
+        ArrowHead::DoubleArrow => {
+            painter.add(EShape::convex_polygon(vec![tip, p1, p2], color, Stroke::NONE));
+            let back = tip - d * size * 0.8;
+            painter.add(EShape::convex_polygon(vec![back, p1 - d * size * 0.8, p2 - d * size * 0.8], color, Stroke::NONE));
+        }
+        ArrowHead::HalfArrow => {
+            painter.add(EShape::convex_polygon(vec![tip, p1, base], color, Stroke::NONE));
+        }
+        ArrowHead::Cross => {
+            let c = tip - d * size * 0.5;
+            let st = Stroke::new((size * 0.16).max(1.2), color);
+            painter.add(PathShape::line(vec![c + (n + d) * size * 0.3, c - (n + d) * size * 0.3], st));
+            painter.add(PathShape::line(vec![c + (n - d) * size * 0.3, c - (n - d) * size * 0.3], st));
+        }
+        ArrowHead::CirclePlus => {
+            let c = tip - d * size * 0.5;
+            let st = Stroke::new((size * 0.14).max(1.0), color);
+            painter.circle(c, size * 0.45, Color32::WHITE, st);
+            painter.add(PathShape::line(vec![c + d * size * 0.3, c - d * size * 0.3], st));
+            painter.add(PathShape::line(vec![c + n * size * 0.3, c - n * size * 0.3], st));
+        }
+        ArrowHead::HalfCircle => {
+            let c = tip - d * size * 0.5;
+            let pts: Vec<Pos2> = (0..=10).map(|i| { let a = (i as f32 / 10.0 - 0.5) * std::f32::consts::PI; c + (d * a.cos() + n * a.sin()) * size * 0.45 }).collect();
+            painter.add(PathShape::line(pts, Stroke::new((size * 0.16).max(1.2), color)));
         }
         ArrowHead::CrowMany | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne | ArrowHead::CrowOne => {
             let st = Stroke::new((size * 0.13).max(1.0), color);
@@ -757,13 +887,16 @@ pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Co
     // Shorten line ends so arrow heads look crisp.
     let mut line_pts = pts.clone();
     let n = line_pts.len();
-    if (matches!(c.end_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.end_arrow.is_hollow()) && !c.dot_on_port(false) {
+    if (matches!(c.end_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::DoubleArrow | ArrowHead::HalfArrow) || c.end_arrow.is_hollow()) && !c.dot_on_port(false) {
         let d = (pts[n - 1] - pts[n - 2]).normalized();
         line_pts[n - 1] = pts[n - 1] - d * head * 0.8;
     }
-    if (matches!(c.start_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot) || c.start_arrow.is_hollow()) && !c.dot_on_port(true) {
+    if (matches!(c.start_arrow, ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::DoubleArrow | ArrowHead::HalfArrow) || c.start_arrow.is_hollow()) && !c.dot_on_port(true) {
         let d = (pts[0] - pts[1]).normalized();
         line_pts[0] = pts[0] - d * head * 0.8;
+    }
+    if sketching() {
+        line_pts = wobble(&line_pts, false, c.id, (1.3 * view.zoom).clamp(0.7, 3.0));
     }
     stroke_path_styled(painter, &line_pts, false, Stroke::new(w, color), c.style.pattern, c.style.cap, c.style.join);
     // Where this line joins another line, a dot marks the junction.

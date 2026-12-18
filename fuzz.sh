@@ -2,7 +2,7 @@
 # Run the fuzz targets:  ./fuzz.sh <target|all> [seconds each, or quick|standard|long; default 60]   (see fuzz/README.md)
 set -euo pipefail
 cd "$(dirname "$0")"
-TARGETS="vsdx vsdx_parts vdx vsd vss_stream drawio emf emf_dib icon sqlite csv workbook stencil text_diagram macro_text formula address config_text subnet_input route_table vlan_table if_status directory reachability svg_shapes msproject diagram_json server_inventory legacy_sheets"
+TARGETS="vsdx vsdx_parts vdx vsd vss_stream drawio emf emf_dib icon sqlite csv workbook stencil text_diagram macro_text formula address config_text subnet_input route_table vlan_table if_status directory reachability svg_shapes msproject diagram_json server_inventory legacy_sheets file_graph png_doc process_table text_layout date_text"
 WHICH="${1:-all}"
 SECS="${2:-60}"
 # Ready-made lengths: quick (1 minute a target), standard (10 minutes), long (1 hour: only for an overnight run).

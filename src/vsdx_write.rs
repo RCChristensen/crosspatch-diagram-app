@@ -103,6 +103,36 @@ fn style_cells(out: &mut String, st: &Style, one_d: bool) {
     }
 }
 
+/// Visio's own effect cells for glow, soft edges, reflection and bevel (the Visio 2013 and later shape effects), in the sizes of the three levels here.
+/// Only written when the drawing asks for it (`Document::visio_effect_cells`): the names and units come from the ShapeSheet reference, not from a copy of
+/// Visio, so they are not checked there. Lengths are in inches as every Visio length is stored (the points are for reading). 3-D depth has no cells here:
+/// it needs the 3-D rotation cells too, and stays in the hidden row only.
+fn effect_cells(out: &mut String, st: &Style) {
+    let pt = |points: f32| n(points / 72.0);
+    let level = |l: u8| (l.clamp(1, 3) - 1) as usize;
+    if st.glow > 0 {
+        let c = if st.no_fill { st.line } else { st.fill };
+        cell(out, "GlowColor", hex(c));
+        cell(out, "GlowColorTrans", "0.6");
+        cell(out, "GlowSize", pt([4.0, 8.0, 14.0][level(st.glow)]));
+    }
+    if st.soft_edge > 0 {
+        cell(out, "SoftEdgesSize", pt([3.0, 6.0, 10.0][level(st.soft_edge)]));
+    }
+    if st.reflection {
+        cell(out, "ReflectionTrans", "0.5");
+        cell(out, "ReflectionSize", "0.5");
+        cell(out, "ReflectionDist", "0");
+        cell(out, "ReflectionBlur", pt(0.5));
+    }
+    if st.bevel > 0 {
+        let size = pt([3.0, 5.0, 8.0][level(st.bevel)]);
+        cell(out, "BevelTopType", "1");
+        cell(out, "BevelTopWidth", size.clone());
+        cell(out, "BevelTopHeight", size);
+    }
+}
+
 /// One shape-data ("Property") row with the full cell set Visio always writes.
 fn property_row(out: &mut String, row_name: &str, label: &str, value: &str) {
     let _ = write!(
@@ -494,6 +524,9 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let _ = write!(out, "<Shape ID=\"{vid}\" NameU=\"{0}.{vid}\" Name=\"{0}.{vid}\" Type=\"{typ}\" LineStyle=\"0\" FillStyle=\"0\" TextStyle=\"0\">", esc(s.kind.label()));
         xform_cells(&mut out, c.x, c.y, w, h, -s.angle.to_radians(), s.flip_x, s.flip_y);
         style_cells(&mut out, &sv.style, false);
+        if doc.visio_effect_cells {
+            effect_cells(&mut out, &sv.style);
+        }
         if s.lock.pos {
             cell(&mut out, "LockMoveX", "1");
             cell(&mut out, "LockMoveY", "1");
@@ -552,7 +585,10 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let ds_font = if s.style.font != 0 { format!("<Row N=\"dsFont\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(crate::fonts::entry(s.style.font).name)) } else { String::new() };
         let ds_fx = if crate::effects::any(&s.style) { format!("<Row N=\"dsEffects\"><Cell N=\"Value\" V=\"{},{},{},{},{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.glow, s.style.soft_edge, s.style.bevel, s.style.depth, u8::from(s.style.reflection)) } else { String::new() };
         let ds_text = if crate::fields::has_fields(&s.text) { format!("<Row N=\"dsText\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.text)) } else { String::new() };
-        let _ = write!(out, "<Section N=\"User\"><Row N=\"dsKind\"><Cell N=\"Value\" V=\"{kind}\" U=\"STR\" F=\"&quot;{kind}&quot;\"/><Cell N=\"Prompt\" V=\"\"/></Row>{base_fill}{ds_text}{ds_rich}{ds_formulas}{ds_flags}{ds_font}{ds_fx}{ds_pattern}{ds_points}{ds_point_names}</Section>");
+        let ds_round = if s.round > 0.5 { format!("<Row N=\"dsRound\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.round) } else { String::new() };
+        let ds_master = s.master.as_ref().and_then(|m| serde_json::to_string(&(&m.stencil, &m.item)).ok()).map(|j| format!("<Row N=\"dsMaster\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default();
+        let ds_layout = if !s.tabs.is_empty() || s.columns > 0 || s.hang > 0 || s.block.is_some() { serde_json::to_string(&(&s.tabs, s.columns, s.hang, s.block)).map(|j| format!("<Row N=\"dsLayout\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default() } else { String::new() };
+        let _ = write!(out, "<Section N=\"User\"><Row N=\"dsKind\"><Cell N=\"Value\" V=\"{kind}\" U=\"STR\" F=\"&quot;{kind}&quot;\"/><Cell N=\"Prompt\" V=\"\"/></Row>{base_fill}{ds_text}{ds_rich}{ds_layout}{ds_round}{ds_master}{ds_formulas}{ds_flags}{ds_font}{ds_fx}{ds_pattern}{ds_points}{ds_point_names}</Section>");
         if !s.data.is_empty() {
             // Shape data -> Visio "Property" rows (row names must be plain identifiers).
             out.push_str("<Section N=\"Property\">");
@@ -612,7 +648,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
 
         let norm_local = |p: Pos2| pos2((p.x + 0.5) * w, (0.5 - p.y) * h);
         if s.kind != ShapeKind::Custom {
-            let (main, deco) = outline_for(s.kind, s.size);
+            let (main, deco) = s.outline();
             let to_l = |p: &Pos2| local(pos2(p.x / PX_PER_INCH, p.y / PX_PER_INCH));
             let main: Vec<Pos2> = main.iter().map(to_l).collect();
             geometry(&mut out, 0, &main, true, true, true, w, h);
@@ -733,10 +769,10 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         // The new line ends use the nearest Visio arrow; the exact one is kept for reopening here.
         let arrow = |h: ArrowHead| match h {
             ArrowHead::None => "0",
-            ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::Triangle | ArrowHead::DiamondOpen => "4",
-            ArrowHead::Open | ArrowHead::Bar | ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne => "1",
+            ArrowHead::Filled | ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::Triangle | ArrowHead::DiamondOpen | ArrowHead::DoubleArrow | ArrowHead::HalfArrow => "4",
+            ArrowHead::Open | ArrowHead::Bar | ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne | ArrowHead::CirclePlus | ArrowHead::HalfCircle | ArrowHead::Cross => "1",
         };
-        let special = |h: ArrowHead| matches!(h, ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::Bar | ArrowHead::Triangle | ArrowHead::DiamondOpen | ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne);
+        let special = |h: ArrowHead| matches!(h, ArrowHead::Diamond | ArrowHead::Dot | ArrowHead::Bar | ArrowHead::Triangle | ArrowHead::DiamondOpen | ArrowHead::CrowMany | ArrowHead::CrowOne | ArrowHead::CrowZeroMany | ArrowHead::CrowZeroOne | ArrowHead::CirclePlus | ArrowHead::HalfCircle | ArrowHead::DoubleArrow | ArrowHead::Cross | ArrowHead::HalfArrow);
         let arrow_rows = [("dsArrowStart", c.start_arrow), ("dsArrowEnd", c.end_arrow)].into_iter().filter(|(_, h)| special(*h)).map(|(n, h)| format!("<Row N=\"{n}\"><Cell N=\"Value\" V=\"{h:?}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>")).collect::<String>() + if c.dimension { "<Row N=\"dsDimension\"><Cell N=\"Value\" V=\"1\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>" } else { "" }
             + &if c.waypoints.is_empty() { String::new() } else { format!("<Row N=\"dsWaypoints\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", c.waypoints.iter().map(|p| format!("{:.2},{:.2}", p.x, p.y)).collect::<Vec<_>>().join(";")) };
         cell(&mut out, "BeginArrow", arrow(c.start_arrow));

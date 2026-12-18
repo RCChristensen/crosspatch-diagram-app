@@ -98,6 +98,59 @@ pub struct Shape {
     /// The shape grows and shrinks to fit its label.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub autosize: bool,
+    /// The number the yellow adjust handle sets (a rounded corner's size, a slant, a point's depth...); see `outline::adjust_range`. None: the kind's usual look.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adjust: Option<f32>,
+    /// Tab stops of the label: how far from the left of the text area each stands, in page pixels, in order. A tab in the text moves to the next one (with none set,
+    /// to the next multiple of a default width).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tabs: Vec<f32>,
+    /// The label flows into this many columns side by side (0 or 1: one).
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub columns: u8,
+    /// A hanging indent: the lines of a paragraph after its first start this many indent steps in (a bullet or number then hangs out to the left of the text).
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub hang: u8,
+    /// The label's text block moved and turned apart from the shape (Visio's Text Block tool): None keeps it where the shape puts it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub block: Option<TextBlock>,
+    /// The corners of the outline are rounded off to this radius, in page pixels (0: sharp), for any shape drawn with straight sides.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub round: f32,
+    /// The stencil shape this one was made from, so that Update from Stencil can bring it up to date when the stencil changes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub master: Option<MasterLink>,
+}
+
+/// Which stencil and which shape of it a shape was made from.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MasterLink {
+    pub stencil: String,
+    pub item: String,
+}
+
+/// Where a label's text block sits relative to where its shape would put it: moved by (dx, dy) in the shape's own page pixels, and turned by `angle` degrees
+/// clockwise on top of the shape's own turn.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct TextBlock {
+    #[serde(default)]
+    pub dx: f32,
+    #[serde(default)]
+    pub dy: f32,
+    #[serde(default)]
+    pub angle: f32,
+}
+
+impl TextBlock {
+    /// Moves and turns that are numbers a drawing can hold (a damaged file can't send the text off the page or into a spin).
+    pub fn sane(self) -> TextBlock {
+        let n = |v: f32, lim: f32| if v.is_finite() { v.clamp(-lim, lim) } else { 0.0 };
+        TextBlock { dx: n(self.dx, 5000.0), dy: n(self.dy, 5000.0), angle: n(self.angle, 360.0) }
+    }
+
+    pub fn is_none(&self) -> bool {
+        *self == TextBlock::default()
+    }
 }
 
 pub(super) fn is_zero(v: &f32) -> bool {
@@ -281,8 +334,40 @@ impl Shape {
             formulas: Default::default(),
             keep_ratio: false,
             autosize: false,
+            adjust: None,
+            tabs: Vec::new(),
+            columns: 0,
+            hang: 0,
+            block: None,
+            round: 0.0,
+            master: None,
             lock: Lock::default(),
         }
+    }
+
+    /// Whether this shape has a yellow adjust handle (its kind has something to adjust and it is not a picture-built shape).
+    pub fn is_adjustable(&self) -> bool {
+        self.paths.is_empty() && adjust_range(self.kind).is_some()
+    }
+
+    /// The adjust number in use: the one set, or the kind's usual.
+    pub fn adjust_value(&self) -> f32 {
+        self.adjust.unwrap_or_else(|| adjust_default(self.kind, self.size))
+    }
+
+    /// Where the yellow handle sits on the page.
+    pub fn adjust_handle_pos(&self) -> Pos2 {
+        let f = match adjust_range(self.kind) {
+            Some((lo, hi)) => self.adjust_value().clamp(lo, hi),
+            None => 0.0,
+        };
+        self.to_page(adjust_handle(self.kind, self.size, f))
+    }
+
+    /// Drag the handle to a page position.
+    pub fn set_adjust_from_page(&mut self, p: Pos2) {
+        let local = self.to_local(p);
+        self.adjust = Some(adjust_from_local(self.kind, self.size, local));
     }
 
     pub fn label_below(&self) -> bool {
@@ -467,6 +552,17 @@ impl Shape {
     /// Outline polygons in local coordinates. The first is the main outline;
     /// extra ones are decoration lines (drawn as open polylines).
     pub fn outline(&self) -> (Vec<Pos2>, Vec<Vec<Pos2>>) {
-        outline_for(self.kind, self.size)
+        let (main, deco) = outline_adjusted(self.kind, self.size, self.adjust);
+        if self.round > 0.5 && self.round.is_finite() && self.rounds_corners() {
+            return (round_polygon(&main, self.round.min(200.0)), deco);
+        }
+        (main, deco)
+    }
+
+    /// Whether this shape's outline is made of straight sides whose corners can be rounded (not circles and curves, imported outlines or the network icons).
+    pub fn rounds_corners(&self) -> bool {
+        use ShapeKind::*;
+        self.paths.is_empty()
+            && matches!(self.kind, Rectangle | Square | Process | Container | Triangle | RightTriangle | Diamond | Decision | Pentagon | Hexagon | Octagon | Parallelogram | Data | Trapezoid | PredefinedProcess | ManualInput | Preparation | OffPageRef | Chevron | Pentagon5Arrow | Note | Callout | ArrowRight | ArrowLeft | ArrowUp | ArrowDown | ArrowLeftRight | Cross | Position | Text)
     }
 }

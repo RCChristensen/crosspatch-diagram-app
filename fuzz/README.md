@@ -2,7 +2,7 @@
 
 A fuzzer feeds a reader millions of slightly or wildly broken files, made by mutating a few good ones, and watches for a crash, a hang
 or a runaway use of memory. Each target here runs one reader (see `src/fuzzing.rs`): `vsdx` (a mutated zip: refused at the zip layer almost every time, so shallow), `vsdx_parts` (a valid zip around one mutated XML part: the deep one), `vdx`, `vsd` (old binary Visio), `drawio`,
-`emf` (pictures), `sqlite`, `csv`, `workbook` (Excel), `stencil` (downloaded stencil ZIPs), `text_diagram`, `macro_text`, `formula`, `address`.
+`emf` (pictures), `sqlite`, `csv`, `workbook` (Excel), `stencil` (downloaded stencil ZIPs), `text_diagram`, `macro_text`, `formula`, `address`, `file_graph` (docker-compose, Kubernetes, Terraform, Ansible and JSON or YAML trees), `png_doc` (a drawing inside a picture), `process_table`, `text_layout` and `date_text`.
 
 One-time setup (downloads two tools; the app itself never needs the network):
 

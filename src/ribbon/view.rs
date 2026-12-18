@@ -29,6 +29,9 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
             if ui.checkbox(&mut dark, &*crate::locale::t("Dark appearance")).on_hover_text(&*crate::locale::t("Dark window, ribbon and panels. The drawing's own colors do not change")).changed() {
                 app.toggle_dark();
             }
+            if ui.checkbox(&mut app.privacy.sketch_look, &*crate::locale::t("Sketch look")).on_hover_text(&*crate::locale::t("Show shapes and lines as if drawn by hand. Only how the drawing looks on screen: the file and its exports are not changed")).changed() {
+                app.privacy.save();
+            }
             let mut follow = app.privacy.follow_system;
             if ui.checkbox(&mut follow, &*crate::locale::t("Match system")).on_hover_text(&*crate::locale::t("Follow the Mac's own light or dark setting (System Settings > Appearance)")).changed() {
                 app.set_appearance(follow, app.privacy.dark);

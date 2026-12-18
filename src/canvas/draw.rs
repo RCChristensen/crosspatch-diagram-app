@@ -63,6 +63,11 @@ pub(super) fn draw_selection(app: &App, painter: &Painter, view: &View) {
             let rh = view.to_screen(rotate_handle(s, view.zoom));
             painter.line_segment([top, rh], Stroke::new(1.0, SELECT));
             painter.circle(rh, 5.0, Color32::WHITE, Stroke::new(1.5, SELECT));
+            // The yellow diamond: drag it to change the shape's own shape (corner size, slant, depth of a point).
+            if s.is_adjustable() && !s.lock.size {
+                let c = view.to_screen(s.adjust_handle_pos());
+                painter.add(PathShape::convex_polygon(vec![c + vec2(0.0, -6.0), c + vec2(6.0, 0.0), c + vec2(0.0, 6.0), c + vec2(-6.0, 0.0)], Color32::from_rgb(0xFF, 0xD5, 0x2E), Stroke::new(1.2, Color32::from_rgb(0x8A, 0x6D, 0x00))));
+            }
             // Connection points of your own, as small green diamonds.
             for (i, cp) in s.connection_points().iter().enumerate().skip(4) {
                 let c = view.to_screen(*cp);
@@ -235,10 +240,17 @@ pub(super) fn draw_drag_preview(app: &App, painter: &Painter, view: &View, point
             painter.rect_filled(r, 0.0, Color32::from_rgba_unmultiplied(0x4C, 0xAF, 0x50, 25));
             dashed_closed(painter, &[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], Stroke::new(1.0, Color32::from_rgb(0x2E, 0x7D, 0x32)));
         }
-        Drag::NewConnector { from, bends, .. } => {
+        Drag::NewConnector { from, bends, auto, .. } => {
             let page = app.cur();
             let from_shape = from.glued_shape();
             let to = glue_at(page, p, view.zoom, from_shape);
+            // Shift held from a hover arrow over open page: an outline shows where the connected copy would land.
+            if *auto && _shift && matches!(to, End::Free(_))
+                && let Some(s) = from_shape.and_then(|id| page.shape(id))
+            {
+                let ghost = view.rect_to_screen(Rect::from_center_size(p, s.size));
+                dashed_closed(painter, &[ghost.left_top(), ghost.right_top(), ghost.right_bottom(), ghost.left_bottom()], Stroke::new(1.5, SELECT));
+            }
             let mut c = Connector::new(0, *from, to, app.default_routing);
             if !bends.is_empty() && c.routing == Routing::RightAngle {
                 c.routing = Routing::Straight;

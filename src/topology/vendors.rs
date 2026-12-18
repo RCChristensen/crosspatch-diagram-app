@@ -6,8 +6,9 @@
 //!   - detail output, one block per neighbor, `Key : value` lines (Arista `Interface Ethernet1 detected 1 LLDP neighbors`, Juniper `Local Interface : ge-0/0/0`,
 //!     Aruba CX `Port : 1/1/1`).
 //!
-//! Only what is recognized is used: unknown lines are skipped. FortiGate and FortiSwitch neighbor output is not read (their layouts were not available to
-//! check), only their configs (From Config).
+//! Only what is recognized is used: unknown lines are skipped. FortiSwitch's `get switch lldp neighbors-summary` table (`Portname Status Device-name TTL
+//! Capability MED-type Port-ID`) is read from the layout in Fortinet's documentation; it has not been checked against a real FortiSwitch here. FortiGate's own
+//! neighbor output is not read, only its config (From Config).
 
 use super::*;
 
@@ -23,6 +24,7 @@ enum Table {
     ArubaCx,
     ArubaOsSwitch,
     MikroTik,
+    FortiSwitch,
 }
 
 fn table_header(line: &str) -> Option<Table> {
@@ -37,6 +39,8 @@ fn table_header(line: &str) -> Option<Table> {
         Some(Table::ArubaOsSwitch)
     } else if n.contains("interface address mac address identity") {
         Some(Table::MikroTik)
+    } else if n.starts_with("portname ") && n.contains("device name") && n.contains("port id") {
+        Some(Table::FortiSwitch)
     } else {
         None
     }
@@ -44,7 +48,7 @@ fn table_header(line: &str) -> Option<Table> {
 
 fn is_rule(line: &str) -> bool {
     let t = line.trim();
-    t.len() >= 3 && t.chars().all(|c| matches!(c, '-' | '=' | '+' | '|' | ' '))
+    t.len() >= 3 && t.chars().all(|c| matches!(c, '-' | '=' | '+' | '|' | ' ' | '_'))
 }
 
 /// One table row: (local port, neighbor name, neighbor port, neighbor address).
@@ -88,6 +92,24 @@ fn table_row(kind: Table, line: &str) -> Option<(String, String, String, String)
             }
             let name = if t.len() > skip + 2 { short_name(t[t.len() - 1]) } else { t[..skip].join(" ") };
             Some((local, name, t[skip].to_string(), String::new()))
+        }
+        Table::FortiSwitch => {
+            // portname, status (Up or Down), device name (may hold spaces), TTL (a number), capability letters, MED type, port id. A port that is down has no neighbor.
+            if toks.len() < 3 {
+                return None;
+            }
+            // (An empty name makes the caller skip the row and carry on with the table.)
+            if !toks[1].eq_ignore_ascii_case("up") {
+                return Some((toks[0].into(), String::new(), String::new(), String::new()));
+            }
+            if toks.len() < 5 {
+                return None;
+            }
+            let ttl = (2..toks.len()).find(|i| toks[*i].chars().all(|c| c.is_ascii_digit()))?;
+            if ttl <= 2 {
+                return None;
+            }
+            Some((toks[0].into(), short_name(&toks[2..ttl].join(" ")), toks[toks.len() - 1].into(), String::new()))
         }
         Table::MikroTik => {
             // [index] interface address mac identity [version] [board]

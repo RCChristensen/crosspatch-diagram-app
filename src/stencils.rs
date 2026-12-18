@@ -252,6 +252,37 @@ fn unzip_within(stem: &str, bytes: &[u8], lim: crate::limits::ArchiveLimits) -> 
 include!(concat!(env!("OUT_DIR"), "/bundled.rs"));
 
 /// Stencils compiled into the app from the bundled-stencils folder (ZIPs are unpacked at build time).
+/// The built-in sets that are drawn in code, not read from a stencil file (quick to make, unlike the vendor stencils).
+pub fn code_drawn() -> Vec<CustomStencil> {
+    vec![
+        crate::icons::generic_icons(),
+        crate::icons::labeling_icons(),
+        crate::icons::power_icons(),
+        crate::icons::cloud_icons(),
+        crate::icons::cabling_icons(),
+        crate::icons::wireless_icons(),
+        crate::icons::security_icons(),
+        crate::icons::datacenter_icons(),
+        crate::icons::san_icons(),
+        crate::icons::host_icons(),
+        crate::icons::wan_icons(),
+        crate::icons::voice_icons(),
+        crate::icons::project_icons(),
+        crate::icons::office_icons(),
+        crate::icons::uml_icons(),
+        crate::icons::er_icons(),
+        crate::icons::bpmn_icons(),
+        crate::icons::electrical_icons(),
+        crate::icons::pid_icons(),
+        crate::icons::hvac_icons(),
+        crate::icons::floor_plan_icons(),
+        crate::icons::piping_icons(),
+        crate::icons::civil_icons(),
+        crate::icons::plant_icons(),
+        crate::icons::furniture_icons(),
+    ]
+}
+
 pub fn bundled() -> Vec<CustomStencil> {
     let mut sources: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     if let Ok(mut z) = zip::ZipArchive::new(std::io::Cursor::new(BUNDLED_ZIP)) {
@@ -271,28 +302,7 @@ pub fn bundled() -> Vec<CustomStencil> {
     }
     // The rack-vendor stencils (CommScope and friends) are no longer built in: Diagram++ draws its own racks.
     out.retain(|s| !crate::folders::is_removed_vendor(&s.name));
-    // The generic icons are drawn in code, not read from a stencil file.
-    out.push(crate::icons::generic_icons());
-    out.push(crate::icons::labeling_icons());
-    out.push(crate::icons::power_icons());
-    out.push(crate::icons::cloud_icons());
-    out.push(crate::icons::cabling_icons());
-    out.push(crate::icons::wireless_icons());
-    out.push(crate::icons::security_icons());
-    out.push(crate::icons::datacenter_icons());
-    out.push(crate::icons::san_icons());
-    out.push(crate::icons::host_icons());
-    out.push(crate::icons::wan_icons());
-    out.push(crate::icons::voice_icons());
-    out.push(crate::icons::project_icons());
-    out.push(crate::icons::office_icons());
-    out.push(crate::icons::uml_icons());
-    out.push(crate::icons::er_icons());
-    out.push(crate::icons::bpmn_icons());
-    out.push(crate::icons::electrical_icons());
-    out.push(crate::icons::pid_icons());
-    out.push(crate::icons::hvac_icons());
-    out.push(crate::icons::floor_plan_icons());
+    out.extend(code_drawn());
     out.sort_by_key(|a| a.name.to_lowercase());
     out
 }
