@@ -83,7 +83,15 @@ pub fn route(routing: Routing, a: Pos2, da: Vec2, b: Pos2, db: Vec2) -> Vec<Pos2
                 .collect()
         }
         Routing::RightAngle => {
-            let stub = 18.0;
+            let mut stub: f32 = 18.0;
+            // Two devices facing each other with less than two stubs between them: the stubs meet halfway instead of
+            // overshooting each other (which made the line run past the middle and fold back on itself).
+            if da.dot(db) < -0.99 {
+                let gap = (b - a).dot(da);
+                if gap > 0.0 {
+                    stub = stub.min(gap / 2.0);
+                }
+            }
             let a1 = a + da * stub;
             let b1 = b + db * stub;
             let mut pts = vec![a, a1];

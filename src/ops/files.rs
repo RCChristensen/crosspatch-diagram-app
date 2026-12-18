@@ -83,7 +83,9 @@ impl App {
                 // Templates open as new drawings.
                 // Templates and old-format drawings open as new drawings (Save asks where to write a .vsdx).
                 self.remember_disk_state(&p);
-                self.file = if matches!(ext.as_str(), "vstx" | "vstm" | "vsd" | "vdx" | "vtx" | "drawio" | "xml" | "png") { None } else { Some(p) };
+                self.file = if matches!(ext.as_str(), "vstx" | "vstm" | "vsd" | "vdx" | "vtx" | "drawio" | "xml" | "png") { None } else { Some(p.clone()) };
+                // Templates and old formats open as new drawings, but they were still opened from there: they are on the list too.
+                self.note_recent(&p);
                 self.dirty = false;
                 self.need_fit = true;
             }
@@ -124,7 +126,16 @@ impl App {
     }
 
     pub fn open_dialog(&mut self) {
-        let picked = crate::dialog::FileDialog::new()
+        self.open_dialog_in(None);
+    }
+
+    /// The Open panel, starting in `dir` when one is given (Open Recent uses this for a file this run may no longer read).
+    pub fn open_dialog_in(&mut self, dir: Option<PathBuf>) {
+        let mut dialog = crate::dialog::FileDialog::new();
+        if let Some(d) = dir {
+            dialog = dialog.set_directory(d);
+        }
+        let picked = dialog
             .add_filter("All drawings", &["vsdx", "vsdm", "vstx", "diagram", "vsd", "vdx", "vtx", "vssx", "vss", "vsx", "drawio", "xml", "png"])
             .add_filter("Picture with the drawing inside (.png)", &["png"])
             .add_filter("draw.io / diagrams.net", &["drawio", "xml"])
@@ -253,6 +264,7 @@ impl App {
                 }
                 self.status = format!("Saved {name}{verdict}");
                 self.remember_disk_state(&p);
+                self.note_recent(&p);
                 self.file = Some(p);
                 self.dirty = false;
                 self.saved_depth = Some(self.undo.len());

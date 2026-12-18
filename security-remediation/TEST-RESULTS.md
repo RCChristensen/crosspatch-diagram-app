@@ -1,6 +1,6 @@
 # Test results
 
-Latest build: **1.0.0** (tag `v1.0.0`; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **1.0.1** (tag `v1.0.1`; 863 tests, the check and the language hunts pass; the long hunts and fuzz runs are from 1.0.0; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
 
 Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.100.1), synthetic data only.
 

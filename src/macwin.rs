@@ -131,6 +131,28 @@ extern "C" fn open_files(_this: *mut objc2::runtime::AnyObject, _sel: objc2::run
     }
 }
 
+/// How many times the Mac's clipboard has changed since the Mac started: only a counter, nothing on the clipboard is read (so no "allow paste" question).
+/// The app notes it at launch, so anything on the clipboard that was put there earlier is known to be older than the app.
+#[cfg(target_os = "macos")]
+pub fn clipboard_change_count() -> Option<isize> {
+    use objc2::msg_send;
+    use objc2::runtime::{AnyClass, AnyObject};
+    let class = AnyClass::get(c"NSPasteboard")?;
+    // SAFETY: `generalPasteboard` is a class method returning the shared clipboard object (or nil), and `changeCount` takes nothing and returns an NSInteger.
+    unsafe {
+        let board: *mut AnyObject = msg_send![class, generalPasteboard];
+        if board.is_null() {
+            return None;
+        }
+        Some(msg_send![&*board, changeCount])
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+pub fn clipboard_change_count() -> Option<isize> {
+    None
+}
+
 /// Make quitting from the menu, the Dock or AppleScript ask about unsaved drawings, like closing the window does.
 /// (The window toolkit doesn't pass those quits on, so the app delegate gets the "should I quit?" answer added.)
 /// Returns true once it is done (or can't be done) so it isn't tried again.

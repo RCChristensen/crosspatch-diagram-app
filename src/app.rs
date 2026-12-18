@@ -341,6 +341,8 @@ pub struct App {
     pub hf_draft: Option<crate::fields::HeaderFooter>,
     /// Where saved versions of drawings are kept.
     pub history_root: std::path::PathBuf,
+    /// The Open Recent list (File > Open Recent).
+    pub recent: crate::recent::Recent,
     pub history: Option<crate::history::HistoryUi>,
     /// Format Painter: the look being carried to the next shape or line.
     pub brush: Option<crate::shapetools::Brush>,
@@ -441,6 +443,10 @@ pub struct App {
     pub data_edit: Option<crate::pictureio::DataEdit>,
     /// Fingerprint of the picture last seen on the clipboard (so an old one isn't pasted twice).
     pub clip_image_seen: Option<u64>,
+    /// The Mac clipboard's change counter when the app started: while it is unchanged, whatever is on the clipboard is older than this run and is not pasted.
+    pub clip_count_at_launch: Option<isize>,
+    /// The words the app itself last put on the clipboard when shapes were copied (so text copied elsewhere afterwards can be told apart).
+    pub clip_text_ours: Option<String>,
     pub custom_stencils: Vec<crate::stencils::CustomStencil>,
     pub custom_open: Vec<bool>,
     /// User folders that group stencils in the Shapes panel.
@@ -569,6 +575,7 @@ impl App {
             print_ui: None,
             hf_draft: None,
             history_root: crate::history::default_root(),
+            recent: if cfg!(test) { Default::default() } else { crate::recent::Recent::load() },
             history: None,
             brush: None,
             curve_pts: Vec::new(),
@@ -634,6 +641,8 @@ impl App {
             restoration_off: false,
             data_edit: None,
             clip_image_seen: None,
+            clip_count_at_launch: if cfg!(test) { None } else { crate::macwin::clipboard_change_count() },
+            clip_text_ours: None,
             custom_stencils: Vec::new(),
             custom_open: Vec::new(),
             folders: crate::folders::Folders::load(),

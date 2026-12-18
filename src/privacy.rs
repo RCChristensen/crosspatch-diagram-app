@@ -67,6 +67,9 @@ pub struct Privacy {
     /// The window's dark appearance (View > Dark appearance).
     #[serde(default)]
     pub dark: bool,
+    /// Remember the last drawings opened or saved for File > Open Recent (only their paths, in a small file in the app's own folder). On by default.
+    #[serde(default = "yes")]
+    pub keep_recent: bool,
     /// The language and spelling (the code of a `locale::Locale`, such as `en-US`, the default).
     #[serde(default = "default_language")]
     pub language: String,
@@ -80,7 +83,7 @@ fn default_language() -> String {
 
 impl Default for Privacy {
     fn default() -> Self {
-        Privacy { autosave: true, keep_history: false, grid_step: default_grid(), snap_divisions: default_divisions(), metric_rulers: false, sketch_look: false, seen_tour: false, follow_system: true, dark: false, language: default_language(), path: None }
+        Privacy { autosave: true, keep_history: false, keep_recent: true, grid_step: default_grid(), snap_divisions: default_divisions(), metric_rulers: false, sketch_look: false, seen_tour: false, follow_system: true, dark: false, language: default_language(), path: None }
     }
 }
 
@@ -288,6 +291,7 @@ impl App {
         }
         wipe_folder(&self.history_root.clone());
         clean_print_files();
+        self.recent.clear();
         self.recov.found.clear();
         self.history = None;
         self.status = format!("Deleted {files} saved cop{} (recovery copies, saved versions and printing files)", if files == 1 { "y" } else { "ies" });
@@ -312,6 +316,13 @@ impl App {
             ui.label(RichText::new(format!("   Kept until you save, choose Don't Save, or quit normally (and removed after 14 days). Folder: {}", self.recov.dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default())).size(10.5).color(Color32::from_gray(110)));
             ui.checkbox(&mut self.privacy.keep_history, &*crate::locale::t("Version History: keep a copy each time I save"));
             ui.label(RichText::new(format!("   Off unless you turn it on. Up to {HISTORY_KEEP_COUNT} versions of a drawing, none older than {HISTORY_KEEP_DAYS} days. Folder: {}", self.history_root.display())).size(10.5).color(Color32::from_gray(110)));
+            ui.checkbox(&mut self.privacy.keep_recent, &*crate::locale::t("Open Recent: remember the last 10 drawings I opened or saved"));
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(format!("   Only the file paths, in {}. After a restart the Mac asks you to pick the file again (one click on Open).", crate::recent::Recent::default_path().display())).size(10.5).color(Color32::from_gray(110)));
+            });
+            if ui.add_enabled(!self.recent.items.is_empty(), egui::Button::new(&*crate::locale::t("Clear the Open Recent list"))).clicked() {
+                self.recent.clear();
+            }
             ui.label(RichText::new(format!("Printing: a temporary PDF in {} is removed when the app starts and quits.", print_dir().display())).size(10.5).color(Color32::from_gray(110)));
             ui.add_space(6.0);
             ui.label(format!("Kept now: {files} file{} ({:.1} MB)", if files == 1 { "" } else { "s" }, bytes as f64 / 1_048_576.0));
@@ -349,6 +360,10 @@ impl App {
             // Switching recovery copies off removes the ones already there for this run.
             if !self.privacy.autosave {
                 self.clear_session_recovery();
+            }
+            // Switching Open Recent off forgets the list.
+            if !self.privacy.keep_recent {
+                self.recent.clear();
             }
         }
         if !open {

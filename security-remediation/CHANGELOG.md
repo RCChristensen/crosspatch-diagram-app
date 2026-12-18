@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 1.0.1 (installer `dist/Diagram++-1.0.1.dmg`, tag `v1.0.1`, 2026-12-18)
+
+Security-relevant changes since 1.0.0. **No new library, no network code, no `unsafe`, no new entitlement.** Library: `cc` 1.14.0 to 1.15.0 (app and fuzz project; a build-time helper already on the build-script list). The advisory database was refreshed on 2026-12-18 and `cargo deny` is clean; `url` stays at 2.5.9, the fix for RUSTSEC-2026-0592 (no newer advisory exists for it). Program changes: a fresh start no longer treats a picture or text already on the Mac's clipboard as new (the app notes only the clipboard's change counter and reads nothing from it); File > Open Recent keeps the last 10 paths in `recent.json` in the app's own settings folder. Full check: 863 tests, language hunts, clippy on the app and fuzz targets, `cargo deny`, `audit.sh`.
+
 ## 1.0.0 (installer `dist/Diagram++-1.0.0.dmg`, tag `v1.0.0`, 2026-12-17)
 
 Security-relevant changes since 0.9.9 (details: `REMAINING-ISSUES.md` item 98). **No new library, no network code, no `unsafe`, no new entitlement.** New readers of untrusted files: docker-compose, Kubernetes, Terraform, Ansible and JSON or YAML (file size 2 MB, nesting 40, 400 boxes), a PNG with a drawing inside (inflated under the usual 256 MB part limit), process tables, and Fortinet and Junos configs and neighbor output; each has a fuzz target and a full-depth run found nothing. Writing the drawing into an exported PNG is off unless chosen (anyone with the picture can read it). Linked pictures read a file only when the person asks. Five libraries moved to newer patch releases.

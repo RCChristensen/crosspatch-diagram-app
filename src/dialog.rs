@@ -22,6 +22,9 @@ impl FileDialog {
     pub fn set_file_name(self, _name: impl Into<String>) -> Self {
         self
     }
+    pub fn set_directory(self, _dir: impl AsRef<std::path::Path>) -> Self {
+        self
+    }
     pub fn pick_file(self) -> Option<std::path::PathBuf> {
         None
     }

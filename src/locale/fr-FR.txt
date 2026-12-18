@@ -1616,3 +1616,10 @@ Half circle (socket)	Demi-cercle (prise)
 Double arrow	Double flèche
 Cross	Croix
 Half arrow (asynchronous)	Demi-flèche (asynchrone)
+No recent drawings yet = Aucun dessin récent pour le moment
+Open Recent is switched off (File > Privacy) = Ouvrir récent est désactivé (Fichier > Confidentialité)
+Clear Menu = Vider le menu
+Open Recent: remember the last 10 drawings I opened or saved = Ouvrir récent : mémoriser les 10 derniers dessins ouverts ou enregistrés
+Clear the Open Recent list = Vider la liste des récents
+Open Recent: the last drawings you opened or saved = Ouvrir récent : les derniers dessins que vous avez ouverts ou enregistrés
+Pasted the text from the clipboard as a text box = Le texte du presse-papiers a été collé dans une zone de texte

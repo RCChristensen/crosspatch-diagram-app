@@ -1616,3 +1616,10 @@ Half circle (socket)	Halvcirkel (sokkel)
 Double arrow	Dobbelt pil
 Cross	Kryds
 Half arrow (asynchronous)	Halv pil (asynkron)
+No recent drawings yet = Ingen seneste tegninger endnu
+Open Recent is switched off (File > Privacy) = Seneste er slået fra (Filer > Privatliv)
+Clear Menu = Ryd menuen
+Open Recent: remember the last 10 drawings I opened or saved = Seneste: husk de 10 seneste tegninger, jeg åbnede eller gemte
+Clear the Open Recent list = Ryd listen Seneste
+Open Recent: the last drawings you opened or saved = Seneste: de seneste tegninger, du åbnede eller gemte
+Pasted the text from the clipboard as a text box = Teksten fra udklipsholderen blev indsat som en tekstboks

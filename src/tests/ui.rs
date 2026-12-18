@@ -2565,3 +2565,21 @@ fn undoing_a_colour_change_on_a_container_puts_the_old_colour_back() {
     h.app.do_undo();
     assert_eq!(h.shape(id).style.fill, before, "the whole drag is one step");
 }
+
+#[test]
+fn closing_the_last_drawing_gives_a_fresh_drawing_1_every_time_not_a_climbing_number() {
+    let mut h = Harness::new();
+    assert_eq!(h.app.doc_name, "Drawing1");
+    for _ in 0..3 {
+        h.app.close_tab_now(0);
+        assert_eq!((h.app.tabs.len(), h.app.doc_name.as_str()), (1, "Drawing1"));
+    }
+    // With several open, new drawings still get new numbers, and closing back down to one starts over.
+    h.app.new_tab();
+    h.app.new_tab();
+    assert_eq!(h.app.doc_name, "Drawing3");
+    h.app.close_tab_now(2);
+    h.app.close_tab_now(1);
+    h.app.close_tab_now(0);
+    assert_eq!((h.app.tabs.len(), h.app.doc_name.as_str()), (1, "Drawing1"));
+}

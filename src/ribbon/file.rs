@@ -10,9 +10,46 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
         if big_button(ui, Icon::Layout, "From Template", app.templates_open, "Start from a network diagram, rack layout, floor plan or flowchart").clicked() {
             app.open_templates();
         }
-        if big_button(ui, Icon::Open, "Open", false, &format!("Open a saved drawing: Visio, draw.io and the other drawing files ({SYM_CMD}O)")).clicked() {
-            app.open_dialog();
-        }
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            let open = big_button(ui, Icon::Open, "Open", false, &format!("Open a saved drawing: Visio, draw.io and the other drawing files ({SYM_CMD}O)"));
+            let open_w = open.rect.width();
+            if open.clicked() {
+                app.open_dialog();
+            }
+            // A slim bar under Open, as wide as the Open button (a whole button beside it would not fit the ribbon in every language).
+            let (arrow_rect, arrow) = ui.allocate_exact_size(vec2(open_w, 16.0), Sense::click());
+            if arrow.hovered() {
+                ui.painter().rect(arrow_rect, 3.0, accent_wash(), Stroke::new(1.0, Color32::from_rgb(0xB9, 0xCE, 0xEC)), egui::StrokeKind::Inside);
+            }
+            ui.painter().text(arrow_rect.center(), Align2::CENTER_CENTER, SYM_OPEN, FontId::proportional(11.0), gray(60));
+            a11y_button(ui, &arrow, "Open Recent", None);
+            let arrow = arrow.on_hover_text(&*crate::locale::t("Open Recent: the last drawings you opened or saved"));
+            egui::Popup::menu(&arrow).show(|ui| {
+                ui.set_min_width(190.0);
+                let mut pick = None;
+                if app.recent.items.is_empty() {
+                    ui.label(egui::RichText::new(&*crate::locale::t(if app.privacy.keep_recent { "No recent drawings yet" } else { "Open Recent is switched off (File > Privacy)" })).size(11.0).color(gray(110)));
+                }
+                for p in &app.recent.items {
+                    let name = p.file_name().unwrap_or_default().to_string_lossy().to_string();
+                    if ui.button(name).on_hover_text(p.display().to_string()).clicked() {
+                        pick = Some(p.clone());
+                        ui.close();
+                    }
+                }
+                if !app.recent.items.is_empty() {
+                    ui.separator();
+                    if ui.button(&*crate::locale::t("Clear Menu")).clicked() {
+                        app.recent.clear();
+                        ui.close();
+                    }
+                }
+                if let Some(p) = pick {
+                    app.open_recent(p);
+                }
+            });
+        });
         if big_button(ui, Icon::Save, "Save", false, &format!("Save ({SYM_CMD}S)")).clicked() {
             app.save(false);
         }

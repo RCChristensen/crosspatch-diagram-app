@@ -1616,3 +1616,10 @@ Half circle (socket)	Semicírculo (soquete)
 Double arrow	Seta dupla
 Cross	Cruz
 Half arrow (asynchronous)	Meia seta (assíncrona)
+No recent drawings yet = Ainda não há desenhos recentes
+Open Recent is switched off (File > Privacy) = Abrir recente está desativado (Arquivo > Privacidade)
+Clear Menu = Limpar o menu
+Open Recent: remember the last 10 drawings I opened or saved = Abrir recente: lembrar os 10 últimos desenhos que abri ou salvei
+Clear the Open Recent list = Limpar a lista de recentes
+Open Recent: the last drawings you opened or saved = Abrir recente: os últimos desenhos que você abriu ou salvou
+Pasted the text from the clipboard as a text box = O texto da área de transferência foi colado como uma caixa de texto

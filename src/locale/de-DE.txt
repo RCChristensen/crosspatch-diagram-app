@@ -1616,3 +1616,10 @@ Half circle (socket)	Halbkreis (Buchse)
 Double arrow	Doppelpfeil
 Cross	Kreuz
 Half arrow (asynchronous)	Halber Pfeil (asynchron)
+No recent drawings yet = Noch keine zuletzt geöffneten Zeichnungen
+Open Recent is switched off (File > Privacy) = Zuletzt geöffnet ist ausgeschaltet (Datei > Datenschutz)
+Clear Menu = Menü leeren
+Open Recent: remember the last 10 drawings I opened or saved = Zuletzt geöffnet: die letzten 10 geöffneten oder gespeicherten Zeichnungen merken
+Clear the Open Recent list = Liste „Zuletzt geöffnet“ leeren
+Open Recent: the last drawings you opened or saved = Zuletzt geöffnet: die Zeichnungen, die Sie zuletzt geöffnet oder gespeichert haben
+Pasted the text from the clipboard as a text box = Der Text aus der Zwischenablage wurde als Textfeld eingefügt

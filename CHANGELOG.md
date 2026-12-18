@@ -1,5 +1,17 @@
 # Diagram++ change log
 
+## 1.0.1 (2026-12-18)
+
+Library update: `cc` 1.14.0 to 1.15.0 (app and fuzz project; no other package moved, no advisory open: `cargo deny` clean, including `url` 2.5.9).
+
+**Clipboard fixes.** (1) A fresh Diagram++ no longer pastes an old picture that was already on the Mac's clipboard before it started (an "Approved?" diamond from some earlier copy kept coming in on Cmd-V): the app notes the clipboard's change counter at launch, which reads nothing from the clipboard, and ignores pictures and text until something new has been copied. (2) Text copied in another app after a copy inside Diagram++ now pastes as a text box, instead of the older copied shapes being pasted over it. The app only writes to the clipboard when you copy inside it; nothing in it rewrites the clipboard by itself.
+
+**File > Open Recent** (from the draw.io write-up): the last 10 drawings you opened or saved. Only their paths are kept, in `recent.json` in the app's own settings folder (readable by this account only). The Privacy window can switch it off and empty it, and the saved-copies purge button empties it too. Because the App Sandbox only lets the app read files you picked in the current run, an entry from before a restart opens the file panel at that file's folder (one click on Open); opening it with no question would need the sandbox's app-scoped bookmark permission, which the security audit does not allow, so it was left out on purpose. A file that has been removed from the disk comes off the list.
+
+**Closing the last open drawing** now leaves a fresh "Drawing1" every time, instead of counting up (Drawing2, Drawing3, ...) forever.
+
+**Right-angle lines between devices that face each other across a small gap** (less than 36 pixels, for example two stacked switches) no longer run past the middle and fold back on themselves; the line is straight, or has its one step halfway. This was what made dragging a vertical bend loop back. A new test drags every handle of a line in eight different layouts of two devices, twice in a row, and checks that no route ever folds or turns a slanted corner. Pasted text in the From Neighbors and From Config builders was already cleared after Draw and on close (kept: the checkboxes and the stencil choices); a test covers it.
+
 ## 1.0.0 (installer `dist/Diagram++-1.0.0.dmg`, tag `v1.0.0`, 2026-12-17)
 
 The first major version: 0.9.9 plus everything listed below (the draw.io write-up items, the Visio-parity items, the file importers, runbook, schedules and planning, the hand-drawn view and the Fortinet and Junos readers). Test count 856, and the four long bug hunts (random edits, ribbon click-through, every window, use the program) all pass. **Fuzzing at full depth: 33 targets, about three and a half hours, no finds, including five new targets for the new readers (`file_graph`, `png_doc`, `process_table`, `text_layout`, `date_text`).** Five libraries moved to their newest patch versions (`android-activity`, `kurbo`, `toml_edit`, `zip`, `zune-jpeg`; the fuzz project's lock file too), and one package that nothing needed any more (`android-properties`) left the lock file. No new library, no network code, no new entitlement.

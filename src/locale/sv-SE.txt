@@ -1616,3 +1616,10 @@ Half circle (socket)	Halvcirkel (uttag)
 Double arrow	Dubbelpil
 Cross	Kors
 Half arrow (asynchronous)	Halv pil (asynkron)
+No recent drawings yet = Inga senaste ritningar än
+Open Recent is switched off (File > Privacy) = Senaste är avstängt (Arkiv > Integritet)
+Clear Menu = Töm menyn
+Open Recent: remember the last 10 drawings I opened or saved = Senaste: kom ihåg de 10 senaste ritningarna jag öppnade eller sparade
+Clear the Open Recent list = Töm listan Senaste
+Open Recent: the last drawings you opened or saved = Senaste: de senaste ritningarna du öppnade eller sparade
+Pasted the text from the clipboard as a text box = Texten från urklipp klistrades in som en textruta

@@ -472,7 +472,9 @@ impl App {
     /// Cmd-V: a new picture from the clipboard if there is one, otherwise the shapes copied in the app.
     pub fn paste_from_clipboard(&mut self) {
         // (Tests never look at the real clipboard: whatever you last copied would change their result.)
-        let img = if cfg!(test) { None } else { arboard::Clipboard::new().and_then(|mut c| c.get_image()).ok() };
+        // Nothing has been copied anywhere since the app started: what is on the clipboard is left over from before (an old picture would otherwise be
+        // pasted into a fresh window), so only the shapes copied inside the app count.
+        let img = if cfg!(test) || self.clipboard_predates_launch() { None } else { arboard::Clipboard::new().and_then(|mut c| c.get_image()).ok() };
         if let Some(img) = img {
             let h = hash_bytes(&img.bytes);
             let internal_empty = self.clipboard.0.is_empty() && self.clipboard.1.is_empty();
@@ -487,7 +489,37 @@ impl App {
                 }
             }
         }
+        // Text copied in another app after the last copy here comes in as a text box, instead of the older shapes being pasted over it.
+        if !cfg!(test) && !self.clipboard_predates_launch() {
+            let outside = arboard::Clipboard::new().and_then(|mut c| c.get_text()).ok();
+            if outside.is_some_and(|t| self.paste_outside_text(&t)) {
+                return;
+            }
+        }
         self.paste();
+    }
+
+    /// True while the Mac's clipboard has not changed since this run started.
+    pub fn clipboard_predates_launch(&self) -> bool {
+        self.clip_count_at_launch.is_some_and(|c| crate::macwin::clipboard_change_count() == Some(c))
+    }
+
+    /// Text that is on the clipboard from somewhere else (not the words this app put there itself): a new text box in the middle of the view.
+    pub fn paste_outside_text(&mut self, text: &str) -> bool {
+        if text.trim().is_empty() || self.clip_text_ours.as_deref() == Some(text) {
+            return false;
+        }
+        let words: String = text.chars().take(5000).collect();
+        let lines = words.lines().count().clamp(1, 30) as f32;
+        let at = self.view_center_page();
+        let id = self.add_shape(ShapeKind::Text, at);
+        if let Some(s) = self.cur_mut().shape_mut(id) {
+            s.text = words;
+            s.size = vec2(260.0, 14.0 * lines + 16.0);
+        }
+        self.selection = vec![Sel::Shape(id)];
+        self.status = "Pasted the text from the clipboard as a text box".into();
+        true
     }
 
     /// Files dropped on the window: drawings open, pictures land on the page.

@@ -110,9 +110,10 @@ impl App {
             return;
         }
         if self.tabs.len() == 1 {
-            self.untitled += 1;
+            // Nothing else is open, so the fresh drawing starts the numbering over instead of counting up forever.
+            self.untitled = 1;
             let _ = self.park();
-            self.doc_name = format!("Drawing{}", self.untitled);
+            self.doc_name = "Drawing1".into();
             self.dirty = false;
             self.need_fit = true;
             return;

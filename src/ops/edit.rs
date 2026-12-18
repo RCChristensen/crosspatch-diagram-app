@@ -170,9 +170,10 @@ impl App {
         // from earlier would be pasted instead of the shapes. (The shapes themselves stay in the program's own clipboard.)
         if !cfg!(test) {
             let words = words_of_copy(&ss);
-            if let Ok(mut c) = arboard::Clipboard::new() {
-                let _ = c.set_text(words);
-            }
+            if let Ok(mut c) = arboard::Clipboard::new()
+                && c.set_text(words.clone()).is_ok() {
+                    self.clip_text_ours = Some(words);
+                }
         }
         self.clipboard = (ss, cs);
         self.paste_count = 0;

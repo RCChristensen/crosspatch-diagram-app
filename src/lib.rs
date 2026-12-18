@@ -11,6 +11,7 @@ mod appicon;
 mod tests;
 mod app;
 mod background;
+mod recent;
 mod canvas;
 mod connpoints;
 mod drawio;

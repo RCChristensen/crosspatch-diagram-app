@@ -475,3 +475,70 @@ fn a_horizontal_line_hops_over_a_vertical_one_whichever_of_the_two_was_drawn_fir
     app2.cur_mut().no_line_jumps = true;
     assert_eq!(app2.cur().connector_paths().iter().find(|p| p.0 == h2).unwrap().1.len(), 2);
 }
+
+#[test]
+fn every_handle_of_every_layout_of_two_devices_can_be_dragged_any_way_without_folding_back() {
+    // Devices side by side, stacked, diagonal in all four directions; each handle dragged in many directions.
+    let spots = [(500.0, 300.0), (500.0, 100.0), (100.0, 400.0), (100.0, 40.0), (-300.0, 300.0), (-300.0, -200.0), (-300.0, 100.0), (130.0, 300.0)];
+    let drags = [vec2(0.0, -50.0), vec2(0.0, 70.0), vec2(-40.0, 0.0), vec2(60.0, 0.0), vec2(300.0, 0.0), vec2(-300.0, 0.0), vec2(0.0, 300.0), vec2(0.0, -300.0), vec2(40.0, 40.0), vec2(-90.0, 70.0)];
+    let mut bad = Vec::new();
+    for (bx, by) in spots {
+        let mut app = app();
+        let mk = |app: &mut App, x: f32, y: f32| {
+            let id = app.doc.alloc_id();
+            let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+            s.size = vec2(80.0, 40.0);
+            app.cur_mut().shapes.push(s);
+            id
+        };
+        let (p, q) = (mk(&mut app, 100.0, 100.0), mk(&mut app, bx, by));
+        let id = app.doc.alloc_id();
+        app.cur_mut().connectors.push(Connector::new(id, End::Shape { shape: p }, End::Shape { shape: q }, Routing::RightAngle));
+        let page = app.cur().clone();
+        let (a, b) = ends_of(&page, id);
+        let bends = page.bend_points(page.connector(id).unwrap());
+        for (_, h) in page.reshape_handles(id) {
+            for d in drags {
+                let moved = reshape(Routing::RightAngle, (a, b), &bends, h, d, false, 0.0);
+                let path = with_bends(&page, moved.clone());
+                if !orthogonal(&path) || !no_backtrack(&path) {
+                    bad.push(format!("to ({bx},{by}) {h:?} {d:?}: auto {bends:?} -> {path:?}"));
+                    continue;
+                }
+                // A second drag on the result (any stretch or corner of the new route) must stay sound too.
+                let mut page2 = page.clone();
+                page2.connectors[0].waypoints = moved.clone();
+                for (_, h2) in page2.reshape_handles(id) {
+                    for d2 in [vec2(0.0, -40.0), vec2(55.0, 0.0), vec2(-70.0, 0.0), vec2(0.0, 90.0)] {
+                        let again = reshape(Routing::RightAngle, (a, b), &moved, h2, d2, false, 0.0);
+                        let path2 = with_bends(&page, again);
+                        if !orthogonal(&path2) || !no_backtrack(&path2) {
+                            bad.push(format!("to ({bx},{by}) {h:?} {d:?} then {h2:?} {d2:?}: {moved:?} -> {path2:?}"));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(bad.is_empty(), "{} bad drags, first: {}", bad.len(), bad.iter().take(40).cloned().collect::<Vec<_>>().join("\n"));
+}
+
+#[test]
+fn devices_facing_each_other_across_a_small_gap_get_a_straight_line_not_a_fold() {
+    for (bx, by) in [(100.0, 40.0), (100.0, 160.0), (200.0, 100.0), (0.0, 100.0)] {
+        let mut app = app();
+        let mk = |app: &mut App, x: f32, y: f32| {
+            let id = app.doc.alloc_id();
+            let mut s = Shape::new(id, ShapeKind::Switch, pos2(x, y));
+            s.size = vec2(80.0, 40.0);
+            app.cur_mut().shapes.push(s);
+            id
+        };
+        let (p, q) = (mk(&mut app, 100.0, 100.0), mk(&mut app, bx, by));
+        let id = app.doc.alloc_id();
+        app.cur_mut().connectors.push(Connector::new(id, End::Shape { shape: p }, End::Shape { shape: q }, Routing::RightAngle));
+        let page = app.cur().clone();
+        let path = page.connector_path(page.connector(id).unwrap());
+        assert!(orthogonal(&path) && no_backtrack(&path), "({bx},{by}): {path:?}");
+    }
+}
