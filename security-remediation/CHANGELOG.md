@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 1.0.2 (installer `dist/Diagram++-1.0.2.dmg`, tag `v1.0.2`, 2026-12-22)
+
+Security-relevant changes since 1.0.1 (the six items of the 2026-12-22 audit, `AUDIT-2026-12-22.md`; `REMAINING-ISSUES.md` items 99 and 100). **No new library, no network code, no new entitlement; one build-time setting declared (`cfg(fuzzing)`).** Every way a file comes in now runs its reader under the panic guard (stencil import, Link Data, database and infrastructure readers, picture and EMF decoding), text drawings over 64 MB, clipboard pictures over 64 million pixels and oversized settings files are refused, the developer-only command-line options and `--to-pdf` are not built into the installed app (`audit.sh` checks the signed app), and a test shows a linked picture cannot pull in the app's own files. Full check: 871 tests, clippy on the app and fuzz targets, `cargo deny`, `audit.sh`; the nine touched readers were fuzzed for two minutes each, nothing found.
+
 ## 1.0.1 (installer `dist/Diagram++-1.0.1.dmg`, tag `v1.0.1`, 2026-12-18)
 
 Security-relevant changes since 1.0.0. **No new library, no network code, no `unsafe`, no new entitlement.** Library: `cc` 1.14.0 to 1.15.0 (app and fuzz project; a build-time helper already on the build-script list). The advisory database was refreshed on 2026-12-18 and `cargo deny` is clean; `url` stays at 2.5.9, the fix for RUSTSEC-2026-0592 (no newer advisory exists for it). Program changes: a fresh start no longer treats a picture or text already on the Mac's clipboard as new (the app notes only the clipboard's change counter and reads nothing from it); File > Open Recent keeps the last 10 paths in `recent.json` in the app's own settings folder. Full check: 863 tests, language hunts, clippy on the app and fuzz targets, `cargo deny`, `audit.sh`.
