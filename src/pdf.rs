@@ -416,7 +416,7 @@ fn shape_text(cv: &mut Canvas, s: &Shape) {
 /// Picture bytes as (width, height, rgb, alpha).
 fn picture(images: &BTreeMap<String, String>, key: &str) -> Option<(u32, u32, Vec<u8>, Vec<u8>)> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(images.get(key)?).ok()?;
-    let img = if crate::emf::is_emf(&bytes) { crate::emf::render(&bytes, 1024)? } else { image::load_from_memory(&bytes).ok()?.to_rgba8() };
+    let img = if crate::emf::is_emf(&bytes) { crate::emf::render(&bytes, 1024)? } else { crate::limits::decode_picture(&bytes)?.to_rgba8() };
     let (w, h) = img.dimensions();
     let mut rgb = Vec::with_capacity((w * h * 3) as usize);
     let mut alpha = Vec::with_capacity((w * h) as usize);

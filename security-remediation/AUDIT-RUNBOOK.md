@@ -25,6 +25,7 @@ The program has **no network code of any kind** and runs in the macOS App Sandbo
 - **The signed app:** sandbox on; hardened runtime on; none of network.client, network.server, get-task-allow, a temporary exception, disabled library validation, unsigned executable memory, JIT or dyld environment variables; and an informational list of the system libraries it links (a networking library showing up is a warning; the installer's sandbox self-test, which shows connections being refused, is the proof).
 - **Sandbox self-test** (the installer runs the app with `--sandbox-selftest`): denied are the network, sending packets, Documents, Desktop, SSH keys, shell history and the unsandboxed settings folder; allowed are only its own container and temporary folder.
 
+- **Developer-only command-line options stay out of the app:** every one is inside the `#[cfg(debug_assertions)]` block in `src/lib.rs` (source check), and the signed app, when given, holds none of their messages.
 - **Test code stays out of the app:** every test module in `src/lib.rs` must be marked `#[cfg(test)]` (built only for `cargo test`), and the signed app, when given, must contain none of the test modules' names (checked with `strings`). The tests, the random-edit tests, the interface hunts and their test data are therefore never part of what is installed.
 
 ## Checked by a test (`cargo test`, so also by `./check.sh`)
@@ -37,6 +38,7 @@ The program has **no network code of any kind** and runs in the macOS App Sandbo
 - **Deleted pictures:** a picture removed from the page is not in the saved `.diagram` file or the `.vsdx` (Undo still has it in the program).
 - **Saving:** a `.vsdx` is built completely in memory, checked to be a readable archive, then moved into place in one step (permissions of the old file kept, no temporary file left behind); where the sandbox does not allow the temporary file beside the person's file it is written directly.
 - **Size and count limits:** interfaces per device (8,192), config pastes of 60,000 entries per vendor read in seconds, Project tasks (5,000), Offset corners (80), database tables (150), SVG outlines and points, spreadsheet and CSV files (64 MB), the biggest realistic device read in full.
+- **The panic guard:** every way a file comes in (File > Open, stencil import, Link Data, database and infrastructure readers, picture and EMF decoding) turns a reader panic into a message; the tests force a panic (`limits::force_reader_panics`) and check each way in (`tests/guards.rs`). Text drawings over 64 MB, a clipboard picture over 64 million pixels and oversized settings files are refused.
 - **Settings:** a damaged settings file cannot give a zero, negative or non-finite grid or snap value.
 - **Files the app keeps** (saved versions, recovery copies, print PDFs, settings, folder lists) are private to the account (0600 files, 0700 folders).
 

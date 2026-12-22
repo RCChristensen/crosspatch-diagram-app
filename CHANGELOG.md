@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## Unreleased
+
+Safety work from the 2026-12-22 security audit (nothing new to use, no new library, no network code): a damaged file can no longer close the program through stencil import, Link Data (CSV, databases, Project files), the database diagram, the infrastructure-file readers, Insert Picture, pasted or dropped pictures or exporting a drawing with an EMF picture: each now ends as a message, as File > Open already did. Text drawings (.diagram, .drawio, .xml, .vdx) over 64 MB are refused instead of using gigabytes of memory. A huge picture on the clipboard is refused instead of freezing the window. The program's own settings, recovery and version files have size limits. The developer-only command-line options are no longer in the installed program, and `--to-pdf` is gone (`--export` does the same).
+
 ## 1.0.1 (2026-12-18)
 
 Library update: `cc` 1.14.0 to 1.15.0 (app and fuzz project; no other package moved, no advisory open: `cargo deny` clean, including `url` 2.5.9).

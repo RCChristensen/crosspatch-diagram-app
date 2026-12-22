@@ -518,7 +518,7 @@ pub fn read_text(text: &str) -> Result<Document, String> {
 }
 
 pub fn read(path: &std::path::Path) -> Result<Document, String> {
-    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    let text = crate::limits::read_text_capped(path, crate::limits::MAX_TEXT_DRAWING_BYTES)?;
     read_text(&text)
 }
 

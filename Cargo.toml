@@ -21,6 +21,10 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1.0.154"
 zip = { version = "9.2.2", default-features = false, features = ["deflate"] }
 
+[lints.rust]
+# `fuzzing` is set by `cargo fuzz` (see `limits::caught_panic`).
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(fuzzing)'] }
+
 [profile.release]
 # No debug names in the shipped program (it also keeps paths on the builder's Mac out of it).
 strip = "symbols"

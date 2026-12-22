@@ -114,7 +114,7 @@ impl App {
             self.status = "Adjust Picture: the picture's data is missing".into();
             return false;
         };
-        let Ok(img) = image::load_from_memory(&bytes) else {
+        let Some(img) = crate::limits::decode_picture(&bytes) else {
             self.status = "Adjust Picture: this picture can't be read".into();
             return false;
         };

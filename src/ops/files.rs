@@ -96,32 +96,39 @@ impl App {
     /// Read a drawing file of any supported kind: the document and a note about how it was read. Only this step is guarded, so a
     /// reader that panics on a malformed file gives an error message instead of ending the program.
     pub(crate) fn load_file(p: &std::path::Path, ext: &str) -> Result<(Document, String), String> {
-        crate::limits::guard_parse(|| if ext == "vdx" || ext == "vtx" {
-            std::fs::read(p)
-                .map_err(|e| e.to_string())
-                .and_then(|b| crate::vdx::to_vsdx(&b))
-                .and_then(|z| crate::vsdx_read::read_bytes(&z))
-                .map(|v| (v.doc, format!(" {SYM_DASH} read from Visio XML 2003; saving writes a new .vsdx")))
-        } else if ext == "vsd" {
-            std::fs::read(p).map_err(|e| e.to_string()).and_then(|b| crate::vss_convert::convert(&b)).map(|v| {
-                let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
-                (v.doc, format!("{note} {SYM_DASH} read from the older Visio format; saving writes a new .vsdx"))
-            })
-        } else if ext == "drawio" || (ext == "xml" && std::fs::read_to_string(p).is_ok_and(|t| crate::drawio::looks_like_drawio(&t))) {
-            crate::drawio::read(p).map(|d| (d, format!(" {SYM_DASH} imported from draw.io; saving writes a new .vsdx")))
-        } else if ext == "png" {
-            // A picture exported with "Include the drawing in the PNG": the drawing comes back out of it.
-            std::fs::read(p).map_err(|e| e.to_string()).and_then(|b| crate::pngdoc::unpack(&b)).map(|d| (d, format!(" {SYM_DASH} the drawing was inside this picture; saving asks where to write it")))
-        } else if matches!(ext, "vsdx" | "vsdm" | "vstx" | "vstm") {
-            crate::vsdx_read::read(p).map(|v| {
-                let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
-                (v.doc, note)
-            })
-        } else {
-            std::fs::read_to_string(p)
-                .map_err(|e| e.to_string())
-                .and_then(|s| serde_json::from_str::<Document>(&s).map_err(|e| e.to_string()))
-                .map(|d| (d, String::new()))
+        crate::limits::guard_parse(|| {
+            // The text formats (.diagram, .drawio, .xml, .vdx, .vtx) are read whole and then built into a tree several times their size, so they have a
+            // lower limit (`MAX_TEXT_DRAWING_BYTES`) than the packed formats. A .xml file is read once: the same text is checked for draw.io and then read.
+            let xml_text = if ext == "xml" { crate::limits::read_text_capped(p, crate::limits::MAX_TEXT_DRAWING_BYTES).ok() } else { None };
+            if ext == "vdx" || ext == "vtx" {
+                crate::limits::read_file_capped(p, crate::limits::MAX_TEXT_DRAWING_BYTES)
+                    .and_then(|b| crate::vdx::to_vsdx(&b))
+                    .and_then(|z| crate::vsdx_read::read_bytes(&z))
+                    .map(|v| (v.doc, format!(" {SYM_DASH} read from Visio XML 2003; saving writes a new .vsdx")))
+            } else if ext == "vsd" {
+                std::fs::read(p).map_err(|e| e.to_string()).and_then(|b| crate::vss_convert::convert(&b)).map(|v| {
+                    let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
+                    (v.doc, format!("{note} {SYM_DASH} read from the older Visio format; saving writes a new .vsdx"))
+                })
+            } else if ext == "drawio" || xml_text.as_deref().is_some_and(crate::drawio::looks_like_drawio) {
+                match &xml_text {
+                    Some(text) => crate::drawio::read_text(text),
+                    None => crate::drawio::read(p),
+                }
+                .map(|d| (d, format!(" {SYM_DASH} imported from draw.io; saving writes a new .vsdx")))
+            } else if ext == "png" {
+                // A picture exported with "Include the drawing in the PNG": the drawing comes back out of it.
+                std::fs::read(p).map_err(|e| e.to_string()).and_then(|b| crate::pngdoc::unpack(&b)).map(|d| (d, format!(" {SYM_DASH} the drawing was inside this picture; saving asks where to write it")))
+            } else if matches!(ext, "vsdx" | "vsdm" | "vstx" | "vstm") {
+                crate::vsdx_read::read(p).map(|v| {
+                    let note = if v.skipped_pictures > 0 { format!(" ({} picture(s) in a format that can't be shown yet)", v.skipped_pictures) } else { String::new() };
+                    (v.doc, note)
+                })
+            } else {
+                crate::limits::read_text_capped(p, crate::limits::MAX_TEXT_DRAWING_BYTES)
+                    .and_then(|s| serde_json::from_str::<Document>(&s).map_err(|e| e.to_string()))
+                    .map(|d| (d, String::new()))
+            }
         })
     }
 
@@ -408,7 +415,7 @@ impl App {
                 if crate::emf::is_emf(&b) {
                     crate::emf::render(&b, 512)
                 } else {
-                    image::load_from_memory(&b).ok().map(|i| if i.width().max(i.height()) > 1024 { i.thumbnail(1024, 1024) } else { i }.to_rgba8())
+                    crate::limits::decode_picture(&b).map(|i| if i.width().max(i.height()) > 1024 { i.thumbnail(1024, 1024) } else { i }.to_rgba8())
                 }
             });
             match img {

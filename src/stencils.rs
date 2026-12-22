@@ -72,7 +72,7 @@ fn load_from(dirs: &[PathBuf]) -> (Vec<CustomStencil>, Vec<String>) {
             if !path.extension().is_some_and(|x| x == "json") {
                 continue;
             }
-            match std::fs::read_to_string(&path).ok().and_then(|t| serde_json::from_str::<CustomStencil>(&t).ok()) {
+            match crate::limits::read_text_capped(&path, crate::limits::MAX_ARCHIVE_INPUT_BYTES).ok().and_then(|t| serde_json::from_str::<CustomStencil>(&t).ok()) {
                 Some(mut st) => {
                     // A copy saved before version stamps were left out of imports (see `vsdx_read::is_version_stamp`) loses them here.
                     st.items.retain(|i| !crate::vsdx_read::is_version_stamp(&i.name));
@@ -156,7 +156,7 @@ pub(crate) fn picture_item(path: &Path, raw: Vec<u8>) -> Option<StencilItem> {
     } else {
         raw
     };
-    let img = image::load_from_memory(&bytes).ok()?;
+    let img = crate::limits::decode_picture(&bytes)?;
     let (w, h) = (img.width().max(1) as f32, img.height().max(1) as f32);
     let key = vsdx_read::image_key(&bytes);
     let mut s = Shape::new(0, ShapeKind::Custom, Pos2::ZERO);
@@ -379,14 +379,14 @@ fn import_sources(sources: Vec<(PathBuf, Vec<u8>)>, bundled: bool) -> (Vec<Custo
         };
         if VISIO.contains(&ext.as_str()) {
             let stem = f.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-            match vsdx_read::read_bytes(&bytes) {
+            match crate::limits::guard_parse(|| vsdx_read::read_bytes(&bytes)) {
                 Ok(v) if !v.masters.is_empty() => out.push(CustomStencil { name: named(if bundled { clean_name(&stem) } else { pretty_name(f) }), items: v.masters, bundled: false }),
                 Ok(_) => problems.push(format!("{} has no shapes", pretty_name(f))),
                 Err(e) => problems.push(format!("{}: {e}", pretty_name(f))),
             }
         } else if ext == "vsx" {
             // Visio XML 2003 stencil.
-            match crate::vdx::to_vsdx(&bytes).and_then(|z| vsdx_read::read_bytes(&z)) {
+            match crate::limits::guard_parse(|| crate::vdx::to_vsdx(&bytes).and_then(|z| vsdx_read::read_bytes(&z))) {
                 Ok(v) if !v.masters.is_empty() => out.push(CustomStencil { name: named(pretty_name(f)), items: v.masters, bundled: false }),
                 Ok(_) => problems.push(format!("{} has no shapes", pretty_name(f))),
                 Err(e) => problems.push(format!("{}: {e}", pretty_name(f))),
@@ -394,7 +394,7 @@ fn import_sources(sources: Vec<(PathBuf, Vec<u8>)>, bundled: bool) -> (Vec<Custo
         } else if ext == "vss" || ext == "vst" || ext == "vsd" {
             // Old binary Visio stencils (Visio 2003-2010 format).
             let stem = f.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
-            match crate::vss_convert::convert(&bytes) {
+            match crate::limits::guard_parse(|| crate::vss_convert::convert(&bytes)) {
                 Ok(v) if !v.masters.is_empty() => out.push(CustomStencil { name: named(if bundled { clean_name(&stem) } else { pretty_name(f) }), items: v.masters, bundled: false }),
                 Ok(_) if ext == "vsd" => {}
                 Ok(_) => problems.push(format!("{} has no shapes", pretty_name(f))),

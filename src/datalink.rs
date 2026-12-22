@@ -452,6 +452,11 @@ fn first_sheet<R: calamine::Reader<std::io::Cursor<Vec<u8>>>>(opened: Result<R, 
 
 /// Headers and rows of a spreadsheet, or of one table (the first when `table` is empty) of a database file.
 pub fn read_table_in(path: &std::path::Path, table: &str) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
+    // Every reader behind this (CSV, database, Project XML, the spreadsheet library) runs under the guard: a file that makes one panic gives a message.
+    crate::limits::guard_parse(|| read_table_unguarded(path, table))
+}
+
+fn read_table_unguarded(path: &std::path::Path, table: &str) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
     if crate::sqlite::looks_like_sqlite(path) {
         return crate::sqlite::read_table(path, Some(table).filter(|t| !t.is_empty()));
     }

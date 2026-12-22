@@ -662,6 +662,11 @@ pub fn read_tree(y: &Y) -> Result<Graph, String> {
 
 /// Read a file into a graph, going by its name and what is in it.
 pub fn read_file(path: &std::path::Path) -> Result<Graph, String> {
+    // The readers for each kind of file run under the guard: a file that makes one panic gives a message instead of ending the program.
+    crate::limits::guard_parse(|| read_file_unguarded(path))
+}
+
+fn read_file_unguarded(path: &std::path::Path) -> Result<Graph, String> {
     let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
     if !meta.is_file() || meta.len() > MAX_FILE_BYTES {
         return Err(format!("not a file of a sensible size (up to {} MB)", MAX_FILE_BYTES / (1024 * 1024)));

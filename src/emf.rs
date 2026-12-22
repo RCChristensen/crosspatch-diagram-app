@@ -368,8 +368,12 @@ fn pen_style(style: u32, width: f32, color: [u8; 3], geometric: bool) -> Pen {
     Pen { color: if style & 0xf == 5 { None } else { Some(color) }, width, cosmetic: !geometric && width <= 1.0, cap, join }
 }
 
-/// Render an EMF into an RGBA picture whose longest side is at most `max_px`.
+/// Render an EMF into an RGBA picture whose longest side is at most `max_px`. (A panic inside the renderer, on a damaged picture, gives `None`.)
 pub fn render(data: &[u8], max_px: u32) -> Option<image::RgbaImage> {
+    crate::limits::guard_value(|| render_unguarded(data, max_px))
+}
+
+fn render_unguarded(data: &[u8], max_px: u32) -> Option<image::RgbaImage> {
     if !is_emf(data) {
         return None;
     }
@@ -794,5 +798,8 @@ mod tests {
         let img = render(&d, 100).unwrap();
         assert_eq!(img.get_pixel(50, 40).0, [255, 0, 0, 255]);
         assert_eq!(img.get_pixel(5, 95).0[3], 0, "outside stays transparent");
+        // A panic inside the renderer (a damaged picture) is caught: that one picture is skipped, the program goes on.
+        let _forced = crate::limits::force_reader_panics();
+        assert!(render(&d, 100).is_none());
     }
 }

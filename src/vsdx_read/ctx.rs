@@ -245,7 +245,7 @@ impl Ctx {
             self.skipped += 1;
             return "missing".into();
         };
-        if !crate::emf::is_emf(bytes) && image::load_from_memory(bytes).is_err() {
+        if !crate::emf::is_emf(bytes) && crate::limits::decode_picture(bytes).is_none() {
             // WMF and other odd formats can't be shown yet.
             self.skipped += 1;
             return "unsupported".into();

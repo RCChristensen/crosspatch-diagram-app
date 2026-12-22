@@ -79,7 +79,7 @@ pub fn scan(dir: &Path, session: &str) -> Vec<Found> {
             let _ = std::fs::remove_file(&p);
             continue;
         }
-        match std::fs::read(&p).ok().and_then(|b| serde_json::from_slice::<Snapshot>(&b).ok()) {
+        match crate::limits::read_file_capped(&p, crate::limits::MAX_ARCHIVE_INPUT_BYTES).ok().and_then(|b| serde_json::from_slice::<Snapshot>(&b).ok()) {
             Some(s) => {
                 // Past 14 days a copy is not deleted silently: it is shown with a warning, so there is still a chance
                 // to recover it.

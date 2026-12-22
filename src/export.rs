@@ -597,7 +597,7 @@ fn picture_png(images: &BTreeMap<String, String>, key: &str) -> Option<String> {
     if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
         return Some(b64.encode(&bytes));
     }
-    let img = if crate::emf::is_emf(&bytes) { crate::emf::render(&bytes, 1024)? } else { image::load_from_memory(&bytes).ok()?.to_rgba8() };
+    let img = if crate::emf::is_emf(&bytes) { crate::emf::render(&bytes, 1024)? } else { crate::limits::decode_picture(&bytes)?.to_rgba8() };
     let mut out = std::io::Cursor::new(Vec::new());
     img.write_to(&mut out, image::ImageFormat::Png).ok()?;
     Some(b64.encode(out.into_inner()))

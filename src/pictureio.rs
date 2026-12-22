@@ -476,6 +476,11 @@ impl App {
         // pasted into a fresh window), so only the shapes copied inside the app count.
         let img = if cfg!(test) || self.clipboard_predates_launch() { None } else { arboard::Clipboard::new().and_then(|mut c| c.get_image()).ok() };
         if let Some(img) = img {
+            // A picture of tens of millions of pixels would take gigabytes to re-encode and could freeze the window: it is refused, not pasted.
+            if crate::limits::clipboard_picture_too_big(img.width, img.height) {
+                self.status = format!("The picture on the clipboard is too large to paste (more than {} million pixels)", crate::limits::MAX_CLIPBOARD_PIXELS / 1_000_000);
+                return;
+            }
             let h = hash_bytes(&img.bytes);
             let internal_empty = self.clipboard.0.is_empty() && self.clipboard.1.is_empty();
             if self.clip_image_seen != Some(h) || internal_empty {
@@ -569,7 +574,7 @@ fn image_pixels(doc: &Document, s: &Shape) -> Option<egui::Vec2> {
     use base64::Engine;
     let key = &s.images.first()?.key;
     let bytes = base64::engine::general_purpose::STANDARD.decode(doc.images.get(key)?).ok()?;
-    let img = image::load_from_memory(&bytes).ok()?;
+    let img = crate::limits::decode_picture(&bytes)?;
     Some(vec2(img.width() as f32, img.height() as f32))
 }
 

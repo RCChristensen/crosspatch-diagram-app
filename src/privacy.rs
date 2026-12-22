@@ -162,7 +162,7 @@ impl Privacy {
 
     pub fn load() -> Self {
         let path = Self::default_path();
-        let mut p: Privacy = path.as_ref().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|t| Self::from_json(&t)).unwrap_or_default();
+        let mut p: Privacy = path.as_ref().and_then(|p| crate::limits::read_text_capped(p, crate::limits::MAX_SETTINGS_BYTES).ok()).and_then(|t| Self::from_json(&t)).unwrap_or_default();
         p.path = path;
         p
     }

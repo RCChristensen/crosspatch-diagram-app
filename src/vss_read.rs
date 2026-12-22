@@ -17,6 +17,7 @@ pub struct Pointer {
 pub struct Chunk {
     pub typ: u32,
     pub id: u32,
+    #[cfg_attr(not(debug_assertions), allow(dead_code))] // read only by the development-only diagnostics
     pub level: u16,
     pub data: Vec<u8>,
 }
@@ -103,6 +104,7 @@ fn read_pointer(d: &[u8], o: usize) -> Pointer {
 }
 
 pub struct File {
+    #[cfg_attr(not(debug_assertions), allow(dead_code))] // read only by the development-only diagnostics
     pub version: u8,
     pub root: Node,
 }
@@ -246,6 +248,7 @@ pub fn parse(bytes: &[u8]) -> Result<File, String> {
 }
 
 /// Text summary of the stream tree, for diagnostics.
+#[cfg_attr(not(debug_assertions), allow(dead_code))] // used only by the development-only `--vss-dump`
 pub fn dump(n: &Node, depth: usize, out: &mut String) {
     use std::fmt::Write;
     let mut kinds: std::collections::BTreeMap<u32, usize> = Default::default();

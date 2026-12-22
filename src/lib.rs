@@ -153,119 +153,103 @@ use eframe::egui;
 /// The program: the command-line diagnostics, or the window.
 pub fn run() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
-    // Diagnostics: draw an EMF picture to a PNG.
-    if args.get(1).map(|a| a == "--emf-to-png").unwrap_or(false) && args.len() >= 4 {
-        let data = std::fs::read(&args[2]).unwrap_or_default();
-        match emf::render(&data, 512) {
-            Some(img) => {
-                // Flatten onto dark gray so light artwork is easy to judge.
-                let mut bg = image::RgbaImage::from_pixel(img.width(), img.height(), image::Rgba([60, 60, 70, 255]));
-                image::imageops::overlay(&mut bg, &img, 0, 0);
-                let _ = bg.save(&args[3]);
-                println!("ok {}x{}", img.width(), img.height());
-            }
-            None => println!("not an EMF"),
-        }
-        return Ok(());
-    }
-    // Diagnostics: structure of an old binary Visio file.
-    if args.get(1).map(|a| a == "--vss-dump").unwrap_or(false) && args.len() >= 3 {
-        let bytes = std::fs::read(&args[2]).unwrap_or_default();
-        match vss_read::parse(&bytes) {
-            Ok(f) => {
-                let mut s = String::new();
-                vss_read::dump(&f.root, 0, &mut s);
-                println!("version {}\n{s}", f.version);
-            }
-            Err(e) => println!("error {e}"),
-        }
-        return Ok(());
-    }
-    // Diagnostics: convert an old stencil and lay its shapes out on a sheet (saved as a .diagram file).
-    if args.get(1).map(|a| a == "--vss-sheet").unwrap_or(false) && args.len() >= 4 {
-        let bytes = std::fs::read(&args[2]).unwrap_or_default();
-        match vss_convert::convert(&bytes) {
-            Ok(c) => {
-                println!("{} shapes, {} pictures not shown, {} pages", c.masters.len(), c.skipped_pictures, c.doc.pages.len());
-                let mut doc = model::Document::blank();
-                doc.pages[0].custom_size = Some(egui::vec2(17.0, 11.0) * model::PX_PER_INCH);
-                let (mut x, mut y, mut row_h) = (40.0f32, 40.0f32, 0.0f32);
-                for m in c.masters.iter().take(60) {
-                    println!("  {} ({} outlines, {} pictures)", m.name, m.shape.paths.len(), m.shape.images.len());
-                    let mut s = m.shape.clone();
-                    let k = (200.0 / s.size.x.max(s.size.y)).min(1.0);
-                    s.size *= k;
-                    if x + s.size.x > 1600.0 {
-                        x = 40.0;
-                        y += row_h + 40.0;
-                        row_h = 0.0;
-                    }
-                    s.center = egui::pos2(x + s.size.x / 2.0, y + s.size.y / 2.0);
-                    s.text = m.name.chars().take(24).collect();
-                    s.text_below = true;
-                    s.id = doc.alloc_id();
-                    doc.images.extend(m.images.clone());
-                    doc.pages[0].shapes.push(s);
-                    x += 220.0f32.max(0.0) ;
-                    row_h = row_h.max(200.0);
-                }
-                let _ = std::fs::write(&args[3], serde_json::to_string(&doc).unwrap_or_default());
-            }
-            Err(e) => println!("error {e}"),
-        }
-        return Ok(());
-    }
     // Export a drawing to PDF, PNG, SVG, a Visio or draw.io file and more from the command line, with no window.
     if args.get(1).map(|a| a == "--export").unwrap_or(false) {
         std::process::exit(cli::export(&args[2..]));
     }
-    // Export a drawing (.diagram or .vsdx) to PDF from the command line.
-    if args.get(1).map(|a| a == "--to-pdf").unwrap_or(false) && args.len() >= 4 {
-        let src = std::path::Path::new(&args[2]);
-        let doc = if src.extension().is_some_and(|e| e == "vsd") {
-            std::fs::read(src).map_err(|e| e.to_string()).and_then(|b| vss_convert::convert(&b)).map(|v| {
-                for p in &v.doc.pages {
-                    println!("page {:?}: {} shapes, size {:?}", p.name, p.shapes.len(), p.size());
+    // Developer diagnostics (picture, stencil and old-Visio-format dumps). They read files without the size checks and guards the program uses, so they are
+    // built only into development builds, never into the installed app (`audit.sh` checks the signed app does not contain them).
+    #[cfg(debug_assertions)]
+    {
+        // Diagnostics: draw an EMF picture to a PNG.
+        if args.get(1).map(|a| a == "--emf-to-png").unwrap_or(false) && args.len() >= 4 {
+            let data = std::fs::read(&args[2]).unwrap_or_default();
+            match emf::render(&data, 512) {
+                Some(img) => {
+                    // Flatten onto dark gray so light artwork is easy to judge.
+                    let mut bg = image::RgbaImage::from_pixel(img.width(), img.height(), image::Rgba([60, 60, 70, 255]));
+                    image::imageops::overlay(&mut bg, &img, 0, 0);
+                    let _ = bg.save(&args[3]);
+                    println!("ok {}x{}", img.width(), img.height());
                 }
-                v.doc
-            })
-        } else if src.extension().is_some_and(|e| e == "vsdx") {
-            vsdx_read::read(src).map(|v| v.doc)
-        } else {
-            std::fs::read_to_string(src).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str::<model::Document>(&s).map_err(|e| e.to_string()))
-        };
-        match doc.and_then(|d| pdf::write(&d, std::path::Path::new(&args[3]))) {
-            Ok(()) => println!("ok"),
-            Err(e) => println!("error {e}"),
-        }
-        return Ok(());
-    }
-    // Diagnostics: list the built-in stencils and how long they take to load.
-    if args.get(1).map(|a| a == "--bundled-report").unwrap_or(false) {
-        let t = std::time::Instant::now();
-        let b = stencils::bundled();
-        for s in &b {
-            let pics: usize = s.items.iter().map(|i| i.shape.images.len()).sum();
-            let bad: usize = s.items.iter().map(|i| i.shape.images.iter().filter(|p| p.key == "unsupported").count()).sum();
-            println!("{:4} shapes {:4} pictures {:3} not shown  {}", s.items.len(), pics, bad, s.name);
-        }
-        println!("{} stencils in {:.2}s", b.len(), t.elapsed().as_secs_f32());
-        return Ok(());
-    }
-    // Diagnostics: how stencil files convert (shapes, pictures that can't be shown).
-    if args.get(1).map(|a| a == "--stencil-report").unwrap_or(false) {
-        for p in &args[2..] {
-            match vsdx_read::read(std::path::Path::new(p)) {
-                Ok(v) => {
-                    let pics: usize = v.masters.iter().map(|m| m.shape.images.len()).sum();
-                    let unsupported: usize = v.masters.iter().map(|m| m.shape.images.iter().filter(|i| i.key == "unsupported" || i.key == "missing").count()).sum();
-                    let paths: usize = v.masters.iter().map(|m| m.shape.paths.len()).sum();
-                    println!("{p}: {} shapes, {paths} outlines, {pics} pictures ({unsupported} not shown)", v.masters.len());
-                }
-                Err(e) => println!("{p}: error {e}"),
+                None => println!("not an EMF"),
             }
+            return Ok(());
         }
-        return Ok(());
+        // Diagnostics: structure of an old binary Visio file.
+        if args.get(1).map(|a| a == "--vss-dump").unwrap_or(false) && args.len() >= 3 {
+            let bytes = std::fs::read(&args[2]).unwrap_or_default();
+            match vss_read::parse(&bytes) {
+                Ok(f) => {
+                    let mut s = String::new();
+                    vss_read::dump(&f.root, 0, &mut s);
+                    println!("version {}\n{s}", f.version);
+                }
+                Err(e) => println!("error {e}"),
+            }
+            return Ok(());
+        }
+        // Diagnostics: convert an old stencil and lay its shapes out on a sheet (saved as a .diagram file).
+        if args.get(1).map(|a| a == "--vss-sheet").unwrap_or(false) && args.len() >= 4 {
+            let bytes = std::fs::read(&args[2]).unwrap_or_default();
+            match vss_convert::convert(&bytes) {
+                Ok(c) => {
+                    println!("{} shapes, {} pictures not shown, {} pages", c.masters.len(), c.skipped_pictures, c.doc.pages.len());
+                    let mut doc = model::Document::blank();
+                    doc.pages[0].custom_size = Some(egui::vec2(17.0, 11.0) * model::PX_PER_INCH);
+                    let (mut x, mut y, mut row_h) = (40.0f32, 40.0f32, 0.0f32);
+                    for m in c.masters.iter().take(60) {
+                        println!("  {} ({} outlines, {} pictures)", m.name, m.shape.paths.len(), m.shape.images.len());
+                        let mut s = m.shape.clone();
+                        let k = (200.0 / s.size.x.max(s.size.y)).min(1.0);
+                        s.size *= k;
+                        if x + s.size.x > 1600.0 {
+                            x = 40.0;
+                            y += row_h + 40.0;
+                            row_h = 0.0;
+                        }
+                        s.center = egui::pos2(x + s.size.x / 2.0, y + s.size.y / 2.0);
+                        s.text = m.name.chars().take(24).collect();
+                        s.text_below = true;
+                        s.id = doc.alloc_id();
+                        doc.images.extend(m.images.clone());
+                        doc.pages[0].shapes.push(s);
+                        x += 220.0f32.max(0.0) ;
+                        row_h = row_h.max(200.0);
+                    }
+                    let _ = std::fs::write(&args[3], serde_json::to_string(&doc).unwrap_or_default());
+                }
+                Err(e) => println!("error {e}"),
+            }
+            return Ok(());
+        }
+        // Diagnostics: list the built-in stencils and how long they take to load.
+        if args.get(1).map(|a| a == "--bundled-report").unwrap_or(false) {
+            let t = std::time::Instant::now();
+            let b = stencils::bundled();
+            for s in &b {
+                let pics: usize = s.items.iter().map(|i| i.shape.images.len()).sum();
+                let bad: usize = s.items.iter().map(|i| i.shape.images.iter().filter(|p| p.key == "unsupported").count()).sum();
+                println!("{:4} shapes {:4} pictures {:3} not shown  {}", s.items.len(), pics, bad, s.name);
+            }
+            println!("{} stencils in {:.2}s", b.len(), t.elapsed().as_secs_f32());
+            return Ok(());
+        }
+        // Diagnostics: how stencil files convert (shapes, pictures that can't be shown).
+        if args.get(1).map(|a| a == "--stencil-report").unwrap_or(false) {
+            for p in &args[2..] {
+                match vsdx_read::read(std::path::Path::new(p)) {
+                    Ok(v) => {
+                        let pics: usize = v.masters.iter().map(|m| m.shape.images.len()).sum();
+                        let unsupported: usize = v.masters.iter().map(|m| m.shape.images.iter().filter(|i| i.key == "unsupported" || i.key == "missing").count()).sum();
+                        let paths: usize = v.masters.iter().map(|m| m.shape.paths.len()).sum();
+                        println!("{p}: {} shapes, {paths} outlines, {pics} pictures ({unsupported} not shown)", v.masters.len());
+                    }
+                    Err(e) => println!("{p}: error {e}"),
+                }
+            }
+            return Ok(());
+        }
     }
     // Prints what the App Sandbox allows and refuses, from inside the running program; exit code 1 if anything is wrong.
     if args.iter().any(|a| a == "--sandbox-selftest") {

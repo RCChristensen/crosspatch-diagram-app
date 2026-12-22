@@ -332,7 +332,7 @@ struct Ctx {
 
 impl Ctx {
     fn picture_key(&mut self, data: &[u8]) -> String {
-        let bytes: Option<Vec<u8>> = if crate::emf::is_emf(data) || image::load_from_memory(data).is_ok() {
+        let bytes: Option<Vec<u8>> = if crate::emf::is_emf(data) || crate::limits::decode_picture(data).is_some() {
             Some(data.to_vec())
         } else if matches!(u32_at(data, 0), 40 | 108 | 124) {
             crate::emf::dib_to_png(data)

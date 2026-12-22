@@ -252,13 +252,99 @@ pub fn take_nesting_cut() -> bool {
 /// an error with the panic's message, so opening a bad file shows a message instead of ending the app. (A stack overflow
 /// cannot be caught: the depth caps in the readers are what stop those.)
 pub fn guard_parse<T>(f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)) {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        #[cfg(test)]
+        forced_panic_point();
+        f()
+    })) {
         Ok(r) => r,
+        Err(payload) => Err(caught_panic(payload)),
+    }
+}
+
+/// The same guard for a reader that answers "nothing" instead of an error (a picture decoder, an EMF renderer): a panic inside it
+/// gives `None`, so that one picture is skipped instead of the program ending.
+pub fn guard_value<T>(f: impl FnOnce() -> Option<T>) -> Option<T> {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        #[cfg(test)]
+        forced_panic_point();
+        f()
+    })) {
+        Ok(v) => v,
         Err(payload) => {
-            let what = payload.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| payload.downcast_ref::<String>().cloned()).unwrap_or_else(|| "an unexpected error".into());
-            Err(format!("the reader failed on this file ({what})"))
+            let _ = caught_panic(payload);
+            None
         }
     }
+}
+
+/// What a caught panic becomes: a message for the person. In the fuzzing builds (`cfg(fuzzing)`, set by `cargo fuzz`) the panic is passed on instead,
+/// because a panic is exactly what the fuzzer is looking for, whatever the guard would have done with it in the program.
+fn caught_panic(payload: Box<dyn std::any::Any + Send>) -> String {
+    #[cfg(fuzzing)]
+    std::panic::resume_unwind(payload);
+    #[cfg(not(fuzzing))]
+    {
+        let what = payload.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| payload.downcast_ref::<String>().cloned()).unwrap_or_else(|| "an unexpected error".into());
+        format!("the reader failed on this file ({what})")
+    }
+}
+
+/// Decode a picture file's bytes under the guard (the image library is someone else's code).
+pub fn decode_picture(bytes: &[u8]) -> Option<image::DynamicImage> {
+    guard_value(|| image::load_from_memory(bytes).ok())
+}
+
+#[cfg(test)]
+thread_local! {
+    static FORCE_READER_PANIC: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+#[cfg(test)]
+fn forced_panic_point() {
+    if FORCE_READER_PANIC.with(|c| c.get()) {
+        panic!("forced by a test");
+    }
+}
+
+/// Tests only: while the returned value lives, every guarded reader on this thread panics at once, which proves the guard is there.
+#[cfg(test)]
+pub fn force_reader_panics() -> impl Drop {
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            FORCE_READER_PANIC.with(|c| c.set(false));
+        }
+    }
+    FORCE_READER_PANIC.with(|c| c.set(true));
+    Reset
+}
+
+/// The largest text drawing (.diagram, .drawio, .xml, .vdx, .vtx) that is opened. Text is read whole and parsed into a tree several times its own
+/// size, so it gets a lower limit than the packed formats; real drawings are a few megabytes.
+pub const MAX_TEXT_DRAWING_BYTES: u64 = 64 * 1024 * 1024;
+/// The largest settings file the app reads back (its own small files: settings, stencil folders, saved stencils).
+pub const MAX_SETTINGS_BYTES: u64 = 8 * 1024 * 1024;
+/// The most pixels of a picture taken from the clipboard (an 8K screen is 33 million).
+pub const MAX_CLIPBOARD_PIXELS: usize = 64_000_000;
+
+/// Is a picture of this size on the clipboard too large to take (its pixels, as the clipboard reports them)?
+pub fn clipboard_picture_too_big(width: usize, height: usize) -> bool {
+    width.saturating_mul(height) > MAX_CLIPBOARD_PIXELS
+}
+
+/// Read a file whole, unless it is larger than `cap` bytes (checked by its size and again while reading, in case it grows).
+pub fn read_file_capped(path: &std::path::Path, cap: u64) -> Result<Vec<u8>, String> {
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    if file.metadata().is_ok_and(|m| m.len() > cap) {
+        return Err(format!("the file is larger than {} MB", cap / (1024 * 1024)));
+    }
+    read_capped(file, cap)
+}
+
+/// The same for text; a file that is not text is an error.
+pub fn read_text_capped(path: &std::path::Path, cap: u64) -> Result<String, String> {
+    String::from_utf8(read_file_capped(path, cap)?).map_err(|_| "the file is not text".to_string())
 }
 
 

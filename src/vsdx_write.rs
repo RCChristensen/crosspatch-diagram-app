@@ -438,7 +438,7 @@ impl Media {
         } else if bytes.starts_with(&[0xFF, 0xD8]) {
             (bytes, "jpeg")
         } else {
-            let img = image::load_from_memory(&bytes).ok()?;
+            let img = crate::limits::decode_picture(&bytes)?;
             let mut out = std::io::Cursor::new(Vec::new());
             img.write_to(&mut out, image::ImageFormat::Png).ok()?;
             (out.into_inner(), "png")

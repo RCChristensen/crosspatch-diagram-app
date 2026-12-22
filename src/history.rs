@@ -129,7 +129,7 @@ pub fn list(root: &Path, file: &Path) -> Vec<Version> {
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().to_string();
             let id: u64 = name.strip_prefix("v-")?.strip_suffix(".meta")?.parse().ok()?;
-            let m: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(e.path()).ok()?).ok()?;
+            let m: serde_json::Value = serde_json::from_str(&crate::limits::read_text_capped(&e.path(), crate::limits::MAX_SETTINGS_BYTES).ok()?).ok()?;
             Some(Version {
                 id,
                 saved: m["saved"].as_str().unwrap_or("").to_string(),
@@ -146,7 +146,7 @@ pub fn list(root: &Path, file: &Path) -> Vec<Version> {
 }
 
 pub fn load(v: &Version) -> Result<Document, String> {
-    let packed = std::fs::read(v.folder.join(format!("v-{}.z", v.id))).map_err(|e| e.to_string())?;
+    let packed = crate::limits::read_file_capped(&v.folder.join(format!("v-{}.z", v.id)), crate::limits::MAX_ARCHIVE_INPUT_BYTES)?;
     let json = miniz_oxide::inflate::decompress_to_vec_with_limit(&packed, crate::limits::MAX_PART_BYTES as usize).map_err(|_| "this version is damaged".to_string())?;
     let mut doc: Document = serde_json::from_slice(&json).map_err(|e| e.to_string())?;
     crate::pagelinks::sanitize_links(&mut doc);

@@ -93,6 +93,18 @@ if [ -d "$APP" ] && command -v strings > /dev/null 2>&1; then
     if [ -z "$leaked" ]; then ok "the built app contains none of the test modules"; else bad "the built app contains test code:"; echo "$leaked" | sed 's/^/        /' >&2; fi
 fi
 
+# 4d. Developer-only command-line options (picture, stencil and old-Visio-format dumps) read files without the size checks and panic guards, so they
+#     exist only in development builds: in src/lib.rs every one of them sits inside the #[cfg(debug_assertions)] block, and an app given on the
+#     command line (the installer does) must not contain their messages. (The option names themselves are not searched for: the compiler turns the
+#     comparison into inline byte checks, so the names never appear in the binary as text; "not an EMF" and "pictures not shown" are printed only by them.)
+DEVOPTS='not an EMF|pictures not shown'
+outside=$(awk '/#\[cfg\(debug_assertions\)\]/ { gated = 1 } /Prints what the App Sandbox allows/ { gated = 0 } !gated && /"--(emf-to-png|vss-dump|vss-sheet|to-pdf|bundled-report|stencil-report)"/ { print FILENAME ":" FNR ": " $0 }' src/lib.rs)
+if [ -z "$outside" ]; then ok "the developer-only command-line options are built into development builds only"; else bad "a developer-only command-line option is outside the #[cfg(debug_assertions)] block in src/lib.rs:"; echo "$outside" | sed 's/^/        /' >&2; fi
+if [ -n "${1:-}" ] && [ -d "$APP" ] && command -v strings > /dev/null 2>&1; then
+    devleak=$(strings "$APP/Contents/MacOS/"* 2>/dev/null | grep -E "$DEVOPTS" | head -3 || true)
+    if [ -z "$devleak" ]; then ok "the built app contains none of the developer-only command-line options (their messages are not in it)"; else bad "the built app contains developer-only options:"; echo "$devleak" | sed 's/^/        /' >&2; fi
+fi
+
 # 5. The signed app.
 if [ -d "$APP" ]; then
     ents=$(codesign -d --entitlements - "$APP" 2>/dev/null | tr -d '\0')

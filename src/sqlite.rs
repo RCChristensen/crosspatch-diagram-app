@@ -350,16 +350,17 @@ fn columns(sql: &str) -> (Vec<String>, Option<usize>) {
 /// Tables of a database file.
 /// The tables of a database file with their columns and foreign keys.
 pub fn erd_tables(path: &Path) -> Result<Vec<crate::erd::Table>, String> {
-    Db::open(path)?.erd_tables()
+    crate::limits::guard_parse(|| Db::open(path)?.erd_tables())
 }
 
+/// The table names of a database file.
 pub fn tables(path: &Path) -> Result<Vec<String>, String> {
-    Db::open(path)?.tables()
+    crate::limits::guard_parse(|| Db::open(path)?.tables())
 }
 
 /// Headers and rows of one table of a database file.
 pub fn read_table(path: &Path, table: Option<&str>) -> Result<(Vec<String>, Vec<Vec<String>>), String> {
-    Db::open(path)?.read(table)
+    crate::limits::guard_parse(|| Db::open(path)?.read(table))
 }
 
 #[cfg(test)]
