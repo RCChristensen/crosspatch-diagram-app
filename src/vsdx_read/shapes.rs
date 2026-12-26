@@ -373,7 +373,7 @@ pub(super) fn collect_ids(r: &Raw, top: u64, map: &mut HashMap<u32, u64>) {
     }
 }
 
-/// The hidden layout cell: tab stops, columns, hanging indent, text block, space above and below paragraphs. Files saved by versions 1.0.0 to 1.0.2 hold the first four only.
+/// The hidden layout cell: tab stops, columns, hanging indent, text block, space above and below paragraphs. Files saved by versions 0.10.0 to 0.10.2 hold the first four only.
 type LayoutCell = (Vec<f32>, u8, u8, Option<TextBlock>, f32, f32);
 
 fn parse_layout_cell(j: &str) -> Option<LayoutCell> {
