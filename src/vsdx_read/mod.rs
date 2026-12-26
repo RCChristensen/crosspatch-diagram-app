@@ -48,12 +48,20 @@ pub struct VisioFile {
 
 type Parts = HashMap<String, Vec<u8>>;
 
+/// The names this program had before Crosspatch. Visio drawings it saved under them carry its hidden notes under those names, and still read the same.
+pub(crate) const EARLIER_NAMES: [&str; 2] = ["Diagram++", "DiagramCraft"];
+
+/// Is this the program's own name (any of the names it has had), as a drawing's maker or in a hidden note?
+pub(crate) fn is_own_name(name: &str) -> bool {
+    name == "Crosspatch" || EARLIER_NAMES.contains(&name)
+}
+
 pub fn read(path: &std::path::Path) -> Result<VisioFile, String> {
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
     read_bytes(&bytes)
 }
 
-/// The document properties (title, author, company, keywords, description) a file carries; "Crosspatch" as the creator means none was set.
+/// The document properties (title, author, company, keywords, description) a file carries; "Crosspatch" (or either name it had before) as the creator means none was set.
 fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
     let get = |part: &str, tag: &str| -> String {
         let Some(text) = xml_text(parts, part) else { return String::new() };
@@ -63,7 +71,7 @@ fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
     let author = get("docProps/core.xml", "creator");
     DocInfo {
         title: get("docProps/core.xml", "title"),
-        author: if author == "Crosspatch" { String::new() } else { author },
+        author: if is_own_name(&author) { String::new() } else { author },
         company: get("docProps/app.xml", "Company"),
         keywords: get("docProps/core.xml", "keywords"),
         description: get("docProps/core.xml", "description"),

@@ -187,8 +187,8 @@ impl Ctx {
             let at = |cell: &str, of: &str, size: f32| r.cells.get(cell).and_then(|c| fraction(c, of).or_else(|| crate::limits::finite_f32(&c.v).filter(|_| size > 0.0).map(|v| v / size)));
             let (Some(fx), Some(fy)) = (at("X", "Width", mw), at("Y", "Height", mh)) else { continue };
             let p = pos2((fx - 0.5).clamp(-0.5, 0.5), (0.5 - fy).clamp(-0.5, 0.5));
-            // A spot Crosspatch itself added for a line glued along an edge is not an anchor point of the shape.
-            if r.cells.get("Prompt").is_some_and(|c| c.v.starts_with("Crosspatch edge spot")) {
+            // A spot the program itself added (under any of its names) for a line glued along an edge is not an anchor point of the shape.
+            if r.cells.get("Prompt").is_some_and(|c| c.v.split_once(" edge spot").is_some_and(|(app, _)| super::is_own_name(app))) {
                 continue;
             }
             // The four sides are already there.

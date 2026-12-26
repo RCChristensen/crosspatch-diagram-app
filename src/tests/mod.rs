@@ -12,6 +12,7 @@
 //! | `security` | `security.rs` | the security fixes on made-up data: secrets never leave a pasted config, files that try to read other files, zip and picture bombs, link addresses, private files |
 //! | `limits` | `limits.rs` | extreme, odd and hostile values pushed through the features: every size, count and depth limit, and the biggest realistic input read in full |
 //! | `guards` | `guards.rs` | every way a file can come in runs its reader under the panic guard (a forced panic ends as a message), the size limits for text drawings, settings files and clipboard pictures, and a linked picture cannot pull in the app's own files |
+//! | `older_files` | `older_files.rs` | Visio drawings saved under the program's earlier names (Diagram++, DiagramCraft) read the same: glue spots on a shape's side and the maker's name |
 //! | `pictures` | `pictures.rs` | every built-in page still draws the way it did (coarse picture signatures) |
 //! | `compat` | `compat.rs` | the rules Visio for the web enforces, learned by comparing our files with ones real Visio wrote |
 //! | `legacy_sheets` | `legacy_sheets.rs` | the old spreadsheet formats (.xls, .xlsb, .ods): real small files open, crafted bad ones (RUSTSEC-2026-0628) end as a message, size limits hold |
@@ -33,6 +34,7 @@ pub(crate) mod languages;
 pub(crate) mod locale_files;
 pub(crate) mod legacy_sheets;
 pub(crate) mod line_looks;
+pub(crate) mod older_files;
 pub(crate) mod limits;
 pub(crate) mod parity_batch;
 pub(crate) mod pictures;

@@ -1,5 +1,9 @@
 # Crosspatch change log
 
+## Unreleased
+
+Security-relevant changes since 1.0.7: **none of substance** (no new reader, library or permission). The Visio reader again recognises its own hidden notes under the program's two earlier names (maker name, the "edge spot" prompt) and the four-value form of the layout cell; each is the same bounded, cleaned reading as for the current form (`REMAINING-ISSUES.md` item 106).
+
 ## 1.0.7 (installer `dist/Crosspatch-1.0.7.dmg`, tag `v1.0.7`, 2026-12-26)
 
 Security-relevant changes since 1.0.6: **less to trust, nothing added.** The program no longer carries vendor stencil files, so there is no `build.rs`, no build-time use of the `zip` library (53 build-time programs instead of 54; `build-script-crates.txt` updated), no unpacking of a bundled archive at start-up, and no hash list of stencil files to keep (`installer/bundled-stencils.sha256` is gone). The first-start copy of stencils into the person's folder and the helper script that copied the old container are gone, along with the reading of the old stencil folder (`Application Support/Diagram Studio`), plain `.json` stencil files, the Visio and picture markers of the old names, and the "Don't Save" copies of an earlier version. Nothing was added: no library, no network code, no entitlement, no new reader. The built app carries no vendor file, so the vendors' terms are no longer a question for the installer. See `REMAINING-ISSUES.md` item 105.

@@ -289,7 +289,7 @@ pub(super) fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Bui
     }
     // Tab stops, columns, the hanging indent and the text block, kept in a hidden cell (Visio shows the text plainly).
     let layout = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsLayout")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
-    if let Some((tabs, columns, hang, block, before, after)) = layout.filter(|j| j.len() <= 4096).and_then(|j| serde_json::from_str::<(Vec<f32>, u8, u8, Option<TextBlock>, f32, f32)>(&j).ok()) {
+    if let Some((tabs, columns, hang, block, before, after)) = layout.filter(|j| j.len() <= 4096).and_then(|j| parse_layout_cell(&j)) {
         s.space_before = crate::richtext::clean_para(before);
         s.space_after = crate::richtext::clean_para(after);
         s.tabs = crate::richtext::clean_tabs(&tabs);
@@ -370,5 +370,25 @@ pub(super) fn collect_ids(r: &Raw, top: u64, map: &mut HashMap<u32, u64>) {
         for c in ch {
             collect_ids(c, top, map);
         }
+    }
+}
+
+/// The hidden layout cell: tab stops, columns, hanging indent, text block, space above and below paragraphs. Files saved by versions 1.0.0 to 1.0.2 hold the first four only.
+type LayoutCell = (Vec<f32>, u8, u8, Option<TextBlock>, f32, f32);
+
+fn parse_layout_cell(j: &str) -> Option<LayoutCell> {
+    serde_json::from_str::<LayoutCell>(j).ok().or_else(|| serde_json::from_str::<(Vec<f32>, u8, u8, Option<TextBlock>)>(j).ok().map(|(t, c, h, b)| (t, c, h, b, 0.0, 0.0)))
+}
+
+#[cfg(test)]
+mod layout_cell_tests {
+    use super::*;
+
+    #[test]
+    fn the_layout_cell_reads_the_four_value_form_of_earlier_versions_and_the_six_value_form_and_nothing_else() {
+        assert_eq!(parse_layout_cell("[[110.0,220.0],2,1,null]"), Some((vec![110.0, 220.0], 2, 1, None, 0.0, 0.0)));
+        assert_eq!(parse_layout_cell("[[],0,0,null,10.0,6.0]"), Some((vec![], 0, 0, None, 10.0, 6.0)));
+        assert_eq!(parse_layout_cell("[[],0,0,null,10.0]"), None, "five values is neither form");
+        assert_eq!(parse_layout_cell("not json"), None);
     }
 }
