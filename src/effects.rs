@@ -2,7 +2,7 @@
 //! **bevel** (light on the top-left edges, dark on the bottom-right, like a raised button), **reflection**
 //! (a faint upside-down copy under the shape) and **3-D depth** (the shape extruded back and to the right like a
 //! block). Each has three sizes. They are drawn on the page and in picture exports (PNG, SVG and the like); PDF
-//! and Visio files show the plain shape (Diagram++ restores the effects when it reopens its own files).
+//! and Visio files show the plain shape (Crosspatch restores the effects when it reopens its own files).
 
 use crate::model::*;
 use eframe::egui::{Color32, Mesh, Painter, Pos2, Shape as EShape, Stroke, epaint::PathShape, pos2, vec2};

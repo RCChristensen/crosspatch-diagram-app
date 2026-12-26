@@ -164,7 +164,7 @@ impl App {
     /// The welcome tour: a few steps on what to try first. Shown once on a first run (and from File > Help > Welcome Tour).
     pub fn tour_window(&mut self, ctx: &egui::Context) {
         const STEPS: [(&str, &str); 6] = [
-            ("Welcome to Diagram++", "A diagramming app for networks and everything else. Nothing you draw or paste leaves this Mac: the app has no network access at all."),
+            ("Welcome to Crosspatch", "Network and infrastructure diagrams for Mac. Nothing you draw or paste leaves this Mac: the app has no network access at all."),
             ("Draw", "Drag shapes from the Shapes panel on the left onto the page, or press Cmd-K and type what you want (try \"rectangle\"). Draw lines with the Connector tool and glue them to shapes."),
             ("Build a network from text", "On the Network tab, From Neighbors and From Config read pasted show cdp or running-config text and draw the topology for you. File > From Template > Example network has a ready-made one to try."),
             ("Check it", "Find Weak Points, Trace Path, Failure Test, IP Planner and the other checks on the Network tab read the drawing as a network. Review > Check Diagram applies your own rules."),

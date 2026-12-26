@@ -1,4 +1,4 @@
-# Diagram++ security audit run book
+# Crosspatch security audit run book
 
 How to audit the program, what is checked automatically every time, what is checked by a test, what is checked by hand, and what is still open. The dated results of each audit are the numbered entries in `REMAINING-ISSUES.md` (the latest full one is item 57); this file is the checklist behind them.
 

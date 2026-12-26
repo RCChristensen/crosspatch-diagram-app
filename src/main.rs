@@ -1,3 +1,3 @@
 fn main() -> eframe::Result {
-    diagramcraft::run()
+    crosspatch::run()
 }

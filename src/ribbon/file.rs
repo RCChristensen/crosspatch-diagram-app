@@ -66,7 +66,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                 app.export_vsdx();
                 ui.close();
             }
-            if ui.checkbox(&mut app.doc.visio_effect_cells, &*crate::locale::t("Visio effect settings in Visio files")).on_hover_text(&*crate::locale::t("Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Diagram++ either way.")).changed() {
+            if ui.checkbox(&mut app.doc.visio_effect_cells, &*crate::locale::t("Visio effect settings in Visio files")).on_hover_text(&*crate::locale::t("Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Crosspatch either way.")).changed() {
                 app.dirty = true;
             }
             if ui.button(&*crate::locale::t("draw.io (.drawio)")).on_hover_text(&*crate::locale::t("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved")).clicked() {
@@ -184,7 +184,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
             let line = |ui: &mut Ui, t: egui::RichText| {
                 ui.add(egui::Label::new(t).wrap_mode(egui::TextWrapMode::Extend));
             };
-            line(ui, egui::RichText::new(&*crate::locale::t("Diagram++")).strong().size(13.0));
+            line(ui, egui::RichText::new(&*crate::locale::t("Crosspatch")).strong().size(13.0));
             line(ui, egui::RichText::new(format!("Version {}", crate::app::VERSION)).size(11.5).color(gray(90)));
             line(ui, egui::RichText::new(&*crate::locale::t("No data leaves this Mac")).size(11.0).color(gray(110)));
         });

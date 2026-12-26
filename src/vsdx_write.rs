@@ -261,7 +261,7 @@ fn xform_cells(out: &mut String, cx: f32, cy: f32, w: f32, h: f32, angle: f32, f
 }
 
 /// Page features Visio has no place for. They are stored in one hidden "User" cell on the page
-/// (so reopening the file in Diagram++ restores them) and the visible ones are also drawn
+/// (so reopening the file in Crosspatch restores them) and the visible ones are also drawn
 /// as ordinary shapes so they show up in Visio too.
 #[derive(Serialize, Deserialize, Default)]
 pub struct PageExtras {
@@ -343,7 +343,7 @@ impl PageExtras {
     }
 }
 
-/// A plain rectangle with optional text, tagged so Diagram++ skips it when it reads the file back.
+/// A plain rectangle with optional text, tagged so Crosspatch skips it when it reads the file back.
 #[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
 fn generated_shape(out: &mut String, next: &mut u32, page_h_in: f32, name: &str, r: Rect, fill: Option<Color32>, line: Option<Color32>, text: &str, size_pt: f32, left: bool) {
     let vid = *next;
@@ -563,7 +563,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let ds_pattern = if s.style.fill_pattern > 0 { format!("<Row N=\"dsPattern\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.fill_pattern) } else { String::new() };
         let ds_points = if s.custom_points.is_empty() { String::new() } else { format!("<Row N=\"dsPoints\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.custom_points.iter().take(crate::limits::MAX_CUSTOM_POINTS).map(|p| format!("{:.4},{:.4}", p.x, p.y)).collect::<Vec<_>>().join(";")) };
         let ds_point_names = if s.custom_point_names.iter().all(|n| n.trim().is_empty()) { String::new() } else { format!("<Row N=\"dsPointNames\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.custom_point_names.iter().take(crate::limits::MAX_CUSTOM_POINTS).map(|n| n.replace(';', ",")).collect::<Vec<_>>().join(";"))) };
-        // Rich text: Visio shows the label plain; the formatting is kept here for when it's reopened in Diagram++.
+        // Rich text: Visio shows the label plain; the formatting is kept here for when it's reopened in Crosspatch.
         let ds_rich = if crate::richtext::is_rich(s) {
             serde_json::to_string(&(&s.rich, s.bullets, s.line_spacing, s.numbered, s.indent)).map(|j| format!("<Row N=\"dsRich\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default()
         } else {
@@ -581,7 +581,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         } else {
             String::new()
         };
-        // Visio shows its own default font; the font chosen here is kept (by name only, no font data) for reopening in Diagram++.
+        // Visio shows its own default font; the font chosen here is kept (by name only, no font data) for reopening in Crosspatch.
         let ds_font = if s.style.font != 0 { format!("<Row N=\"dsFont\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(crate::fonts::entry(s.style.font).name)) } else { String::new() };
         let ds_fx = if crate::effects::any(&s.style) { format!("<Row N=\"dsEffects\"><Cell N=\"Value\" V=\"{},{},{},{},{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.glow, s.style.soft_edge, s.style.bevel, s.style.depth, u8::from(s.style.reflection)) } else { String::new() };
         let ds_text = if crate::fields::has_fields(&s.text) { format!("<Row N=\"dsText\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.text)) } else { String::new() };
@@ -641,7 +641,7 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             let _ = write!(out, "<Row T=\"Connection\" IX=\"{}\">", first_extra + k);
             cell_f(&mut out, "X", l.x, &format!("Width*{}", n(l.x / w.max(1e-6))));
             cell_f(&mut out, "Y", l.y, &format!("Height*{}", n(l.y / h.max(1e-6))));
-            out.push_str("<Cell N=\"DirX\" V=\"0\" U=\"IN\"/><Cell N=\"DirY\" V=\"0\" U=\"IN\"/><Cell N=\"Type\" V=\"0\"/><Cell N=\"AutoGen\" V=\"0\"/><Cell N=\"Prompt\" V=\"Diagram++ edge spot\" F=\"No Formula\"/>");
+            out.push_str("<Cell N=\"DirX\" V=\"0\" U=\"IN\"/><Cell N=\"DirY\" V=\"0\" U=\"IN\"/><Cell N=\"Type\" V=\"0\"/><Cell N=\"AutoGen\" V=\"0\"/><Cell N=\"Prompt\" V=\"Crosspatch edge spot\" F=\"No Formula\"/>");
             out.push_str("</Row>");
         }
         out.push_str("</Section>");
@@ -910,11 +910,11 @@ pub fn write(doc: &Document, path: &std::path::Path) -> Result<(), String> {
     let core = format!(
         "{HEAD}<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\">{}<dc:creator>{}</dc:creator>{}{}</cp:coreProperties>",
         opt("dc:title", &info.title),
-        esc(if info.author.is_empty() { "Diagram++" } else { &info.author }),
+        esc(if info.author.is_empty() { "Crosspatch" } else { &info.author }),
         opt("cp:keywords", &info.keywords),
         opt("dc:description", &info.description)
     );
-    let app = format!("{HEAD}<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Diagram++</Application>{}</Properties>", opt("Company", &info.company));
+    let app = format!("{HEAD}<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/extended-properties\"><Application>Crosspatch</Application>{}</Properties>", opt("Company", &info.company));
 
     let mut pages_xml = format!("{HEAD}<Pages {NS}>");
     let mut pages_rels = format!("{HEAD}<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">");

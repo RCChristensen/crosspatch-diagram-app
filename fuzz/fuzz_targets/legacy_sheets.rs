@@ -3,5 +3,5 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    diagramcraft::fuzzing::legacy_sheets(data);
+    crosspatch::fuzzing::legacy_sheets(data);
 });

@@ -80,13 +80,13 @@ fn date_text((y, m, d): (i64, i64, i64)) -> String {
 /// The iCalendar file for these events. `stamp` is the creation time as YYYYMMDDTHHMMSSZ.
 pub fn to_ics(events: &[Event], stamp: &str) -> String {
     let mut out = String::new();
-    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Diagram++//Calendar page//EN", "CALSCALE:GREGORIAN"] {
+    for l in ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Crosspatch//Calendar page//EN", "CALSCALE:GREGORIAN"] {
         out.push_str(&fold(l));
     }
     for (i, e) in events.iter().enumerate() {
         let next = crate::wizards::civil_from_days(crate::wizards::days_from_civil(e.date.0, e.date.1, e.date.2) + 1);
         out.push_str(&fold("BEGIN:VEVENT"));
-        out.push_str(&fold(&format!("UID:{}-{}@diagramcraft.invalid", date_text(e.date), i + 1)));
+        out.push_str(&fold(&format!("UID:{}-{}@crosspatch.invalid", date_text(e.date), i + 1)));
         out.push_str(&fold(&format!("DTSTAMP:{stamp}")));
         out.push_str(&fold(&format!("DTSTART;VALUE=DATE:{}", date_text(e.date))));
         out.push_str(&fold(&format!("DTEND;VALUE=DATE:{}", date_text(next))));

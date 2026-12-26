@@ -50,7 +50,7 @@ impl App {
     pub fn note_stencils_moved(&mut self, report: &crate::stencils::MoveReport) {
         if !report.moved.is_empty() {
             self.import_notice.push(format!(
-                "The {} built-in vendor stencils were copied into your own stencils (saved in {}). From now on they are yours: you can rename, move or remove them, and they stay even if a later version of Diagram++ no longer carries them.",
+                "The {} built-in vendor stencils were copied into your own stencils (saved in {}). From now on they are yours: you can rename, move or remove them, and they stay even if a later version of Crosspatch no longer carries them.",
                 report.moved.len(),
                 crate::stencils::dir().display()
             ));

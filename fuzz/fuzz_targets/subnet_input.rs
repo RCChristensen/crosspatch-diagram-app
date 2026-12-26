@@ -3,5 +3,5 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    diagramcraft::fuzzing::subnet_input(data);
+    crosspatch::fuzzing::subnet_input(data);
 });

@@ -785,7 +785,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
     let kid_refs: Vec<String> = kids.iter().map(|k| format!("{k} 0 R")).collect();
     w.set(pages_id, format!("<< /Type /Pages /Kids [{}] /Count {} >>", kid_refs.join(" "), kids.len()).into_bytes());
     w.set(catalog, format!("<< /Type /Catalog /Pages {pages_id} 0 R >>").into_bytes());
-    let info = w.add(b"<< /Producer (Diagram++) /Creator (Diagram++) >>".to_vec());
+    let info = w.add(b"<< /Producer (Crosspatch) /Creator (Crosspatch) >>".to_vec());
 
     let mut out: Vec<u8> = b"%PDF-1.4\n%\xE2\xE3\xCF\xD3\n".to_vec();
     let mut offsets = Vec::new();

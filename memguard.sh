@@ -1,14 +1,14 @@
 #!/bin/bash
 # Run a command, and stop it if the program it starts grows past a memory limit.
 #   ./memguard.sh <limit in MB> <command...>        e.g.  ./memguard.sh 4000 cargo test
-# It watches only the test programs (never the Diagram++ app you may have open) and kills them if together they hold more
+# It watches only the test programs (never the Crosspatch app you may have open) and kills them if together they hold more
 # than the limit, so a test that goes wrong cannot eat the Mac's memory. The exit code is 99 if it had to stop something.
 set -u
 LIMIT_MB="${1:?usage: memguard.sh <limit in MB> <command...>}"
 shift
 # (MEMGUARD_PATTERN is a regular expression for the program names to watch; the default is the test programs only.)
-PATTERN="${MEMGUARD_PATTERN:-/deps/diagramcraft-[0-9a-f]+$}"
-KILL_PATTERN="${MEMGUARD_PATTERN:-/deps/diagramcraft-[0-9a-f]+$}"
+PATTERN="${MEMGUARD_PATTERN:-/deps/crosspatch-[0-9a-f]+$}"
+KILL_PATTERN="${MEMGUARD_PATTERN:-/deps/crosspatch-[0-9a-f]+$}"
 FLAG="$(mktemp)"
 rm -f "$FLAG"
 (

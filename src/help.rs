@@ -60,7 +60,7 @@ fn tidy(p: &std::path::Path) -> String {
 /// The privacy statement, one paragraph per entry (heading, text).
 pub fn privacy_points(support: &str) -> Vec<(&'static str, String)> {
     vec![
-        ("No network", "Diagram++ has no network code at all, and the signed app has no network permission, so it cannot send or fetch anything. It does not check for updates, report crashes or count how it is used.".to_string()),
+        ("No network", "Crosspatch has no network code at all, and the signed app has no network permission, so it cannot send or fetch anything. It does not check for updates, report crashes or count how it is used.".to_string()),
         ("Your files", "It reads and writes only files you choose in an open or save panel (and the folders below). The App Sandbox, which macOS enforces, keeps it out of your other folders.".to_string()),
         ("What it keeps", format!("Its settings, imported stencils and folders, and (if you leave them on) crash-recovery copies live in {support}. Version History is off unless you turn it on. A drawing you print is a temporary PDF removed when the app starts and quits. File > Saved Copies shows what is kept and deletes it.")),
         ("Links", "A link in a drawing opens only after you confirm it, and only web, ssh and mail addresses are allowed. A link is never opened for you.".to_string()),
@@ -101,14 +101,14 @@ impl App {
                         self.visio_default = (crate::macwin::visio_default_state(), now);
                     }
                     ui.label(RichText::new(&*crate::locale::t("Visio files")).strong());
-                    ui.label(RichText::new(&*crate::locale::t("Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).")).size(12.0).color(Color32::from_gray(60)));
+                    ui.label(RichText::new(&*crate::locale::t("Double-click a Visio drawing in Finder to open it here. To make Crosspatch the app the Mac uses for them, use the button below (the Mac may ask you to confirm).")).size(12.0).color(Color32::from_gray(60)));
                     let is_default = self.visio_default.0 == crate::macwin::DefaultApp::Yes;
                     ui.horizontal(|ui| {
-                        if ui.add_enabled(!is_default, egui::Button::new(&*crate::locale::t("Make Diagram++ the default app for Visio files"))).clicked() {
+                        if ui.add_enabled(!is_default, egui::Button::new(&*crate::locale::t("Make Crosspatch the default app for Visio files"))).clicked() {
                             self.make_visio_default_app(now);
                         }
                         if is_default {
-                            ui.label(RichText::new(&*crate::locale::t("Diagram++ already opens Visio drawings")).size(12.0).color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
+                            ui.label(RichText::new(&*crate::locale::t("Crosspatch already opens Visio drawings")).size(12.0).color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
                         }
                     });
                 }
@@ -148,7 +148,7 @@ mod tests {
         for must in ["\u{2318}S", "\u{2318}Z", "\u{2318}F", "\u{2318}1", "Esc"] {
             assert!(keys.iter().any(|(k, _)| k.contains(must)), "{must}");
         }
-        let pts = privacy_points("~/Library/Application Support/DiagramCraft");
+        let pts = privacy_points("~/Library/Application Support/Crosspatch");
         let all: String = pts.iter().map(|(h, t)| format!("{h} {t}")).collect();
         assert!(all.contains("no network code") && all.contains("~/Library"));
         let me = std::env::var("USER").unwrap_or_default();

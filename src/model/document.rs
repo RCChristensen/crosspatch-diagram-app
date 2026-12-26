@@ -21,7 +21,7 @@ pub struct Document {
     #[serde(default, skip_serializing_if = "DocInfo::is_empty")]
     pub info: DocInfo,
     /// Also write glow, soft edges, reflection and bevel as Visio's own effect cells in a saved .vsdx (File > Export). Off unless chosen: those cell names are written
-    /// from the Visio ShapeSheet reference and have not been checked in desktop Visio. The effects come back in Diagram++ either way (they are kept in a hidden row).
+    /// from the Visio ShapeSheet reference and have not been checked in desktop Visio. The effects come back in Crosspatch either way (they are kept in a hidden row).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub visio_effect_cells: bool,
 }

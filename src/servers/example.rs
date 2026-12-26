@@ -155,7 +155,7 @@ pub fn example_windows_printout() -> String {
 }
 
 #[cfg(test)]
-pub const README: &str = "Diagram++ example servers
+pub const README: &str = "Crosspatch example servers
 ============================
 
 A made-up small data center for trying the Servers tab without real servers.

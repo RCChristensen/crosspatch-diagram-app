@@ -1,6 +1,6 @@
 //! Export from the command line, for scripts and nightly documentation builds:
 //!
-//! `diagramcraft --export <drawing> <output> [--page N] [--scale S] [--embed]`
+//! `crosspatch --export <drawing> <output> [--page N] [--scale S] [--embed]`
 //!
 //! The drawing is any file the program opens (.vsdx, .vsd, .diagram, .drawio, or a PNG with a drawing inside). The output format follows the output
 //! name: .pdf (every page), .png, .jpg, .gif, .tiff, .svg, .html, .vsdx, .diagram, .drawio, .dxf, .ics. It uses the very same code as the File >
@@ -11,7 +11,7 @@
 use crate::app::App;
 use std::path::Path;
 
-pub const USAGE: &str = "Usage: diagramcraft --export <drawing> <output> [--page N] [--scale S] [--embed]\n  output: .pdf .png .jpg .gif .tiff .svg .html .vsdx .diagram .drawio .dxf .ics\n  --page N   which page for a single-page format (1 is the first; default 1)\n  --scale S  picture size for .png .jpg .gif .tiff: 1 is screen size, default 2, up to 8\n  --embed    put the whole drawing inside a .png so it reopens as a drawing (anyone with the picture can then read the drawing's details)";
+pub const USAGE: &str = "Usage: crosspatch --export <drawing> <output> [--page N] [--scale S] [--embed]\n  output: .pdf .png .jpg .gif .tiff .svg .html .vsdx .diagram .drawio .dxf .ics\n  --page N   which page for a single-page format (1 is the first; default 1)\n  --scale S  picture size for .png .jpg .gif .tiff: 1 is screen size, default 2, up to 8\n  --embed    put the whole drawing inside a .png so it reopens as a drawing (anyone with the picture can then read the drawing's details)";
 
 /// The index of the save format (see `App::save_formats`) for an output file name.
 pub fn format_index(output: &Path) -> Option<usize> {

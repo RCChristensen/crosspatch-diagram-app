@@ -43,7 +43,7 @@ pub fn words_of_copy(shapes: &[Shape]) -> String {
     let words: Vec<String> = shapes.iter().map(|s| s.text.trim().to_string()).filter(|t| !t.is_empty()).collect();
     let text = words.join("\n");
     let text: String = text.chars().take(2000).collect();
-    if text.trim().is_empty() { "Diagram++ shapes".to_string() } else { text }
+    if text.trim().is_empty() { "Crosspatch shapes".to_string() } else { text }
 }
 
 impl App {

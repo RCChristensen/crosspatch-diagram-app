@@ -1,6 +1,6 @@
-//! `Diagram++ --sandbox-selftest`: checks, from inside the running program, what the macOS App Sandbox lets it do. It
+//! `Crosspatch --sandbox-selftest`: checks, from inside the running program, what the macOS App Sandbox lets it do. It
 //! prints one line per check and exits 0 if every line is as it should be inside the sandbox (or 1 if not). Run it on the
-//! installed app: `Diagram++.app/Contents/MacOS/Diagram++ --sandbox-selftest`.
+//! installed app: `Crosspatch.app/Contents/MacOS/Crosspatch --sandbox-selftest`.
 //!
 //! Inside the sandbox the app may use its own container, files you pick in an open or save panel, and nothing else: no
 //! network, no other folders in your home. Run outside the sandbox (a plain `cargo run`) the "denied" checks show as
@@ -50,12 +50,12 @@ pub fn run() -> i32 {
     line(sandboxed, "the app is running inside the App Sandbox", String::new());
 
     // What it may do: write in its own container.
-    let mine = PathBuf::from(&home_env).join("Library/Application Support/DiagramCraft");
+    let mine = PathBuf::from(&home_env).join("Library/Application Support/Crosspatch");
     let probe = mine.join("sandbox-selftest.txt");
     let wrote = std::fs::create_dir_all(&mine).and_then(|_| std::fs::write(&probe, b"ok")).is_ok();
     line(wrote, "can write its own recovery, history and settings folder", mine.display().to_string());
     let _ = std::fs::remove_file(&probe);
-    let tmp = std::env::temp_dir().join("DiagramCraft-selftest.tmp");
+    let tmp = std::env::temp_dir().join("Crosspatch-selftest.tmp");
     let tmp_ok = std::fs::write(&tmp, b"ok").is_ok();
     let _ = std::fs::remove_file(&tmp);
     line(tmp_ok, "can write its temporary folder (printing PDFs)", std::env::temp_dir().display().to_string());
@@ -67,7 +67,7 @@ pub fn run() -> i32 {
             ("read your Desktop", real.join("Desktop")),
             ("read your SSH keys folder", real.join(".ssh")),
             ("read your shell history", real.join(".zsh_history")),
-            ("read the unsandboxed settings folder", real.join("Library/Application Support/DiagramCraft")),
+            ("read the unsandboxed settings folder", real.join("Library/Application Support/Crosspatch")),
         ] {
             let exists = path.exists() || std::fs::symlink_metadata(&path).is_ok();
             let can = readable(&path);
@@ -77,7 +77,7 @@ pub fn run() -> i32 {
                 println!("info    {what}: {}", if can { "NOT DENIED (not sandboxed)" } else { "not readable here" });
             }
         }
-        let planted = real.join("Desktop/diagramcraft-sandbox-probe.txt");
+        let planted = real.join("Desktop/crosspatch-sandbox-probe.txt");
         let can_write = std::fs::write(&planted, b"x").is_ok();
         if can_write {
             let _ = std::fs::remove_file(&planted);

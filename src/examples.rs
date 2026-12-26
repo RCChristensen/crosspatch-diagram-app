@@ -337,7 +337,7 @@ pub fn example_neighbors() -> String {
 }
 
 #[cfg(test)]
-pub const README: &str = "Diagram++ example network
+pub const README: &str = "Crosspatch example network
 ============================
 
 A made-up network of 27 devices for trying the app without pulling configs from real switches.

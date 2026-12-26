@@ -9,16 +9,19 @@ set -u
 cd "$(dirname "$0")/.."
 before=$(du -sk . 2>/dev/null | awk '{print $1}')
 
-# Old installers: keep the newest version's disk image and manifest only. The program was called DiagramCraft until 2026-12-07: once an installer under the
-# new name exists, everything under the old name goes too. (Names are matched without regular expressions, because "Diagram++" has plus signs in it.)
-if ls dist/Diagram++-*.dmg > /dev/null 2>&1; then
-    for f in dist/DiagramCraft-*.dmg dist/DiagramCraft-*-manifest.txt; do
+# Old installers: keep the newest version's disk image and manifest only. The program was called DiagramCraft until 2026-12-07 and Diagram++ until 1.0.5: once an
+# installer under the current name exists, everything under the older names goes too. (Names are matched without regular expressions, because "Diagram++" has plus
+# signs in it.)
+if ls dist/Crosspatch-*.dmg > /dev/null 2>&1; then
+    for f in dist/Diagram++-*.dmg dist/Diagram++-*-manifest.txt dist/DiagramCraft-*.dmg dist/DiagramCraft-*-manifest.txt; do
         [ -e "$f" ] || continue
         rm -f "$f"; echo "removed $f"
     done
-    if [ -d dist/DiagramCraft.app ]; then rm -rf dist/DiagramCraft.app; echo "removed dist/DiagramCraft.app"; fi
+    for old_app in dist/Diagram++.app dist/DiagramCraft.app; do
+        if [ -d "$old_app" ]; then rm -rf "$old_app"; echo "removed $old_app"; fi
+    done
 fi
-for base in Diagram++ DiagramCraft; do
+for base in Crosspatch Diagram++ DiagramCraft; do
     newest=$(ls dist/"$base"-*.dmg 2>/dev/null | sed -e "s|^dist/$base-||" -e 's|\.dmg$||' | sort -V | tail -1)
     if [ -n "$newest" ]; then
         for f in dist/"$base"-*.dmg dist/"$base"-*-manifest.txt; do
@@ -29,7 +32,7 @@ for base in Diagram++ DiagramCraft; do
     fi
 done
 
-cargo clean -p diagramcraft > /dev/null 2>&1
+cargo clean -p crosspatch > /dev/null 2>&1
 rm -rf target/release
 
 if pgrep -f "fuzz/target" > /dev/null 2>&1; then

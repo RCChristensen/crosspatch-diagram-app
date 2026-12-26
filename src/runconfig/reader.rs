@@ -169,7 +169,7 @@ pub fn parse(text: &str, hint: &str) -> Vec<DeviceConfig> {
             continue;
         }
         // A device that another vendor's config said is a firewall (FortiGate).
-        if lower == "!diagramcraft firewall" {
+        if lower == "!crosspatch firewall" || lower == "!diagramcraft firewall" {
             r.asa_next = true;
             block = Block::None;
             continue;

@@ -493,7 +493,7 @@ Ungrouped = Sin agrupar
 Use = Usar
 Use this = Usar este
 Visible = Visible
-Welcome to Diagram++ = Le damos la bienvenida a Diagram++
+Welcome to Crosspatch = Le damos la bienvenida a Crosspatch
 Write a comment… = Escriba un comentario…
 Network Checks — Weak Points = Controles de red — puntos débiles
 No comments on this page yet. = Aún no hay comentarios en esta página.
@@ -510,7 +510,7 @@ Nothing has changed since the last save = No ha cambiado nada desde el último g
 {} of {} = {} de {}
 Done = Listo
 Back = Atrás
-A diagramming app for networks and everything else. Nothing you draw or paste leaves this Mac: the app has no network access at all. = Una aplicación de diagramas para redes y para todo lo demás. Nada de lo que dibuje o pegue sale de este Mac: la aplicación no tiene ningún acceso a la red.
+Network and infrastructure diagrams for Mac. Nothing you draw or paste leaves this Mac: the app has no network access at all. = Diagramas de red e infraestructura para Mac. Nada de lo que dibuje o pegue sale de este Mac: la aplicación no tiene ningún acceso a la red.
 Build a network from text = Crear una red a partir de texto
 Check it = Compruébelo
 Find your way = Encuentre su camino
@@ -627,7 +627,7 @@ every half grid step	cada medio paso de cuadrícula
 A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place.	Una oficina de 15 por 9 metros (50 por 30 pies) a escala 1/4 de pulgada = 1 pie, con salas, líneas de cota que se miden solas y tomas de red y puntos de acceso para colocar.
 Can one address reach another? Uses the running configs pasted in From Config. It needs the config of every router and layer-3 switch on the way (layer-2 switches in between need none); where a config is missing it says so and stops, rather than guessing.	¿Puede una dirección alcanzar a otra? Usa las configuraciones activas pegadas en Desde configuración. Necesita la configuración de cada router y switch de capa 3 del camino (los switches de capa 2 intermedios no la necesitan); donde falta una configuración, lo dice y se detiene, en lugar de adivinar.
 Crash recovery: copy unsaved work every 30 seconds	Recuperación ante fallos: copiar el trabajo sin guardar cada 30 segundos
-Diagram++ can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.	Diagram++ puede conservar copias para poder recuperar el trabajo. Son archivos normales que solo puede leer su cuenta y contienen el contenido de sus dibujos (nombres de dispositivos, direcciones, VLAN, descripciones de puertos). Eliminarlas borra los archivos propios de la aplicación; no puede borrar copias que pueda tener una copia de seguridad o el sistema.
+Crosspatch can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.	Crosspatch puede conservar copias para poder recuperar el trabajo. Son archivos normales que solo puede leer su cuenta y contienen el contenido de sus dibujos (nombres de dispositivos, direcciones, VLAN, descripciones de puertos). Eliminarlas borra los archivos propios de la aplicación; no puede borrar copias que pueda tener una copia de seguridad o el sistema.
 Looks at the IP, Management IP and Address fields of every shape. A container (zone, VLAN box) is checked against its Subnet field, or a prefix like 10.1.0.0/24 in its label.	Examina los campos IP, IP de administración y Dirección de cada forma. Un contenedor (zona, cuadro de VLAN) se comprueba con su campo Subred, o con un prefijo como 10.1.0.0/24 en su etiqueta.
 Mark tiles ("Sheet 1-2 of 6")	Marcar mosaicos ("Hoja 1-2 de 6")
 Paste show interfaces status from one or several switches, each starting with its prompt line (core1#show interfaces status). Every drawn line on a connected port gets the speed it is running at.	Pegue show interfaces status de uno o varios switches, cada uno empezando por su línea de prompt (core1#show interfaces status). Cada línea dibujada en un puerto conectado recibe la velocidad a la que funciona.
@@ -707,7 +707,7 @@ Delete them for good? Your own saved drawings are not touched.	¿Eliminarlas def
 Delete this version	Eliminar esta versión
 Depends on	Depende de
 Device tools	Herramientas de dispositivo
-Diagram++ closed before some drawings were saved	Diagram++ se cerró antes de guardar algunos dibujos
+Crosspatch closed before some drawings were saved	Crosspatch se cerró antes de guardar algunos dibujos
 Did you mean:	¿Quiso decir:
 Discard	Descartar
 Documents	Documentos
@@ -1334,13 +1334,13 @@ Right-click to copy this color, or paste a color onto it	Clic derecho para copia
 Copy color	Copiar color
 Paste color	Pegar color
 Or type or paste a color: #1A73E8 or 26, 115, 232	O escriba o pegue un color: #1A73E8 o 26, 115, 232
-Diagram++ already opens Visio drawings	Diagram++ ya abre los dibujos de Visio
+Crosspatch already opens Visio drawings	Crosspatch ya abre los dibujos de Visio
 Choosing which app opens a file type is done in the operating system, not here	La app que abre un tipo de archivo se elige en el sistema operativo, no aquí
-Asked the Mac to open Visio drawings with Diagram++ (it may ask you to confirm)	Se pidió al Mac que abra los dibujos de Visio con Diagram++ (puede pedirle que lo confirme)
+Asked the Mac to open Visio drawings with Crosspatch (it may ask you to confirm)	Se pidió al Mac que abra los dibujos de Visio con Crosspatch (puede pedirle que lo confirme)
 This copy is not running as an installed app, so it can't be made the default: install it in Applications first	Esta copia no se ejecuta como una app instalada, así que no puede ser la predeterminada: instálela primero en Aplicaciones
-Make Diagram++ the default app for Visio files	Hacer de Diagram++ la app predeterminada para archivos de Visio
+Make Crosspatch the default app for Visio files	Hacer de Crosspatch la app predeterminada para archivos de Visio
 Visio files	Archivos de Visio
-Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Haga doble clic en un dibujo de Visio en el Finder para abrirlo aquí. Para que Diagram++ sea la app que el Mac usa para ellos, use el botón de abajo (el Mac puede pedirle que lo confirme).
+Double-click a Visio drawing in Finder to open it here. To make Crosspatch the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Haga doble clic en un dibujo de Visio en el Finder para abrirlo aquí. Para que Crosspatch sea la app que el Mac usa para ellos, use el botón de abajo (el Mac puede pedirle que lo confirme).
 Put the new stencils in a folder	Poner los nuevos stencils en una carpeta
 {} new stencil(s): {}	{} stencil(s) nuevo(s): {}
 Leave them loose in the Shapes panel	Dejarlos sueltos en el panel de formas
@@ -1401,7 +1401,7 @@ Add phases to the lanes	Añadir fases a los carriles
 Add to selected shapes	Añadir a las formas seleccionadas
 Add to the selection every line that ends on the selected shapes	Añade a la selección todas las líneas que terminan en las formas seleccionadas
 After the first line of a paragraph the lines start this many steps in; a bullet or number hangs out to the left of the text	Después de la primera línea de un párrafo, las líneas empiezan con tantos pasos de sangría; una viñeta o un número sobresale a la izquierda del texto
-Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Diagram++ either way.	Escribe también el resplandor, los bordes suaves, el reflejo y el bisel como ajustes de efectos propios de Visio al guardar un .vsdx. No se ha comprobado en Visio de escritorio (aquí no está disponible), así que está desactivado salvo que lo elijas; los efectos vuelven en Diagram++ de todos modos.
+Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Crosspatch either way.	Escribe también el resplandor, los bordes suaves, el reflejo y el bisel como ajustes de efectos propios de Visio al guardar un .vsdx. No se ha comprobado en Visio de escritorio (aquí no está disponible), así que está desactivado salvo que lo elijas; los efectos vuelven en Crosspatch de todos modos.
 Boundary event: select the task to put it on first	Evento de borde: selecciona primero la tarea en la que ponerlo
 Check tags	Comprobar etiquetas
 Clear tab stops	Borrar tabulaciones

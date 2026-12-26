@@ -35,7 +35,7 @@ impl App {
                     if qat_button(ui, "\u{1F50D}", &format!("Tell me what you want to do ({SYM_CMD}K)")).clicked() {
                         self.open_command_search();
                     }
-                    let title = format!("{} - Diagram++", self.doc_title());
+                    let title = format!("{} - Crosspatch", self.doc_title());
                     let r = ui.max_rect();
                     ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, title, FontId::proportional(13.0), Color32::WHITE);
                 });

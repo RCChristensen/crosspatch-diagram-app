@@ -189,7 +189,7 @@ pub(crate) fn step(a: &mut App, rng: &mut Rng) -> &'static str {
             "port channel"
         }
         43 => {
-            // The newer look settings that only Diagram++ files keep: draw order, the box behind a line's text, slid port names.
+            // The newer look settings that only Crosspatch files keep: draw order, the box behind a line's text, slid port names.
             let ids = some_ids(a, rng);
             for s in a.cur_mut().shapes.iter_mut().filter(|s| ids.contains(&Sel::Shape(s.id))) {
                 s.over_lines = rng.chance(50);

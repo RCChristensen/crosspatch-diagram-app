@@ -197,13 +197,13 @@ pub fn guard_quit() -> bool {
     true
 }
 
-/// The Visio drawing formats Diagram++ offers to be the default app for.
+/// The Visio drawing formats Crosspatch offers to be the default app for.
 pub const VISIO_DRAWING_EXTENSIONS: [&str; 5] = ["vsdx", "vsdm", "vstx", "vsd", "vdx"];
 
-/// Whether Diagram++ is the app the Mac opens Visio drawings with.
+/// Whether Crosspatch is the app the Mac opens Visio drawings with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DefaultApp {
-    /// All the Visio drawing formats open in Diagram++.
+    /// All the Visio drawing formats open in Crosspatch.
     Yes,
     /// At least one opens in another app.
     No,
@@ -211,10 +211,10 @@ pub enum DefaultApp {
     Unknown,
 }
 
-/// The installed app this program is running as (`.../Diagram++.app`), if it is one.
+/// The installed app this program is running as (`.../Crosspatch.app`), if it is one.
 #[cfg(target_os = "macos")]
 fn this_app() -> Option<std::path::PathBuf> {
-    // .../Diagram++.app/Contents/MacOS/Diagram++: the app is three steps up.
+    // .../Crosspatch.app/Contents/MacOS/Crosspatch: the app is three steps up.
     let exe = std::env::current_exe().ok()?.canonicalize().ok()?;
     let app = exe.ancestors().nth(3)?;
     (app.extension()? == "app").then(|| app.to_path_buf())

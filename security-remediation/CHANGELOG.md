@@ -1,4 +1,8 @@
-# Diagram++ change log
+# Crosspatch change log
+
+## 1.0.6 (installer `dist/Crosspatch-1.0.6.dmg`, tag `v1.0.6`, 2026-12-26)
+
+Security-relevant changes since 1.0.5: **no change to what the program reads, writes or may do; no new library, no network code, the same two entitlements (App Sandbox, files you choose).** The app was renamed to Crosspatch, including its identity: the bundle identifier is now `io.github.rcchristensen.crosspatch` (so it has a new, empty sandbox container; the old container is not read or changed by the app), the code package is `crosspatch`, the entitlements file is `installer/Crosspatch.entitlements` (content unchanged) and the settings folder is `Crosspatch`. `installer/container-migration.plist` was removed: tried with throwaway apps it never copied anything (documented path, either way of starting the app), so it only gave a false impression. Older saved files remain readable by their old markers (`!diagramcraft firewall`, the "Diagram++ edge spot" Visio prompt, the "Diagram++ drawing" PNG text chunk, the old creator names). The owner's saved data is carried over by `installer/bring_over_saved_data.sh`, a script run by hand outside the app: it only copies, refuses to overwrite, keeps what it replaces aside, and leaves the old data untouched. The test containers made while trying the migration (`app.migtest.*`, empty) could not be deleted from the shell and are left for the owner to remove in Finder. See `REMAINING-ISSUES.md` item 104.
 
 ## 1.0.5 (installer `dist/Diagram++-1.0.5.dmg`, tag `v1.0.5`, 2026-12-26)
 

@@ -1,4 +1,4 @@
-//! Turning an old binary Visio file (see `vss_read`) into Diagram++ stencil items and pages.
+//! Turning an old binary Visio file (see `vss_read`) into Crosspatch stencil items and pages.
 
 use crate::model::*;
 use crate::vsdx_read::{StencilItem, image_key};

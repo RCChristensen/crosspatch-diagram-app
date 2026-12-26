@@ -15,7 +15,7 @@
 #      exception or disabled library validation; and a list of the system frameworks it links (informational: a network framework showing up is a warning).
 set -u
 cd "$(dirname "$0")"
-APP="${1:-dist/Diagram++.app}"
+APP="${1:-dist/Crosspatch.app}"
 fails=0
 ok() { echo "  ok:   $1"; }
 bad() { echo "  FAIL: $1" >&2; fails=$((fails + 1)); }
@@ -44,7 +44,7 @@ doc_ok=1
 for ext in $declared; do
     case "$ALLOWED_EXT" in *" $ext "*) ;; *) bad "Info.plist.template declares the file type .$ext, which is not one of the formats the app opens"; doc_ok=0 ;; esac
 done
-if [ "$doc_ok" = 1 ]; then ok "Info.plist declares document types only for the formats the app opens (Visio, draw.io, Diagram++)"; fi
+if [ "$doc_ok" = 1 ]; then ok "Info.plist declares document types only for the formats the app opens (Visio, draw.io, Crosspatch)"; fi
 if grep -q "<string>Owner</string>" "$PLIST" && [ "$(grep -c '<string>Owner</string>' "$PLIST")" != 1 ]; then bad "Info.plist.template claims more than one file type as the app's own"; fi
 if [ -d "$APP" ]; then
     stray=$(find "$APP/Contents" -maxdepth 3 \( -name PlugIns -o -name XPCServices -o -name QuickLook -o -name Spotlight -o -name Services -o -name '*.appex' -o -name '*.xpc' \) 2>/dev/null)
@@ -89,7 +89,7 @@ awk '/^\[profile\.release\]/{f=1; next} /^\[/{f=0} f' Cargo.toml | grep -q "^ove
 untagged=$(awk '/^mod [a-z_]*(tests|appicon)[ ]*;/ { if (prev != "#[cfg(test)]") print FILENAME ": " $0 } { prev = $0 }' src/lib.rs)
 if [ -z "$untagged" ]; then ok "every test module in src/lib.rs is marked #[cfg(test)] (built only for cargo test, never into the app)"; else bad "test module(s) not marked #[cfg(test)], so they would be built into the app:"; echo "$untagged" | sed 's/^/        /' >&2; fi
 if [ -d "$APP" ] && command -v strings > /dev/null 2>&1; then
-    leaked=$(strings "$APP/Contents/MacOS/"* 2>/dev/null | grep -E "tests::(ui|random_edits|security|limits|pictures|compat|vendor_readers)|monkey_tests|ui_tests::|diagramplusplus-test-support" | head -3 || true)
+    leaked=$(strings "$APP/Contents/MacOS/"* 2>/dev/null | grep -E "tests::(ui|random_edits|security|limits|pictures|compat|vendor_readers)|monkey_tests|ui_tests::|crosspatch-test-support" | head -3 || true)
     if [ -z "$leaked" ]; then ok "the built app contains none of the test modules"; else bad "the built app contains test code:"; echo "$leaked" | sed 's/^/        /' >&2; fi
 fi
 

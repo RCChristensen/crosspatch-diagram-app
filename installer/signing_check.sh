@@ -37,10 +37,10 @@ fi
 if security dump-keychain 2>/dev/null | grep -qi "com.apple.gke.notary.tool"; then
     pass "a stored notary login exists in the keychain (use its name as NOTARY_PROFILE)"
 else
-    miss "no stored notary login" "run: xcrun notarytool store-credentials DiagramPlusPlus  (it asks for your Apple ID, team ID and an app-specific password made at appleid.apple.com)"
+    miss "no stored notary login" "run: xcrun notarytool store-credentials Crosspatch  (it asks for your Apple ID, team ID and an app-specific password made at appleid.apple.com)"
 fi
 
-ENT=installer/DiagramCraft.entitlements
+ENT=installer/Crosspatch.entitlements
 if plutil -lint "$ENT" >/dev/null 2>&1; then
     if grep -q "com.apple.security.app-sandbox" "$ENT" && ! grep -qE "com.apple.security.network" "$ENT"; then
         pass "entitlements file is valid: App Sandbox on, no network entitlement"
@@ -48,18 +48,18 @@ if plutil -lint "$ENT" >/dev/null 2>&1; then
         miss "entitlements file is missing the sandbox or has a network entitlement" "open $ENT and put it back as it was released"
     fi
 else
-    miss "entitlements file is not valid" "restore installer/DiagramCraft.entitlements from the last release"
+    miss "entitlements file is not valid" "restore installer/Crosspatch.entitlements from the last release"
 fi
 
-APP=dist/Diagram++.app
+APP=dist/Crosspatch.app
 if [ -d "$APP" ]; then
     if codesign --verify --deep --strict "$APP" >/dev/null 2>&1; then
-        pass "dist/Diagram++.app is signed and sealed"
+        pass "dist/Crosspatch.app is signed and sealed"
         codesign -dv "$APP" 2>&1 | grep -E "Authority|flags|TeamIdentifier|Signature" | sed 's/^/             /'
         verdict=$(spctl --assess --type execute "$APP" 2>&1 | head -1)
         echo "           Gatekeeper says: ${verdict:-nothing (no verdict)}"
     else
-        miss "dist/Diagram++.app is not validly signed" "run installer/build_installer.sh again"
+        miss "dist/Crosspatch.app is not validly signed" "run installer/build_installer.sh again"
     fi
 else
     echo "  (no built app in dist/ to check: run installer/build_installer.sh first)"
@@ -68,7 +68,7 @@ fi
 echo
 if [ "$todo" -eq 0 ]; then
     echo "Everything is in place. Make the installer with:"
-    echo "  SIGN_IDENTITY=\"Developer ID Application: Your Name (TEAMID)\" NOTARY_PROFILE=DiagramPlusPlus installer/build_installer.sh"
+    echo "  SIGN_IDENTITY=\"Developer ID Application: Your Name (TEAMID)\" NOTARY_PROFILE=Crosspatch installer/build_installer.sh"
 else
     echo "$ok ready, $todo to do. Until the missing items are done the installer is made ad hoc (it works, but macOS asks to right-click > Open the first time)."
 fi

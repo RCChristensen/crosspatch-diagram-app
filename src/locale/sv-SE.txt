@@ -493,7 +493,7 @@ Ungrouped = Ogrupperade
 Use = Använd
 Use this = Använd den här
 Visible = Synlig
-Welcome to Diagram++ = Välkommen till Diagram++
+Welcome to Crosspatch = Välkommen till Crosspatch
 Write a comment… = Skriv en kommentar…
 Network Checks — Weak Points = Nätverkskontroller — svaga punkter
 No comments on this page yet. = Inga kommentarer på den här sidan än.
@@ -510,7 +510,7 @@ Nothing has changed since the last save = Inget har ändrats sedan senaste sparn
 {} of {} = {} av {}
 Done = Klar
 Back = Tillbaka
-A diagramming app for networks and everything else. Nothing you draw or paste leaves this Mac: the app has no network access at all. = Ett ritprogram för nätverk och allt annat. Inget du ritar eller klistrar in lämnar den här Macen: appen har ingen nätverksåtkomst alls.
+Network and infrastructure diagrams for Mac. Nothing you draw or paste leaves this Mac: the app has no network access at all. = Nätverks- och infrastrukturdiagram för Mac. Inget du ritar eller klistrar in lämnar den här Macen: appen har ingen nätverksåtkomst alls.
 Build a network from text = Bygg ett nätverk från text
 Check it = Kontrollera det
 Find your way = Hitta rätt
@@ -627,7 +627,7 @@ every half grid step	varje halvt rutnätssteg
 A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place.	Ett kontor på 15 gånger 9 meter (50 gånger 30 fot) i skalan 1/4 tum = 1 fot, med rum, måttlinjer som mäter själva och nätverksuttag och accesspunkter att placera.
 Can one address reach another? Uses the running configs pasted in From Config. It needs the config of every router and layer-3 switch on the way (layer-2 switches in between need none); where a config is missing it says so and stops, rather than guessing.	Kan en adress nå en annan? Använder de körande konfigurationer som klistrats in i Från konfiguration. Den behöver konfigurationen för varje router och lager 3-switch på vägen (lager 2-switchar emellan behöver ingen); där en konfiguration saknas säger den det och stannar, i stället för att gissa.
 Crash recovery: copy unsaved work every 30 seconds	Kraschåterställning: kopiera osparat arbete var 30:e sekund
-Diagram++ can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.	Diagram++ kan spara kopior så att arbete kan återställas. De är vanliga filer som bara ditt konto kan läsa, och de innehåller dina ritningars innehåll (enhetsnamn, adresser, VLAN, portbeskrivningar). Att ta bort dem tar bort appens egna filer; det kan inte radera kopior som en säkerhetskopia eller systemet kan ha.
+Crosspatch can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.	Crosspatch kan spara kopior så att arbete kan återställas. De är vanliga filer som bara ditt konto kan läsa, och de innehåller dina ritningars innehåll (enhetsnamn, adresser, VLAN, portbeskrivningar). Att ta bort dem tar bort appens egna filer; det kan inte radera kopior som en säkerhetskopia eller systemet kan ha.
 Looks at the IP, Management IP and Address fields of every shape. A container (zone, VLAN box) is checked against its Subnet field, or a prefix like 10.1.0.0/24 in its label.	Tittar på fälten IP, Hanterings-IP och Adress på varje form. En behållare (zon, VLAN-ruta) kontrolleras mot sitt fält Subnät, eller ett prefix som 10.1.0.0/24 i sin etikett.
 Mark tiles ("Sheet 1-2 of 6")	Markera brickor ("Ark 1-2 av 6")
 Paste show interfaces status from one or several switches, each starting with its prompt line (core1#show interfaces status). Every drawn line on a connected port gets the speed it is running at.	Klistra in show interfaces status från en eller flera switchar, var och en med sin promptrad (core1#show interfaces status). Varje ritad linje på en ansluten port får den hastighet den körs med.
@@ -707,7 +707,7 @@ Delete them for good? Your own saved drawings are not touched.	Ta bort dem för 
 Delete this version	Ta bort den här versionen
 Depends on	Beror på
 Device tools	Enhetsverktyg
-Diagram++ closed before some drawings were saved	Diagram++ stängdes innan vissa ritningar sparats
+Crosspatch closed before some drawings were saved	Crosspatch stängdes innan vissa ritningar sparats
 Did you mean:	Menade du:
 Discard	Kassera
 Documents	Dokument
@@ -1334,13 +1334,13 @@ Right-click to copy this color, or paste a color onto it	Högerklicka för att k
 Copy color	Kopiera färg
 Paste color	Klistra in färg
 Or type or paste a color: #1A73E8 or 26, 115, 232	Eller skriv eller klistra in en färg: #1A73E8 eller 26, 115, 232
-Diagram++ already opens Visio drawings	Diagram++ öppnar redan Visio-ritningar
+Crosspatch already opens Visio drawings	Crosspatch öppnar redan Visio-ritningar
 Choosing which app opens a file type is done in the operating system, not here	Vilken app som öppnar en filtyp väljs i operativsystemet, inte här
-Asked the Mac to open Visio drawings with Diagram++ (it may ask you to confirm)	Bad Macen att öppna Visio-ritningar med Diagram++ (den kan be dig bekräfta)
+Asked the Mac to open Visio drawings with Crosspatch (it may ask you to confirm)	Bad Macen att öppna Visio-ritningar med Crosspatch (den kan be dig bekräfta)
 This copy is not running as an installed app, so it can't be made the default: install it in Applications first	Den här kopian körs inte som en installerad app och kan därför inte göras till standard: installera den i Program först
-Make Diagram++ the default app for Visio files	Gör Diagram++ till standardappen för Visio-filer
+Make Crosspatch the default app for Visio files	Gör Crosspatch till standardappen för Visio-filer
 Visio files	Visio-filer
-Double-click a Visio drawing in Finder to open it here. To make Diagram++ the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Dubbelklicka på en Visio-ritning i Finder för att öppna den här. För att göra Diagram++ till appen som Macen använder för dem, använd knappen nedan (Macen kan be dig bekräfta).
+Double-click a Visio drawing in Finder to open it here. To make Crosspatch the app the Mac uses for them, use the button below (the Mac may ask you to confirm).	Dubbelklicka på en Visio-ritning i Finder för att öppna den här. För att göra Crosspatch till appen som Macen använder för dem, använd knappen nedan (Macen kan be dig bekräfta).
 Put the new stencils in a folder	Lägg de nya stencilerna i en mapp
 {} new stencil(s): {}	{} ny(a) stencil(er): {}
 Leave them loose in the Shapes panel	Låt dem ligga löst i formpanelen
@@ -1401,7 +1401,7 @@ Add phases to the lanes	Lägg till faser på banorna
 Add to selected shapes	Lägg till på de valda formerna
 Add to the selection every line that ends on the selected shapes	Lägger till i markeringen alla linjer som slutar på de valda formerna
 After the first line of a paragraph the lines start this many steps in; a bullet or number hangs out to the left of the text	Efter första raden i ett stycke börjar raderna så många steg in; en punkt eller siffra hänger ut till vänster om texten
-Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Diagram++ either way.	Skriver också glöd, mjuka kanter, spegling och fasning som Visios egna effektinställningar när en .vsdx sparas. Inte kontrollerat i Visio för skrivbordet (det finns inte här), så det är av om du inte väljer det; effekterna kommer tillbaka i Diagram++ ändå.
+Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Crosspatch either way.	Skriver också glöd, mjuka kanter, spegling och fasning som Visios egna effektinställningar när en .vsdx sparas. Inte kontrollerat i Visio för skrivbordet (det finns inte här), så det är av om du inte väljer det; effekterna kommer tillbaka i Crosspatch ändå.
 Boundary event: select the task to put it on first	Gränshändelse: välj först uppgiften den ska sitta på
 Check tags	Kontrollera etiketter
 Clear tab stops	Rensa tabbstopp

@@ -1,4 +1,4 @@
-# Licensing: what Diagram++ has to comply with
+# Licensing: what Crosspatch has to comply with
 
 Written 2026-11-15 as a working checklist. It describes what the project does about each point; it is **not legal advice**, and
 the starred items (*) are for you or your legal team to decide.
@@ -22,17 +22,17 @@ into the app, drawings or exports.
 * Not part of the source repository; pinned by hash in `installer/bundled-stencils.sha256` and built into the disk image.
 * **Whether those vendors let you redistribute their stencil files is yours to confirm** (already in `REMAINING-ISSUES.md`).
   Use them inside your own organization until confirmed, or ship the app without them.
-* Pictures drawn by Diagram++ (generic, cloud, cabling, power, UML, entity-relationship, BPMN, electrical, P&ID, HVAC,
+* Pictures drawn by Crosspatch (generic, cloud, cabling, power, UML, entity-relationship, BPMN, electrical, P&ID, HVAC,
   floor-plan parts...) are original line drawings made for this project. **No cloud provider's own artwork is used or
   imitated** (AWS, Azure and Google Cloud icons are their owners' trademarks and artwork); the Cloud Services set uses neutral names.
 
 ## 4. Names, trademarks and file formats
-* "Visio" and "Microsoft" are Microsoft's trademarks. The app is called Diagram++ and says "Visio file" only to name the
+* "Visio" and "Microsoft" are Microsoft's trademarks. The app is called Crosspatch and says "Visio file" only to name the
   format it reads and writes (descriptive use); it uses no Microsoft logo or icon. Avoid putting "Visio" in the app's name,
   icon or marketing. *
 * The .vsdx format is covered by Microsoft's Open Specifications Promise, which lets anyone read and write it. The .vsd,
   .vdx and .vss readers follow the published or public descriptions of those formats.
-* UML, BPMN and entity-relationship are open notations (UML and BPMN are OMG standards); the shapes here are Diagram++'s own drawings
+* UML, BPMN and entity-relationship are open notations (UML and BPMN are OMG standards); the shapes here are Crosspatch's own drawings
   of them. "UML" and "BPMN" are used as names of notations only.
 * draw.io / diagrams.net and AutoCAD DXF export write open file formats; "AutoCAD" and "draw.io" are named to say what
   opens the file. DWG (closed) is not written.
@@ -61,7 +61,7 @@ into the app, drawings or exports.
      address, new commits use it (set with `git config user.email` in this folder), and no work or personal address is left in the history or the
      notes. Keep "Keep my email addresses private" turned on in GitHub's email settings so the address stays accepted on push.
   4. Keep the evidence of when it was made: the git history (dates), and this folder.
-  5. Check the name "Diagram++" (a web and trademark search) before you give the app to others; the copyright line does not protect a name.
+  5. *Name (2026-12-26):* "Crosspatch" was searched on GitHub (16 small repositories, none a network or diagram tool) and in the US trademark records (no results for the word, live or dead). Search again, and check the domain, before a commercial launch; the copyright line does not protect a name.
   6. A copyright notice is enough to hold the copyright (done); registering it (in the US, with the Copyright Office) is only needed if
      you ever want to sue for infringement.
   7. If you sell or share it: add terms of use (the `LICENSE` file is a start), and decide about support and liability.

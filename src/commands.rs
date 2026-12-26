@@ -25,7 +25,7 @@ macro_rules! cmds {
 pub const COMMANDS: &[Command] = cmds![
     ("New drawing", "File", "blank create tab", |a, _| a.new_document()),
     ("Open a drawing", "File", "file load browse", |a, _| a.open_dialog()),
-    ("Make Diagram++ the default app for Visio files", "File", "open with default app vsdx visio double click finder", |a, _| a.make_visio_default_app(0.0)),
+    ("Make Crosspatch the default app for Visio files", "File", "open with default app vsdx visio double click finder", |a, _| a.make_visio_default_app(0.0)),
     ("From Template", "File", "templates gallery new example", |a, _| a.open_templates()),
     ("Save", "File", "store write", |a, _| a.save(false)),
     ("Save As", "File", "copy rename write", |a, _| a.save(true)),

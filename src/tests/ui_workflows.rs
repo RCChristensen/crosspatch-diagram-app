@@ -150,10 +150,10 @@ fn a_picture_paste_message_pastes_the_copied_shapes_too_and_a_copy_puts_words_on
     // What a copy puts on the Mac's clipboard (so that pasting always arrives as a paste message).
     let words = crate::ops::words_of_copy(&h.app.clipboard.0);
     assert!(words.contains("Receive request") && words.contains("Fulfills order"), "{words}");
-    assert_eq!(crate::ops::words_of_copy(&[]), "Diagram++ shapes");
+    assert_eq!(crate::ops::words_of_copy(&[]), "Crosspatch shapes");
     let mut blank = Shape::new(1, ShapeKind::Switch, egui::pos2(0.0, 0.0));
     blank.text.clear();
-    assert_eq!(crate::ops::words_of_copy(&[blank]), "Diagram++ shapes");
+    assert_eq!(crate::ops::words_of_copy(&[blank]), "Crosspatch shapes");
     let mut long = Shape::new(2, ShapeKind::Switch, egui::pos2(0.0, 0.0));
     long.text = "x".repeat(5000);
     assert_eq!(crate::ops::words_of_copy(&[long]).chars().count(), 2000);

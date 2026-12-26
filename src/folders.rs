@@ -55,7 +55,7 @@ pub const STANDARD_FOLDERS: [(&str, &[&str]); 4] = [
 ];
 
 /// Rack-vendor stencils (CommScope and friends, and the "Visio Template v5" that came in their download)
-/// are no longer built in or kept: Diagram++ draws its own racks.
+/// are no longer built in or kept: Crosspatch draws its own racks.
 pub fn is_removed_vendor(stencil: &str) -> bool {
     let n = stencil.trim().to_lowercase();
     ["commscope", "epx ", "propel", "visiport", "visio template"].iter().any(|s| n.starts_with(s))

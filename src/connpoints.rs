@@ -750,7 +750,7 @@ mod tests {
         let dir = std::env::temp_dir();
         let (mine, foreign) = (dir.join("ds_ownpts_a.vsdx"), dir.join("ds_ownpts_b.vsdx"));
         crate::vsdx_write::write(&app.doc, &mine).unwrap();
-        // The same file as another program would have saved it: the real Connection rows, but none of Diagram++'s own hidden cells.
+        // The same file as another program would have saved it: the real Connection rows, but none of Crosspatch's own hidden cells.
         let mut zin = zip::ZipArchive::new(std::fs::File::open(&mine).unwrap()).unwrap();
         let mut zout = zip::ZipWriter::new(std::fs::File::create(&foreign).unwrap());
         for i in 0..zin.len() {

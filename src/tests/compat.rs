@@ -149,8 +149,8 @@ fn comments_title_block_legend_and_color_rules_survive_a_visio_save() {
     assert_eq!(b.shapes[down].style.fill, fill_before[down], "the shape's own fill comes back");
 }
 
-/// The newer Diagram++-only features (port channel oval and bundled lines, draw order, groups of groups, line groups, the box behind a line's text, slid port
-/// names) must never make a saved Visio file invalid, lose a shape or a line, or move anything; they live in the Diagram++ file, which must keep every one.
+/// The newer Crosspatch-only features (port channel oval and bundled lines, draw order, groups of groups, line groups, the box behind a line's text, slid port
+/// names) must never make a saved Visio file invalid, lose a shape or a line, or move anything; they live in the Crosspatch file, which must keep every one.
 #[test]
 fn the_newer_features_leave_a_visio_save_valid_and_complete_and_a_diagram_save_keeps_them_all() {
     let mut doc = crate::tests::ui::network_demo();
@@ -185,7 +185,7 @@ fn the_newer_features_leave_a_visio_save_valid_and_complete_and_a_diagram_save_k
         assert!(t.is_some(), "shape {:?} stays where it was", s.text);
     }
 
-    // A Diagram++ save: every one of them comes back.
+    // A Crosspatch save: every one of them comes back.
     let json = serde_json::to_string(&doc).unwrap();
     let again: Document = serde_json::from_str(&json).unwrap();
     let p = &again.pages[0];
@@ -199,7 +199,7 @@ fn the_newer_features_leave_a_visio_save_valid_and_complete_and_a_diagram_save_k
     assert_eq!((o.bundle_of, o.bundle_at, o.over_lines), (Some(cids[0]), Some(0.4), true));
 }
 
-/// The same for draw.io: the newer Diagram++-only features never make the saved file invalid or lose a shape or a line, and everything stays where it was
+/// The same for draw.io: the newer Crosspatch-only features never make the saved file invalid or lose a shape or a line, and everything stays where it was
 /// relative to everything else (draw.io files are read back with the drawing moved to start near the top left).
 #[test]
 fn the_newer_features_leave_a_drawio_save_valid_complete_and_in_place() {

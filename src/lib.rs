@@ -1,4 +1,4 @@
-//! Diagram++: a diagram editor. The program itself is `src/main.rs`, which only calls [`run`]; everything else lives here so
+//! Crosspatch: a diagram editor. The program itself is `src/main.rs`, which only calls [`run`]; everything else lives here so
 //! that the file readers can also be exercised by the fuzz targets in `fuzz/`.
 
 // Every `unsafe` block says why it is sound.
@@ -276,7 +276,7 @@ pub fn run() -> eframe::Result {
             std::process::exit(2);
         } else if args[i].starts_with("--") {
             // Never open a window for an option we don't know: it would just sit there.
-            eprintln!("Unknown option {}. Usage: diagramcraft [files to open] [--screenshot out.png] [--dark]\n       diagramcraft --export <drawing> <output> [--page N] [--scale S] [--embed]", args[i]);
+            eprintln!("Unknown option {}. Usage: crosspatch [files to open] [--screenshot out.png] [--dark]\n       crosspatch --export <drawing> <output> [--page N] [--scale S] [--embed]", args[i]);
             std::process::exit(2);
         } else {
             open.push(std::path::PathBuf::from(&args[i]));
@@ -286,7 +286,7 @@ pub fn run() -> eframe::Result {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Diagram++")
+            .with_title("Crosspatch")
             // The Dock shows this picture while the app runs; it is the very picture inside the app's own icon (installer/AppIcon.icns), so the Dock and
             // the Applications folder agree. (Without it the window library shows its own default icon in the Dock.)
             .with_icon(std::sync::Arc::new(eframe::icon_data::from_png_bytes(include_bytes!("../installer/AppIcon-512.png")).expect("the app icon is a valid picture")))
@@ -310,7 +310,7 @@ pub fn run() -> eframe::Result {
     // So that a file Finder starts the app with is handed over in time (see `macwin::prepare_open_files`).
     macwin::prepare_open_files();
     eframe::run_native(
-        "Diagram++",
+        "Crosspatch",
         options,
         Box::new(move |cc| {
             // The app delegate learns to take files from Finder now, before the first frame, so a double-clicked file that launched the app is not missed.

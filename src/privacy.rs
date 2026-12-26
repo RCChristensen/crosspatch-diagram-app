@@ -20,12 +20,12 @@ fn yes() -> bool {
     true
 }
 
-/// The folder all the app's own files live in: `Library/Application Support/DiagramCraft` under the app's home. Inside the
-/// App Sandbox the app's home is its container, so this is inside `~/Library/Containers/app.diagramcraft.DiagramCraft/Data/`.
+/// The folder all the app's own files live in: `Library/Application Support/Crosspatch` under the app's home. Inside the
+/// App Sandbox the app's home is its container, so this is inside `~/Library/Containers/io.github.rcchristensen.crosspatch/Data/`.
 pub fn app_support_dir() -> PathBuf {
     // Tests that click through every window must never touch the real saved copies, history or settings: under test the folder is a throwaway one.
     #[cfg(test)]
-    return std::env::temp_dir().join("diagramplusplus-test-support").join(std::process::id().to_string());
+    return std::env::temp_dir().join("crosspatch-test-support").join(std::process::id().to_string());
     #[cfg(not(test))]
     app_support_dir_real()
 }
@@ -33,7 +33,7 @@ pub fn app_support_dir() -> PathBuf {
 #[cfg(not(test))]
 fn app_support_dir_real() -> PathBuf {
     let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_else(|| PathBuf::from("."));
-    home.join("Library/Application Support/DiagramCraft")
+    home.join("Library/Application Support/Crosspatch")
 }
 
 /// Which saved copies the app is allowed to keep.
@@ -198,7 +198,7 @@ impl Privacy {
 
 /// Where the PDFs made for printing go: a folder of the app's own, so it can be emptied without touching anything else.
 pub fn print_dir() -> PathBuf {
-    std::env::temp_dir().join("DiagramCraft-print")
+    std::env::temp_dir().join("Crosspatch-print")
 }
 
 /// A new, uniquely named PDF in the printing folder, readable by this account only (the file name has nothing from the
@@ -310,7 +310,7 @@ impl App {
         let mut purge_one = false;
         let mut confirm = self.privacy_confirm;
         crate::app::window("Saved copies on this Mac").open(&mut open).collapsible(false).resizable(false).default_width(480.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
-            ui.label(RichText::new(&*crate::locale::t("Diagram++ can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.")).size(11.0).color(Color32::from_gray(100)));
+            ui.label(RichText::new(&*crate::locale::t("Crosspatch can keep copies so work can be recovered. They are ordinary files readable by your account only, and they hold your drawings' contents (device names, addresses, VLANs, port descriptions). Deleting them removes the app's own files; it can't erase copies that a backup or the system may hold.")).size(11.0).color(Color32::from_gray(100)));
             ui.add_space(4.0);
             ui.checkbox(&mut self.privacy.autosave, &*crate::locale::t("Crash recovery: copy unsaved work every 30 seconds"));
             ui.label(RichText::new(format!("   Kept until you save, choose Don't Save, or quit normally (and removed after 14 days). Folder: {}", self.recov.dir.as_ref().map(|d| d.display().to_string()).unwrap_or_default())).size(10.5).color(Color32::from_gray(110)));
@@ -461,6 +461,6 @@ mod tests {
         clean_dir(&d);
         assert!(!d.exists());
         clean_dir(&d);
-        assert!(print_dir().ends_with("DiagramCraft-print"));
+        assert!(print_dir().ends_with("Crosspatch-print"));
     }
 }

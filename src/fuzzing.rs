@@ -6,7 +6,7 @@ use crate::model::*;
 
 /// A scratch file for readers that only take a path (one per process; the fuzzer runs one input at a time).
 fn scratch(ext: &str, data: &[u8]) -> std::path::PathBuf {
-    let path = std::env::temp_dir().join(format!("diagramcraft-fuzz-{}.{ext}", std::process::id()));
+    let path = std::env::temp_dir().join(format!("crosspatch-fuzz-{}.{ext}", std::process::id()));
     let _ = std::fs::write(&path, data);
     path
 }
@@ -16,7 +16,7 @@ fn template_parts() -> &'static Vec<(String, Vec<u8>)> {
     static PARTS: std::sync::OnceLock<Vec<(String, Vec<u8>)>> = std::sync::OnceLock::new();
     PARTS.get_or_init(|| {
         let doc = crate::templates::build(crate::templates::Template::Network);
-        let path = std::env::temp_dir().join(format!("diagramcraft-fuzz-template-{}.vsdx", std::process::id()));
+        let path = std::env::temp_dir().join(format!("crosspatch-fuzz-template-{}.vsdx", std::process::id()));
         crate::vsdx_write::write(&doc, &path).expect("the template saves");
         let bytes = std::fs::read(&path).unwrap_or_default();
         template_parts_of(&bytes)

@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds the Diagram++ installer: a locked release build, wrapped as Diagram++.app, packed into
-# dist/Diagram++-<version>.dmg (the version comes from Cargo.toml), plus a release manifest next to it.
+# Builds the Crosspatch installer: a locked release build, wrapped as Crosspatch.app, packed into
+# dist/Crosspatch-<version>.dmg (the version comes from Cargo.toml), plus a release manifest next to it.
 #
 #     installer/build_installer.sh
 #
@@ -15,7 +15,7 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-NAME="Diagram++"
+NAME="Crosspatch"
 VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
 OUT="dist"
 APP="$OUT/$NAME.app"
@@ -65,7 +65,7 @@ if [ "$(sha Cargo.lock)" != "$LOCK_BEFORE" ]; then
     echo "ERROR: Cargo.lock changed during the build. A release must build from the committed lock file." >&2
     exit 1
 fi
-EXE_BUILT="target/release/diagramcraft"
+EXE_BUILT="target/release/crosspatch"
 
 # --- 2b. Nothing personal in the program: the user name, home folder, Mac name, build folder and git e-mail must not appear in it.
 echo "Checking the program for personal details..."
@@ -99,10 +99,10 @@ if [ "${REBUILD_CHECK:-0}" = "1" ]; then
     echo "Building again from scratch to compare..."
     CLEAN=$(mktemp -d)
     cargo build --release --locked --target-dir "$CLEAN"
-    if [ "$(sha "$CLEAN/release/diagramcraft")" = "$(sha "$EXE_BUILT")" ]; then
+    if [ "$(sha "$CLEAN/release/crosspatch")" = "$(sha "$EXE_BUILT")" ]; then
         REBUILD_NOTE="a second clean build produced a byte-identical executable"
     else
-        REBUILD_NOTE="a second clean build produced a DIFFERENT executable (sha256 $(sha "$CLEAN/release/diagramcraft")); builds are not reproducible byte for byte here"
+        REBUILD_NOTE="a second clean build produced a DIFFERENT executable (sha256 $(sha "$CLEAN/release/crosspatch")); builds are not reproducible byte for byte here"
     fi
     rm -rf "$CLEAN"
 fi
@@ -114,13 +114,11 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$EXE_BUILT" "$APP/Contents/MacOS/$NAME"
 sed "s/__VERSION__/$VERSION/g" installer/Info.plist.template > "$APP/Contents/Info.plist"
 cp installer/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-# On the first start of the sandboxed app, macOS copies the earlier unsandboxed app's saved settings into its container.
-cp installer/container-migration.plist "$APP/Contents/Resources/container-migration.plist"
-plutil -lint "$APP/Contents/Info.plist" "$APP/Contents/Resources/container-migration.plist" installer/DiagramCraft.entitlements > /dev/null
+plutil -lint "$APP/Contents/Info.plist" installer/Crosspatch.entitlements > /dev/null
 
-# --- 4. Signing: hardened runtime and the App Sandbox (installer/DiagramCraft.entitlements: the app's own container and the
+# --- 4. Signing: hardened runtime and the App Sandbox (installer/Crosspatch.entitlements: the app's own container and the
 #        files you choose, no network of any kind).
-ENT="installer/DiagramCraft.entitlements"
+ENT="installer/Crosspatch.entitlements"
 if [ "$IDENTITY" = "-" ]; then
     echo "Signing (ad hoc: no Developer ID, so Gatekeeper will ask on first open)..."
     codesign --force --deep --options runtime --entitlements "$ENT" --sign - "$APP"
@@ -184,7 +182,7 @@ else
 fi
 SOURCE_HASH=$( (find src installer build.rs Cargo.toml Cargo.lock deny.toml -type f ! -name '.DS_Store' ! -name 'build_installer.sh' 2>/dev/null | LC_ALL=C sort | xargs shasum -a 256) | shasum -a 256 | cut -d' ' -f1)
 {
-    echo "Diagram++ $VERSION release manifest"
+    echo "Crosspatch $VERSION release manifest"
     echo "made (UTC):            $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "source commit:         $COMMIT_NOTE"
     echo "source tree sha256:    $SOURCE_HASH   (src, installer, build.rs, Cargo.toml, Cargo.lock, deny.toml)"

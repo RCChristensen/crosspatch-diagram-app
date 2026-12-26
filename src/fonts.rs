@@ -1,6 +1,6 @@
 //! The list of basic fonts a label can use, and how each is licensed.
 //!
-//! **Nothing is copied.** Diagram++ adds no font file of its own to the app, to drawings or to exports:
+//! **Nothing is copied.** Crosspatch adds no font file of its own to the app, to drawings or to exports:
 //! * *Default* and *Monospace* are the two fonts that come inside the egui toolkit (Ubuntu Light, under the Ubuntu Font
 //!   License 1.0, and Hack, under the MIT and Bitstream Vera licenses), already covered by the notice in the installer
 //!   read-me. (egui's emoji fonts are under the SIL Open Font License 1.1.)

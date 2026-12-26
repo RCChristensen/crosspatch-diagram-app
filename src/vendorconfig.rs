@@ -68,7 +68,7 @@ impl Dev {
     fn render(&self) -> String {
         let mut o = String::new();
         if self.firewall {
-            o += "!diagramcraft firewall\n";
+            o += "!crosspatch firewall\n";
         }
         if !self.host.is_empty() {
             o += &format!("hostname {}\n", self.host);

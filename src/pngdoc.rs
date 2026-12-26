@@ -8,7 +8,9 @@ use crate::model::Document;
 use base64::Engine;
 
 /// The name of the text chunk the drawing is stored in.
-pub const KEYWORD: &str = "Diagram++ drawing";
+pub const KEYWORD: &str = "Crosspatch drawing";
+/// The names the chunk had in older versions (pictures made then still open).
+const OLDER_KEYWORDS: [&str; 1] = ["Diagram++ drawing"];
 
 /// The drawing as the text stored in the picture: JSON, compressed, then base64 (so it is plain text, as a PNG text chunk must be).
 pub fn pack(doc: &Document) -> Result<String, String> {
@@ -32,7 +34,7 @@ pub fn unpack(png_bytes: &[u8]) -> Result<Document, String> {
     let decoder = png::Decoder::new(std::io::Cursor::new(png_bytes));
     let reader = decoder.read_info().map_err(|e| format!("not a readable PNG picture: {e}"))?;
     let info = reader.info();
-    let chunk = info.uncompressed_latin1_text.iter().find(|c| c.keyword == KEYWORD).ok_or_else(|| "this picture has no drawing inside it (only pictures exported with \"Include the drawing\" switched on do)".to_string())?;
+    let chunk = info.uncompressed_latin1_text.iter().find(|c| c.keyword == KEYWORD || OLDER_KEYWORDS.contains(&c.keyword.as_str())).ok_or_else(|| "this picture has no drawing inside it (only pictures exported with \"Include the drawing\" switched on do)".to_string())?;
     unpack_text(&chunk.text)
 }
 
@@ -75,5 +77,25 @@ mod tests {
         drop(zeros);
         let text = base64::engine::general_purpose::STANDARD.encode(z);
         assert!(unpack_text(&text).is_err());
+    }
+
+    #[test]
+    fn a_picture_made_by_an_older_version_with_its_drawing_inside_still_opens() {
+        let doc = Document::sample();
+        let packed = pack(&doc).unwrap();
+        // The same picture, but the chunk has the name the older program gave it.
+        let mut out = Vec::new();
+        {
+            let mut enc = png::Encoder::new(&mut out, 4, 3);
+            enc.set_color(png::ColorType::Rgba);
+            enc.set_depth(png::BitDepth::Eight);
+            enc.add_text_chunk("Diagram++ drawing".to_string(), packed).unwrap();
+            let mut w = enc.write_header().unwrap();
+            w.write_image_data(&[200u8; 4 * 3 * 4]).unwrap();
+        }
+        let back = unpack(&out).expect("an older picture opens");
+        assert_eq!(serde_json::to_string(&back).unwrap(), serde_json::to_string(&doc).unwrap());
+        // And a new picture uses the new name, which an older program would not know.
+        assert_eq!(KEYWORD, "Crosspatch drawing");
     }
 }

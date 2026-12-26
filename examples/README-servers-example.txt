@@ -1,4 +1,4 @@
-Diagram++ example servers
+Crosspatch example servers
 ============================
 
 A made-up small data center for trying the Servers tab without real servers.

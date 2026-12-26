@@ -1,7 +1,7 @@
 # Crates that run code while the program is built: a build script (build.rs) or a procedural macro (a program the compiler runs on our code).
 # `./audit.sh` fails when a crate that does either appears that is not listed here, so a new one cannot arrive unnoticed. Add a line only after looking
 # at what the new crate's build script or macro does (what files it reads, writes and runs; none may use the network) and writing that in the audit notes.
-# Reviewed 2026-12-05 by name and purpose, not line by line: `diagramcraft` is our own build.rs (it unpacks the bundled stencil files in this folder and
+# Reviewed 2026-12-05 by name and purpose, not line by line: `crosspatch` is our own build.rs (it unpacks the bundled stencil files in this folder and
 # reads nothing else); the `serde*`, `thiserror*`, `zerocopy*`, `zerofrom`, `yoke`, `displaydoc`, `bytemuck_derive`, `enumn`, `document-features`,
 # `foreign-types-macros`, `tracing-attributes`, `zeroize_derive`, `rustversion`, `proc-macro2` and `quote` entries are the well-known code-generation
 # crates; the `icu_*_data`, `encoding_rs`, `unicode-general-category`, `ahash`, `crc32fast`, `libm`, `libc`, `num-traits`, `parking_lot_core`, `slotmap`,
@@ -13,7 +13,7 @@ ash build-script
 bytemuck_derive proc-macro
 constant_time_eq build-script
 crc32fast build-script
-diagramcraft build-script
+crosspatch build-script
 displaydoc proc-macro
 document-features proc-macro
 encoding_rs build-script

@@ -394,7 +394,7 @@ fn write_page(out: &mut String, doc: &Document, pi: usize) {
 /// The whole file as text.
 pub fn to_xml(doc: &Document) -> String {
     let mut out = String::new();
-    out.push_str("<mxfile host=\"Diagram++\" agent=\"Diagram++\" version=\"24.0.0\" type=\"device\">\n");
+    out.push_str("<mxfile host=\"Crosspatch\" agent=\"Crosspatch\" version=\"24.0.0\" type=\"device\">\n");
     for pi in 0..doc.pages.len() {
         write_page(&mut out, doc, pi);
     }

@@ -2,7 +2,7 @@
 //! "CPU" field of 85 fills a bar most of the way and turns it red, a "Status" of Down shows a red cross,
 //! and a "VLANs" field shows its value in a small badge on the corner. Set up per page from Data >
 //! Data Visuals; they are drawn on screen, in picture and PDF exports, and kept in the .diagram and .vsdx
-//! file (Diagram++ restores them; Visio itself does not draw them).
+//! file (Crosspatch restores them; Visio itself does not draw them).
 
 use crate::app::*;
 use crate::model::*;
@@ -426,7 +426,7 @@ mod tests {
         let json = serde_json::to_string(&doc).unwrap();
         let back: Document = serde_json::from_str(&json).unwrap();
         assert_eq!(back.pages[0].data_visuals, doc.pages[0].data_visuals);
-        // So does a Visio file when Diagram++ reads it back.
+        // So does a Visio file when Crosspatch reads it back.
         let path = std::env::temp_dir().join("ds_visuals.vsdx");
         crate::vsdx_write::write(&doc, &path).unwrap();
         assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());

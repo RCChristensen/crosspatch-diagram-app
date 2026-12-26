@@ -3,5 +3,5 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    diagramcraft::fuzzing::svg_shapes(data);
+    crosspatch::fuzzing::svg_shapes(data);
 });

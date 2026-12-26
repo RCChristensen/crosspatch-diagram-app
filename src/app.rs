@@ -707,11 +707,11 @@ impl App {
             app.moved_rx = Some(moved_rx);
         }
         // Test switch: start minimized to check screenshot mode copes with a hidden window.
-        if std::env::var_os("DIAGRAMCRAFT_TEST_MINIMIZED").is_some() {
+        if std::env::var_os("CROSSPATCH_TEST_MINIMIZED").is_some() || std::env::var_os("DIAGRAMCRAFT_TEST_MINIMIZED").is_some() {
             egui_ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
         // Lets automated checks open the Shapes panel on a search.
-        if let Ok(q) = std::env::var("DIAGRAM_STUDIO_SEARCH").or_else(|_| std::env::var("DIAGRAMCRAFT_SEARCH")) {
+        if let Ok(q) = std::env::var("CROSSPATCH_SEARCH").or_else(|_| std::env::var("DIAGRAM_STUDIO_SEARCH")).or_else(|_| std::env::var("DIAGRAMCRAFT_SEARCH")) {
             app.stencil_search = q;
         }
         for p in open {
@@ -923,7 +923,7 @@ impl App {
         self.ensure_textures(&ctx);
 
         if self.frame % 30 == 1 {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - Diagram++", self.doc_title())));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - Crosspatch", self.doc_title())));
         }
 
         if self.presenting {

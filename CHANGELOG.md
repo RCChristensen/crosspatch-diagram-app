@@ -1,4 +1,12 @@
-# Diagram++ change log
+# Crosspatch change log
+
+(Crosspatch was called Diagram++ up to version 1.0.5 and DiagramCraft before 0.6.0; the older entries below keep the names of their day.)
+
+## 1.0.6 (2026-12-26)
+
+**The app is now called Crosspatch**, with the tagline "Network and infrastructure diagrams for Mac". Everywhere you see a name has changed: the window title, the menus and Dock, the app in Finder (`Crosspatch.app`), the disk image (`Crosspatch-1.0.6.dmg`), the read-me and the welcome tour (which now carry the tagline), the help text and the language files. New files carry the new name where a file records its maker (PDF, draw.io, Visio, calendar and the picture-with-the-drawing-inside), and **every older file still opens**: drawings saved as `.diagram` or `.vsdx` by Diagram++, pictures with a drawing inside, draw.io files and the configs it wrote (the "!diagramcraft firewall" mark is still read).
+
+**The hidden names changed too**, so that nothing carries the old name any more: the program's package name (`crosspatch`), the app's bundle identifier (`io.github.rcchristensen.crosspatch`), the folder it keeps its settings in (`Application Support/Crosspatch`, inside the app's own container) and the entitlements file. macOS keeps each app's data apart by its identifier, so **the new app starts empty: your saved stencils, stencil folders, settings and recovery copies stay in the old app's container**. Run `installer/bring_over_saved_data.sh --app dist/Crosspatch.app` once, before the first start, to copy them over (it only copies, refuses if the new app already holds data unless told to replace it, and keeps whatever it replaces aside). Also set "Make Crosspatch the default app for Visio files" again if you had set it, because macOS ties that to the identifier. One small fix on the way: a Visio file saved by the very first versions (called DiagramCraft) now reads its glue spots on a shape's side correctly too, as files from Diagram++ always did. The container-migration file that was meant to do the copying was removed: it did not fire when tried (with the documented path, and when started either way).
 
 ## 1.0.5 (2026-12-26)
 

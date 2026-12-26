@@ -23,7 +23,7 @@ while stack:
 rows = []
 for i in sorted(seen, key=lambda x: pkgs[x]["name"]):
     p = pkgs[i]
-    if p["name"] == "diagramcraft":
+    if p["name"] == "crosspatch":
         continue
     d = os.path.dirname(p["manifest_path"])
     files = []
@@ -41,10 +41,10 @@ for name, ver, lic, repo, files in rows:
         h = hashlib.sha256(t.encode()).hexdigest()
         texts.setdefault(h, [t, []])[1].append(f"{name} {ver}")
 out = []
-out.append("THIRD-PARTY NOTICES for Diagram++\n")
-out.append("Diagram++ is built from the open-source packages listed below. Each is used under the license shown; the full license\ntexts follow the list. Where a package carries a copyright notice in its license text, that notice applies to it.\n")
+out.append("THIRD-PARTY NOTICES for Crosspatch\n")
+out.append("Crosspatch is built from the open-source packages listed below. Each is used under the license shown; the full license\ntexts follow the list. Where a package carries a copyright notice in its license text, that notice applies to it.\n")
 out.append("Fonts inside the egui toolkit: Ubuntu Light (Ubuntu Font License 1.0), Hack (MIT / Bitstream Vera), Noto Emoji (SIL Open Font\nLicense 1.1) and egui's icon fonts (MIT); their license texts are in the epaint_default_fonts package below.\n")
-out.append("Packages that publish no license file of their own (the egui, objc2, accesskit families and a few others) are licensed under\nthe license named for them in the list below (MIT, Apache-2.0, Zlib...); the standard text of each of those licenses is included\nbelow, and the authors' own copyright notices are in the source repositories linked in the list. Where a package offers a choice\n(for example \"MIT OR Apache-2.0\" or \"Apache-2.0 OR GPL-2.0-only\") Diagram++ uses it under the permissive choice (MIT,\nApache-2.0, BSD or Zlib), never the GPL.\n")
+out.append("Packages that publish no license file of their own (the egui, objc2, accesskit families and a few others) are licensed under\nthe license named for them in the list below (MIT, Apache-2.0, Zlib...); the standard text of each of those licenses is included\nbelow, and the authors' own copyright notices are in the source repositories linked in the list. Where a package offers a choice\n(for example \"MIT OR Apache-2.0\" or \"Apache-2.0 OR GPL-2.0-only\") Crosspatch uses it under the permissive choice (MIT,\nApache-2.0, BSD or Zlib), never the GPL.\n")
 out.append(f"PACKAGES ({len(rows)})\n")
 for name, ver, lic, repo, files in rows:
     out.append(f"  {name} {ver}  —  {lic}" + (f"  —  {repo}" if repo else ""))

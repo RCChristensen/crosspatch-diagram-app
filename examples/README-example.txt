@@ -1,4 +1,4 @@
-Diagram++ example network
+Crosspatch example network
 ============================
 
 A made-up network of 27 devices for trying the app without pulling configs from real switches.
