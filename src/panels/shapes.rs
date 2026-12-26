@@ -127,7 +127,7 @@ impl App {
         };
         // Keep the folders in step with the stencils (first-run vendor folders, new stencils).
         if self.bundled_rx.is_none() {
-            let list: Vec<(String, bool)> = self.custom_stencils.iter().map(|s| (s.name.clone(), s.bundled)).collect();
+            let list: Vec<(String, bool)> = self.custom_stencils.iter().map(|s| (s.name.clone(), s.bundled || self.once_built_in.contains(&s.name))).collect();
             if self.folders.sync(&list) {
                 self.folders.save();
             }
@@ -194,7 +194,18 @@ impl App {
             return false;
         }
         let members: Vec<usize> = self.folders.folders[fi].members.iter().filter_map(|m| self.custom_stencils.iter().position(|s| &s.name == m)).collect();
-        if members.is_empty() {
+        // The folders inside this one come first, indented.
+        let inner = self.folders.children_of(Some(&self.folders.folders[fi].name.clone()));
+        let mut changed = false;
+        for c in inner {
+            ui.indent(("inner-folder", c), |ui| {
+                changed |= self.folder_block(ui, c);
+            });
+            if changed {
+                return true;
+            }
+        }
+        if members.is_empty() && self.folders.children_of(Some(&self.folders.folders[fi].name.clone())).is_empty() {
             ui.label(RichText::new(&*crate::locale::t("      Empty \u{2014} right-click a stencil below and choose Move to folder.")).size(10.5).color(gray(120)));
         }
         for i in members {
@@ -263,7 +274,15 @@ impl App {
         // Folders move among themselves only: they always stay below the built-in categories.
         let shown: Vec<String> = self.folders.visible_order(&builtins).into_iter().filter(|k| k.starts_with("folder:")).collect();
         let vpos = shown.iter().position(|k| *k == key).unwrap_or(0);
-        let (can_up, can_down) = (vpos > 0, vpos + 1 < shown.len());
+        // A folder at the top moves among the folders at the top; one inside a folder, among the folders next to it.
+        let is_top = self.folders.folders[fi].parent.is_none();
+        let (can_up, can_down) = if is_top {
+            (vpos > 0, vpos + 1 < shown.len())
+        } else {
+            let siblings = self.folders.children_of(self.folders.folders[fi].parent.as_deref());
+            let at = siblings.iter().position(|s| *s == fi).unwrap_or(0);
+            (at > 0, at + 1 < siblings.len())
+        };
         let (rect, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 28.0), Sense::click());
         let hovered = ui.rect_contains_pointer(rect);
         let p = ui.painter();
@@ -328,8 +347,9 @@ impl App {
                     vec![pos2(c.x - 4.5, c.y - 2.5), pos2(c.x + 4.5, c.y - 2.5), pos2(c.x, c.y + 3.5)]
                 };
                 ui.painter().add(egui::Shape::convex_polygon(tri, col, Stroke::NONE));
+                let step = if is_up { -1 } else { 1 };
                 if enabled && a.clicked()
-                    && self.folders.move_key(&builtins, &key, if is_up { -1 } else { 1 }) {
+                    && (if is_top { self.folders.move_key(&builtins, &key, step) } else { self.folders.move_among_siblings(fi, step) }) {
                         self.folders.save();
                         self.status = format!("Moved the folder {}", key.trim_start_matches("folder:"));
                         changed = true;
@@ -360,7 +380,23 @@ impl App {
         let mut gather = false;
         let mut move_by: Option<isize> = None;
         let mut hide = false;
+        let mut new_inside = false;
+        let can_nest = self.folders.depth_of(fi).is_some_and(|d| d < crate::folders::MAX_FOLDER_DEPTH);
+        let mut import: Option<bool> = None; // Some(false): choose files, Some(true): choose a folder
         resp.context_menu(|ui| {
+            if ui.button(&*crate::locale::t("Import files into this folder\u{2026}")).on_hover_text(&*crate::locale::t("Choose Visio stencils or icon pictures; they go straight into this folder")).clicked() {
+                import = Some(false);
+                ui.close();
+            }
+            if ui.button(&*crate::locale::t("Import a folder into this folder\u{2026}")).on_hover_text(&*crate::locale::t("Choose a folder of stencils or icons, such as a vendor icon pack; they go straight into this folder")).clicked() {
+                import = Some(true);
+                ui.close();
+            }
+            ui.separator();
+            if ui.add_enabled(can_nest, egui::Button::new(&*crate::locale::t("New folder inside this folder"))).on_hover_text(&*crate::locale::t("Makes a folder in this one, to group its stencils further")).clicked() {
+                new_inside = true;
+                ui.close();
+            }
             if ui.button(&*crate::locale::t("Rename folder")).clicked() {
                 start_rename = true;
                 ui.close();
@@ -373,7 +409,7 @@ impl App {
                 move_by = Some(1);
                 ui.close();
             }
-            if ui.button(&*crate::locale::t("Hide folder")).on_hover_text(&*crate::locale::t("Moves it to the Hidden folder at the bottom; right-click it there to show it again")).clicked() {
+            if is_top && ui.button(&*crate::locale::t("Hide folder")).on_hover_text(&*crate::locale::t("Moves it to the Hidden folder at the bottom; right-click it there to show it again")).clicked() {
                 hide = true;
                 ui.close();
             }
@@ -390,8 +426,20 @@ impl App {
         if start_rename {
             self.folder_rename = Some((fi, name.clone(), false));
         }
+        if new_inside
+            && let Some(c) = self.folders.add_inside(fi, "New folder") {
+                self.folders.folders[fi].open = true;
+                self.folder_rename = Some((c, self.folders.folders[c].name.clone(), false));
+                self.folders.save();
+                self.status = format!("Made a new folder inside {name}: type its name");
+                return true;
+            }
+        if let Some(whole_folder) = import {
+            self.import_stencil_dialog_into(whole_folder, Some(fi));
+            return true;
+        }
         if let Some(d) = move_by
-            && self.folders.move_key(&builtins, &key, d) {
+            && (if is_top { self.folders.move_key(&builtins, &key, d) } else { self.folders.move_among_siblings(fi, d) }) {
                 self.folders.save();
                 return true;
             }
@@ -412,7 +460,7 @@ impl App {
         if delete {
             self.folders.delete(fi);
             self.folders.save();
-            self.status = format!("Deleted the folder {name}; its stencils are now under My Shapes");
+            self.status = format!("Deleted the folder {name}; its stencils are now under My Shapes, and any folders inside it moved up");
             return true;
         }
         false
@@ -430,7 +478,7 @@ impl App {
             // Inside a folder named after the vendor, the vendor prefix is redundant.
             let folder_name = in_folder.and_then(|f| self.folders.folders.get(f)).map(|f| f.name.as_str());
             let shown = match (st.name.split_once(": "), folder_name) {
-                (Some((vendor, rest)), Some(f)) if st.bundled && vendor.eq_ignore_ascii_case(f) => rest,
+                (Some((vendor, rest)), Some(f)) if vendor.eq_ignore_ascii_case(f) => rest,
                 _ => st.name.as_str(),
             };
             let name = format!("    {} ({})", shown, st.items.len());
@@ -439,7 +487,7 @@ impl App {
                 self.custom_open[i] = !self.custom_open[i];
             }
             let bundled = st.bundled;
-            let folder_names: Vec<String> = self.folders.folders.iter().map(|f| f.name.clone()).collect();
+            let folder_names: Vec<String> = (0..self.folders.folders.len()).map(|i| self.folders.path_of(i)).collect();
             h.context_menu(|ui| {
                 if bundled {
                     ui.label(&*crate::locale::t("Built into this copy of the app"));

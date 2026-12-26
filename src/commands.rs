@@ -177,7 +177,7 @@ pub const COMMANDS: &[Command] = cmds![
         a.hover_tips = !a.hover_tips;
         a.status = if a.hover_tips { "Hover tips are on".into() } else { "Hover tips are off".into() };
     }),
-    ("Text Layout", "Home", "columns tab stops hanging indent text block move turn rotate label paragraph", |a, _| a.feat.textlayout_open = true),
+    ("Text Layout", "Home", "columns tab stops hanging indent space above below paragraph spacing text block move turn rotate label paragraph", |a, _| a.feat.textlayout_open = true),
     ("Tags", "Home", "label group filter select by tag find word mark", |a, _| a.feat.tags_open = true),
     ("Select Attached Lines", "Home", "connectors tied edges lines of selected shapes", |a, _| a.select_attached_lines()),
     ("Delete", "Home", "remove erase", |a, _| a.delete_selection()),

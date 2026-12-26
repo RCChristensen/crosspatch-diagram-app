@@ -11,9 +11,15 @@ pub struct Folder {
     pub name: String,
     /// Stencil names, in the order shown.
     pub members: Vec<String>,
+    /// The folder this one sits inside (by name; folder names are all different), or none for a folder at the top of the Shapes panel.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
     #[serde(skip)]
     pub open: bool,
 }
+
+/// How many folders deep they may go (a folder at the top is level 1).
+pub const MAX_FOLDER_DEPTH: usize = 4;
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Folders {
@@ -91,7 +97,8 @@ impl Folders {
         }
         let rest: Vec<String> = keys.into_iter().filter(|k| !out.contains(k)).collect();
         out.extend(rest);
-        out.extend(self.folders.iter().map(|f| Self::folder_key(&f.name)));
+        // Only the folders at the top are listed here; the ones inside a folder are drawn inside it.
+        out.extend(self.folders.iter().filter(|f| f.parent.is_none()).map(|f| Self::folder_key(&f.name)));
         out
     }
 
@@ -120,7 +127,7 @@ impl Folders {
     /// stay alphabetical and folders stay below them, so only folders can move (and only among folders).
     pub fn move_key(&mut self, builtins: &[&str], key: &str, delta: isize) -> bool {
         let Some(name) = key.strip_prefix("folder:") else { return false };
-        let visible: Vec<usize> = (0..self.folders.len()).filter(|i| !self.is_hidden(&Self::folder_key(&self.folders[*i].name))).collect();
+        let visible: Vec<usize> = (0..self.folders.len()).filter(|i| self.folders[*i].parent.is_none() && !self.is_hidden(&Self::folder_key(&self.folders[*i].name))).collect();
         let _ = builtins;
         let Some(p) = visible.iter().position(|i| self.folders[*i].name == name) else { return false };
         let Some(q) = p.checked_add_signed(delta).filter(|q| *q < visible.len()) else { return false };
@@ -148,6 +155,7 @@ impl Folders {
         let path = Self::default_path();
         let mut f: Folders = crate::limits::read_text_capped(&path, crate::limits::MAX_SETTINGS_BYTES).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
         f.path = Some(path);
+        f.sanitize();
         f
     }
 
@@ -183,20 +191,101 @@ impl Folders {
 
     pub fn add(&mut self, name: &str) -> usize {
         let name = self.unique_name(name, None);
-        self.folders.push(Folder { name, members: Vec::new(), open: true });
+        self.folders.push(Folder { name, members: Vec::new(), parent: None, open: true });
         self.folders.len() - 1
+    }
+
+    /// A new folder inside folder `parent`; None when that folder is not there or is already `MAX_FOLDER_DEPTH` levels down.
+    pub fn add_inside(&mut self, parent: usize, name: &str) -> Option<usize> {
+        if self.depth_of(parent)? >= MAX_FOLDER_DEPTH {
+            return None;
+        }
+        let parent_name = self.folders[parent].name.clone();
+        let i = self.add(name);
+        self.folders[i].parent = Some(parent_name);
+        Some(i)
+    }
+
+    /// How many levels down a folder is (a folder at the top is 1); None when there is no such folder.
+    pub fn depth_of(&self, i: usize) -> Option<usize> {
+        let mut depth = 1;
+        let mut at = self.folders.get(i)?;
+        while let Some(p) = &at.parent {
+            at = self.folders.iter().find(|f| &f.name == p)?;
+            depth += 1;
+            if depth > self.folders.len() + 1 {
+                return None; // a loop in a damaged file
+            }
+        }
+        Some(depth)
+    }
+
+    /// The folders directly inside `parent` (the top level when None), in the order they are kept.
+    pub fn children_of(&self, parent: Option<&str>) -> Vec<usize> {
+        (0..self.folders.len()).filter(|i| self.folders[*i].parent.as_deref() == parent).collect()
+    }
+
+    /// A folder's name with the folders around it ("Cisco / Switches"), for lists where two folders could have the same short name.
+    pub fn path_of(&self, i: usize) -> String {
+        let mut parts: Vec<&str> = Vec::new();
+        let mut at = self.folders.get(i);
+        while let Some(f) = at {
+            parts.push(&f.name);
+            if parts.len() > MAX_FOLDER_DEPTH + 1 {
+                break;
+            }
+            at = f.parent.as_ref().and_then(|p| self.folders.iter().find(|g| &g.name == p));
+        }
+        parts.reverse();
+        parts.join(" / ")
+    }
+
+    /// Move a folder one place up or down among the folders next to it (the ones inside the same folder). True if it moved.
+    pub fn move_among_siblings(&mut self, i: usize, delta: isize) -> bool {
+        let Some(parent) = self.folders.get(i).map(|f| f.parent.clone()) else { return false };
+        let siblings = self.children_of(parent.as_deref());
+        let Some(p) = siblings.iter().position(|s| *s == i) else { return false };
+        let Some(q) = p.checked_add_signed(delta).filter(|q| *q < siblings.len()) else { return false };
+        self.folders.swap(siblings[p], siblings[q]);
+        true
+    }
+
+    /// Make a loaded list safe: a folder whose parent is missing, is itself, runs in a circle or is too deep goes to the top.
+    pub fn sanitize(&mut self) {
+        for i in 0..self.folders.len() {
+            let bad = match &self.folders[i].parent {
+                None => false,
+                Some(p) => p == &self.folders[i].name || !self.folders.iter().any(|f| &f.name == p) || self.depth_of(i).is_none_or(|d| d > MAX_FOLDER_DEPTH),
+            };
+            if bad {
+                self.folders[i].parent = None;
+            }
+        }
     }
 
     pub fn rename(&mut self, i: usize, name: &str) {
         if i < self.folders.len() {
+            let old = self.folders[i].name.clone();
             let unique = self.unique_name(name, Some(i));
+            // The folders inside it follow the new name.
+            for f in &mut self.folders {
+                if f.parent.as_deref() == Some(old.as_str()) {
+                    f.parent = Some(unique.clone());
+                }
+            }
             self.folders[i].name = unique;
         }
     }
 
+    /// Delete a folder (its stencils are kept, and so are the folders inside it: they move up to where this one was).
     pub fn delete(&mut self, i: usize) {
         if i < self.folders.len() {
-            self.folders.remove(i);
+            let gone = self.folders.remove(i);
+            for f in &mut self.folders {
+                if f.parent.as_deref() == Some(gone.name.as_str()) {
+                    f.parent = gone.parent.clone();
+                }
+            }
         }
     }
 
@@ -260,7 +349,7 @@ impl Folders {
             }
             for v in vendors {
                 if !self.folders.iter().any(|f| f.name.eq_ignore_ascii_case(v)) {
-                    self.folders.push(Folder { name: v.to_string(), members: Vec::new(), open: false });
+                    self.folders.push(Folder { name: v.to_string(), members: Vec::new(), parent: None, open: false });
                 }
             }
         }
@@ -277,7 +366,7 @@ impl Folders {
                 let at = match self.folders.iter().position(|f| f.name.eq_ignore_ascii_case(name)) {
                     Some(i) => i,
                     None => {
-                        self.folders.push(Folder { name: name.to_string(), members: Vec::new(), open: false });
+                        self.folders.push(Folder { name: name.to_string(), members: Vec::new(), parent: None, open: false });
                         self.folders.len() - 1
                     }
                 };
@@ -318,7 +407,7 @@ impl Folders {
                     Some(i) => i,
                     None => {
                         let after = self.folders.iter().position(|f| f.name == "Fortinet").map_or(self.folders.len(), |i| i + 1);
-                        self.folders.insert(after, Folder { name: "Dell".into(), members: Vec::new(), open: false });
+                        self.folders.insert(after, Folder { name: "Dell".into(), members: Vec::new(), parent: None, open: false });
                         after
                     }
                 };
@@ -409,7 +498,7 @@ mod tests {
             assert_eq!(of_name(&fresh, d).as_deref(), Some("Dell"), "{d}");
         }
         // A setup from before the Dell stencils (its folders already exist, the Dell ones are loose) gets the folder and the stencils in it, once.
-        let folder = |n: &str, m: &[&str]| Folder { name: n.into(), members: m.iter().map(|s| s.to_string()).collect(), open: false };
+        let folder = |n: &str, m: &[&str]| Folder { name: n.into(), members: m.iter().map(|s| s.to_string()).collect(), parent: None, open: false };
         let mut old = Folders { seeded: true, defaults_version: 5, folders: vec![folder("Cisco", &["Cisco: Switches"]), folder("Palo Alto", &["Palo Alto: Firewalls"]), folder("Fortinet", &["FortiGate Series R23 2026Q2"]), folder("Zebra", &[])], ..Default::default() };
         assert!(old.sync(&list));
         let order: Vec<&str> = old.folders.iter().map(|x| x.name.as_str()).collect();
@@ -427,14 +516,14 @@ mod tests {
 
     #[test]
     fn an_existing_racks_folder_is_removed_and_the_generic_folder_comes_first() {
-        let mut f = Folders { seeded: true, defaults_version: 1, folders: vec![Folder { name: "Cisco".into(), members: vec![], open: false }, Folder { name: "Racks".into(), members: vec!["CommScope: fmt".into()], open: false }], hidden: vec!["folder:Racks".into()], ..Default::default() };
+        let mut f = Folders { seeded: true, defaults_version: 1, folders: vec![Folder { name: "Cisco".into(), members: vec![], parent: None, open: false }, Folder { name: "Racks".into(), members: vec!["CommScope: fmt".into()], parent: None, open: false }], hidden: vec!["folder:Racks".into()], ..Default::default() };
         assert!(f.sync(&names(&["Generic icons", "Cisco: Switches"])));
         let order: Vec<&str> = f.folders.iter().map(|x| x.name.as_str()).collect();
         assert_eq!(order, ["Cisco"]);
         assert!(f.hidden.is_empty() && f.folder_of("Generic icons").is_none());
         assert!(!f.sync(&names(&["Generic icons", "Cisco: Switches"])), "once");
         // A Labeling folder from an earlier version goes: Labeling is a built-in category now.
-        let mut g = Folders { seeded: true, defaults_version: 3, folders: vec![Folder { name: "Generic".into(), members: vec![], open: true }, Folder { name: "Labeling".into(), members: vec!["Labeling".into()], open: true }], hidden: vec!["folder:Labeling".into()], ..Default::default() };
+        let mut g = Folders { seeded: true, defaults_version: 3, folders: vec![Folder { name: "Generic".into(), members: vec![], parent: None, open: true }, Folder { name: "Labeling".into(), members: vec!["Labeling".into()], parent: None, open: true }], hidden: vec!["folder:Labeling".into()], ..Default::default() };
         assert!(g.sync(&names(&["Generic icons", "Labeling"])));
         assert!(g.folders.is_empty());
         assert!(g.hidden.is_empty() && g.folder_of("Labeling").is_none());
@@ -505,14 +594,14 @@ mod tests {
     #[test]
     fn empty_generic_and_labeling_folders_from_earlier_versions_are_cleaned_up() {
         for version in [2, 3, 4] {
-            let folder = |n: &str, m: &[&str]| Folder { name: n.into(), members: m.iter().map(|s| s.to_string()).collect(), open: true };
+            let folder = |n: &str, m: &[&str]| Folder { name: n.into(), members: m.iter().map(|s| s.to_string()).collect(), parent: None, open: true };
             let mut f = Folders { seeded: true, defaults_version: version, folders: vec![folder("Generic", &[]), folder("Cisco", &["Cisco: Switches"]), folder("Labeling", &[])], hidden: vec!["folder:Generic".into()], ..Default::default() };
             assert!(f.sync(&names(&["Generic icons", "Labeling", "Cisco: Switches"])));
             assert_eq!(f.folders.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Cisco"], "from version {version}");
             assert!(f.hidden.is_empty());
         }
         // A Generic folder you filled yourself stays.
-        let mut mine = Folders { seeded: true, defaults_version: 4, folders: vec![Folder { name: "Generic".into(), members: vec!["My icons".into()], open: true }], ..Default::default() };
+        let mut mine = Folders { seeded: true, defaults_version: 4, folders: vec![Folder { name: "Generic".into(), members: vec!["My icons".into()], parent: None, open: true }], ..Default::default() };
         mine.sync(&names(&["My icons"]));
         assert_eq!(mine.folders.len(), 1);
     }
@@ -570,5 +659,93 @@ mod tests {
         assert_eq!(back.folders.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Zebra", "Apple"]);
         assert_eq!(back.folders[1].members, ["Apple: x"]);
         assert!(back.seeded);
+    }
+
+    #[test]
+    fn a_folder_can_hold_folders_up_to_a_depth_and_they_follow_renames_and_deletes() {
+        let mut f = Folders::default();
+        let cisco = f.add("Cisco");
+        let sw = f.add_inside(cisco, "Switches").unwrap();
+        let cat = f.add_inside(sw, "Catalyst").unwrap();
+        let deep = f.add_inside(cat, "9000").unwrap();
+        assert_eq!(f.depth_of(cisco), Some(1));
+        assert_eq!(f.depth_of(deep), Some(4));
+        assert!(f.add_inside(deep, "Too deep").is_none(), "four levels is the most");
+        assert!(f.add_inside(99, "Nowhere").is_none());
+        assert_eq!(f.path_of(deep), "Cisco / Switches / Catalyst / 9000");
+        // Only the folders at the top are listed in the panel's order; the others live inside.
+        assert_eq!(f.effective_order(&[]), ["folder:Cisco"]);
+        assert_eq!(f.children_of(None), [cisco]);
+        assert_eq!(f.children_of(Some("Cisco")), [sw]);
+        // A new folder with a name that is taken gets another name, whichever level it is on.
+        let again = f.add_inside(cisco, "switches").unwrap();
+        assert_eq!(f.folders[again].name, "switches 2");
+        // Renaming a folder keeps the folders inside it attached.
+        f.rename(sw, "Access");
+        assert_eq!(f.folders[cat].parent.as_deref(), Some("Access"));
+        assert_eq!(f.path_of(cat), "Cisco / Access / Catalyst");
+        // Deleting a folder keeps its stencils out of harm (they become unfiled) and moves the folders inside it up to where it was.
+        f.assign("Cisco: Switches", Some(sw));
+        f.delete(sw);
+        assert_eq!(f.folder_of("Cisco: Switches"), None);
+        let cat = f.folders.iter().position(|x| x.name == "Catalyst").unwrap();
+        assert_eq!(f.folders[cat].parent.as_deref(), Some("Cisco"));
+        assert_eq!(f.depth_of(cat), Some(2));
+    }
+
+    #[test]
+    fn folders_inside_a_folder_move_among_their_neighbours_only() {
+        let mut f = Folders::default();
+        let top_a = f.add("A");
+        let top_b = f.add("B");
+        let (x, y, z) = (f.add_inside(top_a, "x").unwrap(), f.add_inside(top_a, "y").unwrap(), f.add_inside(top_a, "z").unwrap());
+        let names = |f: &Folders| f.children_of(Some("A")).into_iter().map(|i| f.folders[i].name.clone()).collect::<Vec<_>>();
+        assert_eq!(names(&f), ["x", "y", "z"]);
+        assert!(f.move_among_siblings(z, -1));
+        assert_eq!(names(&f), ["x", "z", "y"]);
+        let at = |f: &Folders, n: &str| f.folders.iter().position(|g| g.name == n).unwrap();
+        let _ = (x, y);
+        assert!(!f.move_among_siblings(at(&f, "x"), -1), "already first");
+        assert!(!f.move_among_siblings(at(&f, "y"), 1), "already last");
+        assert!(!f.move_among_siblings(99, 1));
+        // The folders at the top move among themselves, never past one inside another.
+        assert!(f.move_key(&[], "folder:B", -1));
+        assert_eq!(f.children_of(None).iter().map(|i| f.folders[*i].name.as_str()).collect::<Vec<_>>(), ["B", "A"]);
+        let _ = (top_a, top_b);
+    }
+
+    #[test]
+    fn a_damaged_or_old_folder_file_loads_safely_and_nesting_is_kept_when_saved() {
+        // An old file has no parents at all.
+        let old: Folders = serde_json::from_str(r#"{"folders":[{"name":"Cisco","members":["Cisco: Switches"]}]}"#).unwrap();
+        assert!(old.folders[0].parent.is_none());
+        // A damaged one: a folder inside itself, inside a folder that is not there, in a circle, and nested too deeply.
+        let mut bad: Folders = serde_json::from_str(
+            r#"{"folders":[
+                {"name":"Self","members":[],"parent":"Self"},
+                {"name":"Lost","members":[],"parent":"Nowhere"},
+                {"name":"Ping","members":[],"parent":"Pong"},
+                {"name":"Pong","members":[],"parent":"Ping"},
+                {"name":"L1","members":[]},{"name":"L2","members":[],"parent":"L1"},{"name":"L3","members":[],"parent":"L2"},
+                {"name":"L4","members":[],"parent":"L3"},{"name":"L5","members":[],"parent":"L4"}]}"#,
+        )
+        .unwrap();
+        bad.sanitize();
+        let parent = |n: &str| bad.folders.iter().find(|f| f.name == n).unwrap().parent.clone();
+        assert_eq!((parent("Self"), parent("Lost")), (None, None));
+        assert!(parent("Ping").is_none() || parent("Pong").is_none(), "a circle is broken");
+        assert_eq!(parent("L4").as_deref(), Some("L3"));
+        assert_eq!(parent("L5"), None, "a fifth level goes to the top");
+        for i in 0..bad.folders.len() {
+            assert!(bad.depth_of(i).is_some_and(|d| d <= MAX_FOLDER_DEPTH));
+        }
+        // Nesting survives a save and load; a folder at the top writes no parent at all.
+        let mut f = Folders::default();
+        let a = f.add("A");
+        f.add_inside(a, "B").unwrap();
+        let json = serde_json::to_string(&f).unwrap();
+        let back: Folders = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.folders[1].parent.as_deref(), Some("A"));
+        assert_eq!(json.matches("\"parent\"").count(), 1);
     }
 }

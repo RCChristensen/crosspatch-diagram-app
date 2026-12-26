@@ -58,6 +58,29 @@ fn file_name_for(name: &str) -> String {
     format!("{}.json", safe.trim())
 }
 
+/// A saved stencil is packed (deflate) before it is written: the vendor stencils with their pictures are over a gigabyte as plain text and about a seventh of that
+/// packed. The older plain `.json` files are still read, and a stencil saved again replaces its plain file with a packed one.
+fn packed_file_name_for(name: &str) -> String {
+    format!("{}.z", file_name_for(name))
+}
+
+/// The most a packed stencil may unpack to (the largest vendor stencil is about 350 MB of text).
+pub const MAX_STENCIL_UNPACKED_BYTES: usize = 1024 * 1024 * 1024;
+
+fn read_saved_stencil(path: &Path) -> Option<CustomStencil> {
+    read_saved_stencil_within(path, MAX_STENCIL_UNPACKED_BYTES)
+}
+
+fn read_saved_stencil_within(path: &Path, unpacked_limit: usize) -> Option<CustomStencil> {
+    let bytes = crate::limits::read_file_capped(path, crate::limits::MAX_ARCHIVE_INPUT_BYTES).ok()?;
+    if path.extension().is_some_and(|x| x == "z") {
+        let json = miniz_oxide::inflate::decompress_to_vec_with_limit(&bytes, unpacked_limit).ok()?;
+        serde_json::from_slice(&json).ok()
+    } else {
+        serde_json::from_slice(&bytes).ok()
+    }
+}
+
 /// Your saved stencils, and the names of any saved files that couldn't be read (so they aren't lost without a word).
 pub fn load_all_checked() -> (Vec<CustomStencil>, Vec<String>) {
     load_from(&[dir(), old_dir()])
@@ -69,16 +92,17 @@ fn load_from(dirs: &[PathBuf]) -> (Vec<CustomStencil>, Vec<String>) {
     for d in dirs {
         for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
             let path = e.path();
-            if !path.extension().is_some_and(|x| x == "json") {
+            let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+            if !(name.ends_with(".json") || name.ends_with(".json.z")) {
                 continue;
             }
-            match crate::limits::read_text_capped(&path, crate::limits::MAX_ARCHIVE_INPUT_BYTES).ok().and_then(|t| serde_json::from_str::<CustomStencil>(&t).ok()) {
+            match read_saved_stencil(&path) {
                 Some(mut st) => {
                     // A copy saved before version stamps were left out of imports (see `vsdx_read::is_version_stamp`) loses them here.
                     st.items.retain(|i| !crate::vsdx_read::is_version_stamp(&i.name));
                     out.push(st);
                 }
-                None => unreadable.push(path.file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()),
+                None => unreadable.push(name.trim_end_matches(".z").trim_end_matches(".json").to_string()),
             }
         }
     }
@@ -96,18 +120,25 @@ pub fn save(st: &CustomStencil) -> Result<(), String> {
 fn save_in(folder: &Path, st: &CustomStencil) -> Result<(), String> {
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let json = serde_json::to_string(st).map_err(|e| e.to_string())?;
-    let name = file_name_for(&st.name);
+    let packed = miniz_oxide::deflate::compress_to_vec(json.as_bytes(), 3);
+    drop(json);
+    let name = packed_file_name_for(&st.name);
     let tmp = folder.join(format!("{name}.saving"));
-    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::write(&tmp, packed).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, folder.join(&name)).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
         e.to_string()
-    })
+    })?;
+    // The packed copy is in place: an older plain file of the same stencil is not needed any more.
+    let _ = std::fs::remove_file(folder.join(file_name_for(&st.name)));
+    Ok(())
 }
 
 pub fn remove(name: &str) {
-    let _ = std::fs::remove_file(dir().join(file_name_for(name)));
-    let _ = std::fs::remove_file(old_dir().join(file_name_for(name)));
+    for folder in [dir(), old_dir()] {
+        let _ = std::fs::remove_file(folder.join(file_name_for(name)));
+        let _ = std::fs::remove_file(folder.join(packed_file_name_for(name)));
+    }
 }
 
 fn pretty_name(path: &Path) -> String {
@@ -283,7 +314,8 @@ pub fn code_drawn() -> Vec<CustomStencil> {
     ]
 }
 
-pub fn bundled() -> Vec<CustomStencil> {
+/// The vendor stencils compiled into this copy of the app (from the bundled-stencils folder), marked built in.
+pub fn vendor_stencils() -> Vec<CustomStencil> {
     let mut sources: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     if let Ok(mut z) = zip::ZipArchive::new(std::io::Cursor::new(BUNDLED_ZIP)) {
         use std::io::Read;
@@ -302,9 +334,65 @@ pub fn bundled() -> Vec<CustomStencil> {
     }
     // The rack-vendor stencils (CommScope and friends) are no longer built in: Diagram++ draws its own racks.
     out.retain(|s| !crate::folders::is_removed_vendor(&s.name));
+    out
+}
+
+/// Everything built in: the vendor stencils and the sets the app draws itself.
+pub fn bundled() -> Vec<CustomStencil> {
+    let mut out = vendor_stencils();
     out.extend(code_drawn());
     out.sort_by_key(|a| a.name.to_lowercase());
     out
+}
+
+/// Where the note is kept that the vendor stencils have been moved into the person's own stencils.
+pub fn moved_marker() -> PathBuf {
+    dir().parent().map(|p| p.to_path_buf()).unwrap_or_else(dir).join("vendor-stencils-moved")
+}
+
+/// What the move of the built-in vendor stencils into the person's own stencils did.
+#[derive(Clone, Debug, Default)]
+pub struct MoveReport {
+    pub moved: Vec<String>,
+    pub failed: Vec<String>,
+}
+
+/// Start-up loading of the built-in stencils. The vendor stencils are a copy-protection question (they may leave the app one day), so the first time the app runs
+/// they are copied into the person's own saved stencils (`folder`) and from then on they are the person's own: removable, renamable, and still there when the
+/// app no longer carries them. `show` is given what to put in the panel at once (the moved stencils already marked as the person's own, and the sets the app
+/// draws itself, which stay built in) together with the names that came from the built-in set; the copying to disk follows and is reported. A stencil the
+/// person already has under the same name (leaving the vendor out of it) is left as it is. The move is noted (`marker`) only when every copy was written; otherwise
+/// it is tried again next time, and the ones already written are simply found as the person's own.
+pub fn startup_load(vendor: impl FnOnce() -> Vec<CustomStencil>, code: Vec<CustomStencil>, saved_plain: &std::collections::HashSet<String>, folder: &Path, marker: &Path, show: impl FnOnce(Vec<CustomStencil>, Vec<String>)) -> Option<MoveReport> {
+    if marker.exists() {
+        let mut shown = code;
+        shown.sort_by_key(|a| a.name.to_lowercase());
+        show(shown, Vec::new());
+        return None;
+    }
+    let mut to_move: Vec<CustomStencil> = vendor().into_iter().filter(|s| !saved_plain.contains(&plain_name(&s.name))).collect();
+    for s in &mut to_move {
+        s.bundled = false;
+    }
+    let names: Vec<String> = to_move.iter().map(|s| s.name.clone()).collect();
+    let mut shown: Vec<CustomStencil> = to_move.clone();
+    shown.extend(code);
+    shown.sort_by_key(|a| a.name.to_lowercase());
+    show(shown, names);
+    let mut report = MoveReport::default();
+    for s in &to_move {
+        match save_in(folder, s) {
+            Ok(()) => report.moved.push(s.name.clone()),
+            Err(e) => report.failed.push(format!("{} ({e})", s.name)),
+        }
+    }
+    if report.failed.is_empty() {
+        if let Some(dir) = marker.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = crate::privacy::write_private(marker, b"1");
+    }
+    Some(report)
 }
 
 /// For each stencil: false if it is a saved copy of a built-in one (same name once the "Vendor: " part is dropped).
@@ -563,5 +651,129 @@ mod tests {
         assert!(back.doc.images.contains_key(&b.images[0].key));
         assert_eq!(b.text, "FW-1");
         assert!((b.center.x - 300.0).abs() < 0.5);
+    }
+
+    fn sample(name: &str, bundled: bool) -> CustomStencil {
+        let mut item = StencilItem { name: "Front".into(), shape: Shape::new(0, ShapeKind::Rectangle, eframe::egui::pos2(0.0, 0.0)), images: Default::default() };
+        item.images.insert("k".into(), "QUJD".repeat(2000));
+        CustomStencil { name: name.into(), items: vec![item], bundled }
+    }
+
+    fn scratch_dir(tag: &str) -> PathBuf {
+        let d = std::env::temp_dir().join(format!("dpp_move_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        d
+    }
+
+    #[test]
+    fn saved_stencils_are_packed_old_plain_files_still_load_and_a_bad_or_bloated_file_is_refused() {
+        let folder = scratch_dir("packed").join("Stencils");
+        let st = sample("Cisco: Switches", false);
+        // An older plain file is read as before.
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(file_name_for(&st.name)), serde_json::to_string(&st).unwrap()).unwrap();
+        let (back, bad) = load_from(std::slice::from_ref(&folder));
+        assert_eq!((back.len(), bad.len()), (1, 0));
+        // Saving it again packs it, takes the plain file away, and it comes back the same and much smaller.
+        save_in(&folder, &st).unwrap();
+        assert!(!folder.join(file_name_for(&st.name)).exists() && folder.join(packed_file_name_for(&st.name)).exists());
+        let packed_len = std::fs::metadata(folder.join(packed_file_name_for(&st.name))).unwrap().len() as usize;
+        assert!(packed_len < serde_json::to_string(&st).unwrap().len() / 3, "{packed_len}");
+        let (back, bad) = load_from(std::slice::from_ref(&folder));
+        assert_eq!((back.len(), bad.len()), (1, 0));
+        assert_eq!(back[0].name, "Cisco: Switches");
+        assert_eq!(back[0].items[0].images["k"], st.items[0].images["k"]);
+        assert!(!back[0].bundled);
+        // A damaged packed file is reported by name, not loaded and not a crash; one that unpacks past the limit is refused too.
+        std::fs::write(folder.join("Broken.json.z"), b"not packed at all").unwrap();
+        let (back, bad) = load_from(std::slice::from_ref(&folder));
+        assert_eq!((back.len(), bad.clone()), (1, vec!["Broken".to_string()]));
+        assert!(read_saved_stencil_within(&folder.join(packed_file_name_for(&st.name)), 1000).is_none(), "unpacks to more than 1000 bytes");
+        assert!(read_saved_stencil_within(&folder.join(packed_file_name_for(&st.name)), 100_000_000).is_some());
+    }
+
+    #[test]
+    fn the_built_in_vendor_stencils_are_copied_into_the_persons_own_once_and_the_apps_own_sets_stay_built_in() {
+        let root = scratch_dir("first");
+        let (folder, marker) = (root.join("Stencils"), root.join("vendor-stencils-moved"));
+        let vendor = || vec![sample("Dell: Dell EMC", true), sample("Cisco: Switches", true), sample("Zebra: Printers", true)];
+        let code = || vec![sample("Generic icons", true)];
+        // The person already has Zebra Printers of their own (saved without the vendor in its name): theirs is left as it is, the built-in one is not copied.
+        let saved: std::collections::HashSet<String> = ["printers".to_string()].into();
+        let mut shown: Vec<(String, bool)> = Vec::new();
+        let mut once_built_in: Vec<String> = Vec::new();
+        let report = startup_load(vendor, code(), &saved, &folder, &marker, |all, names| {
+            shown = all.iter().map(|s| (s.name.clone(), s.bundled)).collect();
+            once_built_in = names;
+        })
+        .expect("the first start does the move");
+        assert_eq!(shown, [("Cisco: Switches".to_string(), false), ("Dell: Dell EMC".to_string(), false), ("Generic icons".to_string(), true)], "the vendor ones are the person's own now, the app's own set stays built in");
+        assert_eq!(once_built_in, ["Dell: Dell EMC", "Cisco: Switches"]);
+        assert_eq!((report.moved.len(), report.failed.len()), (2, 0));
+        assert!(marker.exists());
+        // They are on disk as the person's own and come back after a restart; the app's own set and the one the person had are not written.
+        let (back, bad) = load_from(std::slice::from_ref(&folder));
+        assert_eq!((back.iter().map(|s| s.name.as_str()).collect::<Vec<_>>(), bad.len()), (vec!["Cisco: Switches", "Dell: Dell EMC"], 0));
+        assert!(back.iter().all(|s| !s.bundled));
+        // The next start: the vendor stencils are not even read (the vendor list is not asked for), only the app's own sets are shown, nothing is moved.
+        let mut asked = false;
+        let mut shown_again: Vec<String> = Vec::new();
+        let none = startup_load(
+            || {
+                asked = true;
+                vendor()
+            },
+            code(),
+            &saved,
+            &folder,
+            &marker,
+            |all, names| {
+                shown_again = all.iter().map(|s| s.name.clone()).collect();
+                assert!(names.is_empty());
+            },
+        );
+        assert!(none.is_none() && !asked && shown_again == ["Generic icons"]);
+        // A stencil the person removed does not come back from the built-in set.
+        std::fs::remove_file(folder.join(packed_file_name_for("Dell: Dell EMC"))).unwrap();
+        assert_eq!(load_from(std::slice::from_ref(&folder)).0.len(), 1);
+    }
+
+    #[test]
+    fn a_copy_that_cannot_be_written_is_reported_kept_built_in_for_now_and_tried_again_next_time() {
+        let root = scratch_dir("fail");
+        std::fs::create_dir_all(&root).unwrap();
+        // The stencil folder is a file, so nothing can be written in it.
+        let blocked = root.join("Stencils");
+        std::fs::write(&blocked, b"in the way").unwrap();
+        let marker = root.join("vendor-stencils-moved");
+        let mut shown = 0;
+        let report = startup_load(|| vec![sample("Dell: Dell EMC", true)], vec![], &Default::default(), &blocked, &marker, |all, _| shown = all.len()).unwrap();
+        assert_eq!((shown, report.moved.len(), report.failed.len()), (1, 0, 1), "still shown, so nothing is lost");
+        assert!(!marker.exists(), "not marked as done: the next start tries again");
+    }
+
+    /// By hand (about a minute and 2 GB of memory): the real vendor stencils are copied into a throwaway folder, packed, and read back as the same stencils.
+    /// `cargo test real_vendor_stencils -- --ignored --nocapture`
+    #[test]
+    #[ignore = "heavy: the whole vendor set is unpacked, packed and read back"]
+    fn real_vendor_stencils_move_into_the_persons_own_and_come_back_the_same() {
+        let root = scratch_dir("real");
+        let (folder, marker) = (root.join("Stencils"), root.join("vendor-stencils-moved"));
+        let t = std::time::Instant::now();
+        let mut shown_at = std::time::Duration::ZERO;
+        let mut shown = 0;
+        let report = startup_load(vendor_stencils, code_drawn(), &Default::default(), &folder, &marker, |all, _| {
+            shown_at = t.elapsed();
+            shown = all.len();
+        })
+        .unwrap();
+        let total = t.elapsed();
+        let bytes: u64 = std::fs::read_dir(&folder).unwrap().flatten().map(|e| e.metadata().map(|m| m.len()).unwrap_or(0)).sum();
+        eprintln!("MOVE shown {shown} stencils after {shown_at:?}; wrote {} in {total:?}; {} MB on disk", report.moved.len(), bytes >> 20);
+        assert!(report.failed.is_empty() && marker.exists() && report.moved.len() >= 10);
+        let t = std::time::Instant::now();
+        let (back, bad) = load_from(std::slice::from_ref(&folder));
+        eprintln!("MOVE read back {} stencils in {:?}", back.len(), t.elapsed());
+        assert_eq!((back.len(), bad.len()), (report.moved.len(), 0));
     }
 }

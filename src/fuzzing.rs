@@ -148,8 +148,10 @@ pub fn text_layout(data: &[u8]) {
     let width = f32::from_le_bytes([data[0], data[1], data[2], data[3]]);
     let tabs: Vec<f32> = data[6..10].iter().map(|b| *b as f32 * 7.0).chain([f32::from_le_bytes([data[10], data[11], 0, 0x40])]).collect();
     let text: String = String::from_utf8_lossy(&data[12..]).chars().take(20_000).collect();
+    // Space around paragraphs from bytes the tabs also use (one byte value stands for "not a number", which must be treated as none).
+    let para = (if data[8] == 255 { f32::NAN } else { data[8] as f32 }, if data[9] == 255 { f32::INFINITY } else { data[9] as f32 * 2.0 });
     let measure = |c: char, _: &CharStyle| if c == '\t' { 0.0 } else { 7.0 };
-    let _ = crate::richtext::layout_advanced(&text, &[], &Style::default(), crate::richtext::Marks::default(), &tabs, data[4], data[5], 1.0, width, &measure);
+    let _ = crate::richtext::layout_advanced(&text, &[], &Style::default(), crate::richtext::Marks::default(), &tabs, data[4], data[5], 1.0, para, width, &measure);
 }
 
 /// Dates, times, numbers with units and tags typed by a person, one per line.

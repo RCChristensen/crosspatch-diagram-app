@@ -111,6 +111,12 @@ pub struct Shape {
     /// A hanging indent: the lines of a paragraph after its first start this many indent steps in (a bullet or number then hangs out to the left of the text).
     #[serde(default, skip_serializing_if = "is_zero_u8")]
     pub hang: u8,
+    /// Extra space above each paragraph (a paragraph is the text up to a new line), in page pixels; 0 is none. The first paragraph of a column has none above it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub space_before: f32,
+    /// Extra space below each paragraph, in page pixels; 0 is none. The last paragraph of the label has none below it.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub space_after: f32,
     /// The label's text block moved and turned apart from the shape (Visio's Text Block tool): None keeps it where the shape puts it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub block: Option<TextBlock>,
@@ -338,6 +344,8 @@ impl Shape {
             tabs: Vec::new(),
             columns: 0,
             hang: 0,
+            space_before: 0.0,
+            space_after: 0.0,
             block: None,
             round: 0.0,
             master: None,

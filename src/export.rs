@@ -210,7 +210,7 @@ fn advanced_shape_text(out: &mut String, s: &Shape) {
     let st = &s.style;
     let tr = rt::indent_rect(s, crate::render::text_rect_local(s));
     let measure = rt::export_measure(st);
-    let adv = rt::layout_advanced(&s.text, &s.rich, st, rt::Marks::of(s), &s.tabs, s.columns, s.hang, rt::spacing(s), tr.width().max(8.0), &measure);
+    let adv = rt::layout_advanced(&s.text, &s.rich, st, rt::Marks::of(s), &s.tabs, s.columns, s.hang, rt::spacing(s), (s.space_before, s.space_after), tr.width().max(8.0), &measure);
     let top = crate::render::block_top(s, tr, adv.height);
     for line in &adv.lines {
         for seg in &line.segs {

@@ -298,9 +298,17 @@ pub const COLUMN_GAP: f32 = 16.0;
 pub const MAX_COLUMNS: u8 = 4;
 pub const MAX_TABS: usize = 12;
 
-/// Does this label need the full layout (tab stops, columns, a hanging indent, or a text block moved or turned)? The plain and rich paths do the rest.
+/// The most space above or below a paragraph, in page pixels.
+pub const MAX_PARA_SPACE: f32 = 100.0;
+
+/// A paragraph spacing from anywhere (a typed number, a file): finite, never negative, at most `MAX_PARA_SPACE`. Anything else is none.
+pub fn clean_para(v: f32) -> f32 {
+    if v.is_finite() { v.clamp(0.0, MAX_PARA_SPACE) } else { 0.0 }
+}
+
+/// Does this label need the full layout (tab stops, columns, a hanging indent, space around paragraphs, or a text block moved or turned)? The plain and rich paths do the rest.
 pub fn advanced(s: &Shape) -> bool {
-    !s.tabs.is_empty() || s.columns > 1 || s.hang > 0 || s.block.is_some_and(|b| !b.is_none())
+    !s.tabs.is_empty() || s.columns > 1 || s.hang > 0 || clean_para(s.space_before) > 0.0 || clean_para(s.space_after) > 0.0 || s.block.is_some_and(|b| !b.is_none())
 }
 
 /// Characters with their styles, and where on the line they start: one run of a line before it is turned into styled pieces.
@@ -357,10 +365,10 @@ fn pieces_of(chars: &[(char, CharStyle)]) -> Vec<Piece> {
     out
 }
 
-/// The label laid out with tab stops, columns and a hanging indent: wrapped to the width given, a tab moving to its next stop, a bullet hanging out to the left of
+/// The label laid out with tab stops, columns, a hanging indent and space around paragraphs (`para` is the space above and below each paragraph, in page pixels): wrapped to the width given, a tab moving to its next stop, a bullet hanging out to the left of
 /// the text when `hang` is set, and the lines poured into `columns` columns of equal width. `measure` is each backend's own width of a character at its size.
 #[allow(clippy::too_many_arguments)] // the label, its look, its list marks, its tabs, columns and hang, its spacing and width, and the ruler: one call, one layout
-pub fn layout_advanced(text: &str, rich: &[CharStyle], base: &Style, marks: Marks, tabs: &[f32], columns: u8, hang: u8, spacing: f32, width: f32, measure: &dyn Fn(char, &CharStyle) -> f32) -> Advanced {
+pub fn layout_advanced(text: &str, rich: &[CharStyle], base: &Style, marks: Marks, tabs: &[f32], columns: u8, hang: u8, spacing: f32, para: (f32, f32), width: f32, measure: &dyn Fn(char, &CharStyle) -> f32) -> Advanced {
     let raw: Vec<char> = text.chars().collect();
     let fits = rich.len() == raw.len();
     let chars: Vec<(char, CharStyle)> = raw.iter().enumerate().map(|(i, c)| (*c, if fits { rich[i] } else { CharStyle::default() })).collect();
@@ -369,8 +377,11 @@ pub fn layout_advanced(text: &str, rich: &[CharStyle], base: &Style, marks: Mark
     let col_w = ((width - COLUMN_GAP * (cols as f32 - 1.0)) / cols as f32).max(24.0);
     let hang_px = (hang.min(MAX_INDENT) as f32 * INDENT_PX).min((col_w - 24.0).max(0.0));
     let w_of = |chs: &[(char, CharStyle)]| -> f32 { chs.iter().map(|(c, s)| measure(*c, s)).sum() };
-    // Visual lines, each a list of (start x, characters).
+    let (before, after) = (clean_para(para.0), clean_para(para.1));
+    // Visual lines, each a list of (start x, characters), and which paragraph each belongs to.
     let mut vlines: Vec<Vec<Run>> = Vec::new();
+    let mut vpara: Vec<usize> = Vec::new();
+    let mut para_no = 0;
     let mut i = 0;
     let mut line_no = 0;
     while i <= chars.len() {
@@ -430,6 +441,8 @@ pub fn layout_advanced(text: &str, rich: &[CharStyle], base: &Style, marks: Mark
             k += word.len();
         }
         vlines.push(line);
+        vpara.resize(vlines.len(), para_no);
+        para_no += 1;
         if end >= chars.len() {
             break;
         }
@@ -462,8 +475,13 @@ pub fn layout_advanced(text: &str, rich: &[CharStyle], base: &Style, marks: Mark
             0.0
         };
         let col_x = col as f32 * (col_w + COLUMN_GAP);
-        lines.push(AdvLine { y: col_y[col], h, segs: segs.into_iter().map(|(sx, c)| Seg { x: col_x + sx + shift, pieces: pieces_of(&c) }).collect() });
-        col_y[col] += h;
+        // Space above a paragraph (not at the top of a column) and below it (not after the last line of the label).
+        let first_of_para = idx == 0 || vpara[idx - 1] != vpara[idx];
+        let last_of_para = idx + 1 == n || vpara[idx + 1] != vpara[idx];
+        let gap_above = if first_of_para && col_y[col] > 0.0 { before } else { 0.0 };
+        let gap_below = if last_of_para && idx + 1 < n { after } else { 0.0 };
+        lines.push(AdvLine { y: col_y[col] + gap_above, h, segs: segs.into_iter().map(|(sx, c)| Seg { x: col_x + sx + shift, pieces: pieces_of(&c) }).collect() });
+        col_y[col] += gap_above + h + gap_below;
     }
     Advanced { lines, height: col_y.iter().copied().fold(0.0, f32::max) }
 }

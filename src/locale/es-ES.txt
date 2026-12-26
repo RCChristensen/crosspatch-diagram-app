@@ -1416,6 +1416,17 @@ Function letters	Letras de función
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Da a las burbujas de instrumento seleccionadas etiquetas ISA en orden de lectura: letras de función sobre un número de lazo (FIC sobre 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Da a las burbujas de instrumento seleccionadas etiquetas ISA en orden de lectura: las letras de función sobre el número de lazo (FIC sobre 101), guardadas en el campo Tag de la forma.
 Hanging indent	Sangría francesa
+Import result	Resultado de la importación
+New folder inside this folder	Nueva carpeta dentro de esta carpeta
+Makes a folder in this one, to group its stencils further	Crea una carpeta dentro de esta para agrupar mejor sus plantillas
+Import files into this folder…	Importar archivos a esta carpeta…
+Import a folder into this folder…	Importar una carpeta a esta carpeta…
+Choose Visio stencils or icon pictures; they go straight into this folder	Elija plantillas de Visio o imágenes de iconos; van directamente a esta carpeta
+Choose a folder of stencils or icons, such as a vendor icon pack; they go straight into this folder	Elija una carpeta de plantillas o iconos, como el paquete de iconos de un fabricante; van directamente a esta carpeta
+Space above paragraphs	Espacio antes de los párrafos
+Space below paragraphs	Espacio después de los párrafos
+Extra space above each paragraph (the text up to a new line), in page pixels	Espacio adicional encima de cada párrafo (el texto hasta un salto de línea), en píxeles de página
+Extra space below each paragraph (the text up to a new line), in page pixels	Espacio adicional debajo de cada párrafo (el texto hasta un salto de línea), en píxeles de página
 Hover tips	Sugerencias al pasar el puntero
 How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.	Cómo se distribuye el texto de las formas seleccionadas: en columnas, con sangría francesa, con tabulaciones y dónde está su bloque de texto.
 Include the drawing in the PNG	Incluir el dibujo en el PNG

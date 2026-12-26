@@ -728,7 +728,7 @@ fn draw_advanced_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
     let tr = rt::indent_rect(s, text_rect_local(s));
     let color = s.style.text_color.gamma_multiply(alpha);
     let measure = rt::export_measure(&s.style);
-    let adv = rt::layout_advanced(&s.text, &s.rich, &s.style, rt::Marks::of(s), &s.tabs, s.columns, s.hang, rt::spacing(s), tr.width().max(8.0), &measure);
+    let adv = rt::layout_advanced(&s.text, &s.rich, &s.style, rt::Marks::of(s), &s.tabs, s.columns, s.hang, rt::spacing(s), (s.space_before, s.space_after), tr.width().max(8.0), &measure);
     let top = block_top(s, tr, adv.height);
     let thick = bold_thickness(s.style.font_size * view.zoom);
     let all_bold = s.style.bold;

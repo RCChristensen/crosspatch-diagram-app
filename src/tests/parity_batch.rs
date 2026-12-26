@@ -123,6 +123,78 @@ fn the_text_layout_window_changes_the_selected_shapes_and_undo_and_reset_put_the
 }
 
 #[test]
+fn space_above_and_below_paragraphs_reaches_the_screen_the_pictures_the_pdf_and_every_save() {
+    let mut doc = Document::blank();
+    let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(260.0, 200.0));
+    s.size = vec2(300.0, 220.0);
+    s.text = "one\ntwo\nthree".into();
+    s.style.align = HAlign::Left;
+    doc.pages[0].shapes.push(s);
+    doc.next_id = 2;
+    // The picture: the baseline of each word, with and without the spacing.
+    let ys = |d: &Document| -> Vec<f32> {
+        let svg = crate::export::page_to_svg(&d.pages[0], &d.images);
+        ["one", "two", "three"]
+            .iter()
+            .map(|w| {
+                let at = svg.find(&format!(">{w}</tspan>")).unwrap_or_else(|| panic!("{w} is in the picture"));
+                // (the plain layout puts the position on the <tspan> of the word, the full layout on its <text>: the last y before the word is the one)
+                let tag = &svg[svg[..at].rfind("<text ").unwrap()..at];
+                tag[tag.rfind(" y=\"").unwrap() + 4..].split('"').next().unwrap().parse().unwrap()
+            })
+            .collect()
+    };
+    let plain = ys(&doc);
+    doc.pages[0].shapes[0].space_before = 10.0;
+    doc.pages[0].shapes[0].space_after = 6.0;
+    let spaced = ys(&doc);
+    assert!(((spaced[1] - spaced[0]) - (plain[1] - plain[0]) - 16.0).abs() < 0.5, "{plain:?} {spaced:?}");
+    assert!(((spaced[2] - spaced[1]) - (plain[2] - plain[1]) - 16.0).abs() < 0.5, "{plain:?} {spaced:?}");
+    // The PDF and the picture come out and differ from the plain ones.
+    assert!(crate::export::render_page(&doc.pages[0], &doc.images, 1.0).is_ok());
+    let (plain_pdf, spaced_pdf) = (std::env::temp_dir().join("dpp_para_plain.pdf"), std::env::temp_dir().join("dpp_para_spaced.pdf"));
+    let mut unspaced = doc.clone();
+    unspaced.pages[0].shapes[0].space_before = 0.0;
+    unspaced.pages[0].shapes[0].space_after = 0.0;
+    crate::pdf::write(&unspaced, &plain_pdf).unwrap();
+    crate::pdf::write(&doc, &spaced_pdf).unwrap();
+    assert!(std::fs::read(&spaced_pdf).unwrap().starts_with(b"%PDF"));
+    assert_ne!(std::fs::read(&plain_pdf).unwrap(), std::fs::read(&spaced_pdf).unwrap(), "the PDF has the spacing");
+    // The Visio file keeps it (in the hidden cell, as it does the tab stops) and still passes the checks; an older layout cell with four values still reads.
+    let vsdx = std::env::temp_dir().join("dpp_para.vsdx");
+    crate::vsdx_write::write(&doc, &vsdx).unwrap();
+    assert_eq!(crate::vsdx_check::validate(&vsdx), Vec::<String>::new());
+    let back = crate::vsdx_read::read(&vsdx).unwrap().doc;
+    let shape = back.pages[0].shapes.iter().find(|s| s.text.starts_with("one")).unwrap();
+    assert_eq!((shape.space_before, shape.space_after), (10.0, 6.0));
+    // The .diagram file keeps it; a plain label writes nothing; a damaged number is made safe on the way in.
+    let again: Document = serde_json::from_str(&serde_json::to_string(&doc).unwrap()).unwrap();
+    assert_eq!((again.pages[0].shapes[0].space_before, again.pages[0].shapes[0].space_after), (10.0, 6.0));
+    let plain_json = serde_json::to_string(&Shape::new(9, ShapeKind::Rectangle, pos2(0.0, 0.0))).unwrap();
+    assert!(!plain_json.contains("space_"), "{plain_json}");
+    // On screen, through the window: the numbers are set for the selected shapes, cleaned, taken back by undo and by Reset.
+    let mut h = Harness::new();
+    h.app.doc = doc.clone();
+    h.app.selection = vec![Sel::Shape(1)];
+    h.app.feat.textlayout_open = true;
+    h.frame();
+    h.app.set_text_layout(1.0, |s| {
+        s.space_before = f32::NAN;
+        s.space_after = 1.0e9;
+    });
+    assert_eq!((h.shape(1).space_before, h.shape(1).space_after), (0.0, crate::richtext::MAX_PARA_SPACE), "a damaged number is none, a huge one the largest");
+    h.frame();
+    h.app.do_undo();
+    assert_eq!((h.shape(1).space_before, h.shape(1).space_after), (10.0, 6.0), "undo brings the spacing back");
+    h.app.set_text_layout(9.0, |s| {
+        s.space_before = 0.0;
+        s.space_after = 0.0;
+    });
+    assert!(!crate::richtext::advanced(&h.shape(1)), "no spacing: an ordinary label again");
+    h.frame();
+}
+
+#[test]
 #[ignore = "writes a picture to the temporary folder"]
 fn preview_text_layout() {
     let doc = layout_doc();

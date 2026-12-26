@@ -304,6 +304,11 @@ impl App {
     }
 
     pub fn import_stencil_dialog(&mut self, folder: bool) {
+        self.import_stencil_dialog_into(folder, None);
+    }
+
+    /// The same, for a stencil folder's right-click menu: what is imported goes straight into folder number `target` (no question about where).
+    pub fn import_stencil_dialog_into(&mut self, folder: bool, target: Option<usize>) {
         let picked: Option<Vec<PathBuf>> = if folder {
             crate::dialog::FileDialog::new().set_title("Choose a folder of icons or stencils").pick_folder().map(|f| vec![f])
         } else {
@@ -313,21 +318,56 @@ impl App {
                 .pick_files()
         };
         if let Some(paths) = picked {
-            self.import_stencils(paths);
+            self.import_stencils_into(paths, target);
         }
     }
 
     pub fn import_stencils(&mut self, paths: Vec<PathBuf>) {
+        self.import_stencils_into(paths, None);
+    }
+
+    /// Import stencils and icons. With `target` (a folder's place in the list) they are put in that folder at once, opened for you, and nothing is asked;
+    /// without one, the question "which folder?" follows for the ones that did not land in a vendor folder by their name.
+    pub fn import_stencils_into(&mut self, paths: Vec<PathBuf>, target: Option<usize>) {
         let (new, mut report) = crate::stencils::import(&paths);
         let mut failed: Vec<String> = Vec::new();
+        // What to tell the person in the result window: the report's own problems first (files that could not be read), then what was added and what was not.
+        let mut notice: Vec<String> = report.split(&format!(" {SYM_DASH} ")).skip(1).map(|p| p.to_string()).collect();
         // A stencil that is already built in (same name apart from the vendor) isn't imported a second time: the saved
-        // copy would be hidden at the next start anyway.
-        let built_in: Vec<String> = self.custom_stencils.iter().filter(|s| s.bundled).map(|s| crate::stencils::plain_name(&s.name)).collect();
-        let (dupes, new): (Vec<_>, Vec<_>) = new.into_iter().partition(|st| built_in.contains(&crate::stencils::plain_name(&st.name)));
+        // copy would be hidden at the next start anyway. With a folder chosen it is moved into that folder instead, so the choice is not lost.
+        // (The vendor stencils that used to be built in are now the person's own, so a stencil already there under a name that differs only by its vendor counts too.)
+        let (dupes, new): (Vec<_>, Vec<_>) = new.into_iter().partition(|st| self.custom_stencils.iter().any(|s| crate::stencils::plain_name(&s.name) == crate::stencils::plain_name(&st.name) && (s.bundled || s.name != st.name)));
+        let target_folder = target.filter(|fi| *fi < self.folders.folders.len());
+        for d in &dupes {
+            let existing_stencil = self.custom_stencils.iter().find(|s| (s.bundled || s.name != d.name) && crate::stencils::plain_name(&s.name) == crate::stencils::plain_name(&d.name));
+            let how = if existing_stencil.is_some_and(|s| s.bundled) { "already built in" } else { "already in your stencils" };
+            let existing = existing_stencil.map(|s| s.name.clone()).unwrap_or_else(|| d.name.clone());
+            match target_folder {
+                Some(fi) => {
+                    self.folders.assign(&existing, Some(fi));
+                    notice.push(format!("{existing} is {how}, so it was moved into the folder {}", self.folders.path_of(fi)));
+                }
+                None => match self.folders.folder_of(&existing) {
+                    Some(f) => notice.push(format!("{existing} is {how} (it is in the folder {}), so it was not added again", self.folders.path_of(f))),
+                    None => notice.push(format!("{existing} is {how} (it is under My Shapes, not in a folder), so it was not added again")),
+                },
+            }
+        }
         if !dupes.is_empty() {
-            report.push_str(&format!(". Already built in, so not imported again: {}", dupes.iter().map(|d| d.name.clone()).collect::<Vec<_>>().join(", ")));
+            if target_folder.is_some() {
+                self.folders.folders[target_folder.unwrap_or(0)].open = true;
+                self.folders.save();
+            } else {
+                notice.push("To put one in a folder, right-click that folder and choose Import files into this folder, or right-click the stencil and choose Move to folder.".into());
+            }
+            report.push_str(&format!(". Already there: {}", dupes.iter().map(|d| d.name.clone()).collect::<Vec<_>>().join(", ")));
         }
         let new_names: Vec<String> = new.iter().map(|s| s.name.clone()).collect();
+        if !new_names.is_empty() {
+            let shown: Vec<&str> = new_names.iter().take(6).map(|s| s.as_str()).collect();
+            let more = new_names.len().saturating_sub(6);
+            notice.insert(0, format!("Added {} stencil{}: {}{}", new_names.len(), if new_names.len() == 1 { "" } else { "s" }, shown.join(", "), if more > 0 { format!(" and {more} more") } else { String::new() }));
+        }
         for st in new {
             if let Err(e) = crate::stencils::save(&st) {
                 failed.push(format!("{} ({e})", st.name));
@@ -346,6 +386,29 @@ impl App {
         self.show_shapes = true;
         if !failed.is_empty() {
             report.push_str(&format!(". They are in the panel now but could NOT be saved for next time: {}", failed.join("; ")));
+        }
+        if !failed.is_empty() {
+            notice.push(format!("Could not be saved for next time: {}", failed.join("; ")));
+        }
+        let would_ask = target_folder.is_none() && !new_names.is_empty();
+        if target_folder.is_some() || !would_ask || !dupes.is_empty() || notice.len() > 1 {
+            if notice.is_empty() {
+                notice.push("Nothing was found to import in what you chose (stencils, icon pictures, or ZIP files of them).".into());
+            }
+            self.import_notice = notice;
+        }
+        if let Some(fi) = target_folder {
+            for n in &new_names {
+                self.folders.assign(n, Some(fi));
+            }
+            self.folders.folders[fi].open = true;
+            self.folders.save();
+            if !new_names.is_empty() {
+                report.push_str(&format!(". Put {} in the folder {}", if new_names.len() == 1 { "it".to_string() } else { format!("all {}", new_names.len()) }, self.folders.folders[fi].name));
+                self.import_notice.push(format!("Put {} in the folder {}", if new_names.len() == 1 { "it".to_string() } else { format!("all {}", new_names.len()) }, self.folders.path_of(fi)));
+            }
+            self.status = report;
+            return;
         }
         self.status = report;
         // Which folder should they go in? (Asked only about the ones that did not land in a vendor folder by their name.)

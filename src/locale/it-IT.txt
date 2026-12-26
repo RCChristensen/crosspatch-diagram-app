@@ -1416,6 +1416,17 @@ Function letters	Lettere di funzione
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Assegna alle bolle strumento selezionate i tag ISA in ordine di lettura: lettere di funzione sopra un numero di anello (FIC sopra 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Assegna alle bolle strumento selezionate i tag ISA in ordine di lettura: le lettere di funzione sopra il numero di anello (FIC sopra 101), conservati nel campo Tag della forma.
 Hanging indent	Rientro sporgente
+Import result	Risultato dell'importazione
+New folder inside this folder	Nuova cartella in questa cartella
+Makes a folder in this one, to group its stencils further	Crea una cartella dentro questa per raggruppare ulteriormente i suoi stencil
+Import files into this folder…	Importa file in questa cartella…
+Import a folder into this folder…	Importa una cartella in questa cartella…
+Choose Visio stencils or icon pictures; they go straight into this folder	Scegli stencil Visio o immagini di icone; vanno direttamente in questa cartella
+Choose a folder of stencils or icons, such as a vendor icon pack; they go straight into this folder	Scegli una cartella di stencil o icone, come il pacchetto di icone di un produttore; vanno direttamente in questa cartella
+Space above paragraphs	Spazio prima dei paragrafi
+Space below paragraphs	Spazio dopo i paragrafi
+Extra space above each paragraph (the text up to a new line), in page pixels	Spazio aggiuntivo sopra ogni paragrafo (il testo fino a un a capo), in pixel di pagina
+Extra space below each paragraph (the text up to a new line), in page pixels	Spazio aggiuntivo sotto ogni paragrafo (il testo fino a un a capo), in pixel di pagina
 Hover tips	Suggerimenti al passaggio
 How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.	Come è disposto il testo delle forme selezionate: in colonne, con rientro sporgente, con tabulazioni e dove si trova il suo blocco di testo.
 Include the drawing in the PNG	Includi il disegno nel PNG

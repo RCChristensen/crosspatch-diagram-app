@@ -1416,6 +1416,17 @@ Function letters	Funktionsbogstaver
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Giv de valgte instrumentbobler ISA-mærker i læserækkefølge: funktionsbogstaver over et sløjfenummer (FIC over 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Giv de valgte instrumentbobler ISA-mærker i læserækkefølge: funktionsbogstaverne over sløjfenummeret (FIC over 101), gemt i figurens Tag-felt.
 Hanging indent	Hængende indrykning
+Import result	Importresultat
+New folder inside this folder	Ny mappe i denne mappe
+Makes a folder in this one, to group its stencils further	Opretter en mappe i denne for at gruppere dens stencils yderligere
+Import files into this folder…	Importér filer til denne mappe…
+Import a folder into this folder…	Importér en mappe til denne mappe…
+Choose Visio stencils or icon pictures; they go straight into this folder	Vælg Visio-stencils eller ikonbilleder; de lægges direkte i denne mappe
+Choose a folder of stencils or icons, such as a vendor icon pack; they go straight into this folder	Vælg en mappe med stencils eller ikoner, f.eks. en leverandørs ikonpakke; de lægges direkte i denne mappe
+Space above paragraphs	Afstand før afsnit
+Space below paragraphs	Afstand efter afsnit
+Extra space above each paragraph (the text up to a new line), in page pixels	Ekstra afstand over hvert afsnit (teksten indtil en ny linje), i sidepixel
+Extra space below each paragraph (the text up to a new line), in page pixels	Ekstra afstand under hvert afsnit (teksten indtil en ny linje), i sidepixel
 Hover tips	Svævetips
 How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.	Hvordan teksten i de valgte figurer er opstillet: i kolonner, med hængende indrykning, med tabulatorstop, og hvor tekstblokken sidder.
 Include the drawing in the PNG	Medtag tegningen i PNG-filen

@@ -418,6 +418,8 @@ pub struct App {
     pub point_rename: Option<crate::connpoints::PointRename>,
     /// The question about which folder just-imported stencils should go in (see `importfolder`).
     pub import_folder_ask: Option<crate::importfolder::ImportFolderAsk>,
+    /// What the last stencil import did, shown in a small window until it is closed (a line each for what was added, what was already built in, and what could not be read).
+    pub import_notice: Vec<String>,
     /// A window close was asked for in full screen: it leaves full screen first, then closes.
     pub closing_after_fs: bool,
     /// The window was asked to close: drawings with unsaved changes are asked about one by one first.
@@ -467,7 +469,12 @@ pub struct App {
     pub spell: crate::spell::SpellState,
     pub link: crate::datalink::LinkState,
     pub net: crate::netdocs::NetState,
-    pub bundled_rx: Option<std::sync::mpsc::Receiver<Vec<crate::stencils::CustomStencil>>>,
+    /// The built-in stencils arriving from the loading thread: what to show, and the names of the vendor stencils among them that have become the person's own.
+    pub bundled_rx: Option<std::sync::mpsc::Receiver<(Vec<crate::stencils::CustomStencil>, Vec<String>)>>,
+    /// The report of copying the built-in vendor stencils into the person's own stencils (once, at the first start of this version).
+    pub moved_rx: Option<std::sync::mpsc::Receiver<crate::stencils::MoveReport>>,
+    /// Stencils that were built in and are now the person's own (they are still filed into vendor folders by their names the first time).
+    pub once_built_in: std::collections::HashSet<String>,
 }
 
 impl App {
@@ -627,6 +634,7 @@ impl App {
             ports_edit: None,
             point_rename: None,
             import_folder_ask: None,
+            import_notice: Vec::new(),
             closing_after_fs: false,
             quitting: false,
             templates_open: false,
@@ -650,6 +658,8 @@ impl App {
             textures: Default::default(),
             failed_textures: Default::default(),
             bundled_rx: None,
+            moved_rx: None,
+            once_built_in: Default::default(),
             tabs: vec![None],
             active_tab: 0,
             doc_name: "Drawing1".into(),
@@ -672,12 +682,22 @@ impl App {
         app.custom_open = vec![false; app.custom_stencils.len()];
         if load_bundled {
             let (tx, rx) = std::sync::mpsc::channel();
+            let (moved_tx, moved_rx) = std::sync::mpsc::channel();
             let ctx = egui_ctx.clone();
+            let saved_plain: std::collections::HashSet<String> = app.custom_stencils.iter().map(|s| crate::stencils::plain_name(&s.name)).collect();
             std::thread::spawn(move || {
-                let _ = tx.send(crate::stencils::bundled());
+                let shown_ctx = ctx.clone();
+                let report = crate::stencils::startup_load(crate::stencils::vendor_stencils, crate::stencils::code_drawn(), &saved_plain, &crate::stencils::dir(), &crate::stencils::moved_marker(), move |stencils, names| {
+                    let _ = tx.send((stencils, names));
+                    shown_ctx.request_repaint();
+                });
+                if let Some(r) = report {
+                    let _ = moved_tx.send(r);
+                }
                 ctx.request_repaint();
             });
             app.bundled_rx = Some(rx);
+            app.moved_rx = Some(moved_rx);
         }
         // Test switch: start minimized to check screenshot mode copes with a hidden window.
         if std::env::var_os("DIAGRAMCRAFT_TEST_MINIMIZED").is_some() {
@@ -874,7 +894,8 @@ impl App {
         self.refresh_bundle_ovals();
         self.handle_shortcuts(&ctx);
         self.handle_dropped_files(&ctx);
-        if let Some(b) = self.bundled_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+        if let Some((b, once_built_in)) = self.bundled_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.once_built_in.extend(once_built_in);
             // Built-in vendor stencils go first, ahead of your own.
             let n = b.len();
             self.custom_stencils.splice(0..0, b);
@@ -887,6 +908,10 @@ impl App {
             let mut k = keep.iter();
             self.custom_open.retain(|_| *k.next().unwrap_or(&true));
             self.bundled_rx = None;
+        }
+        if let Some(report) = self.moved_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.moved_rx = None;
+            self.note_stencils_moved(&report);
         }
         self.ensure_textures(&ctx);
 
@@ -939,6 +964,7 @@ impl App {
         self.ports_edit_ui(&ctx);
         self.point_rename_ui(&ctx);
         self.import_folder_ui(&ctx);
+        self.import_notice_ui(&ctx);
         self.bundle_ask_ui(&ctx);
         self.privacy_window(&ctx);
         self.link_confirm_ui(&ctx);

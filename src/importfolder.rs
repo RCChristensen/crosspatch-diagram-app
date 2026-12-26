@@ -46,11 +46,54 @@ impl App {
         ask.names.len()
     }
 
+    /// Say once what moving the built-in vendor stencils into the person's own stencils did.
+    pub fn note_stencils_moved(&mut self, report: &crate::stencils::MoveReport) {
+        if !report.moved.is_empty() {
+            self.import_notice.push(format!(
+                "The {} built-in vendor stencils were copied into your own stencils (saved in {}). From now on they are yours: you can rename, move or remove them, and they stay even if a later version of Diagram++ no longer carries them.",
+                report.moved.len(),
+                crate::stencils::dir().display()
+            ));
+        }
+        if !report.failed.is_empty() {
+            self.import_notice.push(format!("These could not be copied into your own stencils and stay built in for now (the copy is tried again next time you start the app): {}", report.failed.join("; ")));
+        }
+    }
+
+    /// The window that says what an import did (shown until it is closed).
+    pub fn import_notice_ui(&mut self, ctx: &egui::Context) {
+        if self.import_notice.is_empty() {
+            return;
+        }
+        let (mut close, mut open) = (false, true);
+        crate::app::window("Import result").open(&mut open).collapsible(false).resizable(false).default_width(460.0).pivot(egui::Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
+            ui.set_max_width(440.0);
+            for line in &self.import_notice {
+                ui.label(RichText::new(line).size(12.0));
+                ui.add_space(3.0);
+            }
+            ui.add_space(4.0);
+            if ui.add(primary_button(&*crate::locale::t("Close"))).clicked() {
+                close = true;
+            }
+        });
+        if close || !open {
+            self.import_notice.clear();
+        }
+    }
+
     pub fn import_folder_ui(&mut self, ctx: &egui::Context) {
         let Some(mut ask) = self.import_folder_ask.take() else { return };
         // Only the stencils that are still loose, and still there.
+        let all_names = ask.names.clone();
         ask.names.retain(|n| self.folders.folder_of(n).is_none() && self.custom_stencils.iter().any(|s| &s.name == n));
         if ask.names.is_empty() {
+            // Every new stencil was filed by the vendor in its name: nothing to ask, but say where they went (they would otherwise seem to vanish).
+            let filed: Vec<String> = all_names.iter().filter_map(|n| self.folders.folder_of(n).map(|f| format!("{n} (in the folder {})", self.folders.path_of(f)))).collect();
+            if !filed.is_empty() {
+                let shown: Vec<&str> = filed.iter().take(6).map(|s| s.as_str()).collect();
+                self.import_notice.push(format!("Filed by the vendor name, so no question: {}{}", shown.join("; "), if filed.len() > 6 { format!(" and {} more", filed.len() - 6) } else { String::new() }));
+            }
             return;
         }
         if !ask.seen {
@@ -75,8 +118,8 @@ impl App {
                     ask.choice = 1;
                 }
             });
-            for (i, f) in self.folders.folders.iter().enumerate() {
-                ui.radio_value(&mut ask.choice, i + 2, crate::locale::tf("The folder {}", &[&f.name]));
+            for i in 0..self.folders.folders.len() {
+                ui.radio_value(&mut ask.choice, i + 2, crate::locale::tf("The folder {}", &[&self.folders.path_of(i)]));
             }
             ui.add_space(6.0);
             ui.horizontal(|ui| {
@@ -112,10 +155,50 @@ mod tests {
         app
     }
 
+    /// A folder holding one small picture, to import as an icon.
+    fn icon_folder(tag: &str) -> std::path::PathBuf {
+        let dir = std::env::temp_dir().join(format!("dpp_into_{tag}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        image::RgbaImage::from_pixel(8, 8, image::Rgba([20, 90, 160, 255])).save(dir.join("router.png")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn importing_from_a_folders_right_click_menu_puts_the_new_stencils_straight_in_that_folder() {
+        let mut app = app_with(&[]);
+        app.folders.folders = vec![Folder { name: "Mine".into(), members: vec![], parent: None, open: false }, Folder { name: "Other".into(), members: vec![], parent: None, open: false }];
+        let dir = icon_folder("into");
+        let before: Vec<String> = app.custom_stencils.iter().map(|s| s.name.clone()).collect();
+        // Into the second folder: no question is asked, the stencil is in that folder, and the folder is opened.
+        app.import_stencils_into(vec![dir.join("router.png")], Some(1));
+        let added: Vec<String> = app.custom_stencils.iter().map(|s| s.name.clone()).filter(|n| !before.contains(n)).collect();
+        assert_eq!(added.len(), 1, "{}", app.status);
+        assert!(app.import_folder_ask.is_none(), "the folder was chosen by the right-click, so nothing is asked");
+        assert_eq!(app.folders.folder_of(&added[0]), Some(1));
+        assert!(app.folders.folders[1].open && app.folders.folders[0].members.is_empty());
+        assert!(app.status.contains("Other"), "{}", app.status);
+        // The same pictures imported again into the first folder move there (a stencil is in one folder at a time).
+        app.import_stencils_into(vec![dir.join("router.png")], Some(0));
+        assert_eq!(app.folders.folder_of(&added[0]), Some(0));
+        assert!(app.folders.folders[1].members.is_empty());
+        // The ordinary Import buttons still ask which folder, and a folder that is no longer there is treated as no choice.
+        app.folders.assign(&added[0], None);
+        app.import_stencils_into(vec![dir.join("router.png")], Some(7));
+        assert!(app.import_folder_ask.is_some(), "no valid folder: the usual question");
+        app.import_folder_ask = None;
+        app.import_stencils(vec![dir.join("router.png")]);
+        assert!(app.import_folder_ask.is_some());
+        // Importing a whole folder works the same way.
+        app.import_folder_ask = None;
+        app.import_stencils_into(vec![dir.clone()], Some(1));
+        assert_eq!(app.folders.folder_of(&added[0]), Some(1));
+    }
+
     #[test]
     fn imported_stencils_can_go_in_a_new_folder_an_existing_one_or_stay_loose() {
         let mut app = app_with(&["Dell PowerEdge MX", "Dell PowerEdge FX", "Pure Storage FlashArray"]);
-        app.folders.folders = vec![Folder { name: "Dell".into(), members: vec![], open: false }, Folder { name: "Mine".into(), members: vec![], open: false }];
+        app.folders.folders = vec![Folder { name: "Dell".into(), members: vec![], parent: None, open: false }, Folder { name: "Mine".into(), members: vec![], parent: None, open: false }];
         // The first guess is the folder that already has the vendor's name.
         app.ask_import_folder(vec!["Dell PowerEdge MX".into(), "Dell PowerEdge FX".into()]);
         let ask = app.import_folder_ask.clone().unwrap();
@@ -141,7 +224,7 @@ mod tests {
     #[test]
     fn the_question_waits_a_frame_and_only_asks_about_stencils_still_loose() {
         let mut app = app_with(&["Zebra: Printers", "Acme Gadgets"]);
-        app.folders.folders = vec![Folder { name: "Zebra".into(), members: vec!["Zebra: Printers".into()], open: false }];
+        app.folders.folders = vec![Folder { name: "Zebra".into(), members: vec!["Zebra: Printers".into()], parent: None, open: false }];
         app.ask_import_folder(vec!["Zebra: Printers".into(), "Acme Gadgets".into()]);
         let ctx = egui::Context::default();
         app.import_folder_ui(&ctx);
@@ -152,5 +235,147 @@ mod tests {
         app.folders.assign("Acme Gadgets", Some(0));
         app.import_folder_ui(&ctx);
         assert!(app.import_folder_ask.is_none());
+    }
+
+    /// A folder named like a built-in stencil, holding one picture: importing it makes a stencil with that name.
+    fn folder_named(name: &str, tag: &str) -> std::path::PathBuf {
+        let root = std::env::temp_dir().join(format!("dpp_named_{tag}_{}", std::process::id()));
+        let dir = root.join(name);
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&dir).unwrap();
+        image::RgbaImage::from_pixel(8, 8, image::Rgba([200, 30, 30, 255])).save(dir.join("icon.png")).unwrap();
+        dir
+    }
+
+    #[test]
+    fn importing_a_stencil_that_is_already_built_in_says_so_and_moves_it_into_the_chosen_folder() {
+        let mut app = app_with(&[]);
+        app.custom_stencils = vec![CustomStencil { name: "Dell: Dell EMC".into(), items: vec![], bundled: true }];
+        app.custom_open = vec![false];
+        app.folders.folders = vec![Folder { name: "Dell".into(), members: vec!["Dell: Dell EMC".into()], parent: None, open: false }, Folder { name: "Mine".into(), members: vec![], parent: None, open: false }];
+        let dir = folder_named("Dell EMC", "builtin");
+        // The ordinary Import: nothing new, and a window says where the built-in one already is (the status bar alone was easy to miss).
+        app.import_stencils(vec![dir.clone()]);
+        assert_eq!(app.custom_stencils.len(), 1, "it was not added a second time");
+        assert!(app.import_folder_ask.is_none());
+        let text = app.import_notice.join("\n");
+        assert!(text.contains("Dell: Dell EMC is already built in") && text.contains("folder Dell") && text.contains("Import files into this folder"), "{text}");
+        // Through a folder's right-click menu: the built-in stencil moves into that folder, and the window says so.
+        app.import_notice.clear();
+        app.import_stencils_into(vec![dir], Some(1));
+        assert_eq!(app.folders.folder_of("Dell: Dell EMC"), Some(1));
+        assert!(app.folders.folders[0].members.is_empty() && app.folders.folders[1].open);
+        let text = app.import_notice.join("\n");
+        assert!(text.contains("moved into the folder Mine"), "{text}");
+    }
+
+    #[test]
+    fn an_import_always_says_what_it_did_even_when_it_found_nothing() {
+        let mut app = app_with(&[]);
+        app.folders.folders = vec![Folder { name: "Mine".into(), members: vec![], parent: None, open: false }];
+        let empty = std::env::temp_dir().join(format!("dpp_empty_import_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&empty);
+        std::fs::create_dir_all(&empty).unwrap();
+        app.import_stencils(vec![empty]);
+        assert!(app.import_notice.iter().any(|l| l.contains("Nothing was found to import")), "{:?}", app.import_notice);
+        // New stencils into a folder: the window lists them and the folder.
+        app.import_notice.clear();
+        let dir = folder_named("Acme Gadgets", "added");
+        app.import_stencils_into(vec![dir], Some(0));
+        let text = app.import_notice.join("\n");
+        assert!(text.contains("Added 1 stencil: Acme Gadgets") && text.contains("Put it in the folder Mine"), "{text}");
+        // The ordinary Import of something new asks which folder (no window needed: the question is the answer).
+        app.import_notice.clear();
+        let dir = folder_named("Other Gadgets", "plain");
+        app.import_stencils(vec![dir]);
+        assert!(app.import_notice.is_empty() && app.import_folder_ask.is_some());
+    }
+
+    #[test]
+    fn new_stencils_filed_by_their_vendor_name_are_reported_instead_of_vanishing() {
+        let mut app = app_with(&["Zebra: Printers"]);
+        app.folders.folders = vec![Folder { name: "Zebra".into(), members: vec!["Zebra: Printers".into()], parent: None, open: false }];
+        app.ask_import_folder(vec!["Zebra: Printers".into()]);
+        let ctx = egui::Context::default();
+        app.import_folder_ui(&ctx);
+        assert!(app.import_folder_ask.is_none(), "nothing left to ask");
+        assert!(app.import_notice.iter().any(|l| l.contains("Zebra: Printers (in the folder Zebra)")), "{:?}", app.import_notice);
+        // The window draws, and closing it clears the list.
+        app.import_notice_ui(&ctx);
+        assert!(!app.import_notice.is_empty(), "it stays until closed");
+    }
+
+    #[test]
+    fn the_shapes_panel_draws_folders_inside_folders_and_the_import_result_window() {
+        use crate::tests::harness::Harness;
+        let mut h = Harness::new();
+        h.app.custom_stencils = vec![CustomStencil { name: "Acme: Switches".into(), items: vec![], bundled: false }];
+        h.app.custom_open = vec![false];
+        h.app.show_shapes = true;
+        let a = h.app.folders.add("Acme");
+        let b = h.app.folders.add_inside(a, "Access").unwrap();
+        h.app.folders.assign("Acme: Switches", Some(b));
+        h.app.folders.folders[a].open = true;
+        h.app.folders.folders[b].open = true;
+        h.frame();
+        h.app.import_notice = vec!["Added 1 stencil: Acme: Switches".into(), "Put it in the folder Acme / Access".into()];
+        h.frame();
+        assert!(!h.app.import_notice.is_empty());
+        assert_eq!(h.app.folders.folder_of("Acme: Switches"), Some(b), "drawing the panel changed nothing");
+    }
+
+    #[test]
+    fn a_stencil_the_person_already_has_under_another_vendor_name_is_not_added_a_second_time() {
+        let mut app = app_with(&["Dell: Dell EMC"]);
+        app.folders.folders = vec![Folder { name: "Dell".into(), members: vec!["Dell: Dell EMC".into()], parent: None, open: false }, Folder { name: "Mine".into(), members: vec![], parent: None, open: false }];
+        let dir = folder_named("Dell EMC", "own");
+        app.import_stencils(vec![dir.clone()]);
+        assert_eq!(app.custom_stencils.len(), 1, "not added again");
+        let text = app.import_notice.join("\n");
+        assert!(text.contains("Dell: Dell EMC is already in your stencils") && text.contains("folder Dell"), "{text}");
+        // Into a folder: it moves there, as a built-in one used to.
+        app.import_notice.clear();
+        app.import_stencils_into(vec![dir], Some(1));
+        assert_eq!(app.folders.folder_of("Dell: Dell EMC"), Some(1));
+        // The same name exactly is the person updating their own stencil: it is replaced, not skipped.
+        let mut app = app_with(&["Dell EMC"]);
+        app.import_stencils(vec![folder_named("Dell EMC", "same")]);
+        assert_eq!(app.custom_stencils.len(), 1);
+        assert!(!app.custom_stencils[0].items.is_empty(), "replaced by the imported one");
+    }
+
+    #[test]
+    fn the_report_of_the_move_says_where_the_copies_are_and_what_failed() {
+        let mut app = app_with(&[]);
+        app.note_stencils_moved(&crate::stencils::MoveReport::default());
+        assert!(app.import_notice.is_empty(), "nothing moved, nothing to say");
+        app.note_stencils_moved(&crate::stencils::MoveReport { moved: vec!["a".into(), "b".into()], failed: vec!["c (disk full)".into()] });
+        let text = app.import_notice.join("\n");
+        assert!(text.contains("The 2 built-in vendor stencils were copied") && text.contains("tried again next time") && text.contains("c (disk full)"), "{text}");
+    }
+
+    #[test]
+    fn on_a_new_install_the_moved_vendor_stencils_still_get_their_vendor_folders() {
+        use crate::tests::harness::Harness;
+        let mut h = Harness::new();
+        h.app.folders = crate::folders::Folders::default(); // a first run: nothing seeded yet
+        let names = ["Zebra: Printers", "Zebra: Labels", "Acme: Gadgets"];
+        // Just moved into the person's own stencils: not flagged built in any more, but known to have been.
+        h.app.custom_stencils = names.iter().map(|n| CustomStencil { name: n.to_string(), items: vec![], bundled: false }).collect();
+        h.app.custom_open = vec![false; names.len()];
+        h.app.once_built_in = names.iter().map(|n| n.to_string()).collect();
+        h.app.show_shapes = true;
+        h.frame();
+        let zebra = h.app.folders.folders.iter().position(|f| f.name == "Zebra").expect("the vendor folder is made");
+        assert_eq!(h.app.folders.folders[zebra].members, ["Zebra: Printers", "Zebra: Labels"]);
+        assert!(h.app.folders.folders.iter().any(|f| f.name == "Acme"));
+        // A person's own stencil that was never built in does not get a folder of its own this way.
+        let mut h = Harness::new();
+        h.app.folders = crate::folders::Folders::default();
+        h.app.custom_stencils = vec![CustomStencil { name: "Mine: Custom".into(), items: vec![], bundled: false }];
+        h.app.custom_open = vec![false];
+        h.app.show_shapes = true;
+        h.frame();
+        assert!(!h.app.folders.folders.iter().any(|f| f.name == "Mine"));
     }
 }

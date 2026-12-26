@@ -1416,6 +1416,17 @@ Function letters	Lettres de fonction
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Donne aux bulles d’instrument sélectionnées des repères ISA dans l’ordre de lecture : lettres de fonction au-dessus d’un numéro de boucle (FIC au-dessus de 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Donne aux bulles d’instrument sélectionnées des repères ISA dans l’ordre de lecture : les lettres de fonction au-dessus du numéro de boucle (FIC au-dessus de 101), conservés dans le champ Tag de la forme.
 Hanging indent	Retrait suspendu
+Import result	Résultat de l'importation
+New folder inside this folder	Nouveau dossier dans ce dossier
+Makes a folder in this one, to group its stencils further	Crée un dossier dans celui-ci pour regrouper davantage ses modèles
+Import files into this folder…	Importer des fichiers dans ce dossier…
+Import a folder into this folder…	Importer un dossier dans ce dossier…
+Choose Visio stencils or icon pictures; they go straight into this folder	Choisissez des modèles Visio ou des images d'icônes ; ils vont directement dans ce dossier
+Choose a folder of stencils or icons, such as a vendor icon pack; they go straight into this folder	Choisissez un dossier de modèles ou d'icônes, par exemple le pack d'icônes d'un fabricant ; ils vont directement dans ce dossier
+Space above paragraphs	Espace avant les paragraphes
+Space below paragraphs	Espace après les paragraphes
+Extra space above each paragraph (the text up to a new line), in page pixels	Espace supplémentaire au-dessus de chaque paragraphe (le texte jusqu'à un retour à la ligne), en pixels de page
+Extra space below each paragraph (the text up to a new line), in page pixels	Espace supplémentaire en dessous de chaque paragraphe (le texte jusqu'à un retour à la ligne), en pixels de page
 Hover tips	Infobulles au survol
 How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.	Comment le texte des formes sélectionnées est disposé : en colonnes, avec un retrait suspendu, avec des tabulations, et où se trouve son bloc de texte.
 Include the drawing in the PNG	Inclure le dessin dans le PNG

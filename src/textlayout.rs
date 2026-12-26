@@ -18,6 +18,8 @@ impl App {
             s.tabs = crate::richtext::clean_tabs(&s.tabs);
             s.columns = s.columns.min(crate::richtext::MAX_COLUMNS);
             s.hang = s.hang.min(crate::richtext::MAX_INDENT);
+            s.space_before = crate::richtext::clean_para(s.space_before);
+            s.space_after = crate::richtext::clean_para(s.space_after);
             s.block = s.block.map(TextBlock::sane).filter(|b| !b.is_none());
         }
     }
@@ -33,6 +35,7 @@ impl App {
             };
             ui.label(RichText::new(&*crate::locale::t("How the text of the selected shapes is laid out: in columns, with a hanging indent, with tab stops, and where its text block sits.")).size(11.0).color(Color32::from_gray(100)));
             let (mut columns, mut hang) = (s.columns.max(1), s.hang);
+            let (mut before, mut after) = (crate::richtext::clean_para(s.space_before), crate::richtext::clean_para(s.space_after));
             let mut tabs = s.tabs.clone();
             let mut block = s.block.unwrap_or_default();
             let mut changed = false;
@@ -42,6 +45,12 @@ impl App {
                 ui.end_row();
                 ui.label(&*crate::locale::t("Hanging indent")).on_hover_text(&*crate::locale::t("After the first line of a paragraph the lines start this many steps in; a bullet or number hangs out to the left of the text"));
                 changed |= ui.add(egui::DragValue::new(&mut hang).range(0..=crate::richtext::MAX_INDENT)).changed();
+                ui.end_row();
+                ui.label(&*crate::locale::t("Space above paragraphs")).on_hover_text(&*crate::locale::t("Extra space above each paragraph (the text up to a new line), in page pixels"));
+                changed |= ui.add(egui::DragValue::new(&mut before).range(0.0..=crate::richtext::MAX_PARA_SPACE).speed(0.5).max_decimals(0)).changed();
+                ui.end_row();
+                ui.label(&*crate::locale::t("Space below paragraphs")).on_hover_text(&*crate::locale::t("Extra space below each paragraph (the text up to a new line), in page pixels"));
+                changed |= ui.add(egui::DragValue::new(&mut after).range(0.0..=crate::richtext::MAX_PARA_SPACE).speed(0.5).max_decimals(0)).changed();
                 ui.end_row();
             });
             ui.separator();
@@ -88,6 +97,8 @@ impl App {
             if ui.button(&*crate::locale::t("Reset all")).clicked() {
                 columns = 1;
                 hang = 0;
+                before = 0.0;
+                after = 0.0;
                 tabs.clear();
                 block = TextBlock::default();
                 changed = true;
@@ -96,6 +107,8 @@ impl App {
                 self.set_text_layout(now, |s| {
                     s.columns = if columns > 1 { columns } else { 0 };
                     s.hang = hang;
+                    s.space_before = before;
+                    s.space_after = after;
                     s.tabs = tabs.clone();
                     s.block = Some(block).filter(|b| !b.is_none());
                 });
@@ -121,7 +134,7 @@ mod tests {
     }
 
     fn lay(text: &str, tabs: &[f32], columns: u8, hang: u8, width: f32) -> rt::Advanced {
-        rt::layout_advanced(text, &[], &left(), rt::Marks::default(), tabs, columns, hang, 1.0, width, &ten)
+        rt::layout_advanced(text, &[], &left(), rt::Marks::default(), tabs, columns, hang, 1.0, (0.0, 0.0), width, &ten)
     }
 
     fn xs(a: &rt::Advanced, line: usize) -> Vec<f32> {
@@ -155,7 +168,7 @@ mod tests {
         assert_eq!(xs(&a, 0), [0.0]);
         assert_eq!(xs(&a, 1), [2.0 * rt::INDENT_PX], "the second line hangs two steps in");
         // A bulleted paragraph: the bullet at the edge, the text after the hang, wrapped lines under the text.
-        let b = rt::layout_advanced("aaaa bbbb cccc dddd", &[], &left(), rt::Marks { bullets: true, ..Default::default() }, &[], 0, 2, 1.0, 140.0, &ten);
+        let b = rt::layout_advanced("aaaa bbbb cccc dddd", &[], &left(), rt::Marks { bullets: true, ..Default::default() }, &[], 0, 2, 1.0, (0.0, 0.0), 140.0, &ten);
         assert!(b.lines.len() >= 2);
         assert_eq!(b.lines[0].segs.len(), 2, "the bullet and the text are separate runs");
         assert_eq!(b.lines[0].segs[0].x, 0.0);
@@ -188,12 +201,62 @@ mod tests {
         assert!(lay(text, &[], 1, 0, 216.0).lines.iter().all(|l| l.segs[0].x == 0.0));
     }
 
+    fn lay_para(text: &str, columns: u8, para: (f32, f32), width: f32) -> rt::Advanced {
+        rt::layout_advanced(text, &[], &left(), rt::Marks::default(), &[], columns, 0, 1.0, para, width, &ten)
+    }
+
+    #[test]
+    fn space_above_and_below_paragraphs_separates_paragraphs_but_not_the_lines_of_one() {
+        let plain = lay_para("aa\nbb\ncc", 0, (0.0, 0.0), 200.0);
+        let spaced = lay_para("aa\nbb\ncc", 0, (10.0, 6.0), 200.0);
+        let h = plain.lines[0].h;
+        assert_eq!(plain.lines.iter().map(|l| l.y).collect::<Vec<_>>(), [0.0, h, 2.0 * h]);
+        // The first paragraph has nothing above it; each later one has the space below the one before plus its own space above.
+        assert_eq!(spaced.lines.iter().map(|l| l.y).collect::<Vec<_>>(), [0.0, h + 16.0, 2.0 * h + 32.0]);
+        // The last paragraph has nothing below it: the block is exactly as tall as its lines and the gaps between.
+        assert_eq!(spaced.height, 3.0 * h + 32.0);
+        // A paragraph that wraps keeps its lines together: the space comes between paragraphs only.
+        let wrapped = lay_para("aaaa bbbb cccc\nzz", 0, (10.0, 6.0), 100.0);
+        assert_eq!(wrapped.lines.len(), 3);
+        assert_eq!(wrapped.lines[1].y, wrapped.lines[0].y + h, "the two lines of one paragraph touch");
+        assert_eq!(wrapped.lines[2].y, wrapped.lines[1].y + h + 16.0, "the next paragraph is 16 lower");
+        // An empty line is a paragraph of its own.
+        let blank = lay_para("aa\n\nbb", 0, (0.0, 5.0), 200.0);
+        assert_eq!(blank.lines.len(), 3);
+        assert_eq!(blank.lines[2].y, 2.0 * h + 10.0);
+        // Only above, or only below, work alone.
+        assert_eq!(lay_para("aa\nbb", 0, (7.0, 0.0), 200.0).lines[1].y, h + 7.0);
+        assert_eq!(lay_para("aa\nbb", 0, (0.0, 7.0), 200.0).lines[1].y, h + 7.0);
+    }
+
+    #[test]
+    fn a_column_starts_at_its_top_whatever_the_space_above_and_damaged_numbers_mean_none() {
+        // Six one-line paragraphs in two columns of three: the fourth starts the second column at the top, with no space above it.
+        let a = lay_para("1\n2\n3\n4\n5\n6", 2, (20.0, 0.0), 216.0);
+        assert_eq!(a.lines[3].y, 0.0);
+        assert!(a.lines[1].y > a.lines[0].h && a.lines[4].y > a.lines[3].h);
+        // Not a number, negative or enormous: none, none, and the largest allowed.
+        let none = lay_para("aa\nbb", 0, (0.0, 0.0), 200.0);
+        let bad = lay_para("aa\nbb", 0, (f32::NAN, -5.0), 200.0);
+        assert_eq!(bad.lines[1].y, none.lines[1].y);
+        let huge = lay_para("aa\nbb", 0, (1.0e9, f32::INFINITY), 200.0);
+        assert_eq!(huge.lines[1].y, none.lines[1].y + rt::MAX_PARA_SPACE, "the space above is held to the limit, and infinity below means none");
+        assert_eq!((rt::clean_para(f32::NAN), rt::clean_para(-1.0), rt::clean_para(40.0), rt::clean_para(f32::INFINITY)), (0.0, 0.0, 40.0, 0.0));
+        // The shape asks for the full layout only when there is real spacing to draw.
+        let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(0.0, 0.0));
+        assert!(!rt::advanced(&s));
+        s.space_after = f32::NAN;
+        assert!(!rt::advanced(&s), "a damaged number is none");
+        s.space_after = 4.0;
+        assert!(rt::advanced(&s) && rt::is_rich(&s));
+    }
+
     #[test]
     fn alignment_applies_to_lines_without_tabs_and_empty_text_lays_out_to_nothing() {
         let center = Style { align: HAlign::Center, ..Style::default() };
-        let a = rt::layout_advanced("abcd", &[], &center, rt::Marks::default(), &[], 0, 0, 1.0, 100.0, &ten);
+        let a = rt::layout_advanced("abcd", &[], &center, rt::Marks::default(), &[], 0, 0, 1.0, (0.0, 0.0), 100.0, &ten);
         assert_eq!(a.lines[0].segs[0].x, 30.0, "(100 - 40) / 2");
-        let b = rt::layout_advanced("ab\tc", &[], &center, rt::Marks::default(), &[60.0], 0, 0, 1.0, 100.0, &ten);
+        let b = rt::layout_advanced("ab\tc", &[], &center, rt::Marks::default(), &[60.0], 0, 0, 1.0, (0.0, 0.0), 100.0, &ten);
         assert_eq!(b.lines[0].segs[0].x, 0.0, "a line with tabs keeps its stops");
         let e = lay("", &[], 3, 2, 100.0);
         assert!(e.lines.iter().all(|l| l.segs.is_empty()));
