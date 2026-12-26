@@ -57,10 +57,11 @@ into the app, drawings or exports.
      compared with finding out after you have shipped it.
   2. Keep it separate from work: only your own devices and accounts, no employer data, files, configs or screenshots in the drawings
      and test data (the tests here use made-up names and addresses), and no work time.
-  3. **Use a personal email address for the project's history.** The commits so far are signed with a work address
-    , which ties the project to your employer in the record and in anything you publish. Switch it with
-     `git config user.email "<personal address>"` in this folder for new commits; the old commits can be rewritten to it before
-     the history is shared with anyone (ask and it can be done locally).
+  3. **Use a personal email address for the project's history.** *Done 2026-12-26:* every commit and tag was rewritten to the personal
+     address, new commits use it (set with `git config user.email` in this folder), and no work address is left in the history or the
+     notes. (A work address in a public history would tie the project to your employer.) If you would rather show no address at all
+     when the project is published, GitHub offers a "no-reply" address in your account's email settings; set that with
+     `git config user.email` before publishing and the history can be rewritten to it the same way.
   4. Keep the evidence of when it was made: the git history (dates), and this folder.
   5. Check the name "Diagram++" (a web and trademark search) before you give the app to others; the copyright line does not protect a name.
   6. A copyright notice is enough to hold the copyright (done); registering it (in the US, with the Copyright Office) is only needed if
