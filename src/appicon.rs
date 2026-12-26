@@ -40,5 +40,5 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     assert!(std::fs::read_to_string(root.join("container-migration.plist")).unwrap().contains("${ApplicationSupport}/DiagramCraft"));
     // The number in the app is the Cargo.toml one.
-    assert_eq!(crate::app::VERSION, "1.0.2");
+    assert_eq!(crate::app::VERSION, "1.0.3");
 }

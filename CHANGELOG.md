@@ -1,6 +1,6 @@
 # Diagram++ change log
 
-## Unreleased
+## 1.0.3 (2026-12-26)
 
 **The built-in vendor stencils become your own stencils.** The vendor stencils that were compiled into the app (Cisco Catalyst and Nexus, Dell, Palo Alto and the rest of the bundle: 12 stencils) are copied into your own saved stencils the first time this version starts, on each Mac, and from then on they are yours: you can rename, move or remove them, a removed one does not come back, and they stay when a later version of Diagram++ no longer carries them. They show at once (the panel is ready as quickly as before); the copying happens in the background (about 12 seconds, 225 MB on disk), a window says when it is done, and a copy that could not be written is tried again at the next start. A stencil you already had under the same name is left as it is. Saved stencils are now stored packed (a seventh of the size; the vendor set is 1.3 GB as plain text), older plain files still load and are replaced by a packed one when saved again, and later starts read them back faster (1.7 seconds against 4). The sets the app draws itself (Generic icons, Labeling, Wireless, Floor Plan and the others) are not vendor artwork and stay built in. Importing a stencil that is already in your stencils under a name that differs only by its vendor now says "already in your stencils". The installer does not run anything, so the move happens at the first start of the new version, not during the install.
 
