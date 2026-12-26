@@ -378,4 +378,154 @@ mod tests {
         h.frame();
         assert!(!h.app.folders.folders.iter().any(|f| f.name == "Mine"));
     }
+
+    #[test]
+    fn a_folder_inside_a_folder_can_be_renamed_like_one_at_the_top() {
+        use crate::tests::harness::Harness;
+        use eframe::egui::{Key, Modifiers};
+        let mut h = Harness::new();
+        h.app.folders = crate::folders::Folders::default();
+        h.app.folders.seeded = true;
+        h.app.folders.defaults_version = 99;
+        h.app.show_shapes = true;
+        let a = h.app.folders.add("Alpha");
+        let b = h.app.folders.add_inside(a, "Inner").unwrap();
+        let c = h.app.folders.add("Zeta");
+        for i in [a, b, c] {
+            h.app.folders.folders[i].open = true;
+        }
+        h.frame();
+        for (i, typed) in [(c, "-top"), (b, "-sub")] {
+            h.app.folder_rename = Some((i, h.app.folders.folders[i].name.clone(), false));
+            h.frame();
+            h.type_text(typed);
+            h.frame();
+            h.key(Key::Enter, Modifiers::NONE);
+            h.frame();
+            h.frame();
+            assert!(h.app.folder_rename.is_none(), "the name box closed for folder {i}");
+        }
+        let names: Vec<&str> = h.app.folders.folders.iter().map(|f| f.name.as_str()).collect();
+        assert!(names.contains(&"Zeta-top"), "{names:?}");
+        assert!(names.contains(&"Inner-sub"), "a folder inside a folder takes a new name too: {names:?}");
+        let inner = h.app.folders.folders.iter().find(|f| f.name == "Inner-sub").unwrap();
+        assert_eq!(inner.parent.as_deref(), Some("Alpha"), "and stays where it was");
+    }
+
+    /// A panel with one folder at the top that holds one folder, both open.
+    fn panel_with_inner_folder() -> crate::tests::harness::Harness {
+        let mut h = crate::tests::harness::Harness::new();
+        h.screen_h = 1800.0; // room for the whole panel
+        h.app.folders = crate::folders::Folders::default();
+        h.app.folders.seeded = true;
+        h.app.folders.defaults_version = 99;
+        h.app.show_shapes = true;
+        let a = h.app.folders.add("Alpha");
+        let b = h.app.folders.add_inside(a, "Inner").unwrap();
+        h.app.folders.folders[a].open = true;
+        h.app.folders.folders[b].open = true;
+        h.frame();
+        h.frame();
+        h
+    }
+
+    #[test]
+    fn double_clicking_or_right_clicking_a_folder_inside_a_folder_starts_the_rename_like_one_at_the_top() {
+        // Double-click on the name.
+        let mut h = panel_with_inner_folder();
+        let at = h.find_text("Inner").expect("the inner folder's name is painted");
+        h.double_click(at);
+        let inner = h.app.folders.folders.iter().position(|f| f.name == "Inner").unwrap();
+        assert!(matches!(&h.app.folder_rename, Some((i, _, _)) if *i == inner), "double-click: {:?}", h.app.folder_rename);
+        // Right-click, then the menu's Rename folder.
+        let mut h = panel_with_inner_folder();
+        let at = h.find_text("Inner").unwrap();
+        h.right_click(at);
+        let item = h.find_text("Rename folder").unwrap_or_else(|| panic!("the right-click menu opens: {}", h.last_text));
+        h.click(item);
+        let inner = h.app.folders.folders.iter().position(|f| f.name == "Inner").unwrap();
+        assert!(matches!(&h.app.folder_rename, Some((i, _, _)) if *i == inner), "menu: {:?}", h.app.folder_rename);
+        // And the same two ways work on the folder at the top, so a difference would show.
+        let mut h = panel_with_inner_folder();
+        let at = h.find_text("Alpha").unwrap();
+        h.right_click(at);
+        let item = h.find_text("Rename folder").unwrap();
+        h.click(item);
+        assert!(matches!(&h.app.folder_rename, Some((0, _, _))), "{:?}", h.app.folder_rename);
+    }
+
+    #[test]
+    fn a_new_folder_inside_a_folder_and_a_double_clicked_inner_folder_both_end_with_the_name_typed() {
+        use eframe::egui::{Key, Modifiers};
+        // Rename an inner folder by double-clicking it, typing and pressing Enter.
+        let mut h = panel_with_inner_folder();
+        let at = h.find_text("Inner").unwrap();
+        h.double_click(at);
+        h.frame();
+        h.type_text("-x");
+        h.key(Key::Enter, Modifiers::NONE);
+        h.frame();
+        assert!(h.app.folders.folders.iter().any(|f| f.name == "Inner-x"), "{:?}", h.app.folders.folders.iter().map(|f| &f.name).collect::<Vec<_>>());
+        // Make a new folder inside Alpha from the right-click menu, and name it.
+        let mut h = panel_with_inner_folder();
+        let at = h.find_text("Alpha").unwrap();
+        h.right_click(at);
+        let item = h.find_text("New folder inside this folder").unwrap_or_else(|| panic!("menu: {}", h.last_text));
+        h.click(item);
+        h.frame();
+        h.frame();
+        assert!(h.app.folder_rename.is_some(), "the name box opens for the new folder");
+        h.type_text("Fresh");
+        h.key(Key::Enter, Modifiers::NONE);
+        h.frame();
+        let names: Vec<String> = h.app.folders.folders.iter().map(|f| f.name.clone()).collect();
+        assert!(names.iter().any(|n| n.contains("Fresh")), "{names:?}");
+        assert!(h.app.folder_rename.is_none());
+    }
+
+    #[test]
+    fn folders_at_every_level_with_stencils_and_neighbours_can_be_renamed_by_double_click() {
+        use eframe::egui::{Key, Modifiers};
+        let mut h = crate::tests::harness::Harness::new();
+        h.screen_h = 2400.0;
+        h.app.folders = crate::folders::Folders::default();
+        h.app.folders.seeded = true;
+        h.app.folders.defaults_version = 99;
+        h.app.show_shapes = true;
+        h.app.custom_stencils = ["Acme: One", "Acme: Two", "Acme: Three"].iter().map(|n| CustomStencil { name: n.to_string(), items: vec![], bundled: false }).collect();
+        h.app.custom_open = vec![false; 3];
+        let a = h.app.folders.add("Level1");
+        let b = h.app.folders.add_inside(a, "Level2").unwrap();
+        let c = h.app.folders.add_inside(b, "Level3").unwrap();
+        let d = h.app.folders.add_inside(b, "Level3 sibling").unwrap();
+        let e = h.app.folders.add_inside(a, "Level2 sibling").unwrap();
+        h.app.folders.assign("Acme: One", Some(a));
+        h.app.folders.assign("Acme: Two", Some(b));
+        h.app.folders.assign("Acme: Three", Some(c));
+        for i in [a, b, c, d, e] {
+            h.app.folders.folders[i].open = true;
+        }
+        h.frame();
+        h.frame();
+        for name in ["Level1", "Level2", "Level3", "Level3 sibling", "Level2 sibling"] {
+            let at = h.find_text(name).unwrap_or_else(|| panic!("{name} is painted: {}", h.last_text));
+            h.double_click(at);
+            h.frame();
+            assert!(h.app.folder_rename.is_some(), "double-click on {name} opens the name box");
+            h.type_text("+");
+            h.key(Key::Enter, Modifiers::NONE);
+            h.frame();
+            h.frame();
+            assert!(h.app.folder_rename.is_none(), "{name}: the name box closed");
+            assert!(h.app.folders.folders.iter().any(|f| f.name == format!("{name}+")), "{name} was renamed: {:?}", h.app.folders.folders.iter().map(|f| &f.name).collect::<Vec<_>>());
+            // The next name to look for is the old one with the new ending, so keep the panel as it is and move on.
+            let old = name.to_string();
+            let new = format!("{name}+");
+            h.app.folders.rename(h.app.folders.folders.iter().position(|f| f.name == new).unwrap(), &old);
+            // A person takes a moment before the next click; clicking at once after Enter is taken for part of the same click run.
+            for _ in 0..60 {
+                h.frame();
+            }
+        }
+    }
 }

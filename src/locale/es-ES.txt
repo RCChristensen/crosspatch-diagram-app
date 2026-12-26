@@ -1416,6 +1416,11 @@ Function letters	Letras de función
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Da a las burbujas de instrumento seleccionadas etiquetas ISA en orden de lectura: letras de función sobre un número de lazo (FIC sobre 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Da a las burbujas de instrumento seleccionadas etiquetas ISA en orden de lectura: las letras de función sobre el número de lazo (FIC sobre 101), guardadas en el campo Tag de la forma.
 Hanging indent	Sangría francesa
+Rename shape…	Cambiar nombre de la forma…
+Rename shape	Cambiar nombre de la forma
+Rename stencil…	Cambiar nombre de la plantilla…
+Rename stencil	Cambiar nombre de la plantilla
+New name	Nombre nuevo
 Import result	Resultado de la importación
 New folder inside this folder	Nueva carpeta dentro de esta carpeta
 Makes a folder in this one, to group its stencils further	Crea una carpeta dentro de esta para agrupar mejor sus plantillas

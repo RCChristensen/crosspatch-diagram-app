@@ -471,6 +471,7 @@ impl App {
         // One open / closed flag per stencil, always (a list that came up short would otherwise be indexed past its end).
         self.custom_open.resize(self.custom_stencils.len(), false);
         let mut remove = None;
+        let mut rename = false;
         let mut move_to: Option<Option<usize>> = None;
         let mut new_folder_with = false;
         {
@@ -491,9 +492,15 @@ impl App {
             h.context_menu(|ui| {
                 if bundled {
                     ui.label(&*crate::locale::t("Built into this copy of the app"));
-                } else if ui.button(&*crate::locale::t("Remove this stencil")).clicked() {
-                    remove = Some(i);
-                    ui.close();
+                } else {
+                    if ui.button(&*crate::locale::t("Rename stencil\u{2026}")).clicked() {
+                        rename = true;
+                        ui.close();
+                    }
+                    if ui.button(&*crate::locale::t("Remove this stencil")).clicked() {
+                        remove = Some(i);
+                        ui.close();
+                    }
                 }
                 ui.menu_button(&*crate::locale::t("Move to folder"), |ui| {
                     for (fi, n) in folder_names.iter().enumerate() {
@@ -524,6 +531,9 @@ impl App {
             self.remove_stencil(i);
             return true;
         }
+        if rename {
+            self.stencil_rename = Some(crate::stencilrename::StencilRename::new(&self.custom_stencils[i].name));
+        }
         if new_folder_with {
             let f = self.folders.add("New folder");
             self.folders.assign(&self.custom_stencils[i].name.clone(), Some(f));
@@ -550,16 +560,18 @@ impl App {
         let width = ui.available_width() - 12.0;
         let cell = vec2(width / 2.0, 44.0);
         let mut add: Option<(usize, usize)> = None;
+        let mut rename: Option<(usize, usize)> = None;
         egui::Frame::new().fill(surface()).inner_margin(Margin::symmetric(6, 4)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             for row in items.chunks(2) {
                 ui.horizontal(|ui| {
                     ui.spacing_mut().item_spacing.x = 0.0;
                     for &(si, ii) in row {
+                        let renamable = !self.custom_stencils[si].bundled;
                         let item = &self.custom_stencils[si].items[ii];
                         let name = item.name.clone();
                         let id = egui::Id::unique(("custom-stencil", si, ii));
-                        let resp = ui
+                        let dragged = ui
                             .dnd_drag_source(id, crate::stencils::StencilDrop::Custom(si, ii), |ui| {
                                 let (rect, resp) = ui.allocate_exact_size(cell, Sense::click());
                                 if resp.hovered() {
@@ -573,10 +585,21 @@ impl App {
                                 let y = text_rect.center().y - g.size().y.min(rect.height()) / 2.0;
                                 ui.painter().with_clip_rect(rect).galley(pos2(text_rect.min.x, y), g, gray(40));
                                 resp
-                            })
-                            .inner;
+                            });
+                        let resp = dragged.inner;
                         if resp.clicked() {
                             add = Some((si, ii));
+                        }
+                        if renamable {
+                            // The drag-and-drop wrapper is the widget on top of the cell and senses only drags, so a right-click would never reach the cell: a layer above it that
+                            // senses clicks takes the right-click (dragging still goes to the wrapper below).
+                            let on_top = ui.interact(dragged.response.rect, id.with("menu"), Sense::click());
+                            on_top.context_menu(|ui| {
+                                if ui.button(&*crate::locale::t("Rename shape\u{2026}")).clicked() {
+                                    rename = Some((si, ii));
+                                    ui.close();
+                                }
+                            });
                         }
                         resp.on_hover_text(format!("{name} {SYM_DASH} drag onto the page"));
                     }
@@ -586,6 +609,9 @@ impl App {
         if let Some((si, ii)) = add {
             let size = self.cur().size();
             self.add_custom_item(si, ii, pos2(size.x / 2.0, size.y / 2.0));
+        }
+        if let Some((si, ii)) = rename {
+            self.stencil_rename = Some(crate::stencilrename::StencilRename::for_shape(&self.custom_stencils[si].name, &self.custom_stencils[si].items[ii].name));
         }
     }
 

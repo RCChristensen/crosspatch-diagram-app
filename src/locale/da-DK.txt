@@ -1416,6 +1416,11 @@ Function letters	Funktionsbogstaver
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Giv de valgte instrumentbobler ISA-mærker i læserækkefølge: funktionsbogstaver over et sløjfenummer (FIC over 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Giv de valgte instrumentbobler ISA-mærker i læserækkefølge: funktionsbogstaverne over sløjfenummeret (FIC over 101), gemt i figurens Tag-felt.
 Hanging indent	Hængende indrykning
+Rename shape…	Omdøb figur…
+Rename shape	Omdøb figur
+Rename stencil…	Omdøb stencil…
+Rename stencil	Omdøb stencil
+New name	Nyt navn
 Import result	Importresultat
 New folder inside this folder	Ny mappe i denne mappe
 Makes a folder in this one, to group its stencils further	Opretter en mappe i denne for at gruppere dens stencils yderligere

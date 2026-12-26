@@ -53,6 +53,7 @@ mod richtext;
 mod dxf;
 mod colorcopy;
 mod importfolder;
+mod stencilrename;
 mod portchannel;
 mod compare;
 mod deltatabs;

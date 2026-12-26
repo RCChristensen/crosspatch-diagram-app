@@ -420,6 +420,10 @@ pub struct App {
     pub import_folder_ask: Option<crate::importfolder::ImportFolderAsk>,
     /// What the last stencil import did, shown in a small window until it is closed (a line each for what was added, what was already built in, and what could not be read).
     pub import_notice: Vec<String>,
+    /// The window asking for a stencil's new name (right-click a stencil > Rename stencil), and the renames being saved in the background.
+    pub stencil_rename: Option<crate::stencilrename::StencilRename>,
+    pub renames_pending: Vec<std::sync::mpsc::Receiver<crate::stencilrename::RenameDone>>,
+    pub item_renames_pending: Vec<std::sync::mpsc::Receiver<crate::stencilrename::ItemRenameDone>>,
     /// A window close was asked for in full screen: it leaves full screen first, then closes.
     pub closing_after_fs: bool,
     /// The window was asked to close: drawings with unsaved changes are asked about one by one first.
@@ -635,6 +639,9 @@ impl App {
             point_rename: None,
             import_folder_ask: None,
             import_notice: Vec::new(),
+            stencil_rename: None,
+            renames_pending: Vec::new(),
+            item_renames_pending: Vec::new(),
             closing_after_fs: false,
             quitting: false,
             templates_open: false,
@@ -965,6 +972,8 @@ impl App {
         self.point_rename_ui(&ctx);
         self.import_folder_ui(&ctx);
         self.import_notice_ui(&ctx);
+        self.stencil_rename_ui(&ctx);
+        self.poll_stencil_renames();
         self.bundle_ask_ui(&ctx);
         self.privacy_window(&ctx);
         self.link_confirm_ui(&ctx);

@@ -17,6 +17,15 @@ fn collect_text(shape: &egui::epaint::Shape, out: &mut String) {
     }
 }
 
+/// Every piece of text painted, with where it starts and how big it is (to click on a label found by its words).
+fn collect_text_places(shape: &egui::epaint::Shape, out: &mut Vec<(String, Rect)>) {
+    match shape {
+        egui::epaint::Shape::Text(t) => out.push((t.galley.text().to_string(), Rect::from_min_size(t.pos, t.galley.size()))),
+        egui::epaint::Shape::Vec(v) => v.iter().for_each(|s| collect_text_places(s, out)),
+        _ => {}
+    }
+}
+
 /// Words that a painted text breaks in the middle (a row ends with a letter and the next row starts with one, with no space or line break between).
 fn collect_broken_words(shape: &egui::epaint::Shape, out: &mut Vec<String>) {
     match shape {
@@ -54,13 +63,15 @@ pub(crate) struct Harness {
     pub(crate) last_text: String,
     /// Words broken across two rows on the last frame (see `collect_broken_words`).
     pub(crate) broken_words: Vec<String>,
+    /// Where each piece of text was painted on the last frame.
+    pub(crate) text_places: Vec<(String, Rect)>,
 }
 
 impl Harness {
     pub(crate) fn new() -> Self {
         let ctx = egui::Context::default();
         let app = App::with_ctx(&ctx, None, vec![], false);
-        let mut h = Harness { screen_h: 900.0, ctx, app, events: Vec::new(), time: 0.0, pointer: Pos2::ZERO, commands: Vec::new(), close_next: false, held: Modifiers::NONE, last_text: String::new(), broken_words: Vec::new() };
+        let mut h = Harness { screen_h: 900.0, ctx, app, events: Vec::new(), time: 0.0, pointer: Pos2::ZERO, commands: Vec::new(), close_next: false, held: Modifiers::NONE, last_text: String::new(), broken_words: Vec::new(), text_places: Vec::new() };
         for _ in 0..4 {
             h.frame();
         }
@@ -85,7 +96,9 @@ impl Harness {
         let shapes = std::mem::take(&mut out.shapes);
         self.last_text.clear();
         self.broken_words.clear();
+        self.text_places.clear();
         for clipped in &shapes {
+            collect_text_places(&clipped.shape, &mut self.text_places);
             collect_text(&clipped.shape, &mut self.last_text);
             collect_broken_words(&clipped.shape, &mut self.broken_words);
         }
@@ -119,6 +132,21 @@ impl Harness {
         self.move_to(p);
         self.button(true);
         self.button(false);
+        self.frame();
+    }
+
+    /// The middle of the first piece of text painted on the last frame that is exactly `words`.
+    pub(crate) fn find_text(&self, words: &str) -> Option<Pos2> {
+        self.text_places.iter().find(|(t, _)| t == words).map(|(_, r)| r.center())
+    }
+
+    /// A right click (press and release of the secondary button).
+    pub(crate) fn right_click(&mut self, p: Pos2) {
+        self.move_to(p);
+        for pressed in [true, false] {
+            self.events.push(Event::PointerButton { pos: p, button: PointerButton::Secondary, pressed, modifiers: self.held });
+            self.frame();
+        }
         self.frame();
     }
 

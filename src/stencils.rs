@@ -134,6 +134,40 @@ fn save_in(folder: &Path, st: &CustomStencil) -> Result<(), String> {
     Ok(())
 }
 
+type SaveJob = Box<dyn FnOnce() + Send>;
+
+/// Run a job that writes a saved stencil on a background thread, one job at a time in the order they were given, so that two quick changes to one stencil are
+/// written in the order they were made (the later one is the one that stays) and never at the same moment.
+pub fn save_in_order(job: impl FnOnce() + Send + 'static) {
+    static QUEUE: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::Sender<SaveJob>>> = std::sync::OnceLock::new();
+    let queue = QUEUE.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<SaveJob>();
+        std::thread::spawn(move || {
+            for job in rx {
+                job();
+            }
+        });
+        std::sync::Mutex::new(tx)
+    });
+    if let Ok(tx) = queue.lock() {
+        let _ = tx.send(Box::new(job));
+    }
+}
+
+/// The name of the file a stencil is saved in: two stencils whose names give the same file would overwrite each other.
+pub fn saved_file_name(name: &str) -> String {
+    packed_file_name_for(name)
+}
+
+/// Save a stencil that has just been renamed under its new name, and only then take the file of the old name away (a failure leaves the old copy where it was).
+pub fn rewrite_renamed(st: &CustomStencil, old_name: &str) -> Result<(), String> {
+    save(st)?;
+    if packed_file_name_for(&st.name) != packed_file_name_for(old_name) {
+        remove(old_name);
+    }
+    Ok(())
+}
+
 pub fn remove(name: &str) {
     for folder in [dir(), old_dir()] {
         let _ = std::fs::remove_file(folder.join(file_name_for(name)));

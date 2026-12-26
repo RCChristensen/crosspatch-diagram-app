@@ -297,6 +297,17 @@ impl Folders {
         Some(j)
     }
 
+    /// A stencil was renamed: its place in its folder stays.
+    pub fn rename_member(&mut self, from: &str, to: &str) {
+        for f in &mut self.folders {
+            for m in &mut f.members {
+                if m == from {
+                    *m = to.to_string();
+                }
+            }
+        }
+    }
+
     pub fn folder_of(&self, stencil: &str) -> Option<usize> {
         self.folders.iter().position(|f| f.members.iter().any(|m| m == stencil))
     }

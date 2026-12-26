@@ -1416,6 +1416,11 @@ Function letters	Funktionsbuchstaben
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Den gewählten Instrumentenblasen ISA-Tags in Leserichtung geben: Funktionsbuchstaben über einer Schleifennummer (FIC über 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Den gewählten Instrumentenblasen ISA-Tags in Leserichtung geben: die Funktionsbuchstaben über der Schleifennummer (FIC über 101), gespeichert im Tag-Feld der Form.
 Hanging indent	Hängender Einzug
+Rename shape…	Form umbenennen…
+Rename shape	Form umbenennen
+Rename stencil…	Schablone umbenennen…
+Rename stencil	Schablone umbenennen
+New name	Neuer Name
 Import result	Importergebnis
 New folder inside this folder	Neuer Ordner in diesem Ordner
 Makes a folder in this one, to group its stencils further	Legt einen Ordner in diesem an, um seine Schablonen weiter zu gruppieren

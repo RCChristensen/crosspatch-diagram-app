@@ -1416,6 +1416,11 @@ Function letters	Funktionsbokstäver
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Ger de valda instrumentbubblorna ISA-beteckningar i läsordning: funktionsbokstäver över ett slingnummer (FIC över 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Ger de valda instrumentbubblorna ISA-beteckningar i läsordning: funktionsbokstäverna över slingnumret (FIC över 101), sparade i formens Tag-fält.
 Hanging indent	Hängande indrag
+Rename shape…	Byt namn på form…
+Rename shape	Byt namn på form
+Rename stencil…	Byt namn på stencil…
+Rename stencil	Byt namn på stencil
+New name	Nytt namn
 Import result	Importresultat
 New folder inside this folder	Ny mapp i den här mappen
 Makes a folder in this one, to group its stencils further	Skapar en mapp i den här för att gruppera dess stencils ytterligare

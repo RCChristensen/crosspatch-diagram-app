@@ -1416,6 +1416,11 @@ Function letters	Lettres de fonction
 Give the selected instrument bubbles ISA tags in reading order: function letters over a loop number (FIC over 101)	Donne aux bulles d’instrument sélectionnées des repères ISA dans l’ordre de lecture : lettres de fonction au-dessus d’un numéro de boucle (FIC au-dessus de 101)
 Give the selected instrument bubbles ISA tags, in reading order: the function letters over the loop number (FIC over 101), kept in the shape's Tag field.	Donne aux bulles d’instrument sélectionnées des repères ISA dans l’ordre de lecture : les lettres de fonction au-dessus du numéro de boucle (FIC au-dessus de 101), conservés dans le champ Tag de la forme.
 Hanging indent	Retrait suspendu
+Rename shape…	Renommer la forme…
+Rename shape	Renommer la forme
+Rename stencil…	Renommer le modèle…
+Rename stencil	Renommer le modèle
+New name	Nouveau nom
 Import result	Résultat de l'importation
 New folder inside this folder	Nouveau dossier dans ce dossier
 Makes a folder in this one, to group its stencils further	Crée un dossier dans celui-ci pour regrouper davantage ses modèles
