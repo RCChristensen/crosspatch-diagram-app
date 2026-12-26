@@ -1,6 +1,6 @@
 # Diagram++ change log
 
-## Unreleased
+## 1.0.4 (2026-12-26)
 
 **Rename a shape inside a stencil** (Shapes panel: right-click a shape in one of your own stencils > Rename shape): the same window and rules as for a stencil (a name another shape in that stencil has is refused). The shapes of the open drawing that were dropped from it keep their link, and the saved stencil is written again in the background; saves of the same stencil are done one after the other in the order you made the changes, so two quick renames are both kept. A failed save puts the old name back and says so. Shapes of the sets the app draws itself cannot be renamed. (Making this possible also fixed the right-click on those shapes: the drag-and-drop layer over them took it before.)
 
