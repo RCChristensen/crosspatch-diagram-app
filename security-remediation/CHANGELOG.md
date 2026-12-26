@@ -1,5 +1,9 @@
 # Diagram++ change log
 
+## 1.0.5 (installer `dist/Diagram++-1.0.5.dmg`, tag `v1.0.5`, 2026-12-26)
+
+Security-relevant changes since 1.0.4: **none to the program** (no code, library, entitlement or reader changed). Privacy sweep of the project: commits and tags were rewritten to the GitHub no-reply address, the home-folder user name and a sample author name were removed from old commits and from the local patch files, and the built app and disk image were searched for the user name, Mac name, work and personal e-mail addresses and the account name: none found. See `REMAINING-ISSUES.md` item 103.
+
 ## 1.0.4 (installer `dist/Diagram++-1.0.4.dmg`, tag `v1.0.4`, 2026-12-26)
 
 Security-relevant changes since 1.0.3. **No new library, no network code, no new entitlement, no change to what any reader accepts.** New: renaming a stencil or a shape in one of the person's own stencils (names are cleaned: at most 80 characters, no control characters, no name another stencil or shape already has, no name that would be saved in the same file as another stencil; the saved copy is written again under the new name and the old file is removed only after the new one is written; a failed save puts the old name back). Saved stencils are written one at a time in the order they were changed, by one background thread, so two quick changes cannot write the same file at once. A click layer was added over the stencil shape cells so the right-click reaches them (dragging is unchanged and tested). Full check: 902 tests, clippy on the app and fuzz targets, `cargo deny`, `audit.sh`. Not re-fuzzed (no reader changed).
