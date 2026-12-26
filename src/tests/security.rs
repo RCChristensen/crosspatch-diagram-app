@@ -454,34 +454,6 @@ fn a_successful_save_removes_the_drawings_recovery_copy_at_once_and_a_restored_v
 }
 
 #[test]
-fn the_approved_stencil_inputs_are_pinned_by_hash_and_the_list_matches_the_folder() {
-    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
-    let pinned = std::fs::read_to_string(root.join("installer/bundled-stencils.sha256")).unwrap();
-    let mut listed: Vec<&str> = pinned.lines().filter_map(|l| l.split_once("  ").map(|x| x.1)).collect();
-    listed.sort();
-    assert!(!listed.is_empty() && pinned.lines().all(|l| l.split_once("  ").is_some_and(|(h, _)| h.len() == 64)));
-    // (The stencil files themselves are not part of a source copy; when they are here, the list must match them.)
-    let dir = root.join("bundled-stencils");
-    if dir.is_dir() {
-        let mut found: Vec<String> = Vec::new();
-        fn walk(d: &std::path::Path, base: &std::path::Path, out: &mut Vec<String>) {
-            for e in std::fs::read_dir(d).into_iter().flatten().flatten() {
-                let p = e.path();
-                if p.is_dir() {
-                    walk(&p, base, out);
-                } else if e.file_name() != ".DS_Store" {
-                    out.push(format!("./{}", p.strip_prefix(base).unwrap().display()));
-                }
-            }
-        }
-        walk(&dir, &dir, &mut found);
-        found.sort();
-        assert_eq!(found, listed.iter().map(|s| s.to_string()).collect::<Vec<_>>(), "installer/bundled-stencils.sha256 must list exactly the files in bundled-stencils/");
-    }
-}
-
-
-#[test]
 fn a_bitmap_cannot_claim_a_palette_bigger_than_its_bit_depth_allows() {
     // A 1x1, 8-bit bitmap header whose color count says 4 billion: before the cap this tried to build a 12 GB palette.
     let mut dib = vec![0u8; 40];

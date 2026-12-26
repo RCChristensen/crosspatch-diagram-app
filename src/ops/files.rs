@@ -335,7 +335,7 @@ impl App {
         let mut notice: Vec<String> = report.split(&format!(" {SYM_DASH} ")).skip(1).map(|p| p.to_string()).collect();
         // A stencil that is already built in (same name apart from the vendor) isn't imported a second time: the saved
         // copy would be hidden at the next start anyway. With a folder chosen it is moved into that folder instead, so the choice is not lost.
-        // (The vendor stencils that used to be built in are now the person's own, so a stencil already there under a name that differs only by its vendor counts too.)
+        // (A stencil already there under a name that differs only by its vendor ("Cisco: Switches" and "Switches") counts as the same one.)
         let (dupes, new): (Vec<_>, Vec<_>) = new.into_iter().partition(|st| self.custom_stencils.iter().any(|s| crate::stencils::plain_name(&s.name) == crate::stencils::plain_name(&st.name) && (s.bundled || s.name != st.name)));
         let target_folder = target.filter(|fi| *fi < self.folders.folders.len());
         for d in &dupes {

@@ -461,7 +461,6 @@ pub struct App {
     pub folder_rename: Option<(usize, String, bool)>,
     pub textures: std::collections::HashMap<String, egui::TextureHandle>,
     pub failed_textures: std::collections::HashSet<String>,
-    /// Built-in vendor stencils being read on a background thread.
     /// Parked drawings for the other tabs (the active slot is None; its drawing is in the fields above).
     pub tabs: Vec<Option<crate::tabs::DocTab>>,
     pub active_tab: usize,
@@ -473,12 +472,6 @@ pub struct App {
     pub spell: crate::spell::SpellState,
     pub link: crate::datalink::LinkState,
     pub net: crate::netdocs::NetState,
-    /// The built-in stencils arriving from the loading thread: what to show, and the names of the vendor stencils among them that have become the person's own.
-    pub bundled_rx: Option<std::sync::mpsc::Receiver<(Vec<crate::stencils::CustomStencil>, Vec<String>)>>,
-    /// The report of copying the built-in vendor stencils into the person's own stencils (once, at the first start of this version).
-    pub moved_rx: Option<std::sync::mpsc::Receiver<crate::stencils::MoveReport>>,
-    /// Stencils that were built in and are now the person's own (they are still filed into vendor folders by their names the first time).
-    pub once_built_in: std::collections::HashSet<String>,
 }
 
 impl App {
@@ -664,9 +657,6 @@ impl App {
             folder_rename: None,
             textures: Default::default(),
             failed_textures: Default::default(),
-            bundled_rx: None,
-            moved_rx: None,
-            once_built_in: Default::default(),
             tabs: vec![None],
             active_tab: 0,
             doc_name: "Drawing1".into(),
@@ -688,30 +678,21 @@ impl App {
         }
         app.custom_open = vec![false; app.custom_stencils.len()];
         if load_bundled {
-            let (tx, rx) = std::sync::mpsc::channel();
-            let (moved_tx, moved_rx) = std::sync::mpsc::channel();
-            let ctx = egui_ctx.clone();
-            let saved_plain: std::collections::HashSet<String> = app.custom_stencils.iter().map(|s| crate::stencils::plain_name(&s.name)).collect();
-            std::thread::spawn(move || {
-                let shown_ctx = ctx.clone();
-                let report = crate::stencils::startup_load(crate::stencils::vendor_stencils, crate::stencils::code_drawn(), &saved_plain, &crate::stencils::dir(), &crate::stencils::moved_marker(), move |stencils, names| {
-                    let _ = tx.send((stencils, names));
-                    shown_ctx.request_repaint();
-                });
-                if let Some(r) = report {
-                    let _ = moved_tx.send(r);
-                }
-                ctx.request_repaint();
-            });
-            app.bundled_rx = Some(rx);
-            app.moved_rx = Some(moved_rx);
+            // The sets the app draws itself go first, ahead of your own; a saved copy of one of them under the same name is not listed twice (the saved file is left alone).
+            let mut all = crate::stencils::built_in_sets();
+            all.append(&mut app.custom_stencils);
+            let keep = crate::stencils::not_built_in_twice(&all);
+            let mut k = keep.iter();
+            all.retain(|_| *k.next().unwrap_or(&true));
+            app.custom_open = vec![false; all.len()];
+            app.custom_stencils = all;
         }
         // Test switch: start minimized to check screenshot mode copes with a hidden window.
-        if std::env::var_os("CROSSPATCH_TEST_MINIMIZED").is_some() || std::env::var_os("DIAGRAMCRAFT_TEST_MINIMIZED").is_some() {
+        if std::env::var_os("CROSSPATCH_TEST_MINIMIZED").is_some() {
             egui_ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
         }
         // Lets automated checks open the Shapes panel on a search.
-        if let Ok(q) = std::env::var("CROSSPATCH_SEARCH").or_else(|_| std::env::var("DIAGRAM_STUDIO_SEARCH")).or_else(|_| std::env::var("DIAGRAMCRAFT_SEARCH")) {
+        if let Ok(q) = std::env::var("CROSSPATCH_SEARCH") {
             app.stencil_search = q;
         }
         for p in open {
@@ -901,25 +882,6 @@ impl App {
         self.refresh_bundle_ovals();
         self.handle_shortcuts(&ctx);
         self.handle_dropped_files(&ctx);
-        if let Some((b, once_built_in)) = self.bundled_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
-            self.once_built_in.extend(once_built_in);
-            // Built-in vendor stencils go first, ahead of your own.
-            let n = b.len();
-            self.custom_stencils.splice(0..0, b);
-            self.custom_open.splice(0..0, std::iter::repeat_n(false, n));
-            // An older saved copy of a stencil that is built in now ("Switches Industrial Ethernet 3x00 Rugged" next to
-            // "Cisco: Switches Industrial Ethernet 3x00 Rugged") is not listed twice; the saved file is left alone.
-            let keep = crate::stencils::not_built_in_twice(&self.custom_stencils);
-            let mut k = keep.iter();
-            self.custom_stencils.retain(|_| *k.next().unwrap_or(&true));
-            let mut k = keep.iter();
-            self.custom_open.retain(|_| *k.next().unwrap_or(&true));
-            self.bundled_rx = None;
-        }
-        if let Some(report) = self.moved_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
-            self.moved_rx = None;
-            self.note_stencils_moved(&report);
-        }
         self.ensure_textures(&ctx);
 
         if self.frame % 30 == 1 {

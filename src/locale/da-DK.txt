@@ -296,7 +296,6 @@ Hidden = Skjulte
 Results = Resultater
 Search shapes = Søg figurer
 Loading = Indlæser
-Loading vendor stencils = Indlæser leverandørernes stencils
 Pin = Fastgør
 Unpin = Frigør
 pinned = fastgjort

@@ -775,7 +775,7 @@ mod tests {
     fn the_piping_civil_and_plant_sets_are_built_in_named_once_and_draw_inside_their_boxes() {
         let sets = [piping_icons(), civil_icons(), plant_icons(), furniture_icons()];
         assert_eq!(sets.iter().map(|s| s.items.len()).collect::<Vec<_>>(), [10, 14, 8, 12]);
-        let built_in: Vec<String> = crate::stencils::bundled().iter().map(|s| s.name.clone()).collect();
+        let built_in: Vec<String> = crate::stencils::built_in_sets().iter().map(|s| s.name.clone()).collect();
         for set in &sets {
             assert!(set.bundled && built_in.contains(&set.name), "{}", set.name);
             let names: std::collections::HashSet<&str> = set.items.iter().map(|i| i.name.as_str()).collect();
@@ -843,7 +843,7 @@ mod tests {
 
     #[test]
     fn the_sets_are_built_in_and_survive_every_save() {
-        let names: Vec<String> = crate::stencils::bundled().iter().map(|s| s.name.clone()).collect();
+        let names: Vec<String> = crate::stencils::built_in_sets().iter().map(|s| s.name.clone()).collect();
         for want in ["Electrical", "Process & Instrumentation", "HVAC", "Floor Plan Parts"] {
             assert!(names.iter().any(|n| n == want), "{want}");
         }

@@ -456,7 +456,7 @@ mod tests {
 
     #[test]
     fn the_sets_are_in_the_shapes_panel_in_alphabetical_order_and_survive_every_save() {
-        let sets = crate::stencils::bundled();
+        let sets = crate::stencils::built_in_sets();
         let names: Vec<&str> = sets.iter().map(|s| s.name.as_str()).collect();
         for want in ["UML", "Entity Relationship", "BPMN"] {
             assert!(names.contains(&want), "{want} is built in");

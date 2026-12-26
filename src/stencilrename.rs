@@ -130,9 +130,6 @@ impl App {
         }
         self.folders.rename_member(from, to);
         self.folders.save();
-        if self.once_built_in.remove(from) {
-            self.once_built_in.insert(to.to_string());
-        }
         for page in &mut self.doc.pages {
             for shape in &mut page.shapes {
                 if let Some(m) = shape.master.as_mut().filter(|m| m.stencil == from) {
@@ -264,7 +261,6 @@ mod tests {
         let mut app = app_with(&[("Acme: Switches", false), ("Acme: Routers", false), ("Generic icons", true)]);
         let f = app.folders.add("Acme");
         app.folders.assign("Acme: Switches", Some(f));
-        app.once_built_in.insert("Acme: Switches".into());
         let mut shape = crate::model::Shape::new(1, crate::model::ShapeKind::Rectangle, egui::pos2(0.0, 0.0));
         shape.master = Some(crate::model::MasterLink { stencil: "Acme: Switches".into(), item: "Front".into() });
         app.doc.pages[0].shapes.push(shape);
@@ -274,7 +270,6 @@ mod tests {
         assert_eq!(app.custom_stencils[0].name, "Acme: Access Switches");
         assert_eq!(app.folders.folder_of("Acme: Access Switches"), Some(f));
         assert_eq!(app.folders.folder_of("Acme: Switches"), None);
-        assert!(app.once_built_in.contains("Acme: Access Switches") && !app.once_built_in.contains("Acme: Switches"));
         assert_eq!(app.doc.pages[0].shapes.last().unwrap().master.as_ref().unwrap().stencil, "Acme: Access Switches");
         // The saved copy follows: the new file is there, the old one gone, and a restart reads it under the new name.
         settle(&mut app);
@@ -338,8 +333,6 @@ mod tests {
         let mut h = Harness::new();
         h.screen_h = 1800.0;
         h.app.folders = crate::folders::Folders::default();
-        h.app.folders.seeded = true;
-        h.app.folders.defaults_version = 99;
         h.app.show_shapes = true;
         h.app.custom_stencils = vec![stencil("Acme: Switches", false)];
         h.app.custom_open = vec![false];
@@ -369,8 +362,6 @@ mod tests {
         let mut h = Harness::new();
         h.screen_h = 1800.0;
         h.app.folders = crate::folders::Folders::default();
-        h.app.folders.seeded = true;
-        h.app.folders.defaults_version = 99;
         h.app.show_shapes = true;
         h.app.custom_stencils = vec![stencil("Built set", true)];
         h.app.custom_open = vec![false];
@@ -475,8 +466,6 @@ mod tests {
             let mut h = Harness::new();
             h.screen_h = 1800.0;
             h.app.folders = crate::folders::Folders::default();
-            h.app.folders.seeded = true;
-            h.app.folders.defaults_version = 99;
             h.app.show_shapes = true;
             h.app.custom_stencils = vec![stencil];
             h.app.custom_open = vec![true];
@@ -513,8 +502,6 @@ mod tests {
         let mut h = Harness::new();
         h.screen_h = 1800.0;
         h.app.folders = crate::folders::Folders::default();
-        h.app.folders.seeded = true;
-        h.app.folders.defaults_version = 99;
         h.app.show_shapes = true;
         h.app.custom_stencils = vec![stencil_with("Drag Parts", &["Front"], false)];
         h.app.custom_open = vec![true];

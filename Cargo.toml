@@ -1,6 +1,6 @@
 [package]
 name = "crosspatch"
-version = "1.0.6"
+version = "1.0.7"
 edition = "2024"
 publish = false
 license-file = "LICENSE"
@@ -50,6 +50,3 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 block2 = "0.6"
 objc2-uniform-type-identifiers = { version = "0.3", default-features = false, features = ["std", "UTType"] }
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-uniform-type-identifiers", "NSSavePanel", "NSPanel", "NSWindow", "NSResponder", "NSView", "NSControl", "NSButton", "NSPopUpButton", "NSTextField", "NSApplication", "NSMenu", "NSSpellChecker", "NSWorkspace"] }
-
-[build-dependencies]
-zip = { version = "9.2.2", default-features = false, features = ["deflate"] }

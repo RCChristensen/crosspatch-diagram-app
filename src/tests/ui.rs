@@ -226,10 +226,11 @@ fn shape_data_survives_saving() {
     assert_eq!(s.data[0].value, "10.1.1.1");
 }
 
-/// The vendor ZIP and old-format files supplied for the bundle.
-fn bundle_file(name: &str) -> Option<std::path::PathBuf> {
-    // Taken-out files are kept in removed-stencils/ until you empty it; the test just skips if they are gone.
-    ["bundled-stencils", "removed-stencils"].iter().map(|d| std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(d).join(name)).find(|p| p.exists())
+/// A real vendor download for the tests that read real files: looked for in the folder named by `CROSSPATCH_TEST_FILES`, or in `local-test-files/` of the
+/// project (not part of it, never committed). The tests that need one simply do nothing when it is not there.
+fn local_test_file(name: &str) -> Option<std::path::PathBuf> {
+    let folders = [std::env::var_os("CROSSPATCH_TEST_FILES").map(std::path::PathBuf::from), Some(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("local-test-files"))];
+    folders.into_iter().flatten().map(|d| d.join(name)).find(|p| p.exists())
 }
 
 fn from_zip(zip_path: &std::path::Path, entry: &str) -> Vec<u8> {
@@ -242,7 +243,7 @@ fn from_zip(zip_path: &std::path::Path, entry: &str) -> Vec<u8> {
 
 #[test]
 fn zip_download_imports_as_stencils() {
-    let Some(zip) = bundle_file("Switches_Catalyst_3850_051013.zip") else { return };
+    let Some(zip) = local_test_file("Switches_Catalyst_3850_051013.zip") else { return };
     let (stencils, report) = crate::stencils::import(&[zip]);
     assert_eq!(stencils.len(), 1, "{report}");
     assert!(stencils[0].items.len() >= 10, "{report}");
@@ -251,7 +252,7 @@ fn zip_download_imports_as_stencils() {
 
 #[test]
 fn old_vsd_drawings_open() {
-    let Some(zip) = bundle_file("Stencils.zip") else { return };
+    let Some(zip) = local_test_file("Stencils.zip") else { return };
     for name in ["CommScope Drawing Template.vsd", "visio-ng4access.vsd"] {
         let bytes = from_zip(&zip, name);
         let v = crate::vss_convert::convert(&bytes).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -516,18 +517,22 @@ fn excel_workbook_has_cable_list_inventory_and_shape_data() {
 #[test]
 fn stencil_folders_show_in_the_panel_and_can_be_renamed_and_reordered() {
     let mut h = Harness::new();
-    h.app.bundled_rx = None;
     h.app.folders = crate::folders::Folders::at(std::env::temp_dir().join("ds_ui_folders.json"));
+    // No folder is made for the person: the app starts with none. They make the vendor folders themselves, and stencils named by vendor are then filed into them.
+    assert!(h.app.folders.folders.is_empty());
+    for vendor in ["Cisco", "Palo Alto", "Fortinet", "Dell"] {
+        h.app.folders.add(vendor);
+    }
     h.app.custom_stencils = ["Cisco: Switches", "Cisco: Routers", "Palo Alto: Firewalls", "Palo Alto: Icons", "My icons"]
         .iter()
-        .map(|n| crate::stencils::CustomStencil { name: n.to_string(), items: vec![], bundled: !n.starts_with("My") })
+        .map(|n| crate::stencils::CustomStencil { name: n.to_string(), items: vec![], bundled: false })
         .collect();
     h.app.custom_open = vec![false; 5];
     h.app.show_shapes = true;
     for _ in 0..3 {
         h.frame();
     }
-    // First run: one folder per built-in vendor; the person's own stencil stays loose.
+    // Stencils named by vendor were filed into the folders of those vendors; the stencil that is the person's own stays loose.
     let f = &h.app.folders;
     assert_eq!(f.folders.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Cisco", "Palo Alto", "Fortinet", "Dell"]);
     assert_eq!(f.folders[1].members.len(), 2);
@@ -1761,7 +1766,6 @@ fn a_line_can_be_attached_to_any_side_of_its_device_from_the_menu() {
 fn hiding_a_category_lists_it_under_hidden_and_showing_it_again_removes_that_folder() {
     let mut h = Harness::new();
     h.app.show_shapes = true;
-    h.app.bundled_rx = None;
     for _ in 0..3 {
         h.frame();
     }

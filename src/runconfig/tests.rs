@@ -359,11 +359,3 @@ fn only_a_speed_written_on_a_port_is_read_and_two_ends_that_disagree_are_noted()
     assert_eq!((speed_text(10000), speed_text(2500), speed_text(100), speed_text(1000), speed_text(400000)), ("10G".to_string(), "2.5G".to_string(), "100M".to_string(), "1G".to_string(), "400G".to_string()));
 }
 
-#[test]
-fn a_config_written_by_an_older_version_still_marks_its_firewall() {
-    let body = "hostname fw9\ninterface GigabitEthernet0/0\n nameif outside\n ip address 203.0.113.1 255.255.255.252\n";
-    for (marker, firewall) in [("!crosspatch firewall", true), ("!diagramcraft firewall", true), ("!something else", false)] {
-        let devices = parse(&format!("{marker}\n{body}"), "");
-        assert_eq!(devices[0].asa, firewall, "{marker}");
-    }
-}

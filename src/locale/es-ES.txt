@@ -296,7 +296,6 @@ Hidden = Ocultas
 Results = Resultados
 Search shapes = Buscar formas
 Loading = Cargando
-Loading vendor stencils = Cargando galerías de fabricantes
 Pin = Fijar
 Unpin = Desfijar
 pinned = fijada

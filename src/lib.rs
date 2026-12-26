@@ -224,18 +224,6 @@ pub fn run() -> eframe::Result {
             }
             return Ok(());
         }
-        // Diagnostics: list the built-in stencils and how long they take to load.
-        if args.get(1).map(|a| a == "--bundled-report").unwrap_or(false) {
-            let t = std::time::Instant::now();
-            let b = stencils::bundled();
-            for s in &b {
-                let pics: usize = s.items.iter().map(|i| i.shape.images.len()).sum();
-                let bad: usize = s.items.iter().map(|i| i.shape.images.iter().filter(|p| p.key == "unsupported").count()).sum();
-                println!("{:4} shapes {:4} pictures {:3} not shown  {}", s.items.len(), pics, bad, s.name);
-            }
-            println!("{} stencils in {:.2}s", b.len(), t.elapsed().as_secs_f32());
-            return Ok(());
-        }
         // Diagnostics: how stencil files convert (shapes, pictures that can't be shown).
         if args.get(1).map(|a| a == "--stencil-report").unwrap_or(false) {
             for p in &args[2..] {

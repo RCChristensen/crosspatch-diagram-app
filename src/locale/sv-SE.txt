@@ -296,7 +296,6 @@ Hidden = Dolda
 Results = Resultat
 Search shapes = Sök former
 Loading = Läser in
-Loading vendor stencils = Läser in tillverkarnas schabloner
 Pin = Fäst
 Unpin = Lossa
 pinned = fäst

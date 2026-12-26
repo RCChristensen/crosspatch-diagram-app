@@ -46,20 +46,6 @@ impl App {
         ask.names.len()
     }
 
-    /// Say once what moving the built-in vendor stencils into the person's own stencils did.
-    pub fn note_stencils_moved(&mut self, report: &crate::stencils::MoveReport) {
-        if !report.moved.is_empty() {
-            self.import_notice.push(format!(
-                "The {} built-in vendor stencils were copied into your own stencils (saved in {}). From now on they are yours: you can rename, move or remove them, and they stay even if a later version of Crosspatch no longer carries them.",
-                report.moved.len(),
-                crate::stencils::dir().display()
-            ));
-        }
-        if !report.failed.is_empty() {
-            self.import_notice.push(format!("These could not be copied into your own stencils and stay built in for now (the copy is tried again next time you start the app): {}", report.failed.join("; ")));
-        }
-    }
-
     /// The window that says what an import did (shown until it is closed).
     pub fn import_notice_ui(&mut self, ctx: &egui::Context) {
         if self.import_notice.is_empty() {
@@ -345,48 +331,11 @@ mod tests {
     }
 
     #[test]
-    fn the_report_of_the_move_says_where_the_copies_are_and_what_failed() {
-        let mut app = app_with(&[]);
-        app.note_stencils_moved(&crate::stencils::MoveReport::default());
-        assert!(app.import_notice.is_empty(), "nothing moved, nothing to say");
-        app.note_stencils_moved(&crate::stencils::MoveReport { moved: vec!["a".into(), "b".into()], failed: vec!["c (disk full)".into()] });
-        let text = app.import_notice.join("\n");
-        assert!(text.contains("The 2 built-in vendor stencils were copied") && text.contains("tried again next time") && text.contains("c (disk full)"), "{text}");
-    }
-
-    #[test]
-    fn on_a_new_install_the_moved_vendor_stencils_still_get_their_vendor_folders() {
-        use crate::tests::harness::Harness;
-        let mut h = Harness::new();
-        h.app.folders = crate::folders::Folders::default(); // a first run: nothing seeded yet
-        let names = ["Zebra: Printers", "Zebra: Labels", "Acme: Gadgets"];
-        // Just moved into the person's own stencils: not flagged built in any more, but known to have been.
-        h.app.custom_stencils = names.iter().map(|n| CustomStencil { name: n.to_string(), items: vec![], bundled: false }).collect();
-        h.app.custom_open = vec![false; names.len()];
-        h.app.once_built_in = names.iter().map(|n| n.to_string()).collect();
-        h.app.show_shapes = true;
-        h.frame();
-        let zebra = h.app.folders.folders.iter().position(|f| f.name == "Zebra").expect("the vendor folder is made");
-        assert_eq!(h.app.folders.folders[zebra].members, ["Zebra: Printers", "Zebra: Labels"]);
-        assert!(h.app.folders.folders.iter().any(|f| f.name == "Acme"));
-        // A person's own stencil that was never built in does not get a folder of its own this way.
-        let mut h = Harness::new();
-        h.app.folders = crate::folders::Folders::default();
-        h.app.custom_stencils = vec![CustomStencil { name: "Mine: Custom".into(), items: vec![], bundled: false }];
-        h.app.custom_open = vec![false];
-        h.app.show_shapes = true;
-        h.frame();
-        assert!(!h.app.folders.folders.iter().any(|f| f.name == "Mine"));
-    }
-
-    #[test]
     fn a_folder_inside_a_folder_can_be_renamed_like_one_at_the_top() {
         use crate::tests::harness::Harness;
         use eframe::egui::{Key, Modifiers};
         let mut h = Harness::new();
         h.app.folders = crate::folders::Folders::default();
-        h.app.folders.seeded = true;
-        h.app.folders.defaults_version = 99;
         h.app.show_shapes = true;
         let a = h.app.folders.add("Alpha");
         let b = h.app.folders.add_inside(a, "Inner").unwrap();
@@ -417,8 +366,6 @@ mod tests {
         let mut h = crate::tests::harness::Harness::new();
         h.screen_h = 1800.0; // room for the whole panel
         h.app.folders = crate::folders::Folders::default();
-        h.app.folders.seeded = true;
-        h.app.folders.defaults_version = 99;
         h.app.show_shapes = true;
         let a = h.app.folders.add("Alpha");
         let b = h.app.folders.add_inside(a, "Inner").unwrap();
@@ -489,8 +436,6 @@ mod tests {
         let mut h = crate::tests::harness::Harness::new();
         h.screen_h = 2400.0;
         h.app.folders = crate::folders::Folders::default();
-        h.app.folders.seeded = true;
-        h.app.folders.defaults_version = 99;
         h.app.show_shapes = true;
         h.app.custom_stencils = ["Acme: One", "Acme: Two", "Acme: Three"].iter().map(|n| CustomStencil { name: n.to_string(), items: vec![], bundled: false }).collect();
         h.app.custom_open = vec![false; 3];

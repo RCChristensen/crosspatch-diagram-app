@@ -25,10 +25,15 @@ fn text_can_be_as_small_as_4_points_and_stays_that_small_after_a_visio_save() {
     assert!(sizes.iter().any(|s| (s - 5.0).abs() < 0.05), "{sizes:?}");
 }
 
+/// A shape from one of the built-in sets: a custom outline with its own pictures or paths, the kind a stencil drops on the page.
+fn a_built_in_shape() -> crate::vsdx_read::StencilItem {
+    crate::stencils::built_in_sets().into_iter().find(|s| s.name == "Data Center").and_then(|s| s.items.into_iter().next()).expect("the Data Center set has a shape")
+}
+
 #[test]
-fn edit_text_on_a_firewall_from_the_palo_alto_stencil_opens_the_editor_and_keeps_it_open() {
+fn edit_text_on_a_stencil_shape_opens_the_editor_and_keeps_it_open() {
     let mut h = Harness::new();
-    let item = crate::stencils::bundled().into_iter().flat_map(|s| s.items).find(|i| i.name.contains("PA-1420")).expect("the stencil has a PA-1420");
+    let item = a_built_in_shape();
     let id = h.app.doc.alloc_id();
     let mut s = item.shape.clone();
     s.id = id;
@@ -102,7 +107,9 @@ fn a_shape_copied_on_one_page_pastes_onto_another_page_with_the_keyboard_and_the
 #[test]
 fn stencil_devices_with_lines_and_a_group_copied_on_one_page_paste_onto_another_page_intact() {
     let mut h = Harness::new();
-    let item = crate::stencils::bundled().into_iter().flat_map(|s| s.items).find(|i| i.name.contains("PA-1420")).expect("the stencil has a PA-1420");
+    let mut item = a_built_in_shape();
+    // A stencil shape can carry connection points of its own (they come after the four usual ones): give this one two.
+    item.shape.custom_points = vec![pos2(-0.3, -0.5), pos2(0.3, -0.5)];
     let mut ids = Vec::new();
     for x in [300.0, 800.0] {
         let id = h.app.doc.alloc_id();
@@ -204,7 +211,7 @@ fn a_page_tab_dragged_sideways_moves_the_page_and_a_plain_click_still_just_switc
 #[test]
 fn a_stack_of_switches_copied_to_another_page_arrives_as_one_stack() {
     let mut h = Harness::new();
-    let item = crate::stencils::bundled().into_iter().flat_map(|s| s.items).find(|i| i.name.contains("C9300-48P") || i.name.contains("PA-1420")).expect("a stencil switch");
+    let item = a_built_in_shape();
     let id = h.app.doc.alloc_id();
     let mut s = item.shape.clone();
     s.id = id;

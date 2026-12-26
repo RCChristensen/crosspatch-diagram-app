@@ -53,7 +53,7 @@ pub fn read(path: &std::path::Path) -> Result<VisioFile, String> {
     read_bytes(&bytes)
 }
 
-/// The document properties (title, author, company, keywords, description) a file carries; "Crosspatch" (or "Diagram++" and "DiagramCraft", the names used before) as the creator means none was set.
+/// The document properties (title, author, company, keywords, description) a file carries; "Crosspatch" as the creator means none was set.
 fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
     let get = |part: &str, tag: &str| -> String {
         let Some(text) = xml_text(parts, part) else { return String::new() };
@@ -63,7 +63,7 @@ fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
     let author = get("docProps/core.xml", "creator");
     DocInfo {
         title: get("docProps/core.xml", "title"),
-        author: if author == "Crosspatch" || author == "Diagram++" || author == "DiagramCraft" { String::new() } else { author },
+        author: if author == "Crosspatch" { String::new() } else { author },
         company: get("docProps/app.xml", "Company"),
         keywords: get("docProps/core.xml", "keywords"),
         description: get("docProps/core.xml", "description"),

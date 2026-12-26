@@ -2,8 +2,9 @@
 target/
 dist/
 
-# The vendor stencil files compiled into the app are pinned by hash in installer/bundled-stencils.sha256 and are kept
-# outside the repository (whether they may be redistributed is the owner's decision).
+# The app carries no vendor stencil files. Anyone's own copies of vendor downloads (for the few tests that read real files, see CROSSPATCH_TEST_FILES
+# in src/tests/ui.rs) are not part of the project and must never be committed: the vendors' terms decide whether they may be passed on.
+local-test-files/
 bundled-stencils/
 removed-stencils/
 

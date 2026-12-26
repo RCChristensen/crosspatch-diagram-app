@@ -19,9 +19,9 @@ See `FONT-LICENSING.md`: the app ships only the two fonts inside egui; Mac syste
 into the app, drawings or exports.
 
 ## 3. Vendor stencils (Cisco, Fortinet, Palo Alto)
-* Not part of the source repository; pinned by hash in `installer/bundled-stencils.sha256` and built into the disk image.
-* **Whether those vendors let you redistribute their stencil files is yours to confirm** (already in `REMAINING-ISSUES.md`).
-  Use them inside your own organization until confirmed, or ship the app without them.
+* **The app carries no vendor stencil files** (since 1.0.7): none are in the source, in the program or in the disk image. A person imports the
+  stencils and icon packs they have downloaded themselves (Shapes panel > Import), and the copies stay on their own Mac, in their own folder.
+  The vendors' terms for those downloads are between the person and the vendor; nothing is passed on by this project.
 * Pictures drawn by Crosspatch (generic, cloud, cabling, power, UML, entity-relationship, BPMN, electrical, P&ID, HVAC,
   floor-plan parts...) are original line drawings made for this project. **No cloud provider's own artwork is used or
   imitated** (AWS, Azure and Google Cloud icons are their owners' trademarks and artwork); the Cloud Services set uses neutral names.

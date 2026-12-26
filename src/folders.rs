@@ -24,12 +24,6 @@ pub const MAX_FOLDER_DEPTH: usize = 4;
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Folders {
     pub folders: Vec<Folder>,
-    /// The built-in vendors were turned into folders once, on first run.
-    #[serde(default)]
-    pub seeded: bool,
-    /// Which set of standard folders (Cisco, Palo Alto, Fortinet, Dell) has been applied.
-    #[serde(default)]
-    pub defaults_version: u32,
     /// The order of everything in the Shapes panel: "cat:<built-in category>" and "folder:<folder>" entries.
     #[serde(default)]
     pub order: Vec<String>,
@@ -46,20 +40,13 @@ pub struct Folders {
     synced_with: usize,
 }
 
-/// The standard folders (the vendors) and the stencil names (lower case, start of the name) that belong in each.
+/// The vendors a new stencil is filed under, when a folder of that name exists: the start of the stencil's name (lower case) -> the folder.
 pub const STANDARD_FOLDERS: [(&str, &[&str]); 4] = [
     ("Cisco", &["cisco"]),
     ("Palo Alto", &["palo", "panw"]),
     ("Fortinet", &["forti", "faz fac"]),
     ("Dell", &["dell"]),
 ];
-
-/// Rack-vendor stencils (CommScope and friends, and the "Visio Template v5" that came in their download)
-/// are no longer built in or kept: Crosspatch draws its own racks.
-pub fn is_removed_vendor(stencil: &str) -> bool {
-    let n = stencil.trim().to_lowercase();
-    ["commscope", "epx ", "propel", "visiport", "visio template"].iter().any(|s| n.starts_with(s))
-}
 
 /// Which standard folder a stencil name belongs to.
 pub fn standard_folder_for(stencil: &str) -> Option<&'static str> {
@@ -340,95 +327,16 @@ impl Folders {
         n
     }
 
-    /// Keep folders tidy as stencils come and go. On first run the built-in vendors become folders;
-    /// afterwards a new stencil joins the folder named after its vendor. Returns true if anything changed.
-    pub fn sync(&mut self, stencils: &[(String, bool)]) -> bool {
-        if self.seeded && self.defaults_version >= 6 && stencils.len() == self.synced_with {
+    /// Keep folders tidy as stencils come and go: a stencil that is in no folder joins the existing folder of its vendor (named by "Vendor: name", or by how
+    /// the name starts: "Fortinet Icons", "panw ..."). Folders are never made here. Returns true if anything changed.
+    pub fn sync(&mut self, stencils: &[String]) -> bool {
+        if stencils.len() == self.synced_with {
             return false;
         }
         self.synced_with = stencils.len();
         let mut changed = false;
-        if !self.seeded {
-            self.seeded = true;
-            changed = true;
-            let mut vendors: Vec<&str> = Vec::new();
-            for (name, bundled) in stencils {
-                if let (true, Some(v)) = (*bundled, vendor_of(name))
-                    && !vendors.contains(&v) {
-                        vendors.push(v);
-                    }
-            }
-            for v in vendors {
-                if !self.folders.iter().any(|f| f.name.eq_ignore_ascii_case(v)) {
-                    self.folders.push(Folder { name: v.to_string(), members: Vec::new(), parent: None, open: false });
-                }
-            }
-        }
-        if self.defaults_version < 1 {
-            self.defaults_version = 1;
-            changed = true;
-            // The old per-vendor "CommScope" folder becomes "Racks".
-            if !self.folders.iter().any(|f| f.name.eq_ignore_ascii_case("Racks"))
-                && let Some(f) = self.folders.iter_mut().find(|f| f.name.eq_ignore_ascii_case("CommScope")) {
-                    f.name = "Racks".into();
-                }
-            // The standard folders come first, in this order, and take every stencil that fits.
-            for (pos, (name, _)) in STANDARD_FOLDERS.iter().enumerate() {
-                let at = match self.folders.iter().position(|f| f.name.eq_ignore_ascii_case(name)) {
-                    Some(i) => i,
-                    None => {
-                        self.folders.push(Folder { name: name.to_string(), members: Vec::new(), parent: None, open: false });
-                        self.folders.len() - 1
-                    }
-                };
-                let f = self.folders.remove(at);
-                self.folders.insert(pos.min(self.folders.len()), f);
-            }
-            for (name, _) in stencils {
-                if let Some(target) = standard_folder_for(name) {
-                    let i = self.folders.iter().position(|f| f.name == target).unwrap();
-                    self.assign(name, Some(i));
-                }
-            }
-        }
-        if self.defaults_version < 2 {
-            self.defaults_version = 2;
-            changed = true;
-            // The Racks folder (CommScope stencils) is gone.
-            self.folders.retain(|f| !f.name.eq_ignore_ascii_case("Racks"));
-            self.hidden.retain(|h| !h.eq_ignore_ascii_case("folder:Racks"));
-            self.order.retain(|k| !k.eq_ignore_ascii_case("folder:Racks"));
-        }
-        if self.defaults_version < 5 {
-            self.defaults_version = 5;
-            changed = true;
-            // Labeling and Generic are built-in categories (like Basic Shapes), not folders: only vendor stencils live in folders.
-            let own = |f: &Folder| f.members.iter().all(|m| m.eq_ignore_ascii_case("Generic icons") || m.eq_ignore_ascii_case("Labeling"));
-            let gone: Vec<String> = self.folders.iter().filter(|f| (f.name.eq_ignore_ascii_case("Labeling") || f.name.eq_ignore_ascii_case("Generic")) && own(f)).map(|f| f.name.clone()).collect();
-            self.folders.retain(|f| !gone.contains(&f.name));
-            self.hidden.retain(|h| !gone.iter().any(|g| h.eq_ignore_ascii_case(&format!("folder:{g}"))));
-        }
-        if self.defaults_version < 6 {
-            self.defaults_version = 6;
-            changed = true;
-            // The Dell folder joins the standard ones (after Fortinet) and takes the Dell stencils; with none there (a build without them) it is not made.
-            let dell: Vec<&String> = stencils.iter().map(|(n, _)| n).filter(|n| standard_folder_for(n) == Some("Dell")).collect();
-            if !dell.is_empty() {
-                let at = match self.folders.iter().position(|f| f.name.eq_ignore_ascii_case("Dell")) {
-                    Some(i) => i,
-                    None => {
-                        let after = self.folders.iter().position(|f| f.name == "Fortinet").map_or(self.folders.len(), |i| i + 1);
-                        self.folders.insert(after, Folder { name: "Dell".into(), members: Vec::new(), parent: None, open: false });
-                        after
-                    }
-                };
-                for name in dell {
-                    self.assign(name, Some(at));
-                }
-            }
-        }
         let filed: HashSet<String> = self.folders.iter().flat_map(|f| f.members.iter().cloned()).collect();
-        for (name, _) in stencils {
+        for name in stencils {
             if filed.contains(name) {
                 continue;
             }
@@ -457,87 +365,8 @@ impl Folders {
 mod tests {
     use super::*;
 
-    fn names(v: &[&str]) -> Vec<(String, bool)> {
-        v.iter().map(|n| (n.to_string(), true)).collect()
-    }
-
-    #[test]
-    fn standard_folders_collect_cisco_palo_forti_and_commscope_stencils() {
-        let mut f = Folders::default();
-        let mut list = names(&["Generic icons", "Cisco: Switches", "Cisco: Routers", "Palo Alto: Firewalls", "CommScope: Fiber Panel", "Zebra: Printers", "Racks only"]);
-        for n in ["panw vssx", "FortiGate Series R23 2026Q2", "Fortinet Icons R3", "EPX Panels", "Propel fiber panels", "Visio Template v5"] {
-            list.push((n.to_string(), false));
-        }
-        assert!(f.sync(&list));
-        let order: Vec<&str> = f.folders.iter().map(|x| x.name.as_str()).collect();
-        assert_eq!(order[..3], ["Cisco", "Palo Alto", "Fortinet"]);
-        assert!(!order.contains(&"Generic"), "Generic icons are a built-in category, not a folder");
-        assert!(order.contains(&"Zebra"), "other vendors still get their own folder");
-        let of = |n: &str| f.folder_of(n).map(|i| f.folders[i].name.clone());
-        assert_eq!(of("Generic icons"), None);
-        assert_eq!(of("Cisco: Routers").as_deref(), Some("Cisco"));
-        assert_eq!(of("panw vssx").as_deref(), Some("Palo Alto"));
-        assert_eq!(of("Palo Alto: Firewalls").as_deref(), Some("Palo Alto"));
-        assert_eq!(of("FortiGate Series R23 2026Q2").as_deref(), Some("Fortinet"));
-        assert_eq!(of("Fortinet Icons R3").as_deref(), Some("Fortinet"));
-        assert!(is_removed_vendor("CommScope: Fiber Panel") && is_removed_vendor("EPX Panels") && is_removed_vendor("Propel fiber panels") && !is_removed_vendor("Cisco: Switches"));
-        assert!(!order.contains(&"Racks"), "there is no Racks folder any more");
-        assert!(is_removed_vendor("Visio Template v5") && is_removed_vendor("VisiPORT Controller") && !is_removed_vendor("Visio Stencil"), "the rack-vendor download's leftovers go too");
-        assert!(!f.sync(&list), "nothing to do the second time");
-        // A stencil imported later follows the same rules.
-        let mut more = list.clone();
-        more.push(("FortiSwitch Series R15".into(), false));
-        assert!(f.sync(&more));
-        assert_eq!(of_name(&f, "FortiSwitch Series R15").as_deref(), Some("Fortinet"));
-    }
-
-    fn of_name(f: &Folders, n: &str) -> Option<String> {
-        f.folder_of(n).map(|i| f.folders[i].name.clone())
-    }
-
-    #[test]
-    fn the_dell_stencils_go_in_a_dell_folder_for_new_and_existing_setups() {
-        let dell = ["Dell EMC", "Dell PowerEdge RackServers", "Dell PowerEdge XR"];
-        let mut list = names(&["Generic icons", "Cisco: Switches", "Palo Alto: Firewalls", "FortiGate Series R23 2026Q2"]);
-        list.extend(names(&dell));
-        // A new setup gets all four standard folders, in order.
-        let mut fresh = Folders::default();
-        assert!(fresh.sync(&list));
-        let order: Vec<&str> = fresh.folders.iter().map(|x| x.name.as_str()).collect();
-        assert_eq!(order[..4], ["Cisco", "Palo Alto", "Fortinet", "Dell"]);
-        for d in dell {
-            assert_eq!(of_name(&fresh, d).as_deref(), Some("Dell"), "{d}");
-        }
-        // A setup from before the Dell stencils (its folders already exist, the Dell ones are loose) gets the folder and the stencils in it, once.
-        let folder = |n: &str, m: &[&str]| Folder { name: n.into(), members: m.iter().map(|s| s.to_string()).collect(), parent: None, open: false };
-        let mut old = Folders { seeded: true, defaults_version: 5, folders: vec![folder("Cisco", &["Cisco: Switches"]), folder("Palo Alto", &["Palo Alto: Firewalls"]), folder("Fortinet", &["FortiGate Series R23 2026Q2"]), folder("Zebra", &[])], ..Default::default() };
-        assert!(old.sync(&list));
-        let order: Vec<&str> = old.folders.iter().map(|x| x.name.as_str()).collect();
-        assert_eq!(order, ["Cisco", "Palo Alto", "Fortinet", "Dell", "Zebra"], "Dell comes after Fortinet");
-        for d in dell {
-            assert_eq!(of_name(&old, d).as_deref(), Some("Dell"), "{d}");
-        }
-        assert!(!old.sync(&list), "nothing to do the second time");
-        // A Dell stencil imported later follows too.
-        let mut more = list.clone();
-        more.push(("Dell PowerEdge MX".into(), false));
-        assert!(old.sync(&more));
-        assert_eq!(of_name(&old, "Dell PowerEdge MX").as_deref(), Some("Dell"));
-    }
-
-    #[test]
-    fn an_existing_racks_folder_is_removed_and_the_generic_folder_comes_first() {
-        let mut f = Folders { seeded: true, defaults_version: 1, folders: vec![Folder { name: "Cisco".into(), members: vec![], parent: None, open: false }, Folder { name: "Racks".into(), members: vec!["CommScope: fmt".into()], parent: None, open: false }], hidden: vec!["folder:Racks".into()], ..Default::default() };
-        assert!(f.sync(&names(&["Generic icons", "Cisco: Switches"])));
-        let order: Vec<&str> = f.folders.iter().map(|x| x.name.as_str()).collect();
-        assert_eq!(order, ["Cisco"]);
-        assert!(f.hidden.is_empty() && f.folder_of("Generic icons").is_none());
-        assert!(!f.sync(&names(&["Generic icons", "Cisco: Switches"])), "once");
-        // A Labeling folder from an earlier version goes: Labeling is a built-in category now.
-        let mut g = Folders { seeded: true, defaults_version: 3, folders: vec![Folder { name: "Generic".into(), members: vec![], parent: None, open: true }, Folder { name: "Labeling".into(), members: vec!["Labeling".into()], parent: None, open: true }], hidden: vec!["folder:Labeling".into()], ..Default::default() };
-        assert!(g.sync(&names(&["Generic icons", "Labeling"])));
-        assert!(g.folders.is_empty());
-        assert!(g.hidden.is_empty() && g.folder_of("Labeling").is_none());
+    fn names(v: &[&str]) -> Vec<String> {
+        v.iter().map(|n| n.to_string()).collect()
     }
 
     #[test]
@@ -603,21 +432,6 @@ mod tests {
     }
 
     #[test]
-    fn empty_generic_and_labeling_folders_from_earlier_versions_are_cleaned_up() {
-        for version in [2, 3, 4] {
-            let folder = |n: &str, m: &[&str]| Folder { name: n.into(), members: m.iter().map(|s| s.to_string()).collect(), parent: None, open: true };
-            let mut f = Folders { seeded: true, defaults_version: version, folders: vec![folder("Generic", &[]), folder("Cisco", &["Cisco: Switches"]), folder("Labeling", &[])], hidden: vec!["folder:Generic".into()], ..Default::default() };
-            assert!(f.sync(&names(&["Generic icons", "Labeling", "Cisco: Switches"])));
-            assert_eq!(f.folders.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Cisco"], "from version {version}");
-            assert!(f.hidden.is_empty());
-        }
-        // A Generic folder you filled yourself stays.
-        let mut mine = Folders { seeded: true, defaults_version: 4, folders: vec![Folder { name: "Generic".into(), members: vec!["My icons".into()], parent: None, open: true }], ..Default::default() };
-        mine.sync(&names(&["My icons"]));
-        assert_eq!(mine.folders.len(), 1);
-    }
-
-    #[test]
     fn create_rename_reorder_delete() {
         let mut f = Folders::default();
         let a = f.add("Palo");
@@ -657,6 +471,26 @@ mod tests {
     }
 
     #[test]
+    fn a_new_stencil_joins_the_existing_folder_of_its_vendor_and_no_folder_is_made_for_it() {
+        let mut f = Folders::default();
+        f.add("Cisco");
+        f.add("Fortinet");
+        let list = names(&["Cisco: Switches", "FortiGate Series R23", "Fortinet Icons R3", "Zebra: Printers", "My own icons"]);
+        assert!(f.sync(&list));
+        assert_eq!(f.folders[0].members, ["Cisco: Switches"]);
+        assert_eq!(f.folders[1].members, ["FortiGate Series R23", "Fortinet Icons R3"]);
+        assert_eq!(f.folders.len(), 2, "nothing is made for Zebra or the loose stencil: they stay under My Shapes");
+        assert!(f.folder_of("Zebra: Printers").is_none() && f.folder_of("My own icons").is_none());
+        // Looking again with the same stencils does nothing; a stencil already in a folder is left where the person put it.
+        assert!(!f.sync(&list));
+        f.assign("Cisco: Switches", None);
+        let mut more = list.clone();
+        more.push("Cisco: Routers".into());
+        assert!(f.sync(&more));
+        assert!(f.folder_of("Cisco: Routers").is_some());
+    }
+
+    #[test]
     fn folders_are_saved_and_come_back_in_order() {
         let path = std::env::temp_dir().join("ds_folders_unit.json");
         let _ = std::fs::remove_file(&path);
@@ -664,12 +498,10 @@ mod tests {
         f.add("Zebra");
         f.add("Apple");
         f.assign("Apple: x", Some(1));
-        f.seeded = true;
         f.save();
         let back: Folders = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
         assert_eq!(back.folders.iter().map(|x| x.name.as_str()).collect::<Vec<_>>(), ["Zebra", "Apple"]);
         assert_eq!(back.folders[1].members, ["Apple: x"]);
-        assert!(back.seeded);
     }
 
     #[test]

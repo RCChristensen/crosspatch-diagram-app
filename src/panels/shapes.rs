@@ -125,12 +125,10 @@ impl App {
                 ui.label(RichText::new(text).size(11.0).strong().color(accent_ink()));
             });
         };
-        // Keep the folders in step with the stencils (first-run vendor folders, new stencils).
-        if self.bundled_rx.is_none() {
-            let list: Vec<(String, bool)> = self.custom_stencils.iter().map(|s| (s.name.clone(), s.bundled || self.once_built_in.contains(&s.name))).collect();
-            if self.folders.sync(&list) {
-                self.folders.save();
-            }
+        // Keep the folders in step with the stencils (a new stencil joins the existing folder of its vendor).
+        let list: Vec<String> = self.custom_stencils.iter().filter(|s| !s.bundled).map(|s| s.name.clone()).collect();
+        if self.folders.sync(&list) {
+            self.folders.save();
         }
         let mut new_folder = false;
         egui::Frame::new().fill(tint()).inner_margin(Margin::symmetric(8, 4)).show(ui, |ui| {
@@ -149,10 +147,7 @@ impl App {
             self.folder_rename = Some((i, self.folders.folders[i].name.clone(), false));
             self.folders.save();
         }
-        if self.bundled_rx.is_some() && self.custom_stencils.iter().all(|s| !s.bundled) {
-            ui.label(RichText::new(format!("  {}", crate::locale::t("Loading vendor stencils\u{2026}"))).size(11.0).color(gray(110)));
-        }
-        if self.folders.folders.is_empty() && self.bundled_rx.is_none() {
+        if self.folders.folders.is_empty() {
             ui.label(RichText::new(&*crate::locale::t("  No folders yet \u{2014} press New folder.")).size(11.0).color(gray(110)));
         }
         self.hidden_section(ui);

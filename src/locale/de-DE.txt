@@ -296,7 +296,6 @@ Hidden = Ausgeblendet
 Results = Ergebnisse
 Search shapes = Formen suchen
 Loading = Wird geladen
-Loading vendor stencils = Herstellerschablonen werden geladen
 Pin = Anheften
 Unpin = Lösen
 pinned = angeheftet

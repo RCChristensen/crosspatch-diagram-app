@@ -188,7 +188,7 @@ impl Ctx {
             let (Some(fx), Some(fy)) = (at("X", "Width", mw), at("Y", "Height", mh)) else { continue };
             let p = pos2((fx - 0.5).clamp(-0.5, 0.5), (0.5 - fy).clamp(-0.5, 0.5));
             // A spot Crosspatch itself added for a line glued along an edge is not an anchor point of the shape.
-            if r.cells.get("Prompt").is_some_and(|c| ["Crosspatch", "Diagram++", "DiagramCraft"].iter().any(|app| c.v.starts_with(&format!("{app} edge spot")))) {
+            if r.cells.get("Prompt").is_some_and(|c| c.v.starts_with("Crosspatch edge spot")) {
                 continue;
             }
             // The four sides are already there.

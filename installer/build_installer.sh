@@ -26,15 +26,6 @@ sha() { shasum -a 256 "$1" | cut -d' ' -f1; }
 
 mkdir -p "$OUT"
 
-# --- 0. The vendor stencil files compiled into the app must be exactly the approved ones (installer/bundled-stencils.sha256):
-#        every listed file present and unchanged, and nothing extra. To approve a change, update that file deliberately.
-echo "Checking the bundled stencil inputs..."
-(cd bundled-stencils && shasum -a 256 -c ../installer/bundled-stencils.sha256 --quiet) || { echo "ERROR: a bundled stencil file is missing or changed." >&2; exit 1; }
-if ! diff <(cd bundled-stencils && find . -type f ! -name '.DS_Store' | LC_ALL=C sort) <(sed 's/^[0-9a-f]\{64\}  //' installer/bundled-stencils.sha256 | LC_ALL=C sort) > /dev/null; then
-    echo "ERROR: bundled-stencils/ holds files that are not in installer/bundled-stencils.sha256 (or lacks some that are)." >&2
-    exit 1
-fi
-
 # --- 1. Dependency checks: advisories, sources and licenses (deny.toml). A real finding stops the release.
 AUDIT_NOTE="not run"
 if [ "${SKIP_AUDIT:-0}" = "1" ]; then
@@ -180,12 +171,12 @@ if git -C . rev-parse --verify HEAD > /dev/null 2>&1; then
 else
     COMMIT_NOTE="NONE - this folder is not a git repository with a commit yet, so no commit hash can be cited"
 fi
-SOURCE_HASH=$( (find src installer build.rs Cargo.toml Cargo.lock deny.toml -type f ! -name '.DS_Store' ! -name 'build_installer.sh' 2>/dev/null | LC_ALL=C sort | xargs shasum -a 256) | shasum -a 256 | cut -d' ' -f1)
+SOURCE_HASH=$( (find src installer Cargo.toml Cargo.lock deny.toml -type f ! -name '.DS_Store' ! -name 'build_installer.sh' 2>/dev/null | LC_ALL=C sort | xargs shasum -a 256) | shasum -a 256 | cut -d' ' -f1)
 {
     echo "Crosspatch $VERSION release manifest"
     echo "made (UTC):            $(date -u +%Y-%m-%dT%H:%M:%SZ)"
     echo "source commit:         $COMMIT_NOTE"
-    echo "source tree sha256:    $SOURCE_HASH   (src, installer, build.rs, Cargo.toml, Cargo.lock, deny.toml)"
+    echo "source tree sha256:    $SOURCE_HASH   (src, installer, Cargo.toml, Cargo.lock, deny.toml)"
     echo "Cargo.lock sha256:     $(sha Cargo.lock)   (unchanged by the build: checked)"
     echo "rustc:                 $(rustc -V)  [$(rustc -vV | grep commit-hash | cut -d' ' -f2)]"
     echo "cargo:                 $(cargo -V)"
@@ -203,8 +194,7 @@ SOURCE_HASH=$( (find src installer build.rs Cargo.toml Cargo.lock deny.toml -typ
     echo "executable sha256:     $(sha "$APP/Contents/MacOS/$NAME")   ($NAME.app/Contents/MacOS/$NAME, arm64)"
     echo "dmg sha256:            $(sha "$DMG")"
     echo
-    echo "bundled stencil inputs (bundled-stencils/, compiled into the program by build.rs; redistribution rights are the owner's to confirm):"
-    (cd bundled-stencils && find . -type f ! -name '.DS_Store' | LC_ALL=C sort | while read -r f; do echo "  $(sha "$f")  $f"; done)
+    echo "no stencil files are compiled into the program: the only built-in shapes are the sets it draws itself"
 } > "$MANIFEST"
 
 echo

@@ -59,24 +59,13 @@ fn is_recovery_file(p: &Path) -> bool {
     p.extension().is_some_and(|e| e == "recovery")
 }
 
-/// Copies named `<run>-d<time>.recovery` were made by an earlier version for drawings closed with "Don't Save". That
-/// is no longer done, and any still on disk are deleted at start-up.
-fn is_legacy_discarded_file(p: &Path) -> bool {
-    p.file_stem().is_some_and(|s| s.to_string_lossy().rsplit('-').next().is_some_and(|last| last.starts_with('d')))
-}
-
-/// The drawings an earlier run left behind (this run's own copies are skipped). Unreadable files, and the copies an
-/// earlier version kept for "Don't Save", are removed.
+/// The drawings an earlier run left behind (this run's own copies are skipped). Unreadable files are removed.
 pub fn scan(dir: &Path, session: &str) -> Vec<Found> {
     let Ok(rd) = std::fs::read_dir(dir) else { return Vec::new() };
     let mut out: Vec<Found> = Vec::new();
     for e in rd.flatten() {
         let p = e.path();
         if !is_recovery_file(&p) || p.file_name().is_some_and(|n| n.to_string_lossy().starts_with(session)) {
-            continue;
-        }
-        if is_legacy_discarded_file(&p) {
-            let _ = std::fs::remove_file(&p);
             continue;
         }
         match crate::limits::read_file_capped(&p, crate::limits::MAX_ARCHIVE_INPUT_BYTES).ok().and_then(|b| serde_json::from_slice::<Snapshot>(&b).ok()) {
@@ -405,16 +394,6 @@ mod tests {
         assert_eq!(app.recov.found.len(), 1);
         app.discard_recovered();
         assert!(!files(&dir).iter().any(|f| f.starts_with("old2")));
-    }
-
-    #[test]
-    fn copies_an_earlier_version_kept_for_dont_save_are_deleted_not_offered() {
-        let dir = temp_dir("legacy");
-        std::fs::create_dir_all(&dir).unwrap();
-        let snap = Snapshot { name: "old discard".into(), file: None, saved_at: now_secs(), doc: Document::blank() };
-        std::fs::write(dir.join("runX-d1700000000000.recovery"), serde_json::to_vec(&snap).unwrap()).unwrap();
-        assert!(scan(&dir, "runY").is_empty());
-        assert!(files(&dir).is_empty(), "{:?}", files(&dir));
     }
 
     #[test]

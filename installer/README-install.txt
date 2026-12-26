@@ -39,4 +39,4 @@ License
 
 Uninstall
   Drag Crosspatch from Applications to the Bin. To remove its saved settings and copies too, delete the folder
-  ~/Library/Containers/io.github.rcchristensen.crosspatch (an earlier version, called Diagram++, kept its files in ~/Library/Containers/app.diagramcraft.DiagramCraft).
+  ~/Library/Containers/io.github.rcchristensen.crosspatch
