@@ -8,6 +8,9 @@ and the installed app runs in the macOS App Sandbox with no network permission.
 
 > **Status: early (0.x).** It is used by one person so far. The installer is not yet signed by Apple (macOS asks you to right-click
 > and choose Open the first time), and saved Visio files have not been checked in desktop Visio for Windows. Expect rough edges.
+>
+> **How it is made:** Crosspatch is written almost entirely by an AI coding assistant (Claude), directed and tested by its owner; it
+> is checked by 894 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
 
 ## What it does
 
