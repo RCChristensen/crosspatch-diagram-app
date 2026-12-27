@@ -7,7 +7,8 @@ network diagrams from text you paste, and checks what it drew. It runs entirely 
 and the installed app runs in the macOS App Sandbox with no network permission.
 
 > **Status: early (0.x).** It is used by one person so far. The installer is not yet signed by Apple (macOS asks you to right-click
-> and choose Open the first time), and saved Visio files have not been checked in desktop Visio for Windows. Expect rough edges.
+> and choose Open the first time), and saved Visio files have been checked only in Visio for the web, not yet in desktop Visio for
+> Windows. Expect rough edges.
 >
 > **How it is made:** Crosspatch is written almost entirely by an AI coding assistant (Claude), directed and tested by its owner; it
 > is checked by 894 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
@@ -20,8 +21,9 @@ and the installed app runs in the macOS App Sandbox with no network permission.
   MikroTik, FortiGate, Aruba and others), routing and VLAN tables, and it draws the topology; then run checks such as weak points,
   path tracing, failure tests, IP planning and drift against a saved drawing.
 - **Servers:** read host output and inventory files, see service dependencies and what depends on what, and plan host capacity.
-- **Files:** open and save Visio (`.vsdx`; older `.vsd`, `.vss`, `.vdx` are read), draw.io, and its own `.diagram` files; export PDF,
-  PNG, SVG, HTML, DXF and calendar (`.ics`) files; link shapes to CSV, Excel and SQLite data.
+- **Files:** open and save Visio (`.vsdx`, with saved files checked in Visio for the web; older `.vsd`, `.vss`, `.vdx` are read),
+  draw.io, and its own `.diagram` files; export PDF, PNG, SVG, HTML, DXF and calendar (`.ics`) files; link shapes to CSV, Excel and
+  SQLite data.
 - **Your own stencils:** import Visio stencils and icon packs you have downloaded (Shapes panel > Import). No vendor stencils are
   included or bundled.
 - **Private by design:** nothing you draw or paste leaves your Mac. Saved copies and recovery files stay in the app's own folder.
