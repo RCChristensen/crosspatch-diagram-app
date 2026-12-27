@@ -64,7 +64,7 @@ impl App {
         if new == old {
             return Ok(());
         }
-        if let Some(other) = self.custom_stencils.iter().enumerate().find(|(j, s)| *j != i && (s.name.eq_ignore_ascii_case(new) || crate::stencils::saved_file_name(&s.name) == crate::stencils::saved_file_name(new))) {
+        if let Some(other) = self.custom_stencils.iter().enumerate().find(|(j, s)| *j != i && (s.name.to_lowercase() == new.to_lowercase() || crate::stencils::same_saved_file(&s.name, new))) {
             return Err(format!("Another stencil is already called {}.", other.1.name));
         }
         self.apply_stencil_name(old, new);
@@ -315,6 +315,7 @@ mod tests {
         refuse(&mut app, "Mine", "bad\u{7}name", "control characters");
         refuse(&mut app, "Mine", "other ONE", "already called Other one");
         refuse(&mut app, "Mine", "A_B", "already called A:B"); // would be saved in the same file as A:B
+        refuse(&mut app, "Mine", "a.b", "already called A:B"); // the same file too, to a disk that ignores capitals
         refuse(&mut app, "Generic icons", "Mine 2", "built into the app");
         refuse(&mut app, "Nothing", "Mine 2", "no stencil called");
         // The same name again is fine and does nothing.

@@ -687,13 +687,17 @@ impl App {
             app.custom_open = vec![false; all.len()];
             app.custom_stencils = all;
         }
-        // Test switch: start minimized to check screenshot mode copes with a hidden window.
-        if std::env::var_os("CROSSPATCH_TEST_MINIMIZED").is_some() {
-            egui_ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
-        }
-        // Lets automated checks open the Shapes panel on a search.
-        if let Ok(q) = std::env::var("CROSSPATCH_SEARCH") {
-            app.stencil_search = q;
+        // Two switches for checking development builds by hand; the installed app has neither (`audit.sh` checks).
+        #[cfg(debug_assertions)]
+        {
+            // Start minimized, to check screenshot mode copes with a hidden window.
+            if std::env::var_os("CROSSPATCH_TEST_MINIMIZED").is_some() {
+                egui_ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            }
+            // Open the Shapes panel on a search.
+            if let Ok(q) = std::env::var("CROSSPATCH_SEARCH") {
+                app.stencil_search = q;
+            }
         }
         for p in open {
             app.open_path(p);

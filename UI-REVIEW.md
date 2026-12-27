@@ -1,5 +1,7 @@
 # Button review (2026-12-07): what could go, move or merge
 
+*Status 2026-12-26 (0.10.9): still on hold; every button named below is still where the list says (the counts are from 2026-12-07).*
+
 Nothing in this list has been changed, and it is on hold until the current build (with the Servers tab) has been tried. Say which numbers to do ("do 1, 2, 5 and 9") and I will do exactly those, run the whole check, and keep every action reachable from Cmd-K command search unless you say a feature itself should go.
 
 The ribbon has about 125 buttons across nine tabs (File 21, Home 22, Insert 21, Design 8, View 8 plus switches, Review 11, Network 21, Servers 6, Data 8), with another 60 or so items inside their menus. I have no way to see which ones you press, so this list is based on repeats, overlaps and how specialized each thing is. You know your own use, so overrule me freely.

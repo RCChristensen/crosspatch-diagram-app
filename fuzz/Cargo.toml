@@ -251,3 +251,10 @@ path = "fuzz_targets/date_text.rs"
 test = false
 doc = false
 bench = false
+
+[[bin]]
+name = "saved_stencil"
+path = "fuzz_targets/saved_stencil.rs"
+test = false
+doc = false
+bench = false

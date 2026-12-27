@@ -197,6 +197,32 @@ pub fn stencil(data: &[u8]) {
     let _ = crate::stencils::import(&[path]);
 }
 
+/// A stencil saved in the app's own folder (the only place these files are read from). The input is the stencil's text: it is read once as it is
+/// (a damaged packed file) and once packed the way the app packs it. Then every shape is dropped on a page the way a drag from the panel does it
+/// (its pictures, its size, the containers around it), and the page is drawn as a picture description with its lines routed.
+pub fn saved_stencil(data: &[u8]) {
+    const LIMIT: usize = 16 * 1024 * 1024;
+    let _ = crate::stencils::unpack_saved_stencil(data, LIMIT);
+    let packed = miniz_oxide::deflate::compress_to_vec(data, 1);
+    let Some(st) = crate::stencils::unpack_saved_stencil(&packed, LIMIT) else { return };
+    let mut doc = Document::blank();
+    for it in st.items.iter().take(32) {
+        for (k, v) in &it.images {
+            doc.images.entry(k.clone()).or_insert_with(|| v.clone());
+        }
+        let mut s = it.shape.clone();
+        s.id = doc.alloc_id();
+        s.group = None;
+        s.center = eframe::egui::pos2(300.0, 300.0);
+        s.size = crate::stencils::dropped_size(s.size);
+        doc.pages[0].shapes.push(s);
+        doc.pages[0].fit_containers();
+    }
+    let _ = crate::export::page_to_svg(&doc.pages[0], &doc.images);
+    let _ = doc.pages[0].connector_paths();
+    let _ = serde_json::to_vec(&st);
+}
+
 /// Text for Diagram from Text.
 pub fn text_diagram(data: &[u8]) {
     let _ = crate::textdiagram::build(&String::from_utf8_lossy(data), &mut Document::blank());
@@ -397,6 +423,39 @@ pub fn address(data: &[u8]) {
 }
 
 #[cfg(test)]
+mod target_lists {
+    use std::collections::BTreeSet;
+
+    /// Every fuzz target is built (fuzz/Cargo.toml), run by `./fuzz.sh` and given time by `./fuzz_deep.sh`: a target missing from one of them is never
+    /// fuzzed by that run (the old-spreadsheet target was missing from the deep run's plan until the assessment of 26 December 2026).
+    #[test]
+    fn every_fuzz_target_is_in_every_list() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let read = |p: &str| std::fs::read_to_string(root.join(p)).unwrap();
+        let words = |s: &str| -> BTreeSet<String> { s.split_whitespace().map(String::from).collect() };
+        let built: BTreeSet<String> = read("fuzz/Cargo.toml")
+            .lines()
+            .filter_map(|l| l.strip_prefix("name = \"")?.strip_suffix('"'))
+            .filter(|n| *n != "crosspatch-fuzz")
+            .map(String::from)
+            .collect();
+        let quick = words(read("fuzz.sh").lines().find_map(|l| l.strip_prefix("TARGETS=\"")).unwrap().trim_end_matches('"'));
+        let deep_script = read("fuzz_deep.sh");
+        let plan = deep_script.split("PLAN=\"${PLAN:-").nth(1).and_then(|s| s.split("}\"").next()).unwrap();
+        let deep: BTreeSet<String> = plan.lines().filter_map(|l| l.split_whitespace().next()).map(String::from).collect();
+        let files: BTreeSet<String> = std::fs::read_dir(root.join("fuzz/fuzz_targets"))
+            .unwrap()
+            .flatten()
+            .filter_map(|e| e.file_name().to_str()?.strip_suffix(".rs").map(String::from))
+            .collect();
+        assert!(built.len() >= 35, "{built:?}");
+        assert_eq!(quick, built, "fuzz.sh and fuzz/Cargo.toml list different targets");
+        assert_eq!(deep, built, "fuzz_deep.sh and fuzz/Cargo.toml list different targets");
+        assert_eq!(files, built, "fuzz/fuzz_targets and fuzz/Cargo.toml hold different targets");
+    }
+}
+
+#[cfg(test)]
 mod seeds {
 
     fn put(target: &str, name: &str, data: &[u8]) {
@@ -516,6 +575,16 @@ mod seeds {
         let mut svg = vec![4u8];
         svg.extend(b"<svg xmlns='http://www.w3.org/2000/svg' width='20' height='20'><rect width='20' height='20' fill='#c00'/><circle cx='10' cy='10' r='5' fill='#fff'/></svg>");
         put("icon", "box.svg", &svg);
+        // Saved stencils (the app's own folder) as their text: the first few shapes of every built-in set, and an imported icon picture with its picture data.
+        for (i, st) in crate::stencils::built_in_sets().into_iter().enumerate() {
+            let small = crate::stencils::CustomStencil { items: st.items.into_iter().take(4).collect(), ..st };
+            put("saved_stencil", &format!("set{i}"), serde_json::to_string(&small).unwrap().as_bytes());
+        }
+        let red = std::env::temp_dir().join("ds_fuzz_seed_red.png");
+        image::RgbaImage::from_pixel(8, 8, image::Rgba([200, 30, 30, 255])).save(&red).unwrap();
+        for st in crate::stencils::import(&[red]).0 {
+            put("saved_stencil", "icon", serde_json::to_string(&st).unwrap().as_bytes());
+        }
         put("config_text", "arista-lldp", b"leaf1#show lldp neighbors\nPort       Neighbor Device ID       Neighbor Port ID    TTL\nEt1        spine1.example.com       Ethernet3           120\nInterface Ethernet1 detected 1 LLDP neighbors:\n  - Port ID type: Interface name (5)\n    Port ID        : \"Ethernet3\"\n  - System Name: \"spine1.example.com\"\n    Management Address     : 10.0.0.1\n");
         put("config_text", "juniper-lldp", b"admin@edge1> show lldp neighbors\nLocal Interface    Parent Interface    Chassis Id          Port info          System Name\nge-0/0/0           -                   00:11:22:33:44:55   ge-0/0/1           sw2\nLocal Interface    : ge-0/0/0\nPort ID            : ge-0/0/1\nSystem name        : sw2.example.net\n");
         put("config_text", "aruba-lldp", b"cx1# show lldp neighbor-info\nLOCAL-PORT  CHASSIS-ID          PORT-ID       PORT-DESC            TTL    SYS-NAME\n1/1/1       aa:bb:cc:dd:ee:ff   1/1/48        1/1/48               120    core-sw\nPort                          : 1/1/1\nNeighbor Chassis-Name         : core-sw\nNeighbor Port-ID              : 1/1/48\n  LocalPort | ChassisId                 PortId PortDescr SysName\n  1         | 00 11 22 33 44 55         1      1         sw2\n");

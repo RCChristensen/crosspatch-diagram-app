@@ -55,7 +55,12 @@ fn read_saved_stencil(path: &Path) -> Option<CustomStencil> {
 
 fn read_saved_stencil_within(path: &Path, unpacked_limit: usize) -> Option<CustomStencil> {
     let bytes = crate::limits::read_file_capped(path, crate::limits::MAX_ARCHIVE_INPUT_BYTES).ok()?;
-    let json = miniz_oxide::inflate::decompress_to_vec_with_limit(&bytes, unpacked_limit).ok()?;
+    unpack_saved_stencil(&bytes, unpacked_limit)
+}
+
+/// The contents of a saved stencil file, unpacked and read: `None` if it is damaged or would unpack to more than the limit.
+pub(crate) fn unpack_saved_stencil(bytes: &[u8], unpacked_limit: usize) -> Option<CustomStencil> {
+    let json = miniz_oxide::inflate::decompress_to_vec_with_limit(bytes, unpacked_limit).ok()?;
     serde_json::from_slice(&json).ok()
 }
 
@@ -125,9 +130,20 @@ pub fn save_in_order(job: impl FnOnce() + Send + 'static) {
     }
 }
 
-/// The name of the file a stencil is saved in: two stencils whose names give the same file would overwrite each other.
-pub fn saved_file_name(name: &str) -> String {
-    file_name_for(name)
+/// Whether two stencil names would be saved in the same file, so that saving one would overwrite the other. The Mac's disk treats capital and
+/// small letters in a file name as the same, and so does this ("Cisco.Switches" and "cisco_switches" are both "cisco_switches.json.z" to it).
+pub fn same_saved_file(a: &str, b: &str) -> bool {
+    file_name_for(a).to_lowercase() == file_name_for(b).to_lowercase()
+}
+
+/// `name`, or `name (2)`, `name (3)`... whichever gets a saved file of its own, apart from the files of the stencils in `taken`. The very same
+/// name keeps its name: importing a stencil a second time replaces the copy already there.
+pub fn name_with_own_file(name: &str, taken: &[String]) -> String {
+    let clashes = |n: &str| taken.iter().any(|t| t != n && same_saved_file(t, n));
+    if !clashes(name) {
+        return name.to_string();
+    }
+    (2..).map(|k| format!("{name} ({k})")).find(|n| !clashes(n) && !taken.contains(n)).unwrap_or_else(|| name.to_string())
 }
 
 /// Save a stencil that has just been renamed under its new name, and only then take the file of the old name away (a failure leaves the old copy where it was).
@@ -224,22 +240,43 @@ fn walk(path: &Path, out: &mut Vec<PathBuf>, depth: u32) {
     }
 }
 
+/// The most one import reads from disk in all. A folder of every vendor download a person has is well under it; choosing a big folder by
+/// mistake (Downloads, a whole disk) stops here instead of filling the memory.
+pub const MAX_IMPORT_TOTAL_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+
+/// Whether the importer has any use for a file, judged by its name. Anything else in a chosen folder is skipped without being opened.
+fn importable(path: &Path) -> bool {
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    ["zip", "vss", "vst", "vsd", "vsx"].contains(&ext.as_str()) || VISIO.contains(&ext.as_str()) || PICTURES.contains(&ext.as_str())
+}
+
 /// Import files and/or folders. Visio stencils become one stencil each; loose pictures
 /// are grouped per folder. Returns the new stencils plus a short report.
 pub fn import(paths: &[PathBuf]) -> (Vec<CustomStencil>, String) {
+    import_within(paths, MAX_IMPORT_TOTAL_BYTES)
+}
+
+fn import_within(paths: &[PathBuf], total_limit: u64) -> (Vec<CustomStencil>, String) {
     let mut files = Vec::new();
     for p in paths {
         walk(p, &mut files, 0);
     }
     let mut sources: Vec<(PathBuf, Vec<u8>)> = Vec::new();
     let mut refused: Vec<String> = Vec::new();
-    for f in files {
+    let mut read_so_far: u64 = 0;
+    for f in files.into_iter().filter(|f| importable(f)) {
+        let size = std::fs::metadata(&f).map_or(0, |m| m.len());
         // A file too large to be a real stencil or icon pack is not even read into memory.
-        if std::fs::metadata(&f).is_ok_and(|m| m.len() > crate::limits::MAX_ARCHIVE_INPUT_BYTES) {
+        if size > crate::limits::MAX_ARCHIVE_INPUT_BYTES {
             refused.push(format!("{}: larger than {} MB, so it was not imported", pretty_name(&f), crate::limits::MAX_ARCHIVE_INPUT_BYTES / (1024 * 1024)));
             continue;
         }
-        let Ok(bytes) = std::fs::read(&f) else { continue };
+        if read_so_far.saturating_add(size) > total_limit {
+            refused.push(format!("{}: not read, because this import had already read {} MB (import it on its own)", pretty_name(&f), total_limit / (1024 * 1024)));
+            continue;
+        }
+        let Ok(bytes) = crate::limits::read_file_capped(&f, crate::limits::MAX_ARCHIVE_INPUT_BYTES) else { continue };
+        read_so_far += bytes.len() as u64;
         if f.extension().is_some_and(|e| e.eq_ignore_ascii_case("zip")) {
             let stem = f.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "Stencils".into());
             match unzip(&stem, &bytes) {
@@ -506,5 +543,42 @@ mod tests {
         assert_eq!((back.len(), bad.clone()), (1, vec!["Broken".to_string()]));
         assert!(read_saved_stencil_within(&folder.join(file_name_for(&st.name)), 1000).is_none(), "unpacks to more than 1000 bytes");
         assert!(read_saved_stencil_within(&folder.join(file_name_for(&st.name)), 100_000_000).is_some());
+    }
+
+    #[test]
+    fn an_import_opens_only_the_files_it_can_use_and_stops_at_its_total_limit() {
+        assert!(importable(Path::new("a/Switches.VSSX")) && importable(Path::new("pack.zip")) && importable(Path::new("icon.svgz")) && importable(Path::new("old.vss")));
+        assert!(!importable(Path::new("movie.mp4")) && !importable(Path::new("notes.txt")) && !importable(Path::new("README")));
+        let dir = scratch_dir("budget");
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["arouter.png", "bswitch.png"] {
+            image::RgbaImage::from_pixel(8, 8, image::Rgba([20, 90, 160, 255])).save(dir.join(name)).unwrap();
+        }
+        std::fs::write(dir.join("movie.mp4"), vec![0u8; 4096]).unwrap();
+        let first = std::fs::metadata(dir.join("arouter.png")).unwrap().len();
+        // Everything fits: both pictures come in, and the film is never opened (so not even mentioned).
+        let (all, report) = import_within(std::slice::from_ref(&dir), MAX_IMPORT_TOTAL_BYTES);
+        assert_eq!(all.iter().map(|s| s.items.len()).sum::<usize>(), 2, "{report}");
+        assert!(!report.contains("movie"), "{report}");
+        // A total limit that holds only the first picture: the second is refused by name, with the reason.
+        let (some, report) = import_within(std::slice::from_ref(&dir), first + 1);
+        assert_eq!(some.iter().map(|s| s.items.len()).sum::<usize>(), 1, "{report}");
+        assert!(report.contains("bswitch") && report.contains("not read"), "{report}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn two_names_the_disk_would_save_in_one_file_are_kept_apart() {
+        assert!(same_saved_file("Cisco/Switches", "Cisco_Switches"));
+        assert!(same_saved_file("Cisco.A", "cisco_a"), "the disk ignores capitals");
+        assert!(same_saved_file("Équipe", "équipe"), "and not only in English letters");
+        assert!(!same_saved_file("Cisco A", "Cisco B"));
+        let taken = vec!["Cisco_Switches".to_string(), "Mine".to_string()];
+        assert_eq!(name_with_own_file("Cisco/Switches", &taken), "Cisco/Switches (2)");
+        assert_eq!(name_with_own_file("cisco_switches", &taken), "cisco_switches (2)");
+        assert_eq!(name_with_own_file("Mine", &taken), "Mine", "the same name again replaces that stencil, as before");
+        assert_eq!(name_with_own_file("Other", &taken), "Other");
+        let more = vec!["Cisco_Switches".to_string(), "Cisco/Switches (2)".to_string()];
+        assert_eq!(name_with_own_file("Cisco/Switches", &more), "Cisco/Switches (3)");
     }
 }

@@ -1,9 +1,9 @@
 [package]
 name = "crosspatch"
-version = "0.10.8"
+version = "0.10.9"
 edition = "2024"
 publish = false
-license-file = "LICENSE"
+license = "MIT"
 
 [dependencies]
 arboard = "3.7"

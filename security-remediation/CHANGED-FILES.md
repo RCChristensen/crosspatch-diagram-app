@@ -1,5 +1,10 @@
 # Changed files (against the source the security team reviewed)
 
+*Kept as the record, up to 2026-12-07, of what changed after the security team's review; later changes are in `CHANGELOG.md` and in
+`security-remediation/CHANGELOG.md`. File names are as they were then (`DiagramCraft.entitlements` is now `Crosspatch.entitlements`,
+the vendor stencil files and their checksum list are gone since 0.10.7, and the program-wide tests live in `src/tests/`). The patch files
+it names are local working files and are not part of the repository.*
+
 The patch is `patches/0001-security-remediation.patch` (a unified diff made with `diff -ruN` against the reviewed `source/`
 folder; read it as a review diff, or apply it with `patch -p0` after adjusting the path prefix). The work is now in git; the changes are grouped here by what they are for.
 

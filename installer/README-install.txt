@@ -1,5 +1,5 @@
 Crosspatch __VERSION__
-Network and infrastructure diagrams for Mac
+Diagrams for Mac, built for networks and infrastructure
 ========================
 
 Install
@@ -25,7 +25,7 @@ Privacy
   files you choose (Open, Save, drag and drop, Import), and it has no network access at all.
 
 Third-party notices
-  The program includes the egui toolkit and other open-source libraries (MIT, Apache-2.0, BSD, ISC, Zlib, MPL-2.0 and similar
+  The program includes the egui toolkit and other open-source libraries (MIT, Apache-2.0, BSD, ISC, Zlib and similar
   licenses), and fonts under the SIL Open Font License 1.1 and the Ubuntu Font Licence 1.0. The full list with exact versions is
   Cargo.lock in the source.
   Fonts: the app ships only the two fonts inside egui (Ubuntu Light, Hack). Arial, Times New Roman, Courier New, Georgia, Verdana,
@@ -34,7 +34,7 @@ Third-party notices
   Details: FONT-LICENSING.md in the source.
 
 License
-  Crosspatch is Copyright (c) 2026 Richard Christensen. All rights reserved; see "License.txt" in this disk image. The open-source
+  Crosspatch is Copyright (c) 2026 Richard Christensen and released under the MIT License; see "License.txt" in this disk image. The open-source
   and font parts it contains keep their own licenses ("Third-party notices.txt", "Software bill of materials.txt").
 
 Uninstall

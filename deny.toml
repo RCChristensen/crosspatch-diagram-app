@@ -35,7 +35,7 @@ allow = [
 ]
 confidence-threshold = 0.9
 
-# Crosspatch itself is not published and carries no open-source license.
+# Crosspatch itself (MIT) is not published to crates.io (publish = false in Cargo.toml), so its own license is not checked against the list above.
 [licenses.private]
 ignore = true
 

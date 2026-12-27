@@ -48,6 +48,7 @@ vsd 3600
 sqlite 3600
 icon 3600
 stencil 3600
+legacy_sheets 3600
 vsdx 1800
 vss_stream 1800
 text_diagram 1800
@@ -70,7 +71,8 @@ file_graph 2400
 png_doc 1200
 process_table 1200
 text_layout 1200
-date_text 600}"
+date_text 600
+saved_stencil 1800}"
 say "fuzzing $(echo "$PLAN" | wc -l | tr -d ' ') targets, $WORKERS at a time"
 echo "$PLAN" | xargs -P "$WORKERS" -L 1 bash -c 'run_one "$0" "$1"'
 say "finished. $(grep -c 'FOUND A PROBLEM' "$LOG") find(s): $(grep 'FOUND A PROBLEM' "$LOG" | sed -E 's/^[0-9:]+ ([a-z_]+).*/\1/' | tr '\n' ' ')"

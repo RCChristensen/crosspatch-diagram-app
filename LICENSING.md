@@ -4,7 +4,8 @@ Written 2026-11-15 as a working checklist. It describes what the project does ab
 the starred items (*) are for you or your legal team to decide.
 
 ## 1. Open-source packages the program is built from
-* 256 packages (see `Cargo.lock`), under permissive licenses: MIT, Apache-2.0, BSD-2/3-Clause, ISC, Zlib, 0BSD, Unicode-3.0,
+* 245 packages go into the program (the disk image's software bill of materials lists each one, with Crosspatch itself; a few more
+  only run while it is built, and `Cargo.lock` also lists the ones only other systems use), under permissive licenses: MIT, Apache-2.0, BSD-2/3-Clause, ISC, Zlib, 0BSD, Unicode-3.0,
   Unlicense, plus the fonts' own licenses (OFL-1.1, Ubuntu Font Licence 1.0). None is GPL/LGPL/AGPL: where a package offers a
   choice that includes the GPL, the permissive choice is used. `cargo deny` (run by the installer script) enforces this list.
 * **What these licenses require when you hand someone the program:** keep each package's copyright and license text with it.
@@ -12,7 +13,8 @@ the starred items (*) are for you or your legal team to decide.
   in the disk image as "Third-party notices.txt" and `Read me first.txt` points to it. Regenerate it when `Cargo.lock` changes
   with `python3 installer/make_third_party_notices.py`.
 * Apache-2.0 packages: their NOTICE files, where they have one, are included in the same file.
-* No package was added since the security review (`Cargo.lock` unchanged), so the earlier `cargo deny` result stands.
+* Packages have been added and updated since the security review; every change goes through `cargo deny` (in `./check.sh` and the
+  installer script) and is recorded in `security-remediation/CHANGELOG.md`.
 
 ## 2. Fonts
 See `FONT-LICENSING.md`: the app ships only the two fonts inside egui; Mac system fonts are read at run time and never copied
@@ -44,11 +46,11 @@ into the app, drawings or exports.
 
 ## 5. The app's own code and icon
 * The code and the app icon are the project's own work, owned by Richard Christensen (written in free time, on the owner's account).
-  The license chosen on 2026-11-15 is **private, all rights reserved**: the `LICENSE` file says so, `Cargo.toml` points at it (and
-  marks the crate private), the app's Info.plist carries the copyright line, and the disk image has "License.txt" and a license
-  paragraph in its read-me. Anyone given a copy may run it; nobody may copy, change or share it without written permission. To
-  open it up later, replace `LICENSE` with MIT or Apache-2.0 (every package it contains allows that) and say so in the read-me.
-  This is a practical checklist, not legal advice.
+  The license is the **MIT License** (chosen 2026-12-26, so the source can be published): the `LICENSE` file says so, `Cargo.toml` names it,
+  the app's Info.plist carries the copyright line and says so, and the disk image has "License.txt" and a license paragraph in its
+  read-me. Anyone may use, copy, change and share it, as long as the copyright and license notice stay with it; there is no warranty.
+  Every package it contains allows this (`cargo deny` checks the licenses). Earlier versions, which only the owner used, were under an
+  all-rights-reserved license; the owner, as the only author, has put the whole project under MIT.
 * **Making sure it really is yours** (free time is the usual test, but it is not the only one):
   1. Read your employment agreement for an *invention or IP assignment* clause and an *outside activities / moonlighting* policy. Some
      contracts claim work that relates to the employer's business, or that used its equipment, accounts or confidential information,
@@ -67,7 +69,7 @@ into the app, drawings or exports.
   7. If you sell or share it: add terms of use (the `LICENSE` file is a start), and decide about support and liability.
 
 ## 6. Distribution
-* Sending the disk image to other people: item 3 first. The app is only ad-hoc signed; a Developer ID certificate and
+* Sending the disk image to other people: it holds no vendor stencils (section 3), but the app is only ad-hoc signed; a Developer ID certificate and
   Apple's notarization are needed to avoid macOS warnings. Apple's Developer Program terms apply if you sign. *
 * Mac App Store: separate review and terms; not planned.
 * The app has no network code and collects nothing, so there is no privacy-policy requirement from the app itself.

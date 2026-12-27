@@ -7,11 +7,11 @@
           "id": 1,
           "kind": "Container",
           "center": {
-            "x": 250.0,
+            "x": 230.0,
             "y": 200.0
           },
           "size": {
-            "x": 440.0,
+            "x": 420.0,
             "y": 230.0
           },
           "angle": 0.0,
@@ -95,11 +95,11 @@
           "id": 2,
           "kind": "Container",
           "center": {
-            "x": 750.0,
+            "x": 690.0,
             "y": 200.0
           },
           "size": {
-            "x": 440.0,
+            "x": 420.0,
             "y": 230.0
           },
           "angle": 0.0,
@@ -187,7 +187,7 @@
             "y": 200.0
           },
           "size": {
-            "x": 440.0,
+            "x": 420.0,
             "y": 230.0
           },
           "angle": 0.0,
@@ -271,7 +271,7 @@
           "id": 4,
           "kind": "Rectangle",
           "center": {
-            "x": 130.0,
+            "x": 80.0,
             "y": 215.0
           },
           "size": {
@@ -279,7 +279,7 @@
             "y": 44.0
           },
           "angle": 0.0,
-          "text": "web01",
+          "text": "app01",
           "style": {
             "fill": [
               221,
@@ -326,23 +326,23 @@
           "data": [
             {
               "label": "Hostname",
-              "value": "web01"
+              "value": "app01"
             },
             {
               "label": "vCPU",
-              "value": "8"
-            },
-            {
-              "label": "RAM GB",
               "value": "16"
             },
             {
+              "label": "RAM GB",
+              "value": "64"
+            },
+            {
               "label": "Disk GB",
-              "value": "100"
+              "value": "200"
             },
             {
               "label": "IP address",
-              "value": "10.0.5.21"
+              "value": "10.0.5.31"
             },
             {
               "label": "OS",
@@ -350,7 +350,7 @@
             },
             {
               "label": "Depends on",
-              "value": "app01; dc01"
+              "value": "db01; dc01"
             }
           ],
           "layer": null
@@ -359,7 +359,7 @@
           "id": 5,
           "kind": "Rectangle",
           "center": {
-            "x": 230.0,
+            "x": 180.0,
             "y": 215.0
           },
           "size": {
@@ -447,7 +447,7 @@
           "id": 6,
           "kind": "Rectangle",
           "center": {
-            "x": 330.0,
+            "x": 280.0,
             "y": 215.0
           },
           "size": {
@@ -455,7 +455,7 @@
             "y": 44.0
           },
           "angle": 0.0,
-          "text": "app01",
+          "text": "web01",
           "style": {
             "fill": [
               221,
@@ -502,23 +502,23 @@
           "data": [
             {
               "label": "Hostname",
-              "value": "app01"
+              "value": "web01"
             },
             {
               "label": "vCPU",
-              "value": "16"
+              "value": "8"
             },
             {
               "label": "RAM GB",
-              "value": "64"
+              "value": "16"
             },
             {
               "label": "Disk GB",
-              "value": "200"
+              "value": "100"
             },
             {
               "label": "IP address",
-              "value": "10.0.5.31"
+              "value": "10.0.5.21"
             },
             {
               "label": "OS",
@@ -526,7 +526,7 @@
             },
             {
               "label": "Depends on",
-              "value": "db01; dc01"
+              "value": "app01; dc01"
             }
           ],
           "layer": null
@@ -535,7 +535,7 @@
           "id": 7,
           "kind": "Rectangle",
           "center": {
-            "x": 430.0,
+            "x": 380.0,
             "y": 215.0
           },
           "size": {
@@ -619,7 +619,7 @@
           "id": 8,
           "kind": "Rectangle",
           "center": {
-            "x": 630.0,
+            "x": 590.0,
             "y": 215.0
           },
           "size": {
@@ -707,7 +707,7 @@
           "id": 9,
           "kind": "Rectangle",
           "center": {
-            "x": 730.0,
+            "x": 690.0,
             "y": 215.0
           },
           "size": {
@@ -795,7 +795,7 @@
           "id": 10,
           "kind": "Rectangle",
           "center": {
-            "x": 830.0,
+            "x": 790.0,
             "y": 215.0
           },
           "size": {
@@ -883,7 +883,7 @@
           "id": 11,
           "kind": "Rectangle",
           "center": {
-            "x": 1030.0,
+            "x": 1050.0,
             "y": 215.0
           },
           "size": {
@@ -971,7 +971,7 @@
           "id": 12,
           "kind": "Rectangle",
           "center": {
-            "x": 1130.0,
+            "x": 1150.0,
             "y": 215.0
           },
           "size": {
@@ -1059,7 +1059,7 @@
           "id": 13,
           "kind": "Rectangle",
           "center": {
-            "x": 1230.0,
+            "x": 1250.0,
             "y": 215.0
           },
           "size": {
@@ -1491,7 +1491,7 @@
           "id": 18,
           "kind": "Rectangle",
           "center": {
-            "x": 1050.0,
+            "x": 1000.0,
             "y": 480.0
           },
           "size": {
@@ -1675,7 +1675,7 @@
             "y": 54.0
           },
           "angle": 0.0,
-          "text": "A line from a machine to what it needs, given the Depends On role: web01 needs cache01",
+          "text": "The dashed line is a Depends On line (Servers > Depends On Line): web01 needs cache01",
           "style": {
             "fill": [
               91,
@@ -1725,11 +1725,11 @@
           "id": 21,
           "kind": "Text",
           "center": {
-            "x": 1050.0,
-            "y": 560.0
+            "x": 1000.0,
+            "y": 570.0
           },
           "size": {
-            "x": 240.0,
+            "x": 200.0,
             "y": 54.0
           },
           "angle": 0.0,
@@ -1784,10 +1784,10 @@
           "kind": "Text",
           "center": {
             "x": 1250.0,
-            "y": 560.0
+            "y": 570.0
           },
           "size": {
-            "x": 200.0,
+            "x": 180.0,
             "y": 54.0
           },
           "angle": 0.0,
@@ -1843,7 +1843,7 @@
           "id": 23,
           "from": {
             "Shape": {
-              "shape": 4
+              "shape": 6
             }
           },
           "to": {

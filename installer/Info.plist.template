@@ -91,6 +91,6 @@
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>Copyright © 2026 Richard Christensen. All rights reserved.</string>
+	<string>Copyright © 2026 Richard Christensen. Released under the MIT License.</string>
 </dict>
 </plist>

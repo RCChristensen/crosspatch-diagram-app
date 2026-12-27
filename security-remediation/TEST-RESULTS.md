@@ -1,8 +1,8 @@
 # Test results
 
-Latest build: **0.10.8** (tag `v0.10.8`; 890 tests, the check and the language hunts pass; the long hunts and fuzz runs are from 0.10.0; the figures below that are not marked 0.3.1 are from earlier builds; the release manifest names the commit and hashes). Figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **0.10.9** (tag `v0.10.9`; 894 tests, the check and the language hunts pass on Rust 1.101.0; the full-depth fuzz sweep of all 35 targets is from 2026-12-26, the long hunts from 0.10.0; the release manifest names the commit and hashes). Each line below names the build it comes from; figures marked [0.1.1] are from the earlier release and kept for the record.
 
-Run on the build Mac (macOS 27.0.1, Apple silicon, rustc 1.100.1), synthetic data only.
+Run on the build Mac (Apple silicon; macOS 27.3 and rustc 1.101.0 for the newest lines), synthetic data only.
 
 ```
 cargo test
@@ -31,8 +31,11 @@ cargo test
     test result: ok. 756 passed; 0 failed; 13 ignored   [0.9.8, the same command and hunts]
     test result: ok. 761 passed; 0 failed; 13 ignored   [0.9.9, the same command and hunts]
     test result: ok. 856 passed; 0 failed; 18 ignored   [0.10.0, the same command and hunts; the four long hunts (random edits, ribbon click-through, every window, use the program) also pass; full-depth fuzzing: 33 targets, no finds]
+    test result: ok. 890 passed; 0 failed; 18 ignored   [0.10.8, the same command and hunts]
+    test result: ok. 894 passed; 0 failed; 18 ignored   [0.10.9, the same command and hunts, on rustc 1.101.0]
     fuzz: all 28 readers run against 0.6.0 (60 s to 5 min each, in chunks): nothing found   [REMAINING-ISSUES 69 and 70]
     fuzz: all 29 readers run against 0.6.2 (2 min each, then again 1 min each on the new compilers; `legacy_sheets` 15 min, 1,588,420 inputs): nothing found   [REMAINING-ISSUES 75 to 79]
+    fuzz: all 35 readers at full depth before publishing (`fuzz_deep.sh`, 5 to 30 min each, 14,458,564 inputs): nothing found   [AUDIT-2026-12-26-before-publishing.md]
 
 Fuzzing of 0.3.2: 24 targets (`./fuzz_deep.sh 5`, about 25 target-hours, over 75 million inputs). One find (EMF pen width, CHANGELOG 5.1), fixed; a recheck of that target and of both crash inputs was clean. Final coverage and run counts are in `fuzz/logs/deep.log` (not part of the release).
 
@@ -44,17 +47,17 @@ REBUILD_CHECK=1 installer/build_installer.sh
     executable; app signed (ad hoc, hardened-runtime flag) and verified; DMG made and verified
 ```
 
-## Sandbox verification (run on the signed release build, `dist/Diagram++.app`)
+## Sandbox verification (run on the signed release build, `dist/Crosspatch.app`, 0.10.8)
 
 The release script runs the app's own `--sandbox-selftest` on the signed app on every build and stops on any problem. Output of the
 latest run:
 
 ```
 mode: SANDBOXED (HOME is the app's container)
-HOME = ~/Library/Containers/app.diagramcraft.DiagramCraft/Data
+HOME = ~/Library/Containers/io.github.rcchristensen.crosspatch/Data
 ok      the app is running inside the App Sandbox
-ok      can write its own recovery, history and settings folder (~/Library/Containers/app.diagramcraft.DiagramCraft/Data/Library/Application Support/DiagramCraft)
-ok      can write its temporary folder (printing PDFs) (~/Library/Containers/app.diagramcraft.DiagramCraft/Data/tmp/)
+ok      can write its own recovery, history and settings folder (~/Library/Containers/io.github.rcchristensen.crosspatch/Data/Library/Application Support/Crosspatch)
+ok      can write its temporary folder (printing PDFs) (~/Library/Containers/io.github.rcchristensen.crosspatch/Data/tmp/)
 ok      is denied: read your Documents folder (exists but not readable)
 ok      is denied: read your Desktop (exists but not readable)
 ok      is denied: read your SSH keys folder (exists but not readable)

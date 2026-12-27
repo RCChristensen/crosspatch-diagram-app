@@ -256,6 +256,21 @@ mod tests {
     }
 
     #[test]
+    fn an_imported_stencil_whose_saved_file_would_be_another_ones_gets_a_number_and_both_are_kept() {
+        let mut app = app_with(&["Lab_Racks"]);
+        crate::stencils::save(&app.custom_stencils[0]).unwrap();
+        // A folder called "Lab.Racks" makes a stencil of that name, which would be saved as Lab_Racks.json.z: the file of the one already there.
+        let dir = folder_named("Lab.Racks", "samefile");
+        app.import_stencils_into(vec![dir], None);
+        let names: Vec<&str> = app.custom_stencils.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["Lab_Racks", "Lab.Racks (2)"]);
+        let (saved, _) = crate::stencils::load_all_checked();
+        assert!(saved.iter().any(|s| s.name == "Lab_Racks") && saved.iter().any(|s| s.name == "Lab.Racks (2)"), "both are on disk: {:?}", saved.iter().map(|s| &s.name).collect::<Vec<_>>());
+        crate::stencils::remove("Lab_Racks");
+        crate::stencils::remove("Lab.Racks (2)");
+    }
+
+    #[test]
     fn an_import_always_says_what_it_did_even_when_it_found_nothing() {
         let mut app = app_with(&[]);
         app.folders.folders = vec![Folder { name: "Mine".into(), members: vec![], parent: None, open: false }];

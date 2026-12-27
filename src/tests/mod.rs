@@ -4,7 +4,9 @@
 //!
 //! | Area | File | What it checks |
 //! |---|---|---|
-//! | `ui` | `ui.rs` | the real program driven by simulated mouse and keyboard: selecting, moving, text editing, undo, tabs, every ribbon tab |
+//! | `ui` | `ui.rs` | the real program driven by simulated mouse and keyboard: selecting, moving, text editing, undo, tabs, the drawing tools, file features, the close and recovery questions, every ribbon tab |
+//! | `ui_lines` | `ui_lines.rs` | reshaping lines through the simulated window: dragging a stretch or the body of a line, bends, straight and right-angle lines, attaching to another side, custom paths that survive a Visio save |
+//! | `ui_network` | `ui_network.rs` | the network tools through the simulated window: the From Neighbors and From Config builders, switch stacks, addresses under devices, a device's own page, the IP check and subnet windows, weak points, trace path, the right-click device tools, the cable list |
 //! | `ui_workflows` | `ui_workflows.rs` | the newer features through the simulated window: tiny text, renaming and dragging pages, copy and paste between pages, the stack question for port channels |
 //! | `ui_hunts` | `ui_hunts.rs` | windows that must settle to a steady size and fit the screen, windows poked and the ribbon clicked through, random use of the whole program, the language fit hunt (the driver they all use is `harness.rs`) |
 //! | `languages`, `locale_files` | `languages.rs`, `locale_files.rs` | switching language never mixes things up; the language files agree with the program's text and with each other |
@@ -18,6 +20,9 @@
 //! | `legacy_sheets` | `legacy_sheets.rs` | the old spreadsheet formats (.xls, .xlsb, .ods): real small files open, crafted bad ones (RUSTSEC-2026-0628) end as a message, size limits hold |
 //! | `line_looks` | `line_looks.rs` | how lines and ports look: direct links, the box behind a line's text, the dot on a port, which way a port lets a line leave |
 //! | `vendor_readers` | `vendor_readers.rs` | which vendors' pasted output each reader understands, named by vendor |
+//! | `parity_batch` | `parity_batch.rs` | the features from the draw.io write-up and the Visio parity list: attached-line selection, editable PNGs, command-line export, adjust handles, tags and the rest, each under its own heading |
+//! | `finishing` | `finishing.rs` | the extra line ends (circle with a plus, half circle, double arrow, cross, half arrow) and Fit Page Width |
+//! | `sketch` | `sketch.rs` | the hand-drawn look, a view setting that changes only how shapes and lines are drawn on screen |
 //!
 //! The harness that drives the program is `harness.rs`; the window, ribbon and random-use hunts are `ui_hunts.rs`.
 //! The language hunts (`every_language_fits_the_ribbon_and_the_windows` in `ui_hunts.rs`; `languages_do_not_mix_when_switching` and `an_open_window_stays_put_when_the_language_changes` in `languages.rs`) switch the whole program to each language, so they run by hand and one at a time: `cargo test languages -- --ignored --test-threads=1 --nocapture`.
@@ -43,5 +48,7 @@ pub(crate) mod security;
 pub(crate) mod sketch;
 pub(crate) mod ui;
 pub(crate) mod ui_hunts;
+pub(crate) mod ui_lines;
+pub(crate) mod ui_network;
 pub(crate) mod ui_workflows;
 pub(crate) mod vendor_readers;

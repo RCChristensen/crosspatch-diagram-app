@@ -337,6 +337,17 @@ impl App {
         // copy would be hidden at the next start anyway. With a folder chosen it is moved into that folder instead, so the choice is not lost.
         // (A stencil already there under a name that differs only by its vendor ("Cisco: Switches" and "Switches") counts as the same one.)
         let (dupes, new): (Vec<_>, Vec<_>) = new.into_iter().partition(|st| self.custom_stencils.iter().any(|s| crate::stencils::plain_name(&s.name) == crate::stencils::plain_name(&st.name) && (s.bundled || s.name != st.name)));
+        // A new stencil whose saved file would be another stencil's (names that differ only in capitals or punctuation, "Cisco/Switches" and
+        // "Cisco_Switches") gets a number after its name, so saving it can't overwrite the other one.
+        let mut taken: Vec<String> = self.custom_stencils.iter().map(|s| s.name.clone()).collect();
+        let new: Vec<crate::stencils::CustomStencil> = new
+            .into_iter()
+            .map(|mut st| {
+                st.name = crate::stencils::name_with_own_file(&st.name, &taken);
+                taken.push(st.name.clone());
+                st
+            })
+            .collect();
         let target_folder = target.filter(|fi| *fi < self.folders.folders.len());
         for d in &dupes {
             let existing_stencil = self.custom_stencils.iter().find(|s| (s.bundled || s.name != d.name) && crate::stencils::plain_name(&s.name) == crate::stencils::plain_name(&d.name));
