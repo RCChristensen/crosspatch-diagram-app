@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Draw a network from neighbor data: pasted `show cdp neighbors` / `show lldp neighbors`
 //! output (table or `detail` form, one device or many), or a CSV of device/port pairs.
 //! Devices are placed in tiers (firewalls/routers on top, then what hangs off them) and every

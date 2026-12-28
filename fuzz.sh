@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 # Run the fuzz targets:  ./fuzz.sh <target|all> [seconds each, or quick|standard|long; default 60]   (see fuzz/README.md)
 set -euo pipefail
 cd "$(dirname "$0")"

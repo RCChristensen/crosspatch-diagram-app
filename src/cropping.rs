@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Crop Picture: cut the edges off a picture on the page. The picture is cut for real (a new, smaller picture replaces it, and the shape shrinks to
 //! match, staying where the kept part was), so every export and a saved Visio file show the cropped picture. Undo brings the whole picture back.
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The spanning tree: which switch is the root bridge, the lowest-cost link each other switch keeps toward it, and the lines that are left blocked.
 
 use super::*;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Lines between shapes: their ends, routing, arrowheads, link types, color rules and the title block.
 
 use super::*;

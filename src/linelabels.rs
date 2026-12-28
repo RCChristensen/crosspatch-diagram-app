@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A line's label can be dragged along the line: grab the text of a selected line and slide it; near the middle it snaps back to the middle. Right-click >
 //! Reset label position puts it back. The place is kept as a fraction of the line's length, so it follows the line when the shapes move.
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The Active Directory diagram (an export with a distinguished name per row).
 
 use super::*;

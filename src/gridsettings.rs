@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Grid, ruler and snap settings (View > Visual Aids > Grid and Snap): how far apart the grid lines are, how finely things snap to them, and the
 //! switches that go with them (grid, rulers, snap to grid, alignment guides, centimeter ruler). The choices are kept with the other settings.
 

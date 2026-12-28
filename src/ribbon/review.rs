@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The ribbon's the Review tab: checks, rules, comments and comparing drawings.
 
 use super::*;
@@ -25,7 +26,7 @@ pub(super) fn review_tab(app: &mut App, ui: &mut Ui) {
         }
     });
     group(ui, "Comments", |ui| {
-        if big_button(ui, Icon::Callout, "New Comment", false, "Add a comment next to the selected shape").clicked() {
+        if big_button(ui, Icon::Callout, "New Comment", false, "Add a comment next to the selected shape, or on the page when nothing is selected").clicked() {
             app.add_comment();
         }
         if big_button(ui, Icon::Callout, "Comments", app.feat.comments_open, "Show the comments on this page").clicked() {
@@ -46,6 +47,11 @@ pub(super) fn review_tab(app: &mut App, ui: &mut Ui) {
     group(ui, "Organize", |ui| {
         if big_button(ui, Icon::Group, "Layers", app.feat.layers_open, "Show, hide and lock groups of shapes").clicked() {
             app.feat.layers_open = !app.feat.layers_open;
+        }
+    });
+    group(ui, "Protect", |ui| {
+        if big_button(ui, Icon::Save, "Mark as Final", app.doc.info.marked_final, "Lock the drawing against changes made by accident: edits are not kept until you choose this again. There is no password, so it stops slips, not people").clicked() {
+            app.toggle_final();
         }
     });
     group(ui, "Reports", |ui| {

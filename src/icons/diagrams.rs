@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Built-in shape sets for software and business diagrams: **UML** (class, interface, actor, use case, package,
 //! component, node, note, states, lifeline, activation, fork), **Entity Relationship** (entity, weak entity,
 //! relationship, attributes, associative entity, table) and **BPMN** (events, task, sub-process, gateways, data

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Themes: a background, a set of four accent colors and matching text and line colors that
 //! restyle a whole page at once. Each theme has four color variants (which accent shapes use),
 //! and shapes added afterwards pick the theme up too.

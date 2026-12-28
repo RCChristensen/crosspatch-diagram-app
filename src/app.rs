@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Application state, top-level window layout and screenshot handling.
 
 use crate::model::*;
@@ -339,6 +340,9 @@ pub struct App {
     pub print_setup: crate::printing::PrintSetup,
     pub print_ui: Option<crate::printing::PrintUi>,
     pub hf_draft: Option<crate::fields::HeaderFooter>,
+    /// The header and footer window's simple choices, and whether it shows the advanced editor instead.
+    pub hf_simple: crate::fields::SimpleHf,
+    pub hf_advanced: bool,
     /// Where saved versions of drawings are kept.
     pub history_root: std::path::PathBuf,
     /// The Open Recent list (File > Open Recent).
@@ -578,6 +582,8 @@ impl App {
             print_setup: Default::default(),
             print_ui: None,
             hf_draft: None,
+            hf_simple: Default::default(),
+            hf_advanced: false,
             history_root: crate::history::default_root(),
             recent: if cfg!(test) { Default::default() } else { crate::recent::Recent::load() },
             history: None,
@@ -863,8 +869,14 @@ impl App {
         }
     }
 
-    /// One frame of the whole window.
+    /// One frame of the whole window. A drawing marked as final keeps no change made during the frame.
     pub fn draw(&mut self, ui: &mut egui::Ui) {
+        let before = (self.active_tab, self.undo.len(), self.dirty, self.doc.info.marked_final);
+        self.draw_frame(ui);
+        self.keep_final_unchanged(before);
+    }
+
+    fn draw_frame(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
         self.window_housekeeping(&ctx);
         // With "Match system" on, the Mac's own light or dark setting (reported with the window) decides.
@@ -889,7 +901,7 @@ impl App {
         self.ensure_textures(&ctx);
 
         if self.frame % 30 == 1 {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - Crosspatch", self.doc_title())));
+            ctx.send_viewport_cmd(egui::ViewportCommand::Title(format!("{} - {}", self.doc_title(), crate::app_title())));
         }
 
         if self.presenting {

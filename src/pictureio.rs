@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Pictures in and out (high-resolution PNG, copy as picture, paste and drop pictures)
 //! and the Excel workbook of network reports.
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! After stencils are imported, ask where they should go in the Shapes panel: leave them loose, in a new folder, or in a folder that is already there. (Stencils that
 //! already landed in a vendor folder by their name are not asked about.)
 

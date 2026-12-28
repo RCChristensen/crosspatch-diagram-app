@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Drawing the network a paste describes: a device and a link for each one it found, laid out in tiers, with the vendor stencils that match.
 
 use super::*;

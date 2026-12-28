@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! How a shape or line is drawn: line patterns, alignment, fill patterns and the Style that holds them.
 
 use super::*;

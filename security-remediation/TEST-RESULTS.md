@@ -1,6 +1,6 @@
 # Test results
 
-Latest build: **0.10.9** (tag `v0.10.9`; 894 tests, the check and the language hunts pass on Rust 1.101.0; the full-depth fuzz sweep of all 35 targets is from 2026-12-26, the long hunts from 0.10.0; the release manifest names the commit and hashes). Each line below names the build it comes from; figures marked [0.1.1] are from the earlier release and kept for the record.
+Latest build: **0.10.10** (tag `v0.10.10`; 920 tests, the check and the language hunts pass on Rust 1.101.0; the full-depth fuzz sweep of all 35 targets is from 2026-12-27 (no finds; the readers that unpack compressed data were run again after the library update), the long hunts from 0.10.0; the release manifest names the commit and hashes). Each line below names the build it comes from; figures marked [0.1.1] are from the earlier release and kept for the record.
 
 Run on the build Mac (Apple silicon; macOS 27.3 and rustc 1.101.0 for the newest lines), synthetic data only.
 
@@ -33,6 +33,7 @@ cargo test
     test result: ok. 856 passed; 0 failed; 18 ignored   [0.10.0, the same command and hunts; the four long hunts (random edits, ribbon click-through, every window, use the program) also pass; full-depth fuzzing: 33 targets, no finds]
     test result: ok. 890 passed; 0 failed; 18 ignored   [0.10.8, the same command and hunts]
     test result: ok. 894 passed; 0 failed; 18 ignored   [0.10.9, the same command and hunts, on rustc 1.101.0]
+    test result: ok. 920 passed; 0 failed; 18 ignored   [0.10.10, the same command and hunts]
     fuzz: all 28 readers run against 0.6.0 (60 s to 5 min each, in chunks): nothing found   [REMAINING-ISSUES 69 and 70]
     fuzz: all 29 readers run against 0.6.2 (2 min each, then again 1 min each on the new compilers; `legacy_sheets` 15 min, 1,588,420 inputs): nothing found   [REMAINING-ISSUES 75 to 79]
     fuzz: all 35 readers at full depth before publishing (`fuzz_deep.sh`, 5 to 30 min each, 14,458,564 inputs): nothing found   [AUDIT-2026-12-26-before-publishing.md]
@@ -97,9 +98,9 @@ file outside its container; its settings were written into the container.
 ## Not tested here
 
 * **Runtime network behavior.** Source and symbol inspection only; no capture was made. See TEST-PLAN-APPROVED-MAC.md.
-* **The real SSH handler** (Terminal, SecureCRT): only that nothing invalid reaches the system opener.
-* **Sandbox, by hand at the screen:** open and save panels, drag and drop, stencil import, printing to Preview, clicking a link, and the
-  migration of earlier settings. The sandbox self-test and the running app's file and socket list passed; the screen interactions need a person.
+* **The real SSH handler** (Terminal, SecureCRT): by tests, only that nothing invalid reaches the system opener. By hand on 2026-12-27 a plain `ssh://` link opened the default SSH app and started a connection, and a process trace showed Crosspatch starting no program; the odd links were not tried by hand.
+* **Sandbox, by hand at the screen:** open and save panels, drag and drop, stencil import, printing, clicking a link, and the
+  migration of earlier settings (printing, web links and page links were tried by hand on 2026-12-27 and work). The sandbox self-test and the running app's file and socket list passed; the screen interactions need a person.
 * **Allocator and clipboard remanence:** the app overwrites pasted text before freeing it, but whether a copy survives in memory or
   on the clipboard was not measured; no memory dump was taken.
 * **`cargo audit`** (cargo-deny's advisory check passed, and covers the same database).

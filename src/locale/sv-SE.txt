@@ -942,7 +942,7 @@ Actual size	Verklig storlek
 Add Message: the lifelines do not overlap in height	Lägg till meddelande: livslinjerna överlappar inte i höjd
 Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)	Lägg till Visio-schabloner (.vssx) eller ikonbilder (PNG, JPG, SVG)
 Add Visio stencils (.vssx) or icon pictures to My Shapes	Lägg till Visio-schabloner (.vssx) eller ikonbilder i Mina former
-Add a comment next to the selected shape	Lägg till en kommentar bredvid den markerade formen
+Add a comment next to the selected shape, or on the page when nothing is selected	Lägg till en kommentar vid den markerade formen, eller på sidan när inget är markerat
 Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbor, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab	Lägg till en bana för ett funktionsövergripande flödesschema (nya banor staplas under den sista). Att dra i en banas kant flyttar kanten den delar med sin granne, och hela banornas kolumn ändrar bredd tillsammans; håll ned Alternativ för att bara flytta banan du tar tag i
 Add a line that measures itself in the page's drawing scale	Lägg till en linje som mäter sig själv i sidans ritningsskala
 Add a self-measuring dimension line beside each selected wall (all walls if none are selected)	Lägg till en självmätande måttlinje vid varje markerad vägg (alla väggar om ingen är markerad)
@@ -1115,7 +1115,7 @@ Insert a new page	Infoga en ny sida
 Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture	Infoga en bildfil (PNG, JPG, GIF, BMP eller SVG) som en bild
 Insert a rectangle	Infoga en rektangel
 Insert a sticky note	Infoga en klisterlapp
-Insert a text box	Infoga en textruta
+Then drag on the page to draw the text box, or click once to place one of the usual size	Dra sedan på sidan för att rita textrutan, eller klicka en gång för att placera en i vanlig storlek
 Insert an SVG drawing as one editable shape made of outlines (recolor it, pull its corners with Edit Points), instead of a flat picture	Infoga en SVG-ritning som en redigerbar form av konturer (färga om den, dra i hörnen med Redigera punkter), i stället för en platt bild
 Insert an ellipse	Infoga en ellips
 Insert page	Infoga sida
@@ -1162,8 +1162,8 @@ One box per subnet with each device's address; routers sit where subnets meet; I
 One shape of the group is selected (click outside the group, or press Esc, to leave it)	En form i gruppen är markerad (klicka utanför gruppen, eller tryck Esc, för att lämna den)
 Open this calendar page's notes in the Calendar app, which shows the events and asks which calendar to add them to; nothing is added unless you confirm there	Öppna den här kalendersidans anteckningar i appen Kalender, som visar händelserna och frågar vilken kalender de ska läggas till i; inget läggs till om du inte bekräftar där
 Open this link	Öppna den här länken
-Opened the drawing in Preview — press ⌘P there to print	Ritningen öppnades i Förhandsvisning — tryck ⌘P där för att skriva ut
-Opens the pages, laid out like this, in Preview to print	Öppnar sidorna, uppställda så här, i Förhandsvisning för utskrift
+Opened the drawing in your PDF app — press ⌘P there to print	Ritningen öppnades i din PDF-app — tryck ⌘P där för att skriva ut
+Opens the pages, laid out like this, in your PDF app to print	Öppnar sidorna, uppställda så här, i din PDF-app för utskrift
 Page background color	Sidans bakgrundsfärg
 Paper size	Pappersstorlek
 Paste shapes, or a picture from the clipboard	Klistra in former, eller en bild från urklipp
@@ -1638,3 +1638,38 @@ Open Recent: remember the last 10 drawings I opened or saved = Senaste: kom ihå
 Clear the Open Recent list = Töm listan Senaste
 Open Recent: the last drawings you opened or saved = Senaste: de senaste ritningarna du öppnade eller sparade
 Pasted the text from the clipboard as a text box = Texten från urklipp klistrades in som en textruta
+Page number = Sidnummer
+File name = Filnamn
+Top left = Uppe till vänster
+Top center = Uppe i mitten
+Top right = Uppe till höger
+Bottom left = Nere till vänster
+Bottom center = Nere i mitten
+Bottom right = Nere till höger
+Number only (3) = Bara numret (3)
+Page 3 = Sida 3
+Page 3 of 8 = Sida 3 av 8
+Advanced = Avancerat
+Simple choices = Enkla val
+Type your own text and use more fields (page name, scale, Bates numbers) = Skriv egen text och använd fler fält (sidnamn, skala, Bates-nummer)
+Your text uses more than the simple choices. Clear it to use them again. = Din text använder mer än de enkla valen. Rensa den för att använda dem igen.
+Show the link buttons with page numbers = Visa länkknapparna med sidnummer
+Buttons that open another page read "Go to page 3" and "Back to ... (page 1)". Untick to leave the back buttons out. Also used when you export a PDF. = Knappar som öppnar en annan sida lyder "Go to page 3" och "Back to ... (page 1)". Avmarkera för att utelämna tillbaka-knapparna. Gäller också när du exporterar en PDF.
+Drag on the page to draw the text box, or click once to place one	Dra på sidan för att rita textrutan, eller klicka en gång för att placera en
+Number	Tal
+Currency	Valuta
+Yes or no	Ja eller nej
+Not a number	Inte ett tal
+Not a date (try 2026-11-09)	Inte ett datum (försök 2026-11-09)
+Booklet: two pages to a sheet	Häfte: två sidor per ark
+Lays the pages two to a side on sideways sheets, in the order that reads right once the sheets are printed on both sides (flip on the short edge), nested and folded. Fewer than a multiple of four pages leaves blanks at the end.	Lägger sidorna två och två på liggande ark, i den ordning som läses rätt när arken skrivs ut på båda sidor (vänd på kortsidan), läggs i varandra och viks. Färre sidor än ett multipel av fyra lämnar tomma sidor sist.
+Overlap	Överlappning
+How far each sheet reaches into the next, so the sheets can be glued or taped edge to edge	Hur långt varje ark sträcker sig in i nästa, så att arken kan limmas eller tejpas kant mot kant
+Mark as Final	Markera som slutgiltig
+Lock the drawing against changes made by accident: edits are not kept until you choose this again. There is no password, so it stops slips, not people	Lås ritningen mot ändringar som görs av misstag: ändringar sparas inte förrän du väljer detta igen. Det finns inget lösenord, så det stoppar misstag, inte människor
+Marked as final	Markerad som slutgiltig
+Marked as final: changes are not kept until you choose Mark as Final again	Markerad som slutgiltig: ändringar sparas inte förrän du väljer Markera som slutgiltig igen
+No longer marked as final: the drawing can be edited again	Inte längre markerad som slutgiltig: ritningen kan redigeras igen
+This drawing is marked as final, so it can't be changed. Review > Protect > Mark as Final turns that off	Den här ritningen är markerad som slutgiltig och kan inte ändras. Granska > Skydda > Markera som slutgiltig stänger av det
+This drawing is marked as final, so the change was not kept. Review > Protect > Mark as Final turns that off	Den här ritningen är markerad som slutgiltig, så ändringen sparades inte. Granska > Skydda > Markera som slutgiltig stänger av det
+Protect	Skydda

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The freehand (pencil) tool: drag to draw a line by hand. The stroke is tidied (extra points taken
 //! out, corners rounded off) and becomes an ordinary shape you can select, move, resize, recolor and
 //! save. Finish a stroke near where it began and it closes into a loop.

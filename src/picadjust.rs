@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Picture adjustments (Insert > Adjust): brightness, contrast, a recolor (black and white, sepia or inverted) and transparency for the selected picture.
 //! As with Crop Picture the change is made to the picture itself (a new picture replaces the old one), so every export and a saved Visio file show it, and
 //! Undo brings the old one back.

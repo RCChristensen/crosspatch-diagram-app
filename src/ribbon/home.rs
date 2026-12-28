@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The ribbon's the Home tab: clipboard, font, tools, shape styles, arrange and editing.
 
 use super::*;

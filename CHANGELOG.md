@@ -2,6 +2,40 @@
 
 (Crosspatch was called Diagram++ up to version 0.10.5 and DiagramCraft before 0.6.0; the older entries below keep the names of their day.)
 
+## 0.10.10 (2026-12-27)
+
+**Page numbers in two clicks.** Insert > Header & Footer now opens on simple choices: tick **Page number**, **Date** or **File name**, pick where each goes (top or bottom, left, center or right) and, for the page number, how it reads ("3", "Page 3" or "Page 3 of 8"), then Apply to every page. Everything the window could do before is behind the **Advanced** button: your own text in all six places, the other fields and Bates numbers. A header or footer with text of your own opens on Advanced, so nothing is hidden, and **Simple choices** takes you back whenever the text can be shown that way. Translated into all seven languages.
+
+**Header and footer text you can style.** The text is bigger by default (11 pt instead of 9) and a row under the choices sets its font, size, bold, italic and color; one look covers every place on every page, and it shows on screen, in PDF and print, in every picture export and in saved Visio files. Bigger text sits a little further from the page edge.
+
+**Printing and PDF: link buttons that work on paper.** A "Back to ..." button used to print as "? Back to ..." (the arrow has no glyph in a PDF) and nothing in a PDF can be clicked. When a drawing has such buttons, the Print window now shows **Show the link buttons with page numbers**: on, a back button reads "Back to Core (page 1)" and a box that opens another page gets a second line, "Go to page 3"; off, the back buttons are left out. Exporting a PDF uses the same choice. The drawing itself, SVG, draw.io and web page exports are not changed.
+
+**Text Box is drawn.** Insert > Text Box (and Home > Text) now work like Visio's: click the button, then drag on the page to draw the box where you want it, at the size you want, and type; a single click on the page still places one of the usual size. A thin blue frame shows the box while you drag. Before, the Insert button dropped a fixed-size box in the middle of the view.
+
+**Gantt bars you drag.** On a generated Gantt chart, dragging a bar now changes the task's dates: it snaps to whole days, keeps its row and its length, and the darker "how far along" part goes with it. A task that waits for it (an arrow from its end to the other's start) is pushed later when it would now start too early, using up any free time between them first; tasks never move earlier by themselves. The chart grows (more months, wider page) when a bar is pushed or dropped past its end, up to a year beyond it. One undo takes the whole move back. The chart's scale is saved with the drawing.
+
+**More of the text layout in Visio's own cells.** The space above and below paragraphs, the hanging indent, and a text block moved or turned apart from its shape are now written as Visio's own cells (`SpBefore`, `SpAfter`, `IndFirst`, `IndLeft`, `TxtPinX`, `TxtPinY`, `TxtAngle`), so Visio shows them; a file from Visio with those cells reads back into the same settings. Tab stops stay in the hidden cell only (Visio's cell names for them could not be checked without a Visio file that uses them).
+
+**Shape data with types.** Each field of a shape's data can now be Text (as before), Number, Currency, Date or Yes or no, chosen in the small box beside the field name in the Format panel. A typed field is checked as you type (red when it does not fit), tidied when you leave it (a date becomes 2026-11-09, a currency 1200.00, yes/no Yes or No) and kept with the drawing and, in a hidden cell, in a saved Visio file (Visio shows the field as text).
+
+**Comments on the page.** A new comment with nothing selected now belongs to the page as a whole: its marker goes in the top-right corner, with the next ones stacked below, instead of the exact middle of the page where it landed on top of whatever shape was there. With a shape selected it still goes next to that shape.
+
+**Tell the test build from the installed app.** A development build (the one run while the program is being worked on) now says "Crosspatch - Test Build" in its window title and the title bar, names itself that in the menu bar, and has an orange band across the bottom of its Dock picture. The installed app is unchanged. The Dock's text label still reads the program's file name for a test build, because macOS fixes that when the program starts.
+
+**Booklet and poster printing.** The Print window has **Booklet: two pages to a sheet**: pages are put two to a sideways sheet in the order that reads right once the sheets are stacked and folded (with blank pages added to make whole sheets, four pages to a sheet of paper), in the PDF and on paper. For a poster, **Overlap** makes each tiled sheet reach into the next by the amount you choose, so the sheets can be taped or glued edge to edge; the page-break lines on screen show the overlap too.
+
+**Mark as Final.** Review > Protect > Mark as Final locks the drawing against changes made by accident: while it is on, an edit is taken back at once and the status bar says so, and undo and redo are turned off so they can't go back past the mark. Choose it again to edit. There is no password (anyone can turn it off), so it stops slips, not people; the mark is saved in the .diagram file and is not written to a .vsdx.
+
+**A copyright line in every source file.** Each `.rs` file and script now starts with "Copyright (c) 2026 Richard Christensen, MIT License" and `docs_check.sh` fails when a file is missing it, so the owner and the license stay with the code if a file is copied on its own.
+
+**Libraries and a full audit.** Libraries updated (`flate2` 1.2.0, `thiserror`, `zbus` and others); all 35 fuzz targets ran at full depth with no problem found; a tiled print of a huge page can no longer ask for millions of sheets (at most 40 by 40).
+
+**The check also checks the docs.** `./check.sh` now ends with `docs_check.sh`, which fails when the README or the test results still hold an old test count, version or number of fuzz targets, or the change log has no section for the current version.
+
+**Print says what it does.** Print makes a PDF and opens it in whatever app your Mac uses for PDFs (Adobe Acrobat, say), not always Preview, so the Print… button's hover text and the message after it now say "your PDF app".
+
+**Dark appearance: text that could not be read.** The body text of the Help & Privacy window, the device names in the Resilience Map and the descriptions on the template cards were a fixed dark gray, nearly invisible on the dark window; they now lighten in the dark appearance like the rest. A new test fails if any window text is given a very dark fixed gray again. The notes on what has been tried by hand (dragging shapes and drawing files onto the window, Open With, the default-app button) were brought up to date.
+
 ## 0.10.9 (2026-12-26)
 
 The release made from the final commit before the source is published.

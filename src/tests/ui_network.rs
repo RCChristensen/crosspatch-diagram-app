@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The network tools driven through the simulated window: the From Neighbors and From Config builders and what they draw, switch stacks,
 //! addresses under devices, a device's own page, the IP check and subnet windows, weak points, trace path, the right-click device tools and
 //! the cable list. (The general editing tests are in `ui.rs`, which also holds the example network `network_demo`; the harness is in `harness.rs`.)

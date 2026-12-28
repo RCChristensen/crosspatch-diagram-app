@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Insert > SVG as Shapes: an SVG drawing brought in as one editable shape made of outlines (not a flat picture), so its colors can be changed,
 //! its corners pulled (Home > Operations > Edit Points) and it exports as vectors.
 //!

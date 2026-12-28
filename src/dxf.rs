@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Export to AutoCAD's open DXF format (outlines, lines and text) so a drawing can be opened in AutoCAD,
 //! BricsCAD, LibreCAD, DraftSight and the like. (DWG, AutoCAD's own binary format, is closed and can't be
 //! written without a license from Autodesk; every CAD program opens DXF and can save it as DWG.)

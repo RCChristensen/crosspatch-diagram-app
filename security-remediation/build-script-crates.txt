@@ -7,6 +7,7 @@
 # `typeid`, `zmij`, `getrandom`, `nix`, `constant_time_eq`, `serde_json` build scripts only probe the compiler or write tables; the graphics and window
 # crates (`wgpu*`, `naga`, `glutin*`, `winit`, `khronos-egl`, `ash`, `wayland-sys`, `rfd`, `objc*`) probe for system libraries to link. None downloads anything.
 # A closer reading of each build script is still open (see AUDIT-RUNBOOK.md).
+# Added 2026-12-27: `sirocco` (a new, optional DEFLATE backend that `flate2` 1.2 lists in Cargo.lock; the app is built with the `miniz_oxide` and `zlib-rs` backends, so `sirocco` is never compiled into it: `cargo tree` does not show it). Its build script only runs `rustc --version` to set one compiler flag; it reads and writes no files and uses no network.
 ahash build-script
 ash build-script
 bytemuck_derive proc-macro
@@ -42,6 +43,7 @@ serde build-script
 serde_core build-script
 serde_derive proc-macro
 serde_json build-script
+sirocco build-script
 slotmap build-script
 thiserror build-script
 thiserror-impl proc-macro

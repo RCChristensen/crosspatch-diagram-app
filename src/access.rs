@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Alt text and an accessibility check: pictures that nothing describes, text too faint to read, text too small.
 
 use crate::app::*;

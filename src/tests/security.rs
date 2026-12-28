@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Tests for the security remediation, all on synthetic data (made-up names, addresses and marker words; nothing real).
 
 use crate::app::App;

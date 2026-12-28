@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The Shapes panel on the left: built-in categories, vendor folders, your own stencils and the Hidden folder.
 
 use super::*;

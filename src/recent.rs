@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Open Recent: the last few drawings you opened or saved, in File > Open Recent.
 //!
 //! The list is one small file in the app's own settings folder (`recent.json`, readable by this account only): just the

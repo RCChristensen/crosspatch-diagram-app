@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Tests of the chart wizards.
 
 use super::*;
@@ -286,4 +287,81 @@ fn the_directory_wizard_loads_a_file_and_builds_the_page() {
     h.app.run_wizard();
     assert_eq!(h.app.doc.pages.len(), before + 1, "{}", h.app.wizard.message);
     assert!(h.app.cur().name.starts_with("Directory ("));
+}
+
+/// Find a bar of a generated Gantt chart by its task name.
+fn bar(page: &Page, task: &str) -> Shape {
+    page.shapes.iter().find(|s| s.data.iter().any(|d| d.label == "Task" && d.value == task)).cloned().unwrap()
+}
+
+fn dates(page: &Page, task: &str) -> (String, String) {
+    let b = bar(page, task);
+    let get = |l: &str| b.data.iter().find(|d| d.label == l).map(|d| d.value.clone()).unwrap();
+    (get("Start"), get("End"))
+}
+
+#[test]
+fn dragging_a_gantt_bar_changes_its_dates_and_pushes_back_only_the_tasks_that_wait_for_it() {
+    let rows = table(&[
+        &["Design", "2026-03-01", "2026-03-05", "", "", "50", ""],
+        &["Build", "2026-03-08", "2026-03-20", "", "", "", "Design"],
+        &["Docs", "2026-03-06", "2026-03-08", "", "", "", "Design"],
+        &["Ship", "2026-03-21", "2026-03-22", "", "", "", "Build"],
+        &["Party", "2026-03-23", "2026-03-23", "", "", "", ""],
+    ]);
+    let mut doc = Document::blank();
+    let mut page = gantt_with(&mut doc, &rows, [Some(0), Some(1), Some(2), None, None, Some(5)], Some(6), "plan").unwrap();
+    let scale = page.generated.as_ref().unwrap().gantt.clone().expect("the page keeps its scale");
+    let day_w = scale.ppd;
+    let (design, party) = (bar(&page, "Design"), bar(&page, "Party"));
+    let progress_before = page.shapes.iter().find(|s| s.style.fill == Color32::from_rgba_unmultiplied(0, 0, 0, 90)).unwrap().center.x;
+    let row_y = design.center.y;
+    // Drag Design three days later and (carelessly) a row lower; a pixel or two off the day grid.
+    let id = design.id;
+    page.shape_mut(id).unwrap().center += vec2(3.0 * day_w + 0.4 * day_w, 30.0);
+    let said = reschedule(&mut page, &[id], &mut || doc.alloc_id()).expect("a Gantt chart page");
+    assert_eq!(dates(&page, "Design"), ("2026-03-04".into(), "2026-03-08".into()), "snapped to whole days, same length");
+    assert_eq!(bar(&page, "Design").center.y, row_y, "the bar stays in its row");
+    assert!((page.shapes.iter().find(|s| s.style.fill == Color32::from_rgba_unmultiplied(0, 0, 0, 90)).unwrap().center.x - progress_before - 3.0 * day_w).abs() < 0.5, "the progress shade moves with the bar");
+    // Build started 3 days after Design ended: now Design ends on 8 March, so Build has to start after it; it had 2 days of room (6 and 7 March), so it moves by 1 day.
+    assert_eq!(dates(&page, "Build"), ("2026-03-09".into(), "2026-03-21".into()));
+    // Ship waits for Build, which moved: it is pushed too, by the same amount.
+    assert_eq!(dates(&page, "Ship"), ("2026-03-22".into(), "2026-03-23".into()));
+    // Docs waits for Design, but it started (6 March) before Design even ended: it keeps that relation and moves 3 days.
+    assert_eq!(dates(&page, "Docs"), ("2026-03-09".into(), "2026-03-11".into()));
+    // Party waits for nothing: untouched.
+    assert_eq!(dates(&page, "Party"), dates(&gantt_with(&mut Document::blank(), &rows, [Some(0), Some(1), Some(2), None, None, Some(5)], Some(6), "plan").unwrap(), "Party"));
+    assert_eq!(bar(&page, "Party").center, party.center);
+    assert!(said.contains("Design") && said.contains("pushed back"), "{said}");
+    // Moving a task earlier leaves the others where they are.
+    let id = bar(&page, "Ship").id;
+    page.shape_mut(id).unwrap().center.x -= 5.0 * day_w;
+    reschedule(&mut page, &[id], &mut || doc.alloc_id()).unwrap();
+    assert_eq!(dates(&page, "Ship"), ("2026-03-17".into(), "2026-03-18".into()));
+    assert_eq!(dates(&page, "Build"), ("2026-03-09".into(), "2026-03-21".into()));
+    // Dropped far off the chart it stops a year past the end, and the chart grows to hold it (months, stripes and page); a page that is not a Gantt chart is left alone.
+    let (width_before, days_before) = (page.custom_size.unwrap().x, page.generated.as_ref().unwrap().gantt.as_ref().unwrap().days);
+    let headings_before = page.shapes.iter().filter(|s| s.size.y == 22.0 && s.lock.pos).count();
+    let id = bar(&page, "Party").id;
+    page.shape_mut(id).unwrap().center.x += 50_000.0;
+    reschedule(&mut page, &[id], &mut || doc.alloc_id()).unwrap();
+    let (s, e) = dates(&page, "Party");
+    assert!(s == e && s.starts_with("2027-"), "still a one-day milestone, a year or less past the end: {s} {e}");
+    assert!(page.custom_size.unwrap().x > width_before && page.generated.as_ref().unwrap().gantt.as_ref().unwrap().days > days_before, "the chart grew");
+    assert!(page.shapes.iter().filter(|s| s.size.y == 22.0 && s.lock.pos).count() > headings_before, "with more months across the top");
+    assert!(page.shapes.iter().all(|s| s.bounds().max.x <= page.custom_size.unwrap().x), "everything is still on the page");
+    page.generated = None;
+    assert!(reschedule(&mut page, &[id], &mut || doc.alloc_id()).is_none());
+}
+
+#[test]
+fn the_gantt_scale_is_saved_with_the_drawing() {
+    let rows = table(&[&["A", "2026-03-01", "2026-03-05"], &["B", "2026-03-06", "2026-03-09"]]);
+    let mut doc = Document::blank();
+    let page = gantt_with(&mut doc, &rows, [Some(0), Some(1), Some(2), None, None, None], None, "plan").unwrap();
+    doc.pages.push(page);
+    let json = serde_json::to_string(&doc).unwrap();
+    let back: Document = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.pages.last().unwrap().generated, doc.pages.last().unwrap().generated);
+    assert!(back.pages.last().unwrap().generated.as_ref().unwrap().gantt.is_some());
 }

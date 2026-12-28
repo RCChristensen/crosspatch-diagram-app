@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The drawing canvas: painting the page and handling mouse interaction.
 
 use crate::app::*;

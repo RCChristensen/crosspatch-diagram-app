@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! SVG export of a page, and PNG pictures rendered from it at any resolution.
 //!
 //! The SVG shows everything the app shows: color-by-data, hidden layers, line jumps,

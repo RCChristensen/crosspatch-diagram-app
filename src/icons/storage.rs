@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Built-in picture sets for storage networks and individual hosts: "SAN & Storage" (arrays, disk shelves, NAS, Fibre Channel switches, HBAs, volumes) and
 //! "Hosts & Servers" (rack, tower, blade, virtual and container hosts, and servers by the job they do).
 

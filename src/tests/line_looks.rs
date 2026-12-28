@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! How lines and ports look and behave on the page: the direct link between stacked devices, the box behind a line's text, the dot on a port, and which way a port
 //! on a long thin device lets a line leave. (The code they test is in `connpoints.rs`, `ops/edit.rs` and `model/`.)
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Runbook export: one page per device or server, as a PDF to print or hand over. Each page has the device's name, its details (every shape-data field), the
 //! lines that leave it with the neighbour, both port names and the link's own data, and, for servers, what it needs and what needs it.
 

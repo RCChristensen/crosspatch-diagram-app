@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The ribbon's the Data tab: generate views, external data, display data and reports.
 
 use super::*;

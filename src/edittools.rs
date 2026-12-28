@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Small editing tools:
 //!
 //! * **Select related**: from the selected shapes, their parents (the shapes that have a line to them), children (the shapes they have a line to), siblings

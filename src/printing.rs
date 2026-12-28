@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Print setup: paper, margins, scaling (fit to one sheet, or a percentage), tiling a large page
 //! across several sheets, and a preview of exactly what lands on each sheet.
 
@@ -20,11 +21,17 @@ pub struct PrintSetup {
     pub selection_only: bool,
     /// Fit each page onto this many sheets across and down (the biggest size that does it); used instead of `fit` and `percent`.
     pub sheets: Option<(usize, usize)>,
+    /// Keep the buttons that open another page, worded for paper ("Go to page 3"); off leaves the back buttons out.
+    pub links: bool,
+    /// Two pages to a sheet, in the order that makes a booklet when the sheets are printed on both sides and folded (the paper turns sideways).
+    pub booklet: bool,
+    /// When a page is tiled across several sheets: how far each sheet reaches into the next, in inches, so the sheets can be glued edge to edge.
+    pub overlap_in: f32,
 }
 
 impl Default for PrintSetup {
     fn default() -> Self {
-        PrintSetup { paper: PaperSize::Letter, margin_in: 0.5, fit: true, percent: 100.0, tile: false, labels: true, selection_only: false, sheets: None }
+        PrintSetup { paper: PaperSize::Letter, margin_in: 0.5, fit: true, percent: 100.0, tile: false, labels: true, selection_only: false, sheets: None, links: true, booklet: false, overlap_in: 0.0 }
     }
 }
 
@@ -40,7 +47,12 @@ pub struct Layout {
     pub area: (f32, f32),
     /// The page, in points, before scaling.
     pub page: (f32, f32),
+    /// How far a tiled sheet reaches into the next one, in points.
+    pub overlap: f32,
 }
+
+/// Most sheets in a row or a column of a tiled print: a very big page at a big scale would otherwise ask for millions of sheets (and a PDF to match).
+pub const MAX_TILES_ACROSS: usize = 40;
 
 pub fn layout(page_px: egui::Vec2, setup: &PrintSetup) -> Layout {
     let page = (page_px.x * 0.75, page_px.y * 0.75);
@@ -49,6 +61,9 @@ pub fn layout(page_px: egui::Vec2, setup: &PrintSetup) -> Layout {
     let (sw, sh) = if page.0 >= page.1 { (inches.y * 72.0, inches.x * 72.0) } else { (inches.x * 72.0, inches.y * 72.0) };
     let margin = (setup.margin_in * 72.0).clamp(0.0, sw.min(sh) / 3.0);
     let area = ((sw - 2.0 * margin).max(36.0), (sh - 2.0 * margin).max(36.0));
+    let overlap = if setup.tile && !setup.fit && setup.sheets.is_none() { (setup.overlap_in * 72.0).clamp(0.0, area.0.min(area.1) / 3.0) } else { 0.0 };
+    // Sheets needed to cover `len` points with sheets of `room` that each reach `overlap` into the next.
+    let needed = |len: f32, room: f32| if len <= room + 0.01 { 1 } else { 1 + ((len - room) / (room - overlap)).ceil() as usize };
     let (scale, cols, rows) = if let Some((c, r)) = setup.sheets {
         let (c, r) = (c.clamp(1, 20), r.clamp(1, 20));
         ((((c as f32) * area.0 / page.0).min((r as f32) * area.1 / page.1)).clamp(0.05, 8.0), c, r)
@@ -57,12 +72,12 @@ pub fn layout(page_px: egui::Vec2, setup: &PrintSetup) -> Layout {
     } else {
         let s = (setup.percent / 100.0).clamp(0.05, 8.0);
         if setup.tile {
-            (s, ((page.0 * s / area.0).ceil() as usize).max(1), ((page.1 * s / area.1).ceil() as usize).max(1))
+            (s, needed(page.0 * s, area.0).clamp(1, MAX_TILES_ACROSS), needed(page.1 * s, area.1).clamp(1, MAX_TILES_ACROSS))
         } else {
             (s, 1, 1)
         }
     };
-    Layout { scale, cols, rows, sheet: (sw, sh), margin, area, page }
+    Layout { scale, cols, rows, sheet: (sw, sh), margin, area, page, overlap }
 }
 
 impl Layout {
@@ -78,8 +93,8 @@ impl Layout {
             // One sheet: the page sits in the middle of the printable area.
             return (s, self.margin + (self.area.0 - self.page.0 * s) / 2.0, self.margin + (self.area.1 - self.page.1 * s) / 2.0);
         }
-        let x0 = col as f32 * self.area.0 / s;
-        let y0 = self.page.1 - row as f32 * self.area.1 / s - self.area.1 / s;
+        let x0 = col as f32 * (self.area.0 - self.overlap) / s;
+        let y0 = self.page.1 - row as f32 * (self.area.1 - self.overlap) / s - self.area.1 / s;
         (s, self.margin - x0 * s, self.margin - y0 * s)
     }
 }
@@ -102,12 +117,13 @@ pub fn draw_page_breaks(painter: &egui::Painter, view: &crate::render::View, pag
         painter.extend(egui::Shape::dashed_line(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom(), r.left_top()], stroke, 6.0, 4.0));
         return;
     }
+    let (stepx, stepy) = (aw - px(l.overlap), ah - px(l.overlap));
     for c in 1..l.cols {
-        let x = view.to_screen(pos2(c as f32 * aw, 0.0)).x;
+        let x = view.to_screen(pos2(c as f32 * stepx, 0.0)).x;
         painter.extend(egui::Shape::dashed_line(&[pos2(x, page_rect.min.y), pos2(x, page_rect.max.y)], stroke, 6.0, 4.0));
     }
     for r in 1..l.rows {
-        let y = view.to_screen(pos2(0.0, r as f32 * ah)).y;
+        let y = view.to_screen(pos2(0.0, r as f32 * stepy)).y;
         painter.extend(egui::Shape::dashed_line(&[pos2(page_rect.min.x, y), pos2(page_rect.max.x, y)], stroke, 6.0, 4.0));
     }
 }
@@ -121,7 +137,7 @@ impl App {
         self.print_ui = Some(PrintUi { tex: None });
     }
 
-    /// Make the PDF with the chosen setup and open it in Preview, which prints it.
+    /// Make the PDF with the chosen setup and open it in the PDF app, which prints it.
     pub fn print_now(&mut self) {
         self.stamp_title_blocks();
         // A uniquely named PDF that only this account can read; it is removed when the app starts and when it quits.
@@ -129,7 +145,7 @@ impl App {
             self.status = "Couldn't prepare printing: no private place to put the PDF".into();
             return;
         };
-        let mut doc = self.output_doc_foreground();
+        let mut doc = self.output_doc_foreground_for_paper();
         let sel = self.selection.clone();
         let selection_page = if self.print_setup.selection_only { selection_page(&doc.pages[self.page.min(doc.pages.len() - 1)], &sel) } else { None };
         if self.print_setup.selection_only && selection_page.is_none() {
@@ -143,7 +159,7 @@ impl App {
         match crate::pdf::write_print(&doc, &path, &self.print_setup) {
             Ok(()) => {
                 crate::macwin::open_file(&path);
-                self.status = "Opened the drawing in Preview \u{2014} press \u{2318}P there to print".into();
+                self.status = "Opened the drawing in your PDF app \u{2014} press \u{2318}P there to print".into();
             }
             Err(e) => self.status = format!("Couldn't prepare printing: {e}"),
         }
@@ -159,7 +175,7 @@ impl App {
         // A picture of the current page for the preview.
         let need_tex = self.print_ui.as_ref().is_some_and(|p| p.tex.as_ref().is_none_or(|t| t.0 != self.page));
         if need_tex {
-            let out = self.output_doc();
+            let out = self.output_doc_for_paper();
             if let Ok(img) = crate::export::render_page(&out.pages[self.page], &out.images, 0.5) {
                 let color = egui::ColorImage::from_rgba_unmultiplied([img.width() as usize, img.height() as usize], img.as_raw());
                 let tex = ctx.load_texture("print-preview", color, egui::TextureOptions::LINEAR);
@@ -172,6 +188,7 @@ impl App {
         let page_px = self.cur().size();
         let pages = self.doc.pages.len();
         let has_selection = !self.selection.is_empty();
+        let has_links = crate::pagelinks::has_link_buttons(&self.doc);
         if !has_selection {
             self.print_setup.selection_only = false;
         }
@@ -189,7 +206,9 @@ impl App {
                     ui.label(RichText::new(&*crate::locale::t("Margins")).strong());
                     ui.add(egui::Slider::new(&mut setup.margin_in, 0.0..=1.5).suffix(" in").fixed_decimals(2));
                     ui.add_space(4.0);
+                    ui.checkbox(&mut setup.booklet, &*crate::locale::t("Booklet: two pages to a sheet")).on_hover_text(&*crate::locale::t("Lays the pages two to a side on sideways sheets, in the order that reads right once the sheets are printed on both sides (flip on the short edge), nested and folded. Fewer than a multiple of four pages leaves blanks at the end."));
                     ui.label(RichText::new(&*crate::locale::t("Scale")).strong());
+                    ui.add_enabled_ui(!setup.booklet, |ui| {
                     let mut by_sheets = setup.sheets.is_some();
                     if ui.checkbox(&mut by_sheets, &*crate::locale::t("Fit each page to a number of sheets")).on_hover_text(&*crate::locale::t("The biggest size at which the page fills this many sheets across and down")).changed() {
                         setup.sheets = by_sheets.then_some((2, 1));
@@ -209,17 +228,27 @@ impl App {
                     ui.add_enabled_ui(!setup.fit && setup.sheets.is_none(), |ui| {
                         ui.add(egui::Slider::new(&mut setup.percent, 10.0..=400.0).suffix(" %").logarithmic(true));
                         ui.checkbox(&mut setup.tile, &*crate::locale::t("Tile a big page across several sheets"));
+                        ui.add_enabled(setup.tile, egui::Slider::new(&mut setup.overlap_in, 0.0..=1.0).suffix(" in").fixed_decimals(2).text(&*crate::locale::t("Overlap"))).on_hover_text(&*crate::locale::t("How far each sheet reaches into the next, so the sheets can be glued or taped edge to edge"));
+                    });
                     });
                     ui.checkbox(&mut setup.labels, &*crate::locale::t("Mark tiles (\"Sheet 1-2 of 6\")"));
                     ui.add_enabled(has_selection, egui::Checkbox::new(&mut setup.selection_only, &*crate::locale::t("Only the selected shapes"))).on_hover_text(&*crate::locale::t("Print just what is selected on this page, on a sheet cut to fit it"));
+                    if has_links {
+                        ui.checkbox(&mut setup.links, &*crate::locale::t("Show the link buttons with page numbers")).on_hover_text(&*crate::locale::t("Buttons that open another page read \"Go to page 3\" and \"Back to ... (page 1)\". Untick to leave the back buttons out. Also used when you export a PDF."));
+                    }
                     ui.add_space(6.0);
                     let l = layout(page_px, &setup);
+                    if setup.booklet {
+                        let n = crate::pdf::booklet_order(pages).len() / 2;
+                        ui.label(format!("Booklet: {pages} page{} on {n} sheet{} (print on both sides).", if pages == 1 { "" } else { "s" }, if n == 1 { "" } else { "s" }));
+                    } else {
                     ui.label(format!("This page: {} sheet{} at {:.0}%. {} page{} in the drawing.", l.sheets(), if l.sheets() == 1 { "" } else { "s" }, l.scale * 100.0, pages, if pages == 1 { "" } else { "s" }));
                     if !setup.fit && !setup.tile && (page_px.x * 0.75 * l.scale > l.area.0 + 1.0 || page_px.y * 0.75 * l.scale > l.area.1 + 1.0) {
                         ui.label(RichText::new(&*crate::locale::t("Bigger than one sheet: the edges are cut off. Turn on tiling to use several sheets.")).size(11.0).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
                     }
+                    }
                     ui.add_space(6.0);
-                    if ui.add(crate::app::primary_button(&*crate::locale::t("Print\u{2026}"))).on_hover_text(&*crate::locale::t("Opens the pages, laid out like this, in Preview to print")).clicked() {
+                    if ui.add(crate::app::primary_button(&*crate::locale::t("Print\u{2026}"))).on_hover_text(&*crate::locale::t("Opens the pages, laid out like this, in your PDF app to print")).clicked() {
                         print = true;
                     }
                 });
@@ -230,6 +259,11 @@ impl App {
                 });
             });
         });
+        if setup.links != self.print_setup.links
+            && let Some(p) = &mut self.print_ui
+        {
+            p.tex = None;
+        }
         self.print_setup = setup;
         if print {
             self.print_now();
@@ -328,6 +362,88 @@ mod tests {
         assert!((tx0 - t.margin).abs() < 0.01);
         let (_, tx1, _) = t.transform(0, 1);
         assert!((tx0 - tx1 - t.area.0).abs() < 0.01 * s.max(1.0) + 0.5);
+    }
+
+    #[test]
+    fn a_booklet_puts_the_pages_in_the_order_that_reads_right_when_folded() {
+        use crate::pdf::booklet_order;
+        // Eight pages: sheet 1 front 8|1, back 2|7; sheet 2 front 6|3, back 4|5 (counting from 1).
+        let one_based = |p: Option<usize>| p.map(|i| i + 1);
+        let sides: Vec<(Option<usize>, Option<usize>)> = booklet_order(8).into_iter().map(|(l, r)| (one_based(l), one_based(r))).collect();
+        assert_eq!(sides, vec![(Some(8), Some(1)), (Some(2), Some(7)), (Some(6), Some(3)), (Some(4), Some(5))]);
+        // Five pages are made up to eight with three blanks at the end.
+        let five: Vec<_> = booklet_order(5).into_iter().map(|(l, r)| (one_based(l), one_based(r))).collect();
+        assert_eq!(five, vec![(None, Some(1)), (Some(2), None), (None, Some(3)), (Some(4), Some(5))]);
+        // Every page appears exactly once, whatever the count.
+        for n in 1..=20 {
+            let mut seen: Vec<usize> = booklet_order(n).into_iter().flat_map(|(l, r)| [l, r]).flatten().collect();
+            seen.sort();
+            assert_eq!(seen, (0..n).collect::<Vec<_>>(), "{n} pages");
+            assert_eq!(booklet_order(n).len() % 2, 0, "whole sheets, both sides");
+        }
+        assert!(booklet_order(0).is_empty());
+    }
+
+    #[test]
+    fn a_booklet_pdf_has_one_sideways_sheet_side_per_pair_with_each_page_drawn_once() {
+        let mut doc = Document::blank();
+        for i in 0..4 {
+            let mut p = Page::new(format!("Page {}", i + 2));
+            p.shapes.push(Shape::new(100 + i, ShapeKind::Rectangle, pos2(200.0, 200.0)));
+            doc.pages.push(p);
+        }
+        // Five pages: two sheets, four sides.
+        let path = std::env::temp_dir().join("ds_print_booklet.pdf");
+        let setup = PrintSetup { booklet: true, ..Default::default() };
+        crate::pdf::write_print(&doc, &path, &setup).unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let text = String::from_utf8_lossy(&bytes).to_string();
+        assert!(text.contains("/Count 4"), "four sides");
+        assert_eq!(text.matches("/Subtype /Form").count(), 5, "each page is drawn once and placed by reference");
+        assert!(text.contains("/MediaBox [0 0 792.00 612.00]"), "Letter paper turned sideways");
+        let at = bytes.windows(9).rposition(|w| w == b"startxref").unwrap();
+        let off: usize = String::from_utf8_lossy(&bytes[at + 10..]).lines().next().unwrap().trim().parse().unwrap();
+        assert_eq!(&bytes[off..off + 4], b"xref");
+        // Without the setting the same drawing is one sheet per page.
+        crate::pdf::write_print(&doc, &path, &PrintSetup::default()).unwrap();
+        assert!(String::from_utf8_lossy(&std::fs::read(&path).unwrap()).contains("/Count 5"));
+    }
+
+    #[test]
+    fn a_huge_page_at_a_big_scale_asks_for_a_bounded_number_of_sheets() {
+        let huge = vec2(19200.0, 19200.0);
+        for overlap in [0.0, 1.0] {
+            let l = layout(huge, &PrintSetup { fit: false, percent: 800.0, tile: true, overlap_in: overlap, ..Default::default() });
+            assert!(l.cols <= MAX_TILES_ACROSS && l.rows <= MAX_TILES_ACROSS, "{} x {}", l.cols, l.rows);
+            assert!(l.sheets() >= 1);
+        }
+        let nan = layout(vec2(2400.0, 1600.0), &PrintSetup { fit: false, tile: true, overlap_in: f32::NAN, ..Default::default() });
+        assert!(nan.sheets() >= 1 && nan.sheets() <= MAX_TILES_ACROSS * MAX_TILES_ACROSS);
+    }
+
+    #[test]
+    fn overlapping_tiles_reach_into_the_next_sheet_and_still_cover_the_page() {
+        let big = vec2(2400.0, 1600.0);
+        let plain = layout(big, &PrintSetup { fit: false, percent: 100.0, tile: true, ..Default::default() });
+        let glued = layout(big, &PrintSetup { fit: false, percent: 100.0, tile: true, overlap_in: 0.5, ..Default::default() });
+        assert!(glued.sheets() >= plain.sheets(), "an overlap never needs fewer sheets");
+        assert_eq!(glued.overlap, 36.0);
+        // The last sheet in each direction reaches the far edge of the page, and neighbours share the overlap.
+        let page = glued.page;
+        let (_, tx0, _) = glued.transform(0, 0);
+        let (_, tx1, _) = glued.transform(0, 1);
+        assert!(((tx0 - tx1) / glued.scale - (glued.area.0 - glued.overlap) / glued.scale).abs() < 0.01, "sheets step by the area less the overlap");
+        let last_col = glued.cols - 1;
+        let (s, tx, _) = glued.transform(0, last_col);
+        let left_in_page = (glued.margin - tx) / s;
+        assert!(left_in_page + glued.area.0 / s >= page.0 - 0.01, "the last column reaches the page's right edge");
+        let last_row = glued.rows - 1;
+        let (_, _, ty) = glued.transform(last_row, 0);
+        let bottom_in_page = -((ty - glued.margin) / s);
+        assert!(bottom_in_page <= 0.01, "the last row reaches the page's bottom edge: {bottom_in_page}");
+        // No overlap unless tiling is on.
+        assert_eq!(layout(big, &PrintSetup { overlap_in: 0.5, ..Default::default() }).overlap, 0.0);
+        assert_eq!(layout(big, &PrintSetup { fit: false, tile: false, overlap_in: 0.5, ..Default::default() }).overlap, 0.0);
     }
 
     #[test]

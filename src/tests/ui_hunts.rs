@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The hunts that use the whole program the way a person might, looking for a window that keeps growing, one that does not fit the screen, a word broken across
 //! two rows, or a program that breaks: every command's window watched while it settles, windows poked with clicks, scrolls, pinches and keys, the ribbon
 //! clicked through, random use of the real drawing, and the language hunt. The longer ones are marked `#[ignore]` and run by hand (see `tests/mod.rs`).

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Containers that grow to fit, data graphics (shape data shown on the page) and
 //! spreadsheet links (CSV or Excel rows matched to shapes).
 

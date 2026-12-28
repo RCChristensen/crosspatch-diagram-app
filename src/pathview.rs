@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Trace Path > "Draw this path on a new page": a page with only the devices on the traced path, joined in order, with the
 //! hop-by-hop details of the Network Checks window written underneath. Drawing it again replaces the page of the same name.
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Background pages: a page can be marked as a background (a shared border, logo, header or title strip)
 //! and other pages can use it. It is drawn underneath each page that uses it, in the app and in every
 //! export and print, and it is saved in .vsdx as a real Visio background page. It can't be selected or

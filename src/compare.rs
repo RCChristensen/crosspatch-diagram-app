@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Compare two drawings: Review > Compare Drawings picks another file (any format that opens here) and lists what was added to
 //! this drawing, what was taken out of it and what changed, page by page. Shapes are matched by number when both files came from
 //! the same drawing, else by kind and label. Added and changed shapes are outlined on the page while the list is open. The other

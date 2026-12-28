@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The Format panel on the right: page settings, or the look and data of whatever is selected.
 
 use super::*;

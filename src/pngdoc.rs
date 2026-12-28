@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! An editable PNG: the whole drawing can ride inside an exported picture (in a text chunk of the PNG file, compressed and written as plain
 //! text), and opening that picture brings the drawing back. The picture still opens in every other program as an ordinary image.
 //!

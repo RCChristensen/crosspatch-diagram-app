@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Limit testing: extreme, odd and hostile values pushed through the features to find where things break. Every test here once
 //! found, or looks for, a real failure; the ones that found something say what in a comment.
 

@@ -2,8 +2,8 @@
 
 ## Reporting a problem
 
-Please report security problems privately, not in a public issue: on this repository's GitHub page, open the **Security** tab and
-choose **Report a vulnerability**. Only the maintainer sees the report.
+Please report security problems privately, not in a public issue: on this repository's GitHub page, open the **Security and quality** tab
+(called **Security** on some accounts) and choose **Report a vulnerability**. Only the maintainer sees the report.
 
 It helps to include:
 

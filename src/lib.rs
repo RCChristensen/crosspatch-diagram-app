@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Crosspatch: a diagram editor. The program itself is `src/main.rs`, which only calls [`run`]; everything else lives here so
 //! that the file readers can also be exercised by the fuzz targets in `fuzz/`.
 
@@ -24,6 +25,7 @@ mod fields;
 pub mod fuzzing;
 mod findlayers;
 mod datalink;
+mod datatypes;
 mod netdocs;
 mod linkedpic;
 mod masters;
@@ -152,6 +154,39 @@ mod xlsx;
 use eframe::egui;
 
 /// The program: the command-line diagnostics, or the window.
+/// The app's name where people see it (the window's title bar, the menu bar). A development build, the one run while the program is being worked
+/// on, says so, so that it is never mistaken for the installed app when both are open; the installed app (a release build) just says Crosspatch.
+#[cfg(debug_assertions)]
+pub fn app_title() -> &'static str {
+    "Crosspatch - Test Build"
+}
+
+#[cfg(not(debug_assertions))]
+pub fn app_title() -> &'static str {
+    "Crosspatch"
+}
+
+/// The picture the Dock shows while the program runs: the app's icon. A development build lays an orange band across the bottom of it, so the two
+/// are told apart in the Dock when both are open.
+pub fn dock_icon() -> egui::IconData {
+    #[allow(unused_mut)]
+    let mut icon = eframe::icon_data::from_png_bytes(include_bytes!("../installer/AppIcon-512.png")).expect("the app icon is a valid picture");
+    #[cfg(debug_assertions)]
+    {
+        let (w, h) = (icon.width as usize, icon.height as usize);
+        for y in (h * 78 / 100)..h {
+            for x in 0..w {
+                let px = &mut icon.rgba[(y * w + x) * 4..(y * w + x) * 4 + 4];
+                // Only where the icon itself is (its rounded corners and shadow stay as they were).
+                if px[3] > 0 {
+                    px[..3].copy_from_slice(&[0xF5, 0x9E, 0x0B]);
+                }
+            }
+        }
+    }
+    icon
+}
+
 pub fn run() -> eframe::Result {
     let args: Vec<String> = std::env::args().collect();
     // Export a drawing to PDF, PNG, SVG, a Visio or draw.io file and more from the command line, with no window.
@@ -274,10 +309,10 @@ pub fn run() -> eframe::Result {
 
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("Crosspatch")
+            .with_title(app_title())
             // The Dock shows this picture while the app runs; it is the very picture inside the app's own icon (installer/AppIcon.icns), so the Dock and
             // the Applications folder agree. (Without it the window library shows its own default icon in the Dock.)
-            .with_icon(std::sync::Arc::new(eframe::icon_data::from_png_bytes(include_bytes!("../installer/AppIcon-512.png")).expect("the app icon is a valid picture")))
+            .with_icon(std::sync::Arc::new(dock_icon()))
             .with_inner_size([1440.0, 900.0])
             .with_min_inner_size([900.0, 560.0]),
         // The window always opens at its normal size, in a normal window. eframe reads the window state saved
@@ -297,6 +332,8 @@ pub fn run() -> eframe::Result {
     }
     // So that a file Finder starts the app with is handed over in time (see `macwin::prepare_open_files`).
     macwin::prepare_open_files();
+    #[cfg(debug_assertions)]
+    macwin::name_the_process(app_title());
     eframe::run_native(
         "Crosspatch",
         options,

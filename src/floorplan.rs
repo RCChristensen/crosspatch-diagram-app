@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Floor-plan behavior: the **Wall tool** (drag to draw a wall that snaps to straight lines and to the ends of
 //! other walls), **doors and windows that snap into walls** (drop or drag one near a wall: it lines itself up
 //! with the wall and, for a door, swings to the side you dropped it on), **Room Areas** (writes each room's

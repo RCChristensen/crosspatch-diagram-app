@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Trace Path: the main path between two devices and the other paths that share no line with it, by the fewest lines, the spanning tree,
 //! the routing tables or one VLAN.
 

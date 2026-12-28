@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! End-to-end tests that drive the real app with simulated mouse and keyboard input
 //! (no window needed): selecting, moving, resizing, rotating, connecting, text editing,
 //! undo, delete, tabs and the close prompt, plus file features. (The harness is in `harness.rs`; the long hunts are in `ui_hunts.rs`;
@@ -213,6 +214,25 @@ fn find_replace_layers_and_comments() {
     h.frame();
     h.click(h.screen(c.pos));
     assert!(h.app.feat.comments_open, "clicking a comment marker opens comments");
+}
+
+#[test]
+fn a_comment_with_nothing_selected_belongs_to_the_page_and_does_not_sit_on_a_shape() {
+    let mut h = Harness::new();
+    h.app.selection.clear();
+    let size = h.app.cur().size();
+    h.app.add_comment();
+    h.app.add_comment();
+    let (a, b) = (h.app.cur().comments[0].pos, h.app.cur().comments[1].pos);
+    assert!(a.x > size.x / 2.0 && a.y < 100.0, "the top-right corner, not the middle of the page: {a:?}");
+    assert_eq!(a.x, b.x, "the next one is in the same column");
+    assert!(b.y >= a.y + 50.0, "and a row lower, so the two markers do not overlap");
+    assert!(a.x + 150.0 <= size.x, "the note it becomes in a saved Visio file stays on the page");
+    // With a shape selected it still goes next to that shape.
+    h.app.selection = vec![Sel::Shape(FULFILLS)];
+    h.app.add_comment();
+    let next_to = h.app.cur().comments[2].pos;
+    assert!((next_to - h.shape(FULFILLS).bounds().right_top()).length() < 20.0);
 }
 
 #[test]
@@ -629,6 +649,97 @@ fn the_text_tool_places_one_box_then_goes_back_to_the_pointer() {
     // A second click on empty page does not make another box.
     h.click(h.screen(pos2(1000.0, 400.0)));
     assert_eq!(h.app.cur().shapes.len(), before + 1);
+}
+
+#[test]
+fn the_test_build_says_so_and_has_its_own_dock_picture() {
+    // Tests are development builds: the name carries "Test Build" and the Dock icon has the orange band (a release build has neither).
+    assert_eq!(crate::app_title(), "Crosspatch - Test Build");
+    let icon = crate::dock_icon();
+    let plain = eframe::icon_data::from_png_bytes(include_bytes!("../../installer/AppIcon-512.png")).unwrap();
+    assert_eq!((icon.width, icon.height), (plain.width, plain.height));
+    assert_ne!(icon.rgba, plain.rgba, "the test build's picture differs");
+    let (w, h) = (icon.width as usize, icon.height as usize);
+    let at = |img: &[u8], x: usize, y: usize| [img[(y * w + x) * 4], img[(y * w + x) * 4 + 1], img[(y * w + x) * 4 + 2]];
+    assert_eq!(at(&icon.rgba, w / 2, h - 1 - h / 12), [0xF5, 0x9E, 0x0B], "orange band near the bottom");
+    assert_eq!(at(&icon.rgba, w / 2, h / 4), at(&plain.rgba, w / 2, h / 4), "the top of the icon is untouched");
+}
+
+#[test]
+fn dragging_a_bar_with_the_mouse_on_a_gantt_chart_reschedules_it() {
+    let mut h = Harness::new();
+    let rows: Vec<Vec<String>> = [["Plan", "2026-03-02", "2026-03-06", ""], ["Build", "2026-03-09", "2026-03-20", "Plan"]].iter().map(|r| r.iter().map(|c| c.to_string()).collect()).collect();
+    let page = crate::wizards::gantt_with(&mut h.app.doc, &rows, [Some(0), Some(1), Some(2), None, None, None], Some(3), "plan").unwrap();
+    h.app.doc.pages.push(page);
+    h.app.switch_page(1);
+    h.frame();
+    let plan = h.app.cur().shapes.iter().find(|s| s.data.iter().any(|d| d.label == "Task" && d.value == "Plan")).unwrap().clone();
+    let ppd = h.app.cur().generated.as_ref().unwrap().gantt.as_ref().unwrap().ppd;
+    let from = h.screen(plan.center);
+    h.app.undo.clear();
+    h.drag(from, h.screen(plan.center + vec2(6.0 * ppd, 0.0)));
+    let after = |h: &Harness, t: &str| {
+        let b = h.app.cur().shapes.iter().find(|s| s.data.iter().any(|d| d.label == "Task" && d.value == t)).unwrap();
+        (b.data.iter().find(|d| d.label == "Start").unwrap().value.clone(), b.data.iter().find(|d| d.label == "End").unwrap().value.clone())
+    };
+    assert_eq!(after(&h, "Plan"), ("2026-03-08".to_string(), "2026-03-12".to_string()));
+    assert_eq!(after(&h, "Build").0, "2026-03-13", "Build waits for Plan and is pushed back");
+    assert!(h.app.status.contains("pushed back"), "{}", h.app.status);
+    // One undo takes the whole move back, dates included.
+    h.app.do_undo();
+    assert_eq!(after(&h, "Plan").0, "2026-03-02");
+    assert_eq!(after(&h, "Build").0, "2026-03-09");
+}
+
+#[test]
+fn a_drawing_marked_as_final_keeps_no_change_until_it_is_turned_off() {
+    let mut h = Harness::new();
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 700.0)), h.screen(pos2(1140.0, 760.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    let shapes = h.app.cur().shapes.len();
+    let steps = h.app.undo.len();
+    h.app.toggle_final();
+    h.frame();
+    assert!(h.app.doc.info.marked_final);
+    // Drawing another box is taken back at the end of the frame.
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 500.0)), h.screen(pos2(1140.0, 560.0)));
+    assert_eq!(h.app.cur().shapes.len(), shapes, "the new box was not kept");
+    assert!(h.app.status.contains("marked as final"), "{}", h.app.status);
+    // Undo cannot go back past the mark either.
+    h.app.do_undo();
+    assert!(h.app.doc.info.marked_final);
+    assert_eq!(h.app.cur().shapes.len(), shapes);
+    assert!(h.app.undo.len() <= steps + 1);
+    // The mark is saved with the drawing.
+    let json = serde_json::to_string(&h.app.doc).unwrap();
+    assert!(json.contains("marked_final"));
+    // Turned off, editing works again, and one undo takes the change back.
+    h.app.toggle_final();
+    h.frame();
+    assert!(!h.app.doc.info.marked_final);
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 500.0)), h.screen(pos2(1140.0, 560.0)));
+    assert_eq!(h.app.cur().shapes.len(), shapes + 1);
+}
+
+#[test]
+fn the_text_tool_draws_a_box_where_it_is_dragged_and_is_ready_for_typing() {
+    let mut h = Harness::new();
+    let before = h.app.cur().shapes.len();
+    h.app.tool = Tool::Text;
+    let (a, b) = (h.screen(pos2(900.0, 700.0)), h.screen(pos2(1140.0, 760.0)));
+    h.drag(a, b);
+    assert_eq!(h.app.cur().shapes.len(), before + 1, "one text box");
+    let s = h.app.cur().shapes.last().unwrap();
+    assert_eq!(s.kind, ShapeKind::Text);
+    assert!((s.size.x - 240.0).abs() < 2.0 && (s.size.y - 60.0).abs() < 2.0, "it is the size that was dragged: {:?}", s.size);
+    assert!(h.app.editing.is_some(), "ready for typing");
+    assert_eq!(h.app.tool, Tool::Pointer, "then it's the pointer again");
+    h.type_text("Notes");
+    h.key(Key::Escape, Modifiers::NONE);
+    assert_eq!(h.app.cur().shapes.last().unwrap().text, "Notes");
 }
 
 #[test]

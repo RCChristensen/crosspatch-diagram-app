@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Document model: pages, shapes, connectors and their geometry (in page units, 96 per inch).
 
 use eframe::egui::{Color32, Pos2, Rect, Vec2, pos2, vec2};

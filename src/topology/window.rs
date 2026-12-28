@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The From Neighbors / From Config window, its settings, and putting a config on the devices that are already drawn.
 
 use super::*;

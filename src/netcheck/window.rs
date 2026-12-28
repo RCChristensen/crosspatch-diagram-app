@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The Network Checks window and the marks it draws on the page (outlines, colored lines, the traced path).
 
 use super::*;

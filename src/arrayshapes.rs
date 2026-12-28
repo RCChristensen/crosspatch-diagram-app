@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Array: copy the selected shapes (and the lines between them) into a grid of rows and columns, with the gap you choose between the copies, in one step.
 
 use crate::app::*;

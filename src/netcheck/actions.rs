@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! What the Network tab buttons and the right-click entries do to the app: run a check, open its window, select around a device.
 
 use super::*;

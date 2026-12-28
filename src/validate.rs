@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Diagram rules: rules of your own that Check Diagram tests the page against, such as "every decision has
 //! at least two lines out", "every switch has an IP address", "no shape stands alone" or "no two shapes
 //! have the same label". Problems are listed (click one to select the shape) and outlined in red on the page.

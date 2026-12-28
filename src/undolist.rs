@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The undo list: every step that can be taken back, in words, with a click to go back to just before any of them, and "Back to Saved" to return to the
 //! drawing as it was when it was last saved or opened.
 //!

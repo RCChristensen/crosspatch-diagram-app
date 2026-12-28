@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Read pasted `show running-config` output (IOS, IOS-XE, NX-OS, ASA) for the topology builder:
 //! interface names, descriptions, addresses and masks, VLANs, trunk / access mode and port-channel
 //! membership, from one device or several pasted together. Links between devices are worked out

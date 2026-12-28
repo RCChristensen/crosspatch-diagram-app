@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Built-in shape sets for engineering drawings: **Electrical** (resistor, capacitor, inductor, sources, ground,
 //! switch, lamp, diode, LED, fuse, transformer, meters, motor), **Process & Instrumentation** (valves, pumps,
 //! tanks, heat exchanger, instrument bubble, filter), **HVAC** (fan, air handler, damper, VAV box, diffuser, coils,

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Compare Tabs: keep the planned design, the as-built drawing and the current (actual) network each in its own tab, then make a **new tab**
 //! that shows the difference. It is not only for networks: a shape is the same shape when it has the same hostname or, failing that, the same
 //! first line of label, and a line is the same line when it joins the same two shapes with the same end labels (ports, for a network),

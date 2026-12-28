@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Language and spelling. Every message in the program is written in US English, which is the default and needs no translation. A language or a
 //! spelling is one text file in this folder (`en-US.txt`, `en-GB.txt`) that lists what differs, plus one line in [`Locale::ALL`]: nothing else in the
 //! program changes. Text goes through [`t`] on its way to the screen: the ribbon (tabs, buttons, groups and menu items), window titles and the status bar

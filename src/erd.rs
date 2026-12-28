@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Entity-relationship diagram from a database: Data > Generate View > ERD from a database file. Each table of a SQLite file becomes a box that lists its
 //! columns, and each foreign key (`REFERENCES other_table`) becomes a line with a crow's foot at the table that holds the key and two bars at the
 //! table it points to. The file is only read, with the same reader as Link Data (size-limited, no SQL is run).

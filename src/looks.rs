@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Rounded corners for any straight-sided shape, and galleries of looks for containers and callouts.
 
 use crate::app::*;

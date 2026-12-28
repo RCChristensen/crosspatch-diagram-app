@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Lifecycle and planning, worked out from the shape data of a drawing:
 //!
 //! * **Status overlays**: a coloured ring on every device by its **lifecycle** (the earliest of its End of Support, End of Life, EoS or EoL dates: red once past,

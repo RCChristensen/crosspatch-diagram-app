@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Right-click > Device tools > Network devices > Add routing table (and, in the same window, Add VLAN table): paste a layer-3 device's `show ip route` and keep its routes in the device's data (a
 //! "Routing table" field), one short line per route. The path features can then follow what the router would really do. Only the routes
 //! are read and kept (prefix, how it was learned, next hop, exit interface); nothing else in the paste is stored.

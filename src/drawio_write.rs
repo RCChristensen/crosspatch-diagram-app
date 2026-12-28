@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Writing draw.io / diagrams.net files (.drawio): every page becomes a diagram, shapes become
 //! vertex cells with draw.io styles (colors, fonts, gradients, rotation...), devices keep their data as
 //! custom properties, lines become edge cells glued to their shapes (with their bends, arrows, port

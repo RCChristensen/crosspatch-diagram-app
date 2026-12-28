@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Schedules worked out from the drawing, for cabling and rack work:
 //!
 //! * **Cable schedule**: every line between two shapes, with both ends' devices and ports, the cable's type, speed and length (from the line's own data), and

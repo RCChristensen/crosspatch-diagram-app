@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Vector PDF export of every page (shapes, connectors, text, pictures).
 
 use crate::model::*;
@@ -520,6 +521,9 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         .collect();
     let mut image_ids: BTreeMap<String, usize> = BTreeMap::new();
     let mut kids = Vec::new();
+    // For a booklet: each drawing page as a form (with its own resources) and its size in points, laid two to a sheet once all are drawn.
+    let mut forms: Vec<(usize, (f32, f32))> = Vec::new();
+    let booklet = print.is_some_and(|s| s.booklet);
 
     for page in &doc.pages {
         let size = page.size();
@@ -740,7 +744,7 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
                 }
             }
         }
-        let content = w.stream("", cv.out.as_bytes());
+        let content = if booklet { 0 } else { w.stream("", cv.out.as_bytes()) };
         let mut res = format!("<< /Font << /F1 {} 0 R /F2 {} 0 R /F3 {} 0 R /F4 {} 0 R /F5 {} 0 R >>", fonts[0], fonts[1], fonts[2], fonts[3], fonts[4]);
         if !used_images.is_empty() {
             res.push_str(" /XObject <<");
@@ -758,6 +762,12 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             res.push_str(" >>");
         }
         res.push_str(" >>");
+        if booklet {
+            let (pw, ph) = (size.x * 0.75, size.y * 0.75);
+            let form = w.stream(&format!("/Type /XObject /Subtype /Form /BBox [0 0 {pw:.2} {ph:.2}] /Resources {res}"), cv.out.as_bytes());
+            forms.push((form, (pw, ph)));
+            continue;
+        }
         match print {
             None => {
                 let page_id = w.add(format!("<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 {:.2} {:.2}] /Resources {res} /Contents {content} 0 R >>", size.x * 0.75, size.y * 0.75).into_bytes());
@@ -782,6 +792,10 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         }
     }
 
+    if let (true, Some(setup)) = (booklet, print) {
+        impose_booklet(&mut w, pages_id, &forms, setup, &mut kids);
+    }
+
     let kid_refs: Vec<String> = kids.iter().map(|k| format!("{k} 0 R")).collect();
     w.set(pages_id, format!("<< /Type /Pages /Kids [{}] /Count {} >>", kid_refs.join(" "), kids.len()).into_bytes());
     w.set(catalog, format!("<< /Type /Catalog /Pages {pages_id} 0 R >>").into_bytes());
@@ -803,6 +817,42 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
     let _ = write!(x, "trailer\n<< /Size {} /Root {catalog} 0 R /Info {info} 0 R >>\nstartxref\n{xref}\n%%EOF\n", w.objects.len() + 1);
     out.extend_from_slice(x.as_bytes());
     std::fs::write(path, out).map_err(|e| e.to_string())
+}
+
+/// The order the pages go on the sides of the sheets of a booklet: pairs (left, right) of page numbers counting from 0, `None` for a blank page.
+/// The pages are made up to a multiple of four with blanks at the end. Sheet 1's front holds the last page and the first, its back the second and the
+/// last but one, and so on in towards the middle; printed on both sides, folded and nested, the pages read in order.
+pub fn booklet_order(pages: usize) -> Vec<(Option<usize>, Option<usize>)> {
+    let total = pages.div_ceil(4) * 4;
+    let page = |i: usize| (i < pages).then_some(i);
+    let mut sides = Vec::new();
+    for sheet in 0..total / 4 {
+        sides.push((page(total - 1 - 2 * sheet), page(2 * sheet)));
+        sides.push((page(2 * sheet + 1), page(total - 2 - 2 * sheet)));
+    }
+    sides
+}
+
+/// Lay the drawing pages two to a side on sheets of sideways paper, in booklet order.
+fn impose_booklet(w: &mut Writer, pages_id: usize, forms: &[(usize, (f32, f32))], setup: &crate::printing::PrintSetup, kids: &mut Vec<usize>) {
+    let inches = setup.paper.inches();
+    let (sw, sh) = (inches.x.max(inches.y) * 72.0, inches.x.min(inches.y) * 72.0);
+    let m = (setup.margin_in * 72.0).clamp(0.0, sh / 4.0);
+    let (aw, ah) = ((sw / 2.0 - 2.0 * m).max(36.0), (sh - 2.0 * m).max(36.0));
+    for (left, right) in booklet_order(forms.len()) {
+        let mut content = String::new();
+        let mut used = String::new();
+        for (slot, idx) in [(0usize, left), (1, right)] {
+            let Some(i) = idx else { continue };
+            let (form, (pw, ph)) = forms[i];
+            let s = (aw / pw).min(ah / ph).clamp(0.05, 4.0);
+            let (tx, ty) = (slot as f32 * sw / 2.0 + m + (aw - pw * s) / 2.0, m + (ah - ph * s) / 2.0);
+            let _ = writeln!(content, "q {s:.5} 0 0 {s:.5} {tx:.2} {ty:.2} cm /Pg{i} Do Q");
+            let _ = write!(used, " /Pg{i} {form} 0 R");
+        }
+        let c = w.stream("", content.as_bytes());
+        kids.push(w.add(format!("<< /Type /Page /Parent {pages_id} 0 R /MediaBox [0 0 {sw:.2} {sh:.2}] /Resources << /XObject <<{used} >> >> /Contents {c} 0 R >>").into_bytes()));
+    }
 }
 
 #[cfg(test)]

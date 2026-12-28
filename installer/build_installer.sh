@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 # Builds the Crosspatch installer: a locked release build, wrapped as Crosspatch.app, packed into
 # dist/Crosspatch-<version>.dmg (the version comes from Cargo.toml), plus a release manifest next to it.
 #

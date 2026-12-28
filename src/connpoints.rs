@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Connection points of your own: right-click a shape > Add connection point here, then draw lines
 //! to it like any other attach point. Right-click a point you added to remove it.
 

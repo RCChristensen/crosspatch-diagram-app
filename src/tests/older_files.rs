@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Visio drawings saved by the earlier versions of this program (it was called Diagram++, and DiagramCraft before that) still read the same: the hidden notes
 //! it left in them under its old names are still understood, while the files it writes now carry the new name.
 

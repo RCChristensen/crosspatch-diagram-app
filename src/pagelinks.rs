@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Links between pages: a shape (say a distribution switch on the top-level diagram) opens another
 //! page (everything downstream of it), and that page has a button that leads straight back.
 //! In a saved Visio file these are ordinary Visio hyperlinks to a page.
@@ -6,6 +7,56 @@ use crate::app::*;
 use crate::render::View;
 use crate::model::*;
 use eframe::egui::{self, Color32, Painter, Pos2, Stroke, pos2, vec2};
+
+/// The look of the buttons the program makes for moving between pages (light blue, bold).
+const BUTTON_FILL: Color32 = Color32::from_rgb(0xE3, 0xEE, 0xFB);
+
+/// A "Back to ..." button, the way back from a page that was opened from another.
+pub fn is_back_button(s: &Shape) -> bool {
+    s.page_link.is_some() && s.text.starts_with("\u{2190} Back to ")
+}
+
+/// A box the program made that opens another page (the area and VLAN overviews): a bold light-blue rounded box with no data.
+pub fn is_forward_button(s: &Shape) -> bool {
+    s.page_link.is_some() && !is_back_button(s) && s.kind == ShapeKind::RoundedRect && s.data.is_empty() && s.style.bold && s.style.fill == BUTTON_FILL
+}
+
+/// Whether the drawing has any such buttons (the Print window shows its choice only then).
+pub fn has_link_buttons(doc: &Document) -> bool {
+    doc.pages.iter().any(|p| p.shapes.iter().any(|s| is_back_button(s) || is_forward_button(s)))
+}
+
+/// The link buttons as they go onto paper or into a PDF, where nothing can be clicked and an arrow can not be printed.
+/// `numbers` is each page's number as printed (`None` for a background page, which has none).
+/// Kept: a back button reads "Back to Core (page 1)" and a box that opens a page gets a second line, "Go to page 3".
+/// Not kept: the back buttons are left out, and the boxes keep only their own label.
+pub fn paper_links(doc: &mut Document, numbers: &[Option<usize>], keep: bool) {
+    let number_of = |name: &str| doc.pages.iter().position(|p| p.name == name).and_then(|i| numbers.get(i).copied().flatten());
+    let targets: Vec<Vec<Option<usize>>> = doc.pages.iter().map(|p| p.shapes.iter().map(|s| s.page_link.as_deref().and_then(number_of)).collect()).collect();
+    for (page, nums) in doc.pages.iter_mut().zip(targets) {
+        if !keep {
+            let gone: Vec<u64> = page.shapes.iter().filter(|s| is_back_button(s)).map(|s| s.id).collect();
+            if !gone.is_empty() {
+                page.shapes.retain(|s| !gone.contains(&s.id));
+                page.connectors.retain(|c| !c.from.glued_shape().is_some_and(|x| gone.contains(&x)) && !c.to.glued_shape().is_some_and(|x| gone.contains(&x)));
+            }
+            continue;
+        }
+        for (s, n) in page.shapes.iter_mut().zip(nums) {
+            if is_back_button(s) {
+                let name = s.page_link.clone().unwrap_or_default();
+                s.text = match n {
+                    Some(n) => format!("Back to {name} (page {n})"),
+                    None => format!("Back to {name}"),
+                };
+            } else if is_forward_button(s)
+                && let Some(n) = n
+            {
+                s.text = format!("{}\nGo to page {n}", s.text);
+            }
+        }
+    }
+}
 
 /// Where a link marker sits on a shape, on screen: the page arrow first, the web/SSH one next to it.
 fn badge_center(view: &View, s: &Shape, url: bool) -> Pos2 {
@@ -662,3 +713,95 @@ mod scheme_tests {
     }
 }
 
+#[cfg(test)]
+mod paper_tests {
+    use super::*;
+
+    /// Three pages: Top (page 1) holds a box that opens Oslo (page 2); Oslo has the way back; Backdrop is a background page with no number.
+    fn linked() -> (Document, Vec<Option<usize>>) {
+        let mut app = App::with_ctx(&egui::Context::default(), None, vec![], false);
+        app.doc.pages[0].name = "Top".into();
+        app.doc.pages.push(Page::new("Oslo".into()));
+        app.doc.pages.push(Page::new("Backdrop".into()));
+        app.doc.pages[2].is_background = true;
+        let id = app.doc.alloc_id();
+        let mut b = Shape::new(id, ShapeKind::RoundedRect, pos2(200.0, 100.0));
+        b.text = "To: Oslo".into();
+        b.style.bold = true;
+        b.style.fill = BUTTON_FILL;
+        b.page_link = Some("Oslo".into());
+        app.doc.pages[0].shapes.push(b);
+        // An ordinary shape that happens to open a page is content, never a button.
+        let id = app.doc.alloc_id();
+        let mut sw = Shape::new(id, ShapeKind::Rectangle, pos2(400.0, 100.0));
+        sw.text = "Core switch".into();
+        sw.page_link = Some("Oslo".into());
+        app.doc.pages[0].shapes.push(sw);
+        app.ensure_back_link(1, 0);
+        (app.doc.clone(), vec![Some(1), Some(2), None])
+    }
+
+    fn texts(doc: &Document, page: usize) -> Vec<String> {
+        doc.pages[page].shapes.iter().map(|s| s.text.clone()).collect()
+    }
+
+    #[test]
+    fn link_buttons_are_found_and_ordinary_linked_shapes_are_not() {
+        let (doc, _) = linked();
+        assert!(has_link_buttons(&doc));
+        assert!(doc.pages[0].shapes.iter().filter(|s| is_forward_button(s)).count() == 1, "only the box the program made");
+        assert!(doc.pages[1].shapes.iter().any(is_back_button));
+        let mut plain = doc.clone();
+        for p in &mut plain.pages {
+            p.shapes.retain(|s| !is_back_button(s) && !is_forward_button(s));
+        }
+        assert!(!has_link_buttons(&plain), "a drawing with only linked shapes shows no choice");
+    }
+
+    #[test]
+    fn on_paper_the_buttons_say_which_page_to_turn_to_and_no_arrow_is_left() {
+        let (mut doc, numbers) = linked();
+        paper_links(&mut doc, &numbers, true);
+        assert!(texts(&doc, 0).contains(&"To: Oslo\nGo to page 2".to_string()));
+        assert!(texts(&doc, 0).contains(&"Core switch".to_string()), "ordinary shapes keep their text");
+        assert_eq!(texts(&doc, 1), vec!["Back to Top (page 1)".to_string()]);
+        assert!(doc.pages.iter().all(|p| p.shapes.iter().all(|s| !s.text.contains('\u{2190}'))));
+    }
+
+    #[test]
+    fn a_target_without_a_page_number_gets_no_number() {
+        let (mut doc, mut numbers) = linked();
+        numbers[0] = None;
+        paper_links(&mut doc, &numbers, true);
+        assert_eq!(texts(&doc, 1), vec!["Back to Top".to_string()]);
+    }
+
+    #[test]
+    fn turned_off_the_back_buttons_go_and_the_boxes_keep_only_their_label() {
+        let (mut doc, numbers) = linked();
+        paper_links(&mut doc, &numbers, false);
+        assert!(texts(&doc, 1).is_empty(), "the back button is left out");
+        assert!(texts(&doc, 0).contains(&"To: Oslo".to_string()), "the box stays, without the page line");
+    }
+
+    #[test]
+    fn the_print_window_shows_the_choice_only_when_the_drawing_has_link_buttons() {
+        let mut h = crate::tests::ui::Harness::new();
+        h.frame();
+        h.app.print();
+        h.frame();
+        assert!(h.find_text("Show the link buttons with page numbers").is_none());
+        let (doc, _) = linked();
+        h.app.doc = doc;
+        h.frame();
+        h.frame();
+        assert!(h.find_text("Show the link buttons with page numbers").is_some());
+        // Printing and exporting a PDF use the choice.
+        h.app.print_setup.links = false;
+        assert!(h.app.output_doc_foreground_for_paper().pages[1].shapes.is_empty());
+        h.app.print_setup.links = true;
+        let out = h.app.output_doc_foreground_for_paper();
+        assert_eq!(out.pages.len(), 2, "the background page is not a page of its own");
+        assert_eq!(out.pages[1].shapes[0].text, "Back to Top (page 1)");
+    }
+}

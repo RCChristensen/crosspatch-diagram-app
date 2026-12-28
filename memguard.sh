@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 # Run a command, and stop it if the program it starts grows past a memory limit.
 #   ./memguard.sh <limit in MB> <command...>        e.g.  ./memguard.sh 4000 cargo test
 # It watches only the test programs (never the Crosspatch app you may have open) and kills them if together they hold more

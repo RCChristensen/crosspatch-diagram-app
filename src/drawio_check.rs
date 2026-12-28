@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A check that every draw.io file Crosspatch writes meets what draw.io needs: it is well-formed XML
 //! with an `mxfile` > `diagram` > `mxGraphModel` > `root` structure, cells `0` and `1` in place, unique ids,
 //! every parent / source / target pointing at a real cell, proper geometry on every shape and line,

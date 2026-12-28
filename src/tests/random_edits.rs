@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A "monkey" test: thousands of random editing steps (adding, deleting, copying, grouping, aligning, scaling, turning, joining lines, setting dependencies,
 //! undo and redo...) on a drawing that uses the newest features, with a check after every step that nothing is broken (every number is a real number, no line
 //! points at something that is gone) and every few steps a save to every file format and a drawing to a picture. It looks for crashes and for damage no

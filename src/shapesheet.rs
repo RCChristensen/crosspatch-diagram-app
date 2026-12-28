@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! ShapeSheet: formula-driven shapes. Any shape can have formulas for its width, height, position, angle,
 //! text, font size, line weight, colors, or any of its data fields; a formula is worked out again whenever
 //! anything it uses changes. Right-click a shape > ShapeSheet...

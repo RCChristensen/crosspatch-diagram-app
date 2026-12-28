@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Your own stencils ("My Shapes"): imported Visio stencils (.vssx) and icon pictures,
 //! saved under Application Support so they're there next time the app starts.
 

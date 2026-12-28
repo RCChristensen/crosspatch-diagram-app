@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Sizing and layout for a selection: Make Same Width / Height / Size, Fit to Text, Auto-size to Text,
 //! Lock Aspect Ratio (in the shape; the resize handles honor it), and layout styles that place the selected
 //! shapes by how their lines connect them: tree (down or right), radial, circle and grid.

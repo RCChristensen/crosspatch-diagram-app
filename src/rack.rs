@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Rack elevations: a rack is a container with a number of rack units (U), drawn with a numbered ruler
 //! (U1 at the bottom). Equipment with a "U height" snaps into whole U slots, remembers its "U position",
 //! and the rack report lists what is in every U.

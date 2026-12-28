@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Built-in picture sets for services and tools: cloud, wireless and IoT, security, WAN, voice and video, project and timeline.
 
 use super::*;

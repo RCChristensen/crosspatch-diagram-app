@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The tests that look across the whole program, one file for each area (the small tests of one piece of code sit next to that code, in a `mod tests` at the
 //! bottom of its file, or in a `tests.rs` beside it for the bigger pieces). Run one area with `cargo test tests::<area>` (through `./memguard.sh`, as
 //! `./check.sh` does), for example `cargo test tests::ui`.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 use super::*;
 
 const CDP: &str = "core-sw1#show cdp neighbors

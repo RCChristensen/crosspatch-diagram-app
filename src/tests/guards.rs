@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Every way a file can come into the program runs its reader under the panic guard, so a damaged file gives a message and never ends the program
 //! (found by the 2026-12-22 audit: stencil import, Link Data, the database diagram, the infrastructure readers and the picture and EMF decoders
 //! had no guard, while File > Open did). The tests force a panic inside the guard (`limits::force_reader_panics`) and check what each way in does.

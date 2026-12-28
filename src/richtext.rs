@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Rich text in labels: bold, italic, underline, strike-through, typewriter lettering, color and size on
 //! any part of a label, plus bullets and line spacing for the whole label. Each shape keeps one `CharStyle`
 //! per character of its text. Editing keeps them lined up (characters typed take the look of the one before

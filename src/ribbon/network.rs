@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The ribbon's the Network tab: topology, analysis, planning and comparing, views, links and colors, reports.
 
 use super::*;

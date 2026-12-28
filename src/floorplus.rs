@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Smarter floor plans, on top of the wall tool in `floorplan`:
 //!
 //! * **Clean Wall Corners**: where two walls meet end to end, each is lengthened by half a wall's thickness so the corner is solid, not notched.

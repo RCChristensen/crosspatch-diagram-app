@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Plain geometry used for lines: routing between two points, distances, line jumps and path helpers.
 
 use super::*;

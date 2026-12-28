@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Several drawings open at once, each in its own tab (like PDF tabs in Acrobat).
 //!
 //! The active drawing lives in the `App` fields; the others are parked as `DocTab`s and

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The Text Layout window: columns, a hanging indent, tab stops and the text block (move and turn the label apart from its shape) of the selected shapes. The
 //! layout itself, shared by the screen, the picture exports and the PDF, is in `richtext`.
 

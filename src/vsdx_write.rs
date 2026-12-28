@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Writing Visio .vsdx drawings.
 //!
 //! Every shape is written with its own geometry (formulas relative to Width/Height so it
@@ -209,11 +210,23 @@ fn text_sections_for(out: &mut String, st: &Style, shape: Option<&Shape>, runs: 
             let _ = write!(out, "<Cell N=\"SpLine\" V=\"{}\"/>", n(-crate::richtext::spacing(s)));
         }
         let left = s.indent.min(crate::richtext::MAX_INDENT) as f32 * crate::richtext::INDENT_PX / PX_PER_INCH;
+        // The hanging indent (the lines after the first start this many steps in) and the space above and below each paragraph, in Visio's own cells.
+        // (The exact settings are also kept in a hidden cell, so reopening the file here brings back exactly what was set.)
+        let hang_in = s.hang.min(crate::richtext::MAX_INDENT) as f32 * crate::richtext::INDENT_PX / PX_PER_INCH;
+        for (name, px) in [("SpBefore", s.space_before), ("SpAfter", s.space_after)] {
+            let px = crate::richtext::clean_para(px);
+            if px > 0.0 {
+                let _ = write!(out, "<Cell N=\"{name}\" V=\"{}\" U=\"PT\"/>", n(px / PX_PER_INCH));
+            }
+        }
         if s.bullets && !s.numbered {
             let hang = 14.0 / PX_PER_INCH;
             let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/><Cell N=\"IndFirst\" V=\"{}\"/><Cell N=\"Bullet\" V=\"1\"/><Cell N=\"BulletStr\" V=\"{}\"/>", n(left + hang), n(-hang), crate::richtext::bullet_char(s.bullet_style));
-        } else if left > 0.0 {
-            let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/>", n(left));
+        } else if left > 0.0 || hang_in > 0.0 {
+            let _ = write!(out, "<Cell N=\"IndLeft\" V=\"{}\"/>", n(left + hang_in));
+            if hang_in > 0.0 {
+                let _ = write!(out, "<Cell N=\"IndFirst\" V=\"{}\"/>", n(-hang_in));
+            }
         }
     }
     out.push_str("</Row></Section>");
@@ -345,7 +358,7 @@ impl PageExtras {
 
 /// A plain rectangle with optional text, tagged so Crosspatch skips it when it reads the file back.
 #[allow(clippy::too_many_arguments)] // a plain list of numbers and flags that belong together only in this one call; grouping them into a struct would only move the same list elsewhere
-fn generated_shape(out: &mut String, next: &mut u32, page_h_in: f32, name: &str, r: Rect, fill: Option<Color32>, line: Option<Color32>, text: &str, size_pt: f32, left: bool) {
+fn generated_shape(out: &mut String, next: &mut u32, page_h_in: f32, name: &str, r: Rect, fill: Option<Color32>, line: Option<Color32>, text: &str, size_pt: f32, left: bool, look: Option<&crate::fields::HfStyle>) {
     let vid = *next;
     *next += 1;
     let (w, h) = (r.width() / PX_PER_INCH, r.height() / PX_PER_INCH);
@@ -361,6 +374,10 @@ fn generated_shape(out: &mut String, next: &mut u32, page_h_in: f32, name: &str,
         align: if left { HAlign::Left } else { HAlign::Center },
         shadow: false,
         ..Style::default()
+    };
+    let st = match look {
+        Some(l) => Style { font: l.font, bold: l.bold, italic: l.italic, text_color: l.color, ..st },
+        None => st,
     };
     let _ = write!(out, "<Shape ID=\"{vid}\" NameU=\"{0}.{vid}\" Name=\"{0}.{vid}\" Type=\"Shape\" LineStyle=\"0\" FillStyle=\"0\" TextStyle=\"0\">", esc(name));
     xform_cells(out, cx, cy, w, h, 0.0, false, false);
@@ -379,20 +396,21 @@ fn write_extras_shapes(out: &mut String, next: &mut u32, page: &Page, fctx: &cra
     let ph = page.size().y / PX_PER_INCH;
     // Header and footer: plain text shapes (the settings themselves travel in the page's hidden cell).
     for (at, a, text) in crate::fields::hf_items(&page.header_footer, fctx, page.size()) {
-        let w = text.chars().count() as f32 * 5.4 + 14.0;
+        let hs = &page.header_footer.style;
+        let w = text.chars().count() as f32 * 0.6 * hs.size_pt() + 14.0;
         let min_x = match a {
             HAlign::Left => at.x,
             HAlign::Center => at.x - w / 2.0,
             HAlign::Right => at.x - w,
         };
-        generated_shape(out, next, ph, "Header or footer", Rect::from_min_size(pos2(min_x, at.y - 8.0), vec2(w, 16.0)), None, None, &text, 9.0, a == HAlign::Left);
+        generated_shape(out, next, ph, "Header or footer", Rect::from_min_size(pos2(min_x, at.y - hs.size_pt() * 0.9), vec2(w, hs.size_pt() * 1.8)), None, None, &text, hs.size_pt(), a == HAlign::Left, Some(hs));
     }
     if let (Some(tb), Some(r)) = (page.title_block.as_ref(), crate::netdocs::title_rect(page)) {
         let text: Vec<String> = crate::netdocs::title_rows(tb, page).into_iter().filter(|(_, v)| !v.trim().is_empty()).map(|(k, v)| format!("{k}: {v}")).collect();
-        generated_shape(out, next, ph, "Title block", r, Some(Color32::WHITE), Some(Color32::from_gray(60)), &text.join("\n"), 9.0, true);
+        generated_shape(out, next, ph, "Title block", r, Some(Color32::WHITE), Some(Color32::from_gray(60)), &text.join("\n"), 9.0, true, None);
     }
     if let Some(r) = crate::netdocs::legend_rect(page) {
-        generated_shape(out, next, ph, "Legend", r, Some(Color32::WHITE), Some(Color32::from_gray(150)), "Legend", 8.0, true);
+        generated_shape(out, next, ph, "Legend", r, Some(Color32::WHITE), Some(Color32::from_gray(150)), "Legend", 8.0, true, None);
         for (i, item) in crate::netdocs::legend_items(page).iter().enumerate() {
             let y = r.min.y + 24.0 + i as f32 * 18.0 + 9.0;
             let (swatch, label, line) = match item {
@@ -400,20 +418,20 @@ fn write_extras_shapes(out: &mut String, next: &mut u32, page: &Page, fctx: &cra
                 crate::netdocs::LegendItem::Rule(rule) => (rule.color, format!("{} = {}", rule.field, rule.equals), Some(Color32::from_gray(90))),
             };
             let sw = Rect::from_center_size(pos2(r.min.x + 31.0, y), vec2(42.0, if line.is_some() { 11.0 } else { 3.0 }));
-            generated_shape(out, next, ph, "Legend swatch", sw, Some(swatch), line, "", 8.0, false);
+            generated_shape(out, next, ph, "Legend swatch", sw, Some(swatch), line, "", 8.0, false, None);
             let lb = Rect::from_min_size(pos2(r.min.x + 58.0, y - 8.0), vec2(r.width() - 62.0, 16.0));
-            generated_shape(out, next, ph, "Legend entry", lb, None, None, &label, 8.0, true);
+            generated_shape(out, next, ph, "Legend entry", lb, None, None, &label, 8.0, true, None);
         }
     }
     for rack in page.shapes.iter().filter(|s| crate::rack::rack_units(s).is_some()) {
         for t in crate::rack::ticks(rack) {
-            generated_shape(out, next, ph, "Rack unit", t.ruler, None, None, &t.n.to_string(), 8.0, false);
+            generated_shape(out, next, ph, "Rack unit", t.ruler, None, None, &t.n.to_string(), 8.0, false, None);
         }
     }
     for c in &page.comments {
         let who = if c.author.is_empty() { String::new() } else { format!("{}: ", c.author) };
         let note = Rect::from_min_size(c.pos, vec2(150.0, 44.0));
-        generated_shape(out, next, ph, "Comment", note, Some(Color32::from_rgb(0xFF, 0xF3, 0xB0)), Some(Color32::from_gray(150)), &format!("{who}{}{}", c.text, if c.resolved { " (resolved)" } else { "" }), 8.0, true);
+        generated_shape(out, next, ph, "Comment", note, Some(Color32::from_rgb(0xFF, 0xF3, 0xB0)), Some(Color32::from_gray(150)), &format!("{who}{}{}", c.text, if c.resolved { " (resolved)" } else { "" }), 8.0, true, None);
     }
 }
 
@@ -555,6 +573,17 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
             cell(&mut out, "TxtHeight", "0.28");
             cell_f(&mut out, "TxtLocPinX", w / 2.0, "TxtWidth*0.5");
             cell_f(&mut out, "TxtLocPinY", 0.14, "TxtHeight*0.5");
+        } else if let Some(b) = s.block.map(TextBlock::sane).filter(|b| !b.is_none()) {
+            // A text block moved or turned apart from its shape: Visio's own text-block cells (the shape's middle, moved by dx and dy, turned by the angle).
+            cell(&mut out, "TxtPinX", n(w / 2.0 + b.dx / PX_PER_INCH));
+            cell(&mut out, "TxtPinY", n(h / 2.0 - b.dy / PX_PER_INCH));
+            cell_f(&mut out, "TxtWidth", w, "Width*1");
+            cell_f(&mut out, "TxtHeight", h, "Height*1");
+            cell_f(&mut out, "TxtLocPinX", w / 2.0, "TxtWidth*0.5");
+            cell_f(&mut out, "TxtLocPinY", h / 2.0, "TxtHeight*0.5");
+            if b.angle != 0.0 {
+                cell(&mut out, "TxtAngle", n(-b.angle.to_radians()));
+            }
         }
         let kind = serde_json::to_string(&s.kind).unwrap_or_default();
         let kind = kind.trim_matches('"');
@@ -585,10 +614,11 @@ fn write_page(doc: &Document, page: &Page, media: &mut Media, fctx: &crate::fiel
         let ds_font = if s.style.font != 0 { format!("<Row N=\"dsFont\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(crate::fonts::entry(s.style.font).name)) } else { String::new() };
         let ds_fx = if crate::effects::any(&s.style) { format!("<Row N=\"dsEffects\"><Cell N=\"Value\" V=\"{},{},{},{},{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.style.glow, s.style.soft_edge, s.style.bevel, s.style.depth, u8::from(s.style.reflection)) } else { String::new() };
         let ds_text = if crate::fields::has_fields(&s.text) { format!("<Row N=\"dsText\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&s.text)) } else { String::new() };
+        let ds_types = if s.data_types.is_empty() { String::new() } else { format!("<Row N=\"dsDataTypes\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&crate::datatypes::to_cell(&s.data_types))) };
         let ds_round = if s.round > 0.5 { format!("<Row N=\"dsRound\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", s.round) } else { String::new() };
         let ds_master = s.master.as_ref().and_then(|m| serde_json::to_string(&(&m.stencil, &m.item)).ok()).map(|j| format!("<Row N=\"dsMaster\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default();
         let ds_layout = if !s.tabs.is_empty() || s.columns > 0 || s.hang > 0 || s.block.is_some() || s.space_before > 0.0 || s.space_after > 0.0 { serde_json::to_string(&(&s.tabs, s.columns, s.hang, s.block, crate::richtext::clean_para(s.space_before), crate::richtext::clean_para(s.space_after))).map(|j| format!("<Row N=\"dsLayout\"><Cell N=\"Value\" V=\"{}\" U=\"STR\"/><Cell N=\"Prompt\" V=\"\"/></Row>", esc(&j))).unwrap_or_default() } else { String::new() };
-        let _ = write!(out, "<Section N=\"User\"><Row N=\"dsKind\"><Cell N=\"Value\" V=\"{kind}\" U=\"STR\" F=\"&quot;{kind}&quot;\"/><Cell N=\"Prompt\" V=\"\"/></Row>{base_fill}{ds_text}{ds_rich}{ds_layout}{ds_round}{ds_master}{ds_formulas}{ds_flags}{ds_font}{ds_fx}{ds_pattern}{ds_points}{ds_point_names}</Section>");
+        let _ = write!(out, "<Section N=\"User\"><Row N=\"dsKind\"><Cell N=\"Value\" V=\"{kind}\" U=\"STR\" F=\"&quot;{kind}&quot;\"/><Cell N=\"Prompt\" V=\"\"/></Row>{base_fill}{ds_text}{ds_rich}{ds_layout}{ds_types}{ds_round}{ds_master}{ds_formulas}{ds_flags}{ds_font}{ds_fx}{ds_pattern}{ds_points}{ds_point_names}</Section>");
         if !s.data.is_empty() {
             // Shape data -> Visio "Property" rows (row names must be plain identifiers).
             out.push_str("<Section N=\"Property\">");

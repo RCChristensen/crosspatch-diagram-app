@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Reshaping lines through the simulated window: dragging a stretch or the body of a line, a bend added while drawing, straight and right-angle
 //! lines, the narrow step back, attaching a line to another side of its device, and custom line paths that survive a Visio save. (How lines and
 //! ports look is in `line_looks.rs`; the harness is in `harness.rs`.)

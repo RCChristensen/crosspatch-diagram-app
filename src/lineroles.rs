@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Line roles for sequence diagrams and BPMN: one click gives the selected lines the look their role has (a sequence message is a solid line with a filled
 //! arrow, a return is dashed with an open one; a BPMN message flow is dashed with a small circle at its start and an open arrow, an association is dotted),
 //! and "Add Message" draws a level message between two selected lifelines at the next free height, glued to each lifeline's side so it stays level when

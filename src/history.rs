@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Version history: every time a drawing is saved (and whenever you ask) a copy is kept on this Mac.
 //! You can look at what changed since any version, restore it into the drawing you're in
 //! (undoable, and the current state is kept first), or open it as a separate drawing.

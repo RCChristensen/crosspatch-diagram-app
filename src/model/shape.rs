@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The shape itself: its look, label, data, links, rich text, locks, layers and comments, and what it can answer about its own geometry.
 
 use super::*;
@@ -92,6 +93,9 @@ pub struct Shape {
     /// ShapeSheet formulas by cell name ("Width", "Fill", "Data.Free"...): worked out again whenever anything they use changes.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub formulas: std::collections::BTreeMap<String, String>,
+    /// The type of some of the shape's data fields, by field name (a field not listed is text).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub data_types: std::collections::BTreeMap<String, crate::datatypes::DataType>,
     /// Resizing keeps the width-to-height proportions.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub keep_ratio: bool,
@@ -338,6 +342,7 @@ impl Shape {
             indent: 0,
             line_spacing: 0.0,
             formulas: Default::default(),
+            data_types: Default::default(),
             keep_ratio: false,
             autosize: false,
             adjust: None,

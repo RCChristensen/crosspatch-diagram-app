@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Number Shapes: number the selected shapes in reading order (top row first, each row left to right) as 1, 2, 3 or A, B, C or a, b, c, with a prefix and a
 //! first number you choose ("SW-", from 1: SW-1, SW-2...). The number goes in a "Number" shape data field and, if you want, in front of the label.
 //! Used for labeling network devices, floor-plan rooms and anything else that needs a running number.

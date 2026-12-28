@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Joining configs to the topology: devices, then the links their interfaces imply.
 
 use super::*;

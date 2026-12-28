@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Renaming one of your own stencils (right-click a stencil in the Shapes panel > Rename stencil). A stencil is known by its name everywhere: in the folder that
 //! holds it, in the file it is saved in, and in the link that a shape dropped from it keeps to its master. So a rename changes all of them: the panel and the
 //! folder at once, the shapes of the open drawing that were dropped from it, and the saved copy, which is written again under the new name in the background

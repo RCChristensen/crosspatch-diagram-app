@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Reading draw.io / diagrams.net files (.drawio, or .xml exported from the app).
 //!
 //! A file holds one or more diagrams; each is either plain XML or compressed

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Spell check of shape text using the macOS spelling dictionary.
 
 use crate::app::*;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Mouse handling: starting, carrying out and finishing a drag, drops, and connecting.
 
 use super::*;
@@ -62,6 +63,8 @@ pub(super) fn handle_mouse(app: &mut App, ui: &Ui, resp: &Response, view: &View,
         let own_point = hover.and_then(|id| app.cur().shape(id).filter(|s| !s.lock.pos).and_then(|s| s.custom_point_near(start, 6.0 / view.zoom)).map(|i| (id, i)));
         app.drag = match app.tool {
             Tool::Shape => Drag::Draw { kind: Some(app.draw_kind), start },
+            // The Text tool draws the text box where it is dragged (a plain click places one of the usual size).
+            Tool::Text => Drag::Draw { kind: Some(ShapeKind::Text), start },
             Tool::Line => Drag::Draw { kind: None, start },
             Tool::Freehand => Drag::Freehand { points: vec![start] },
             Tool::Arc => Drag::Arc { start },
@@ -699,6 +702,16 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool, s
             if !moved {
                 app.undo.pop();
             } else {
+                // On a generated Gantt chart a bar dropped on the page is turned into dates, and the tasks waiting for it follow.
+                let ids: Vec<u64> = orig.iter().map(|(id, _)| *id).collect();
+                if app.cur().generated.as_ref().is_some_and(|g| g.kind == "gantt") {
+                    let mut page = app.cur().clone();
+                    let said = crate::wizards::reschedule(&mut page, &ids, &mut || app.doc.alloc_id());
+                    if let Some(said) = said {
+                        *app.cur_mut() = page;
+                        app.status = said;
+                    }
+                }
                 app.fit_containers();
                 // Equipment dropped in a rack drops into whole rack units; doors and windows snap into walls.
                 app.snap_to_racks();
@@ -828,6 +841,11 @@ pub(super) fn finish_drag(app: &mut App, p: Pos2, view: &View, additive: bool, s
                         s.center = r.center();
                         s.size = r.size().max(vec2(6.0, 6.0));
                         s.text.clear();
+                    }
+                    // A text box drawn with the Text tool is ready for typing, and then it's the pointer again.
+                    if k == ShapeKind::Text && app.tool == Tool::Text {
+                        app.start_edit(Sel::Shape(id), None);
+                        app.tool = Tool::Pointer;
                     }
                 }
                 None => {

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Starter templates: File > From Template opens a small gallery. Each one makes a new drawing that
 //! is ready to edit: a tiered network diagram, rack elevations, a floor plan with a drawing scale, or
 //! the starter flowchart.
@@ -659,7 +660,7 @@ fn template_card(ui: &mut egui::Ui, card_w: f32, t: Template, name: &str, about:
             ui.vertical(|ui| {
                 ui.set_width((card_w - 110.0).max(200.0));
                 ui.label(RichText::new(&*crate::locale::t(name)).strong().size(14.0));
-                ui.label(RichText::new(&*crate::locale::t(about)).size(11.5).color(Color32::from_gray(80)));
+                ui.label(RichText::new(&*crate::locale::t(about)).size(11.5).color(crate::appearance::gray(80)));
                 if t == Template::Calendar {
                     // Which month: this one unless changed here.
                     let (mut y, mut m) = calendar_month.unwrap_or_else(|| {

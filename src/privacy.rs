@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! What the app keeps on this Mac, and a way to switch each kind off or delete it all: recovery copies of unsaved work and
 //! saved versions (Version History). (Drawings and exports you save yourself are yours and are never touched here.) Also
 //! the printing folder, which is emptied when the app starts and when it quits. Everything the app writes here is
@@ -208,7 +209,7 @@ pub fn new_print_file() -> std::io::Result<PathBuf> {
 }
 
 /// A new, empty, uniquely named file with this extension in the temporary folder the app clears when it starts and quits,
-/// readable by this account only. Used for what is handed to another program (Preview, Calendar).
+/// readable by this account only. Used for what is handed to another program (your PDF app, Calendar).
 pub fn new_private_temp(prefix: &str, ext: &str) -> std::io::Result<PathBuf> {
     let dir = print_dir();
     create_private_dir(&dir)?;

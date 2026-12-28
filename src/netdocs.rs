@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Network documentation helpers: port labels and link data, link type styles with a legend,
 //! color by data, cable/inventory reports and a title block.
 

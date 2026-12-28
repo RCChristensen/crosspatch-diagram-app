@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Turning an old binary Visio file (see `vss_read`) into Crosspatch stencil items and pages.
 
 use crate::model::*;

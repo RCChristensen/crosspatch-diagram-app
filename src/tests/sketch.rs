@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The hand-drawn (sketch) look: a view setting that only changes how shapes and lines are drawn on screen.
 
 use super::harness::Harness;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A built-in "Generic icons" stencil: plain, flat pictures of the things that turn up on network
 //! and infrastructure drawings (cloud, internet, people, computers, phones, printers, servers,
 //! storage, security, buildings...). They are ordinary shapes: resize, recolor (the main color is

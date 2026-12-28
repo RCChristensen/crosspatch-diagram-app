@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 # Checks, without changing anything or using the network, whether this Mac is ready to make a signed and notarized installer:  installer/signing_check.sh
 # It says what is ready, what is missing and what to do about it. The installer script (build_installer.sh) does the signing and notarizing itself once
 # SIGN_IDENTITY and NOTARY_PROFILE are given; see the comments at the top of that script.

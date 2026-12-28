@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Files: new, open, save, export, stencils and pictures' textures.
 
 use super::*;
@@ -228,7 +229,7 @@ impl App {
                 self.export_png_to(p);
                 return;
             }
-            4 => crate::pdf::write(&self.output_doc_foreground(), &p),
+            4 => crate::pdf::write(&self.output_doc_foreground_for_paper(), &p),
             5..=7 => {
                 self.export_image_as(p, [image::ImageFormat::Jpeg, image::ImageFormat::Gif, image::ImageFormat::Tiff][idx - 5]);
                 return;

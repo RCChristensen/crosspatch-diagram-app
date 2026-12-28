@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! What is under the pointer: handles, connection points, glue spots and the hit test.
 
 use super::*;

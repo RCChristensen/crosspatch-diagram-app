@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Command search ("tell me what you want to do"): press Cmd-K (or the magnifier in the top bar), type a few words, and run the ribbon command that matches.
 //!
 //! The list below names the commands people reach for; each runs the same thing the ribbon button runs. A command that needs something selected or

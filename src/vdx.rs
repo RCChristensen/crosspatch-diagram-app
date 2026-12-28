@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Visio XML 2003 (.vdx / .vsx / .vtx): translated into an in-memory .vsdx package and read
 //! with the normal Visio reader, so masters, styles, pictures and connections all carry over.
 

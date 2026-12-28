@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A small renderer for Windows Enhanced Metafiles (EMF), the picture format most vendor
 //! Visio stencils use. It draws the GDI records (paths, polygons, curves, pens, brushes,
 //! clipping and embedded bitmaps) with tiny-skia. Text records and EMF+ comments are skipped;

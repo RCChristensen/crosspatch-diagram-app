@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! How the window looks and how it is read: the light and dark appearance (View tab, Cmd-K, or the Light / Dark / System button at the bottom right),
 //! the colors the window's own drawing uses in each, and the names and keyboard outline that hand-drawn buttons give a screen reader. The drawing's own
 //! colors (the page, the shapes) never change with the appearance.
@@ -31,7 +32,11 @@ pub fn a11y_button(ui: &egui::Ui, resp: &egui::Response, label: &str, selected: 
 
 /// A gray for the window's own drawing: the number as written in the light appearance, turned over (dark becomes light) in the dark one.
 pub fn gray(n: u8) -> Color32 {
-    if is_dark() { Color32::from_gray((10.0 + (255.0 - n as f32) * 0.8) as u8) } else { Color32::from_gray(n) }
+    gray_in(is_dark(), n)
+}
+
+fn gray_in(dark: bool, n: u8) -> Color32 {
+    if dark { Color32::from_gray((10.0 + (255.0 - n as f32) * 0.8) as u8) } else { Color32::from_gray(n) }
 }
 
 fn pick(light: Color32, dark: Color32) -> Color32 {
@@ -113,6 +118,37 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The Help window's text was a fixed dark gray (60), which is nearly invisible on the dark window. The window's own text takes its gray through
+    /// `gray(n)`, which lightens it in the dark appearance; a very dark fixed gray on a label can not be read there.
+    #[test]
+    fn window_text_is_never_a_fixed_dark_gray_the_dark_appearance_can_not_read() {
+        let mut found = Vec::new();
+        for (path, text) in crate::tests::locale_files::sources() {
+            for (i, line) in text.lines().enumerate() {
+                for marker in [".color(Color32::from_gray(", ".color(egui::Color32::from_gray("] {
+                    let mut from = 0;
+                    while let Some(at) = line[from..].find(marker) {
+                        let start = from + at + marker.len();
+                        let digits: String = line[start..].chars().take_while(|c| c.is_ascii_digit()).collect();
+                        if digits.parse::<u32>().is_ok_and(|n| n < 85) {
+                            found.push(format!("{path}:{}: gray {digits}", i + 1));
+                        }
+                        from = start;
+                    }
+                }
+            }
+        }
+        assert!(found.is_empty(), "use appearance::gray(n) for window text, so the dark appearance lightens it: {found:?}");
+    }
+
+    #[test]
+    fn the_window_grays_turn_light_in_the_dark_appearance_and_stay_as_written_in_the_light_one() {
+        let dark_panel = Color32::from_rgb(0x33, 0x33, 0x37);
+        assert_eq!(gray_in(false, 60), Color32::from_gray(60));
+        let readable = crate::access::contrast(gray_in(true, 60), dark_panel);
+        assert!(readable >= 4.5, "gray(60) on the dark window has contrast {readable}");
+    }
 
     #[test]
     fn match_system_follows_the_macs_setting_and_a_manual_choice_turns_it_off() {

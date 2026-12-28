@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A strip over the bottom of the drawing while a generated page (VLAN, IP / subnet, per-area, path, pivot...) is showing: it says the page
 //! is a new one made from another, that the original is untouched, and gives a one-click way back and a one-click way to remove what was made.
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A small read-only reader for SQLite database files (.sqlite, .db, .sqlite3, .db3), so a table can be used
 //! like a spreadsheet in Link Data. It reads the file's own pages directly (no database library, nothing is
 //! written, no SQL is run, no network), and every offset and length read from the file is checked, so a damaged

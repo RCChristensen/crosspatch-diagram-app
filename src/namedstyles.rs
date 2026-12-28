@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Named styles and Replace Shape. A named style keeps a look (fill, line, text) under a name: apply it to the selection in one
 //! click, and "Update from selection" restyles every shape that was given it, on every page. Replace Shape swaps the selected
 //! shapes for another kind of shape, keeping their text, size, place, formatting and lines. Named styles are saved with the drawing

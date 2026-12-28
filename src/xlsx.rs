@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Minimal Excel (.xlsx) writer: several sheets, bold header row, frozen header,
 //! filter buttons, sensible column widths, and numbers stored as real numbers.
 

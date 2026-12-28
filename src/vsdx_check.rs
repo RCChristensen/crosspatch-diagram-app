@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A self-check run on every saved .vsdx: re-opens the file and tests it against the rules
 //! Visio for the web enforces (learned by comparing with files real Visio wrote).
 //! It can't prove Visio will accept a file, but it catches every mistake we know Visio rejects.

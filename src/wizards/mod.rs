@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Chart wizards that build a whole diagram from a table (CSV, Excel or a SQLite file): an **org chart**
 //! (name, boss, optional title and department, laid out as a tree) and a **Gantt chart** (task, start, end or
 //! days, optional owner and % done, drawn on a month scale with milestones and a "today" line). Each is

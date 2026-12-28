@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Keeping unsaved drawings safe, separately from the app's window: while a drawing has unsaved
 //! changes a copy is written to a recovery folder every half minute (if crash recovery is on); it is removed when the
 //! drawing is saved, closed with "Don't Save", or the app quits normally. If the app stops any other way (a crash,

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Shape operations on two or more selected shapes: Union (merge into one outline), Combine (keep what
 //! does not overlap), Fragment (cut into every separate piece), Intersect (keep only the overlap) and
 //! Subtract (cut the later shapes out of the first). The result is an ordinary editable shape in the

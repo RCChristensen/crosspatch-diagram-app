@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The ribbon's Servers tab: read a host's output, compare with an inventory, dependencies and capacity.
 
 use super::*;

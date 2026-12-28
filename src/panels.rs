@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Quick access bar, Shapes panel, Format panel, page tabs and status bar.
 
 use crate::app::*;
@@ -35,7 +36,7 @@ impl App {
                     if qat_button(ui, "\u{1F50D}", &format!("Tell me what you want to do ({SYM_CMD}K)")).clicked() {
                         self.open_command_search();
                     }
-                    let title = format!("{} - Crosspatch", self.doc_title());
+                    let title = format!("{} - {}", self.doc_title(), crate::app_title());
                     let r = ui.max_rect();
                     ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, title, FontId::proportional(13.0), Color32::WHITE);
                 });
@@ -236,6 +237,10 @@ impl App {
                     let small = |t: String| RichText::new(t).size(11.5).color(gray(70));
                     ui.label(small(crate::locale::tf("Page {} of {}", &[&(self.page + 1), &self.doc.pages.len()])));
                     ui.separator();
+                    if self.doc.info.marked_final {
+                        ui.label(small(crate::locale::t("Marked as final").into_owned()).strong());
+                        ui.separator();
+                    }
                     let ids = self.selected_shapes();
                     if ids.len() == 1 && self.selection.len() == 1 {
                         if let Some(s) = self.cur().shape(ids[0]) {

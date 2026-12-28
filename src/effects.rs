@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Shape effects: **glow** (a soft halo in the fill color), **soft edges** (the fill fades out at the edge),
 //! **bevel** (light on the top-left edges, dark on the bottom-right, like a raised button), **reflection**
 //! (a faint upside-down copy under the shape) and **3-D depth** (the shape extruded back and to the right like a

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Tests of the mouse handling: dragging, resizing, snapping, lanes, guide lines, junctions, block handles, copy-drag and zoom to area.
 
 use super::*;

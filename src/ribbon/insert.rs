@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The ribbon's the Insert tab: pages, pictures, shapes, links and text.
 
 use super::*;
@@ -93,9 +94,9 @@ pub(super) fn insert_tab(app: &mut App, ui: &mut Ui) {
         }
     });
     group(ui, "Text", |ui| {
-        if big_button(ui, Icon::Text, "Text Box", false, "Insert a text box").clicked() {
-            let id = app.add_shape(ShapeKind::Text, center);
-            app.start_edit(Sel::Shape(id), None);
+        if big_button(ui, Icon::Text, "Text Box", app.tool == Tool::Text, "Then drag on the page to draw the text box, or click once to place one of the usual size").clicked() {
+            app.tool = Tool::Text;
+            app.status = "Drag on the page to draw the text box, or click once to place one".into();
         }
     });
     group(ui, "Illustrations", |ui| {

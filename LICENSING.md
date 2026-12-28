@@ -61,7 +61,7 @@ into the app, drawings or exports.
      and test data (the tests here use made-up names and addresses), and no work time.
   3. **Keep the project's history free of a work address.** *Done 2026-12-26:* every commit and tag carries the account's GitHub no-reply
      address, new commits use it (set with `git config user.email` in this folder), and no work or personal address is left in the history or the
-     notes. Keep "Keep my email addresses private" turned on in GitHub's email settings so the address stays accepted on push.
+     notes.
   4. Keep the evidence of when it was made: the git history (dates), and this folder.
   5. *Name (2026-12-26):* "Crosspatch" was searched on GitHub (16 small repositories, none a network or diagram tool) and in the US trademark records (no results for the word, live or dead). Search again, and check the domain, before a commercial launch; the copyright line does not protect a name.
   6. A copyright notice is enough to hold the copyright (done); registering it (in the US, with the Copyright Office) is only needed if

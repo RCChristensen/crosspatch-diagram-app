@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The old spreadsheet formats (.xls, .xlsb, .ods), read again since the spreadsheet reader (calamine) was updated to 0.40.0, the release that fixes
 //! RUSTSEC-2026-0628 (crafted files made those parsers panic or ask for unlimited memory). These tests build small real files and crafted bad ones.
 //! Also the source of the starting files for the `legacy_sheets` fuzz target.

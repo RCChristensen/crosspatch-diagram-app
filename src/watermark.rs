@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Page watermarks: a word like DRAFT or CONFIDENTIAL in big pale letters slanting up across the page, behind everything. It is
 //! drawn on screen, in PNG/SVG/PDF exports and in print, and saved with the drawing. (Visio and draw.io files do not carry it.)
 

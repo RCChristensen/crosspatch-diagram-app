@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Right-click > "Set a data field on all N...": one field (VLAN, Location, Owner...) given the same value on every
 //! selected shape at once. The subnet window already does this for subnets; this is the same idea for any other field.
 

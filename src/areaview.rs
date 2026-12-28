@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Per-area views: split a physical page by a data field (Site, Area, Building...) into one page per area
 //! plus an overview. Each area page holds that area's devices and the links among them; a link that goes to
 //! another area ends at a "To: <area>" box that opens that area's page. The overview shows one box per area

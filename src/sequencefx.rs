@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Two finishing touches for process and sequence diagrams.
 //!
 //! **Boundary events** (BPMN): a small circle on the edge of a task, for something that can happen while the task is running (a timer runs out, an error, a

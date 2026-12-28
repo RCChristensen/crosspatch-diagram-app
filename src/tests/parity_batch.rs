@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Tests for the features taken from the draw.io write-up and the Visio parity list: attached-line selection, editable PNGs, command-line export,
 //! adjust handles, tags and the rest. Each feature's tests sit under its own heading.
 
@@ -509,4 +510,115 @@ fn select_attached_lines_picks_exactly_the_lines_that_end_on_the_selected_shapes
     h.app.selection.clear();
     h.app.select_attached_lines();
     assert!(h.app.selection.is_empty());
+}
+
+/// The same file with every hidden layout cell taken out (what a file from Visio itself looks like to this program).
+fn without_hidden_layout(vsdx: &std::path::Path, out: &std::path::Path) -> String {
+    use std::io::{Read, Write};
+    let mut zin = zip::ZipArchive::new(std::fs::File::open(vsdx).unwrap()).unwrap();
+    let mut zout = zip::ZipWriter::new(std::fs::File::create(out).unwrap());
+    let mut page_xml = String::new();
+    for i in 0..zin.len() {
+        let mut f = zin.by_index(i).unwrap();
+        let name = f.name().unwrap().to_string();
+        let mut data = Vec::new();
+        f.read_to_end(&mut data).unwrap();
+        if name == "visio/pages/page1.xml" {
+            let text = String::from_utf8(data).unwrap();
+            let mut cut = String::new();
+            let mut rest = text.as_str();
+            while let Some(a) = rest.find("<Row N=\"dsLayout\">") {
+                cut.push_str(&rest[..a]);
+                let b = rest[a..].find("</Row>").unwrap() + a + "</Row>".len();
+                rest = &rest[b..];
+            }
+            cut.push_str(rest);
+            page_xml = cut.clone();
+            data = cut.into_bytes();
+        }
+        zout.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+        zout.write_all(&data).unwrap();
+    }
+    zout.finish().unwrap();
+    page_xml
+}
+
+#[test]
+fn paragraph_spacing_the_hanging_indent_and_the_text_block_are_written_as_visios_own_cells_and_read_back_from_them() {
+    let mut doc = Document::blank();
+    doc.pages[0].shapes.clear();
+    let mut s = Shape::new(1, ShapeKind::Rectangle, pos2(300.0, 300.0));
+    s.size = vec2(240.0, 120.0);
+    s.text = "First paragraph that wraps\nSecond".into();
+    s.style.align = HAlign::Left;
+    s.space_before = 10.0;
+    s.space_after = 6.0;
+    s.hang = 2;
+    s.block = Some(TextBlock { dx: 24.0, dy: -12.0, angle: 90.0 });
+    doc.pages[0].shapes.push(s);
+    doc.next_id = 2;
+    let vsdx = std::env::temp_dir().join("dpp_native_layout.vsdx");
+    crate::vsdx_write::write(&doc, &vsdx).unwrap();
+    assert_eq!(crate::vsdx_check::validate(&vsdx), Vec::<String>::new());
+    let plain = std::env::temp_dir().join("dpp_native_layout_plain.vsdx");
+    let xml = without_hidden_layout(&vsdx, &plain);
+    for cell in ["SpBefore", "SpAfter", "IndFirst", "IndLeft", "TxtPinX", "TxtPinY", "TxtAngle"] {
+        assert!(xml.contains(&format!("N=\"{cell}\"")), "Visio's own {cell} cell is in the file");
+    }
+    // With the hidden cell gone, the layout comes back from Visio's cells alone.
+    assert_eq!(crate::vsdx_check::validate(&plain), Vec::<String>::new());
+    let back = crate::vsdx_read::read(&plain).unwrap().doc;
+    let b = back.pages[0].shapes.iter().find(|s| s.text.starts_with("First")).unwrap();
+    assert!((b.space_before - 10.0).abs() < 0.2 && (b.space_after - 6.0).abs() < 0.2, "{} {}", b.space_before, b.space_after);
+    assert_eq!(b.hang, 2);
+    let block = b.block.expect("the text block");
+    assert!((block.dx - 24.0).abs() < 0.5 && (block.dy + 12.0).abs() < 0.5 && (block.angle - 90.0).abs() < 0.5, "{block:?}");
+    // A shape with nothing set writes none of those cells and reads back with none.
+    let mut plain_doc = Document::blank();
+    plain_doc.pages[0].shapes.clear();
+    let mut p = Shape::new(1, ShapeKind::Rectangle, pos2(300.0, 300.0));
+    p.text = "Plain".into();
+    plain_doc.pages[0].shapes.push(p);
+    plain_doc.next_id = 2;
+    let pv = std::env::temp_dir().join("dpp_native_layout_none.vsdx");
+    crate::vsdx_write::write(&plain_doc, &pv).unwrap();
+    let back = crate::vsdx_read::read(&pv).unwrap().doc;
+    let b = back.pages[0].shapes.iter().find(|s| s.text == "Plain").unwrap();
+    assert!(b.block.is_none() && b.hang == 0 && b.space_before == 0.0 && b.space_after == 0.0);
+}
+
+#[test]
+fn typed_shape_data_is_checked_in_the_editor_and_kept_in_the_drawing_and_in_a_visio_file() {
+    use crate::datatypes::DataType;
+    let mut h = Harness::new();
+    let id = h.app.doc.alloc_id();
+    let mut s = Shape::new(id, ShapeKind::Rectangle, pos2(400.0, 300.0));
+    s.text = "Core".into();
+    s.data = vec![DataField { label: "Cost".into(), value: "1,200".into() }, DataField { label: "Installed".into(), value: "9/11/2026".into() }, DataField { label: "Spare".into(), value: "maybe".into() }];
+    s.data_types.insert("Cost".into(), DataType::Currency);
+    s.data_types.insert("Installed".into(), DataType::Date);
+    s.data_types.insert("Spare".into(), DataType::YesNo);
+    h.app.cur_mut().shapes.push(s);
+    h.app.selection = vec![Sel::Shape(id)];
+    // The editor draws a row for each field (with a type box) without trouble, and does not rewrite values nobody touched.
+    h.frame();
+    h.frame();
+    assert_eq!(h.app.cur().shape(id).unwrap().data[2].value, "maybe", "an untouched value is left alone, even when it does not fit its type");
+    // The type goes with the drawing (.diagram) ...
+    let json = serde_json::to_string(&h.app.doc).unwrap();
+    let back: Document = serde_json::from_str(&json).unwrap();
+    let kept = back.pages[0].shapes.iter().find(|s| s.id == id).unwrap();
+    assert_eq!(kept.data_types.get("Cost"), Some(&DataType::Currency));
+    // ... and with a saved Visio file, where Visio shows the fields as text.
+    let path = std::env::temp_dir().join("dpp_data_types.vsdx");
+    crate::vsdx_write::write(&h.app.doc, &path).unwrap();
+    assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
+    let read = crate::vsdx_read::read(&path).unwrap().doc;
+    let s = read.pages[0].shapes.iter().find(|s| s.text == "Core").unwrap();
+    assert_eq!(s.data_types.len(), 3);
+    assert_eq!(s.data_types.get("Installed"), Some(&DataType::Date));
+    assert_eq!(s.data[0].value, "1,200", "the value itself is written as typed");
+    // A shape with no typed fields writes and reads none.
+    let plain = Shape::new(1, ShapeKind::Rectangle, pos2(0.0, 0.0));
+    assert!(!serde_json::to_string(&plain).unwrap().contains("data_types"));
 }

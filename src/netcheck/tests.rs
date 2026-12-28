@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Tests for the network checks.
 
 use super::*;
@@ -146,7 +147,7 @@ fn a_line_drawn_on_two_pages_counts_once_but_parallel_lines_on_one_page_do_not_m
 fn generated_and_background_pages_are_left_out_of_the_whole_drawing_view() {
     let p1 = page(&["a", "b"], &[("a", "", "b", "", "")]);
     let mut generated = page(&["a", "z"], &[("a", "", "z", "", "")]);
-    generated.generated = Some(crate::vlanview::GeneratedView { kind: "vlan".into(), source: "x".into() });
+    generated.generated = Some(crate::vlanview::GeneratedView { kind: "vlan".into(), source: "x".into(), gantt: None });
     let mut bg = page(&["a", "w"], &[("a", "", "w", "", "")]);
     bg.is_background = true;
     let net = Net::build(&doc_of(vec![p1, generated, bg]), None);

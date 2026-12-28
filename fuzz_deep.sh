@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 # Full-depth fuzzing, unattended, several targets at once:  ./fuzz_deep.sh [workers, default 5]
 # (about three hours with 5 workers; leave the Mac plugged in; progress in fuzz/logs/deep.log, one detail log per target in fuzz/logs/)
 #   - every target gets time in proportion to how much untrusted data it reads: an hour for the big file readers (.vsdx XML parts, draw.io,

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Configs from other vendors for From Config: Arista EOS, Aruba (AOS-CX and the older ArubaOS-Switch), Juniper Junos (the `set` form and the braces
 //! form), MikroTik RouterOS, FortiGate and FortiSwitch (FortiOS). Each is turned into the Cisco-style text the From Config reader already understands
 //! (hostname, VLANs, interfaces with description, address, trunk or access settings, speed and static routes), so the links between devices, the VLAN

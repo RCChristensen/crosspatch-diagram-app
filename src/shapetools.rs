@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Locking a shape's position, size or text, and the Format Painter.
 
 use crate::app::*;

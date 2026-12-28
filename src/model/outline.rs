@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The outlines of the built-in shape kinds (the points a kind is drawn and hit-tested with).
 
 use super::*;

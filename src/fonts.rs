@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The list of basic fonts a label can use, and how each is licensed.
 //!
 //! **Nothing is copied.** Crosspatch adds no font file of its own to the app, to drawings or to exports:

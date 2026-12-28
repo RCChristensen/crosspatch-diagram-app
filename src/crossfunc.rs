@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Cross-functional flowcharts: **phases** and the **process map from a table**.
 //!
 //! *Phases* are the bands across the lanes of a cross-functional flowchart ("Plan", "Build", "Run"): a header band for each phase along the top and a dashed

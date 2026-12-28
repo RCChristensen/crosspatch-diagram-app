@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Rules Visio for the web enforces, learned by comparing our files with ones real Visio wrote.
 
 use crate::model::*;

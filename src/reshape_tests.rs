@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 use super::*;
 
 fn two_switches(app: &mut App, routing: Routing) -> (u64, u64, u64) {

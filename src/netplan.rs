@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Network Planner (Network tab): three helpers that work from the drawing.
 //!
 //! * **IP planner**: what subnets the drawing uses and where the next free block of a size you ask for is, inside a range you give.

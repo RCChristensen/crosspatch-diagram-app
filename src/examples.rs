@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A ready-made example network for trying the app without pulling configs from real switches: File > From Template > Demo Templates > Example network.
 //! 27 devices on four pages (core and distribution; two access buildings; branch sites), with port names, speeds, link types, roles,
 //! addresses, and some deliberate mistakes for the checks to find (a single uplink, unbundled parallel links, a port used twice, an island,

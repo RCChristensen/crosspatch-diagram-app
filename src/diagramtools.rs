@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Everyday drawing tools that Visio has and a diagram needs: Connect Shapes (join the selected shapes in the order they were selected), Change Shape (turn
 //! the selected shapes into another kind and keep their text, data, size and lines), Select Similar (all shapes of the same kind, fill or layer), and
 //! dropping a shape onto a line, which splits the line so it runs through the shape.

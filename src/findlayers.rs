@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Find & replace, shape data, comments and layers.
 
 use crate::app::*;
@@ -211,6 +212,16 @@ fn replace_in(s: &mut String, find: &str, with: &str, case: bool) -> usize {
     n
 }
 
+/// Where the marker of a comment on the page as a whole goes: the top-right corner (the note it becomes in a saved Visio file is 150 wide, so it
+/// fits), with each further one a row lower.
+pub fn page_comment_spot(page: &Page) -> Pos2 {
+    let size = page.size();
+    let x = (size.x - 170.0).max(0.0);
+    let rows = (((size.y - 80.0) / 52.0).floor() as usize).max(1);
+    let taken = page.comments.iter().filter(|c| c.pos.x == x).count();
+    pos2(x, 40.0 + (taken % rows) as f32 * 52.0)
+}
+
 impl App {
     pub fn find_next(&mut self) {
         let q = self.feat.find.clone();
@@ -324,9 +335,13 @@ impl App {
     pub fn shape_data_ui(&mut self, ui: &mut egui::Ui, id: u64) {
         let Some(mut data) = self.cur().shape(id).map(|s| s.data.clone()) else { return };
         let before = data.clone();
+        let types_before = self.cur().shape(id).map(|s| s.data_types.clone()).unwrap_or_default();
+        let mut types = types_before.clone();
         let mut remove = None;
         // The boxes share whatever width the panel has: wider panel, wider boxes.
         let (label_w, value_w) = data_box_widths(ui);
+        // (a small box for the field's type sits between the name and the value)
+        let value_w = (value_w - 52.0).max(48.0);
         // The name shown on the device, right here: it follows the Hostname when one is typed, and can be typed over for something else.
         if let Some(s) = self.cur().shape(id).filter(|s| crate::multifield::takes_data(s)) {
             let shown = crate::multifield::raw_first_line(s);
@@ -360,13 +375,66 @@ impl App {
                     show_toggle = Some((d.label.clone(), shown));
                 }
                 ui.add(egui::TextEdit::singleline(&mut d.label).desired_width(label_w).hint_text(&*crate::locale::t("Field")));
-                ui.add(egui::TextEdit::singleline(&mut d.value).desired_width(value_w).hint_text(&*crate::locale::t("Value")));
+                let ty = types.get(&d.label).copied().unwrap_or_default();
+                let mut new_ty = ty;
+                egui::ComboBox::from_id_salt(("data-type", id, i)).selected_text(ty.short()).width(40.0).show_ui(ui, |ui| {
+                    for t in crate::datatypes::DataType::ALL {
+                        ui.selectable_value(&mut new_ty, t, t.name());
+                    }
+                });
+                if new_ty != ty && !d.label.trim().is_empty() {
+                    if new_ty == crate::datatypes::DataType::Text {
+                        types.remove(&d.label);
+                    } else {
+                        types.insert(d.label.clone(), new_ty);
+                        // Switching to a type tidies what is already there when it fits.
+                        if let Ok(t) = new_ty.tidy(&d.value) {
+                            d.value = t;
+                        }
+                    }
+                }
+                let ty = new_ty;
+                if ty == crate::datatypes::DataType::YesNo {
+                    let mut on = d.value == "Yes";
+                    let text = if d.value.is_empty() { "\u{2014}".to_string() } else { d.value.clone() };
+                    if ui.add_sized([value_w, 18.0], egui::Checkbox::new(&mut on, text.as_str())).on_hover_text(&*crate::locale::t("Yes or no")).changed() {
+                        d.value = if on { "Yes".into() } else { "No".into() };
+                    }
+                } else {
+                    let problem = ty.tidy(&d.value).err();
+                    let mut edit = egui::TextEdit::singleline(&mut d.value).desired_width(value_w).hint_text(&*crate::locale::t("Value"));
+                    if problem.is_some() {
+                        edit = edit.text_color(Color32::from_rgb(0xD9, 0x3B, 0x3B));
+                    }
+                    let r = ui.add(edit);
+                    if let Some(p) = problem {
+                        r.clone().on_hover_text(&*crate::locale::t(p));
+                    }
+                    // Leaving the box tidies the value (a date becomes 2026-11-09).
+                    if r.lost_focus()
+                        && let Ok(t) = ty.tidy(&d.value)
+                    {
+                        d.value = t;
+                    }
+                }
                 if ui.small_button(SYM_CLOSE).on_hover_text(&*crate::locale::t("Remove field")).clicked() {
                     remove = Some(i);
                 }
             });
         }
+        // A field renamed keeps its type.
+        for (i, d) in data.iter().enumerate() {
+            if let Some(old) = before.get(i).map(|b| &b.label).filter(|l| **l != d.label)
+                && let Some(t) = types.remove(old)
+                && !d.label.trim().is_empty()
+            {
+                types.insert(d.label.clone(), t);
+            }
+        }
         if let Some(i) = remove {
+            if let Some(d) = data.get(i) {
+                types.remove(&d.label);
+            }
             data.remove(i);
         }
         if let Some((label, on)) = show_toggle {
@@ -393,7 +461,7 @@ impl App {
                 }
             });
         });
-        if data != before {
+        if data != before || types != types_before {
             // Typing into a field shouldn't create an undo step per letter.
             let typing = ui.ctx().egui_wants_keyboard_input() && data.len() == before.len();
             if !typing || self.undo.is_empty() {
@@ -405,6 +473,7 @@ impl App {
             let had_ip = before.iter().any(|d| d.label.trim().eq_ignore_ascii_case("ip address") && !d.value.trim().is_empty());
             if let Some(s) = self.cur_mut().shape_mut(id) {
                 s.data = data;
+                s.data_types = types.into_iter().filter(|(_, t)| *t != crate::datatypes::DataType::Text).collect();
                 // The device is named by its hostname.
                 crate::multifield::name_from_hostname(s, &old_host);
             }
@@ -430,10 +499,9 @@ impl App {
         self.checkpoint();
         let pos = match self.selected_shapes().first().and_then(|id| self.cur().shape(*id)) {
             Some(s) => s.bounds().right_top() + vec2(6.0, -6.0),
-            None => {
-                let size = self.cur().size();
-                pos2(size.x / 2.0, size.y / 2.0)
-            }
+            // Nothing selected: a comment on the page as a whole. Its marker goes in the top-right corner (not on whatever shape lies in the
+            // middle), and the next ones stack below it.
+            None => page_comment_spot(self.cur()),
         };
         let id = self.doc.alloc_id();
         // No name is filled in from the Mac account: a new comment is anonymous until the person types an author.

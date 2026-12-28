@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Edit Points: pull the corners of a shape's outline into a new shape.
 //!
 //! Select one shape and choose Home > Operations > Edit Points (or search for it with Cmd-K). A shape that is not already a drawn outline (a rectangle,

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Folders that group stencils in the Shapes panel (e.g. a "Palo" folder holding every Palo Alto
 //! stencil). Only the grouping is stored; the stencils themselves are untouched, so deleting a
 //! folder never deletes a stencil.

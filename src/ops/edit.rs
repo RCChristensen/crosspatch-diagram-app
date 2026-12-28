@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Changing shapes: adding, deleting, copying, pasting, ordering, grouping, aligning, turning and styling them.
 
 use super::*;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Neighbor output in the layouts of vendors other than Cisco IOS: Arista, Juniper, Aruba (AOS-CX and ArubaOS-Switch), MikroTik. Cisco-style CDP and LLDP
 //! (IOS, IOS-XE, NX-OS) is read in `mod.rs`. Here:
 //!   - tables, where a header line names the columns (`Port  Neighbor Device ID  Neighbor Port ID  TTL` on Arista, `Local Interface  Parent Interface  Chassis Id

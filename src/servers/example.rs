@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A ready-made example for trying the Servers tab without real servers: File > From Template > Example servers. A small made-up data center on two pages:
 //! three virtualization hosts in one cluster (with their virtual machines inside their boxes), a few physical servers, and a disaster-recovery host. It has
 //! deliberate problems for the checks to find: a host whose virtual machines want more memory than it has, a cluster that could not lose one particular host,

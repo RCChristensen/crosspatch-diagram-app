@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Painting shapes and connectors with egui's painter.
 
 use crate::model::*;
@@ -769,7 +770,7 @@ fn draw_advanced_text(painter: &Painter, view: &View, s: &Shape, alpha: f32) {
 
 /// How far (in screen pixels) bold lettering is smeared sideways to fake a heavier weight: about 6% of the letter size, so it
 /// is plainly bolder at any zoom (the fonts we ship have no bold weight of their own).
-fn bold_thickness(font_px: f32) -> f32 {
+pub(crate) fn bold_thickness(font_px: f32) -> f32 {
     (font_px * 0.06).clamp(0.8, 3.0)
 }
 

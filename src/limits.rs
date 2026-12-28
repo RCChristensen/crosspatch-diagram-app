@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The real limits of the networking things Crosspatch reads and stores. Anything typed, pasted
 //! or opened that falls outside them is ignored instead of being trusted, so odd input can't push a
 //! calculation past what a number can hold (or draw thousands of boxes for a range nobody has).

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Network checks that read the drawing as a network (Network tab):
 //!
 //! * **Find Weak Points** lists the devices whose failure, and the links whose failure, would cut part of the network off from the rest

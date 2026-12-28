@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The Arc and Curve tools. Arc: drag corner to corner and a quarter of an ellipse is drawn between them
 //! (hold Shift to bulge the other way). Curve: click points one after another and a smooth curve is drawn
 //! through all of them; double-click or press Return to finish, click near the first point to close the

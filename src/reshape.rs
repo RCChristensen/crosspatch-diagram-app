@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Reshaping a line by hand: a connector can carry its own route (a list of bends). Dragging a bend
 //! moves it, dragging a straight stretch pushes it sideways (or adds a bend on a slanted line),
 //! "Reset line path" goes back to the automatic route, and bends can be added while connecting.

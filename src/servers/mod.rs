@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Servers: the server and infrastructure side of a drawing, as the Network tab is for switches and routers. Everything works offline, on text you paste or
 //! files you choose, and keeps its answers in the same shape data fields the rest of the program uses.
 //!   - `inventory`: paste what a host prints (`ip a`, `df -h`, `free`, `lscpu`, `systemctl`, `docker ps`, `ipconfig`, `systeminfo`, `Get-Service`) onto a host;

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Presentation mode: View > Present shows the drawing full screen, one page at a time, with no ribbon, panels, grid or handles.
 //! Right/Down/Space/Page Down go to the next page, Left/Up/Page Up to the previous one, Home and End to the first and last, and
 //! Esc ends it. Nothing can be edited while presenting, so a stray key cannot change the drawing.

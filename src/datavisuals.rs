@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Data-driven visuals: a shape's own data decides a bar, an icon or a badge drawn on it. For example a
 //! "CPU" field of 85 fills a bar most of the way and turns it red, a "Status" of Down shows a red cross,
 //! and a "VLANs" field shows its value in a small badge on the corner. Set up per page from Data >

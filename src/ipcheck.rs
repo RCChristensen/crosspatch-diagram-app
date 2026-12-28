@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! IP address checks: duplicates across the drawing, malformed addresses, addresses outside the
 //! subnet of the container (zone, VLAN box...) they sit in, and network/broadcast addresses used
 //! on a device. Addresses come from shape data fields such as "IP", "Management IP" or "Address";

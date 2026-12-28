@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Calendar export: the notes typed into the day boxes of a calendar page (File > From Template > Calendar) become all-day
 //! events in an iCalendar file (.ics). The app never talks to the Calendar app or any account itself (it has no network access
 //! and no calendar permission): the person chooses where to save the file, then opens it in Calendar, which asks which

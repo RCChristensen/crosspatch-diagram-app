@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 # Clears the build files that are no longer needed, to run after an installer is made:  installer/clean_old_builds.sh
 #   - installers and manifests in dist/ other than the newest version's;
 #   - the old test programs and libraries of this program (cargo clean -p), and the release build the installer script leaves behind;

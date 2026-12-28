@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Save dialog with a "File Format" menu, like other Mac apps.
 //!
 //! On macOS this is a native NSSavePanel with a format pop-up in its accessory view;

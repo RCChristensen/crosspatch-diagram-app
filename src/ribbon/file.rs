@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The ribbon's the File tab: opening, saving, exporting, history, stencils, calendar, privacy, help and about.
 
 use super::*;

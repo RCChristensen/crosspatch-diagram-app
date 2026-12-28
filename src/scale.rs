@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Drawing scale and dimension lines: "1 in = 4 ft" for a floor plan, and lines that measure
 //! themselves in real units as their ends are moved.
 

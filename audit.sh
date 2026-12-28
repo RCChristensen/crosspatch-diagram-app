@@ -1,4 +1,5 @@
 #!/bin/bash
+# Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 # The standing security checks, cheap enough to run every time:  ./audit.sh [path to the signed app]
 # Run by ./check.sh (without an app: the source checks) and by installer/build_installer.sh (with the signed app, which must pass before an installer is made).
 # Nothing here uses the network or starts anything. The full audit (what is checked, how, and what is still open) is security-remediation/AUDIT-RUNBOOK.md.

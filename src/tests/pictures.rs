@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A permanent picture test: every built-in template and the example network are drawn to a small picture, and a coarse "signature" of each page (the
 //! average brightness of a 16 by 10 grid of the picture) is compared with the one saved in `testdata/picture_signatures.txt`. A change that breaks
 //! drawing (blank pages, shapes in the wrong place, a missing fill) moves the signature and fails here, while font and anti-aliasing differences between

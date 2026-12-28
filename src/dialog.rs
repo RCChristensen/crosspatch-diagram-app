@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The file and folder pickers. The real program uses the system's panels (through the `rfd` library); under test they pick nothing and return at once, so a
 //! test can run every command in the program without a window opening and waiting for someone to answer it.
 

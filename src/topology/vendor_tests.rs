@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Tests of the neighbor layouts of each vendor (see `vendors.rs`). The text is made up, in the layouts the vendors use.
 
 type Want = Vec<(&'static str, &'static str, &'static str, &'static str)>;

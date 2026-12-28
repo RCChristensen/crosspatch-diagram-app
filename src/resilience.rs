@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Resilience Map (Network tab > Analyze): how well each device is protected against a failure, judged against the kind of network it is
 //! meant to be. A hub-and-spoke network, a spine-and-leaf fabric and a three-tier campus are resilient in different ways, so what counts as
 //! good depends on the design you choose (it is kept with the page):
@@ -553,7 +554,7 @@ impl App {
                         ui.painter().circle_filled(r.center(), 5.5, s.level.color());
                         let label = format!("{}  \u{2014} {}{}", s.name, s.level.word(), if s.role == Role::Top { " (top)" } else { "" });
                         let tip = if s.role == Role::Top { "A hub, spine or core: what the others should reach.".to_string() } else { format!("{} separate device{} and {} separate link{} lead to the top (counted up to 3)", s.device_paths, if s.device_paths == 1 { "" } else { "s" }, s.link_paths, if s.link_paths == 1 { "" } else { "s" }) };
-                        if ui.add(egui::Button::new(RichText::new(label).color(Color32::from_gray(30))).frame(false)).on_hover_text(tip).clicked() {
+                        if ui.add(egui::Button::new(RichText::new(label).color(crate::appearance::gray(30))).frame(false)).on_hover_text(tip).clicked() {
                             pick = Some(s.spot);
                         }
                     });

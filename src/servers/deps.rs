@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Service dependencies: "A needs B". The needs are read from two places: a shape's `Depends on` data field (names, separated by `;` or `,`) and any line given
 //! the Depends On role (it points from the thing that needs to the thing it needs). From them the window answers three questions: what stops if this one
 //! fails (the blast radius), in what order to start everything (nothing before what it needs) and in what order to shut it down (the reverse).

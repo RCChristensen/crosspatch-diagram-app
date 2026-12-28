@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Pivot diagrams: break the devices of a page down by their data, level by level, as a tree. Pick up to
 //! three data fields (for example Site, then Model, then Status): the top box counts every device, each
 //! level below has a box per value of the field with how many devices it holds, and the last level can list

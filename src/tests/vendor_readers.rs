@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Which vendors' output each pasted-text reader understands, as a table of made-up text in each vendor's layout. If a reader stops understanding a vendor, this
 //! names the vendor and the reader. (The vendors' own table layouts are tested in `vendortables.rs`; neighbor output in `topology/vendor_tests.rs`.)
 

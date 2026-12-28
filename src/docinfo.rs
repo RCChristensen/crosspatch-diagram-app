@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! File > Properties: the document's title, author, company, keywords and description. They are saved in the .diagram file and in the .vsdx's own
 //! properties (docProps/core.xml and app.xml), where Windows Explorer, the Finder's Get Info and Visio show them, and read back from a .vsdx.
 
@@ -50,12 +51,54 @@ impl App {
     }
 }
 
+impl App {
+    /// Review > Protect > Mark as Final: turn the protection on or off. No password: it guards against changing a finished drawing by accident, nothing more.
+    pub fn toggle_final(&mut self) {
+        if self.doc.info.marked_final {
+            self.doc.info.marked_final = false;
+            self.checkpoint();
+            self.status = "No longer marked as final: the drawing can be edited again".into();
+        } else {
+            self.checkpoint();
+            self.doc.info.marked_final = true;
+            self.selection.clear();
+            self.drag = Drag::None;
+            self.status = "Marked as final: changes are not kept until you choose Mark as Final again".into();
+        }
+    }
+
+    /// For undo, redo and the like on a final drawing: say no. True when refused.
+    pub fn refuse_if_final(&mut self) -> bool {
+        if self.doc.info.marked_final {
+            self.status = "This drawing is marked as final, so it can't be changed. Review > Protect > Mark as Final turns that off".into();
+        }
+        self.doc.info.marked_final
+    }
+
+    /// After a frame: if the drawing was final at its start and something saved an undo step (every edit does, first), put the drawing back as it was.
+    /// `before` is (tab, undo steps, unsaved, final) from the start of the frame.
+    pub fn keep_final_unchanged(&mut self, before: (usize, usize, bool, bool)) {
+        let (tab, steps, dirty, was_final) = before;
+        if !was_final || tab != self.active_tab || !self.doc.info.marked_final || self.undo.len() <= steps {
+            return;
+        }
+        let (original, page) = self.undo[steps].clone();
+        self.undo.truncate(steps);
+        self.doc = original;
+        self.page = page.min(self.doc.pages.len() - 1);
+        self.dirty = dirty;
+        self.drag = Drag::None;
+        self.prune_selection();
+        self.status = "This drawing is marked as final, so the change was not kept. Review > Protect > Mark as Final turns that off".into();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn info() -> DocInfo {
-        DocInfo { title: "HQ network".into(), author: "A. Author".into(), company: "Acme & Sons".into(), keywords: "network, hq".into(), description: "Core and access <v2>".into() }
+        DocInfo { title: "HQ network".into(), author: "A. Author".into(), company: "Acme & Sons".into(), keywords: "network, hq".into(), description: "Core and access <v2>".into(), marked_final: false }
     }
 
     #[test]

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Right-angle connector routing around shapes in the way.
 //!
 //! When the simple elbow route would cut through a shape, search a grid made of the

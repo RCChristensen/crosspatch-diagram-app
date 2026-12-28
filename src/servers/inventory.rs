@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Server inventory from pasted output: what a host prints when asked about itself (`ip a`, `df -h`, `free`, `lscpu`, `/proc/meminfo`, `hostnamectl`,
 //! `systemctl list-units`, `docker ps`, and on Windows `ipconfig`, `systeminfo`, `Get-Service`, `Get-PSDrive`), in any mixture, read line by line. Only what
 //! is recognized is kept (names, addresses, sizes, counts, service names); everything else in the paste is dropped, so a paste with other things in it

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Alignment hints while dragging: a moving shape (or a whole selection) snaps its edges and middle to the edges and middles of the other shapes, and
 //! snaps to equal spacing (the gap to its neighbor equal to the gap between two others, or to the gaps on both sides of it); a shape being resized snaps the
 //! edge it drags to the same lines. Pure functions of rectangles, so they are tested without a window.

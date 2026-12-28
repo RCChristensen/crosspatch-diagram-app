@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Macros: a saved list of plain commands that repeats a job on the current page, such as "select every
 //! device whose Status is Down, make it red and bold". Written in Data > Macros as one command per line and
 //! kept between runs. The commands are the app's own and nothing outside is ever loaded or run, so a macro

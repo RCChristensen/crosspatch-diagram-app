@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Saving over a file that someone else changed: the time a drawing file was last seen on disk is remembered when it is opened or
 //! saved, and a plain Save that finds a different time asks before replacing what is there now.
 

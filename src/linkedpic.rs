@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Linked pictures: a picture that remembers the file it came from, so it can be brought up to date when that file changes (a logo, a floor plan, a photo of a
 //! rack). The picture is still stored in the drawing, so the drawing opens and prints anywhere; what is added is the remembered file name and its date.
 //!

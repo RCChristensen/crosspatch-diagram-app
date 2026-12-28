@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Copying a colour from one swatch and pasting it onto another: right-click a colour swatch in the Format panel for "Copy color", "Paste color" and a box to
 //! type or paste a colour as #RRGGBB (or 12, 34, 56). The copied colour is also put on the Mac's clipboard as text (#RRGGBB), so it can be pasted elsewhere.
 

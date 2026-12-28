@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Tags and hover tips.
 //!
 //! A tag is a word you put on shapes to find them again ("core", "dmz", "end of life", "needs review"). Tags are kept as an ordinary shape-data field named

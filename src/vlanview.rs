@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Extra views generated from the physical diagram: a VLAN view (one container per VLAN with the
 //! devices that carry it and the links between them) and an IP / subnet view (one container per
 //! subnet with each device's address, routers drawn where subnets meet, IP problems in red).
@@ -13,12 +14,31 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::net::Ipv4Addr;
 
 /// Marks a page as generated, and from which page.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct GeneratedView {
     /// "vlan" or "ip".
     pub kind: String,
     /// Name of the physical page it was made from.
     pub source: String,
+    /// A Gantt chart's scale, so that dragging a bar can be turned back into dates.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gantt: Option<GanttScale>,
+}
+
+/// How a generated Gantt chart maps days to places on the page.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct GanttScale {
+    /// The day number (days since 1970-01-01) at the page position `left`.
+    pub origin: i64,
+    /// Page units per day.
+    pub ppd: f32,
+    /// Page x of the origin day's left edge.
+    pub left: f32,
+    /// Days the chart spans.
+    pub days: i64,
+    /// Page y of the first row's center, and the height of a row.
+    pub row0: f32,
+    pub row_h: f32,
 }
 
 // ---------------------------------------------------------------- VLAN data
@@ -221,7 +241,7 @@ pub(crate) fn finish_page(name: String, kind: &str, source: &str, shapes: Vec<Sh
     let size = vec2(size.x.max(11.0 * PX_PER_INCH), size.y.max(8.5 * PX_PER_INCH));
     p.custom_size = Some(size);
     p.landscape = size.x > size.y;
-    p.generated = Some(GeneratedView { kind: kind.into(), source: source.into() });
+    p.generated = Some(GeneratedView { kind: kind.into(), source: source.into(), gantt: None });
     p
 }
 
@@ -692,7 +712,7 @@ mod tests {
         app.generate_view("vlan");
         assert_eq!(app.doc.pages.len(), 3);
         let g = app.cur().clone();
-        assert_eq!(g.generated, Some(GeneratedView { kind: "vlan".into(), source: physical.clone() }));
+        assert_eq!(g.generated, Some(GeneratedView { kind: "vlan".into(), source: physical.clone(), gantt: None }));
         let titles: Vec<&str> = g.shapes.iter().filter(|s| s.kind.is_container()).map(|s| s.text.as_str()).collect();
         for v in ["VLAN 10", "VLAN 20", "VLAN 30", "VLAN 99"] {
             assert!(titles.iter().any(|t| t.starts_with(v)), "{v} in {titles:?}");

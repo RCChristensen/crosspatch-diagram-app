@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! File > Help & Privacy: how to get started, the keyboard shortcuts, and a plain statement of what the app does with your files and
 //! the network. The text is written here (not fetched from anywhere); folders are shown with your home folder written as `~`.
 
@@ -64,7 +65,7 @@ pub fn privacy_points(support: &str) -> Vec<(&'static str, String)> {
         ("Your files", "It reads and writes only files you choose in an open or save panel (and the folders below). The App Sandbox, which macOS enforces, keeps it out of your other folders.".to_string()),
         ("What it keeps", format!("Its settings, imported stencils and folders, and (if you leave them on) crash-recovery copies live in {support}. Version History is off unless you turn it on. A drawing you print is a temporary PDF removed when the app starts and quits. File > Saved Copies shows what is kept and deletes it.")),
         ("Links", "A link in a drawing opens only after you confirm it, and only web, ssh and mail addresses are allowed. A link is never opened for you.".to_string()),
-        ("Calendar and other apps", "Add to Calendar and Print hand a file to Calendar or Preview, which ask you what to do with it. The app never reads your calendar or contacts.".to_string()),
+        ("Calendar and other apps", "Add to Calendar and Print hand a file to Calendar or your PDF app, which ask you what to do with it. The app never reads your calendar or contacts.".to_string()),
         ("Your name", "Comments and the title block start with no author. Nothing from your Mac account (your user name, home folder or computer name) is put into drawings or exports.".to_string()),
         ("Files from other people", "Drawings are opened by readers written to refuse oversized, nested or damaged files, and formulas in them can only change shapes on their own page. Still, open files from people you trust.".to_string()),
     ]
@@ -92,7 +93,7 @@ impl App {
                         ("Share", "File > Export > Visio copy writes a .vsdx; there are also PDF, PNG, SVG, a web page, draw.io, AutoCAD (DXF) and calendar (.ics) exports."),
                     ] {
                         ui.label(RichText::new(&*crate::locale::t(head)).strong());
-                        ui.label(RichText::new(&*crate::locale::t(text)).size(12.0).color(Color32::from_gray(60)));
+                        ui.label(RichText::new(&*crate::locale::t(text)).size(12.0).color(crate::appearance::gray(60)));
                         ui.add_space(6.0);
                     }
                     // Which app opens Visio drawings when you double-click them: the Mac's own setting, which the system changes (and may ask you to confirm).
@@ -101,7 +102,7 @@ impl App {
                         self.visio_default = (crate::macwin::visio_default_state(), now);
                     }
                     ui.label(RichText::new(&*crate::locale::t("Visio files")).strong());
-                    ui.label(RichText::new(&*crate::locale::t("Double-click a Visio drawing in Finder to open it here. To make Crosspatch the app the Mac uses for them, use the button below (the Mac may ask you to confirm).")).size(12.0).color(Color32::from_gray(60)));
+                    ui.label(RichText::new(&*crate::locale::t("Double-click a Visio drawing in Finder to open it here. To make Crosspatch the app the Mac uses for them, use the button below (the Mac may ask you to confirm).")).size(12.0).color(crate::appearance::gray(60)));
                     let is_default = self.visio_default.0 == crate::macwin::DefaultApp::Yes;
                     ui.horizontal(|ui| {
                         if ui.add_enabled(!is_default, egui::Button::new(&*crate::locale::t("Make Crosspatch the default app for Visio files"))).clicked() {
@@ -124,7 +125,7 @@ impl App {
                 HelpTab::Privacy => {
                     for (head, text) in privacy_points(&tidy(&crate::privacy::app_support_dir())) {
                         ui.label(RichText::new(head).strong());
-                        ui.label(RichText::new(text).size(12.0).color(Color32::from_gray(60)));
+                        ui.label(RichText::new(text).size(12.0).color(crate::appearance::gray(60)));
                         ui.add_space(6.0);
                     }
                     if ui.button(&*crate::locale::t("Saved copies on this Mac...")).clicked() {

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! `Crosspatch --sandbox-selftest`: checks, from inside the running program, what the macOS App Sandbox lets it do. It
 //! prints one line per check and exits 0 if every line is as it should be inside the sandbox (or 1 if not). Run it on the
 //! installed app: `Crosspatch.app/Contents/MacOS/Crosspatch --sandbox-selftest`.

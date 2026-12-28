@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Entry points for the fuzz targets in `fuzz/`: each takes arbitrary bytes and runs one reader on them, without the panic guard the
 //! real program puts around file reading, so that a panic, a hang or a runaway use of memory shows up as a find. Nothing here is
 //! called by the program.

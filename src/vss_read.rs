@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Reading old binary Visio files (.vss stencils, .vsd drawings; Visio 2003–2010 format).
 //!
 //! The file is an OLE compound document with one "VisioDocument" stream. Inside, a trailer

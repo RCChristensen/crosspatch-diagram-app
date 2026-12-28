@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Undo and redo, and what is selected.
 
 use super::*;
@@ -39,6 +40,9 @@ impl App {
     }
 
     pub fn do_undo(&mut self) {
+        if self.refuse_if_final() {
+            return;
+        }
         if let Some((d, p)) = self.undo.pop() {
             self.feat.undo_serial += 1;
             self.redo.push((std::mem::replace(&mut self.doc, d), self.page));
@@ -49,6 +53,9 @@ impl App {
     }
 
     pub fn do_redo(&mut self) {
+        if self.refuse_if_final() {
+            return;
+        }
         if let Some((d, p)) = self.redo.pop() {
             self.feat.undo_serial += 1;
             self.undo.push((std::mem::replace(&mut self.doc, d), self.page));

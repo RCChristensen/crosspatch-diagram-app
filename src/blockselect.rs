@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Several shapes treated as one block: when two or more shapes (or a whole group) are selected, the box around them gets resize handles and a turn handle.
 //! Dragging a handle scales or turns every selected shape together about the opposite side (or the middle of the box), and the bends and loose ends of the
 //! lines between them go along. Also: clicking a shape of a group that is already selected picks that one shape, so it can be moved, restyled or edited

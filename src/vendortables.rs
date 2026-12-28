@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The pasted tables of vendors other than Cisco and Arista (whose layouts the readers in `vlantable.rs`, `routetable.rs` and `ifstatus.rs` already read):
 //!   - VLAN tables: Aruba CX `show vlan`, ArubaOS-Switch `show vlans`, Juniper `show vlans`;
 //!   - routing tables: Aruba CX `show ip route`, Juniper `show route`, MikroTik `/ip route print` (FortiGate's `get router info routing-table all` is in the

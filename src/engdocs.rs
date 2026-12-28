@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Paperwork for engineering drawings, worked out from the drawing itself:
 //!
 //! * **Instrument tags** (ISA 5.1): the function letters and loop number of an instrument bubble, FIC and 101 giving "FIC-101" (written in the bubble as two

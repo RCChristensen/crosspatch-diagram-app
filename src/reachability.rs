@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Reachability: "can 10.1.1.10 reach 10.2.2.20, and through which devices?", answered from pasted running configs (Network tab > Plan and
 //! Compare > Reachability; it reads the text in the From Config box).
 //!

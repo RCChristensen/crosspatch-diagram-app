@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The test harness that drives the real program frame by frame with simulated mouse and keyboard input (no window needed), and what it records of each
 //! frame (all the text painted, words broken across two rows). Used by the tests in `ui.rs` and `ui_hunts.rs` and by tests of other areas.
 

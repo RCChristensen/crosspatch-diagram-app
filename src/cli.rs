@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Export from the command line, for scripts and nightly documentation builds:
 //!
 //! `crosspatch --export <drawing> <output> [--page N] [--scale S] [--embed]`

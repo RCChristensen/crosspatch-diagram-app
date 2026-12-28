@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! What every chart builder shares: reading a cell, guessing columns, boxes and the color palette.
 
 use super::*;

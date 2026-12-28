@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Language switching. Switching back and forth must never mix languages up: after any order of switches a screen looks exactly as it did the first time in
 //! that language, English comes back exactly as it was, and nothing that a language translates is left in English on the screen. The hunt also writes what
 //! stays in English (hover tips, dialog text and messages not yet translated) to the test output, so the gaps are known.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 #![no_main]
 // Feeds arbitrary bytes to one reader (see src/fuzzing.rs). A panic, a hang or a runaway use of memory is a find.
 use libfuzzer_sys::fuzz_target;

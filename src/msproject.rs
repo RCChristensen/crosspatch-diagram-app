@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Microsoft Project files saved as XML (File > Save As > XML Format in Project, "MSPDI") as a table for the Gantt chart wizard: one row per task with its
 //! name, start, finish, owner (the resources assigned to it), percent complete and the tasks it waits for. The binary .mpp format is closed and is not read:
 //! in Project choose Save As > XML Format and give that file to the wizard.

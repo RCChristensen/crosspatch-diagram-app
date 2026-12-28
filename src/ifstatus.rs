@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Link speeds from `show interfaces status`: the speed a port really settled on (a 25G port with a 10G optic shows 10G), which a running-config
 //! cannot say for a port left to negotiate. Paste the output of one switch (right-click it > Device tools > Network devices > Add interface
 //! status) or of many (Network > Topology > Link Speeds, each starting with its prompt line, `core1#show interfaces status`), and every drawn

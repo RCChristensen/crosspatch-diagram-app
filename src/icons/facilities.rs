@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Built-in picture sets for the physical side: power and facilities, offices, data centers, cabling and telecom.
 
 use super::*;

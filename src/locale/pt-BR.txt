@@ -942,7 +942,7 @@ Actual size	Tamanho real
 Add Message: the lifelines do not overlap in height	Adicionar mensagem: as linhas de vida não se sobrepõem em altura
 Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)	Adicione estênceis do Visio (.vssx) ou imagens de ícones (PNG, JPG, SVG)
 Add Visio stencils (.vssx) or icon pictures to My Shapes	Adicione estênceis do Visio (.vssx) ou imagens de ícones a Minhas formas
-Add a comment next to the selected shape	Adiciona um comentário ao lado da forma selecionada
+Add a comment next to the selected shape, or on the page when nothing is selected	Adiciona um comentário ao lado da forma selecionada, ou à página quando nada está selecionado
 Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbor, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab	Adiciona uma raia a um fluxograma multifuncional (novas raias se empilham abaixo da última). Arrastar a borda de uma raia move a borda que ela divide com a vizinha, e a largura de toda a coluna de raias muda junto; segure Option para mover só a raia que você pegou
 Add a line that measures itself in the page's drawing scale	Adiciona uma linha que se mede sozinha na escala do desenho da página
 Add a self-measuring dimension line beside each selected wall (all walls if none are selected)	Adiciona uma linha de cota que se mede sozinha ao lado de cada parede selecionada (todas as paredes se nenhuma estiver selecionada)
@@ -1115,7 +1115,7 @@ Insert a new page	Inserir uma nova página
 Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture	Inserir um arquivo de imagem (PNG, JPG, GIF, BMP ou SVG) como imagem
 Insert a rectangle	Inserir um retângulo
 Insert a sticky note	Inserir uma nota adesiva
-Insert a text box	Inserir uma caixa de texto
+Then drag on the page to draw the text box, or click once to place one of the usual size	Depois arraste na página para desenhar a caixa de texto, ou clique uma vez para colocar uma de tamanho normal
 Insert an SVG drawing as one editable shape made of outlines (recolor it, pull its corners with Edit Points), instead of a flat picture	Insere um desenho SVG como uma forma editável feita de contornos (recolora, puxe os cantos com Editar pontos), em vez de uma imagem plana
 Insert an ellipse	Inserir uma elipse
 Insert page	Inserir página
@@ -1162,8 +1162,8 @@ One box per subnet with each device's address; routers sit where subnets meet; I
 One shape of the group is selected (click outside the group, or press Esc, to leave it)	Uma forma do grupo está selecionada (clique fora do grupo, ou pressione Esc, para sair)
 Open this calendar page's notes in the Calendar app, which shows the events and asks which calendar to add them to; nothing is added unless you confirm there	Abre as notas desta página de calendário no aplicativo Calendário, que mostra os eventos e pergunta a qual calendário adicioná-los; nada é adicionado sem sua confirmação lá
 Open this link	Abrir este link
-Opened the drawing in Preview — press ⌘P there to print	Desenho aberto na Pré-visualização — pressione ⌘P lá para imprimir
-Opens the pages, laid out like this, in Preview to print	Abre as páginas, dispostas assim, na Pré-visualização para imprimir
+Opened the drawing in your PDF app — press ⌘P there to print	Desenho aberto no seu app de PDF — pressione ⌘P lá para imprimir
+Opens the pages, laid out like this, in your PDF app to print	Abre as páginas, dispostas assim, no seu app de PDF para imprimir
 Page background color	Cor de plano de fundo da página
 Paper size	Tamanho do papel
 Paste shapes, or a picture from the clipboard	Cola formas, ou uma imagem da área de transferência
@@ -1638,3 +1638,38 @@ Open Recent: remember the last 10 drawings I opened or saved = Abrir recente: le
 Clear the Open Recent list = Limpar a lista de recentes
 Open Recent: the last drawings you opened or saved = Abrir recente: os últimos desenhos que você abriu ou salvou
 Pasted the text from the clipboard as a text box = O texto da área de transferência foi colado como uma caixa de texto
+Page number = Número da página
+File name = Nome do arquivo
+Top left = Superior esquerdo
+Top center = Superior central
+Top right = Superior direito
+Bottom left = Inferior esquerdo
+Bottom center = Inferior central
+Bottom right = Inferior direito
+Number only (3) = Só o número (3)
+Page 3 = Página 3
+Page 3 of 8 = Página 3 de 8
+Advanced = Avançado
+Simple choices = Opções simples
+Type your own text and use more fields (page name, scale, Bates numbers) = Digite seu próprio texto e use mais campos (nome da página, escala, números Bates)
+Your text uses more than the simple choices. Clear it to use them again. = Seu texto usa mais do que as opções simples. Limpe-o para usá-las novamente.
+Show the link buttons with page numbers = Mostrar os botões de link com números de página
+Buttons that open another page read "Go to page 3" and "Back to ... (page 1)". Untick to leave the back buttons out. Also used when you export a PDF. = Os botões que abrem outra página dizem "Go to page 3" e "Back to ... (page 1)". Desmarque para omitir os botões de voltar. Também vale ao exportar um PDF.
+Drag on the page to draw the text box, or click once to place one	Arraste na página para desenhar a caixa de texto, ou clique uma vez para colocar uma
+Number	Número
+Currency	Moeda
+Yes or no	Sim ou não
+Not a number	Não é um número
+Not a date (try 2026-11-09)	Não é uma data (tente 2026-11-09)
+Booklet: two pages to a sheet	Livreto: duas páginas por folha
+Lays the pages two to a side on sideways sheets, in the order that reads right once the sheets are printed on both sides (flip on the short edge), nested and folded. Fewer than a multiple of four pages leaves blanks at the end.	Coloca as páginas duas a duas em folhas na horizontal, na ordem que se lê certo quando as folhas são impressas nos dois lados (virar pela borda curta), encaixadas e dobradas. Se as páginas não forem múltiplo de quatro, sobram páginas em branco no fim.
+Overlap	Sobreposição
+How far each sheet reaches into the next, so the sheets can be glued or taped edge to edge	Quanto cada folha avança sobre a seguinte, para colar ou unir as folhas borda a borda
+Mark as Final	Marcar como final
+Lock the drawing against changes made by accident: edits are not kept until you choose this again. There is no password, so it stops slips, not people	Bloqueia o desenho contra alterações feitas por engano: as mudanças não são mantidas até você escolher isto de novo. Não há senha, então isso evita deslizes, não pessoas
+Marked as final	Marcado como final
+Marked as final: changes are not kept until you choose Mark as Final again	Marcado como final: as mudanças não são mantidas até você escolher Marcar como final de novo
+No longer marked as final: the drawing can be edited again	Não está mais marcado como final: o desenho pode ser editado de novo
+This drawing is marked as final, so it can't be changed. Review > Protect > Mark as Final turns that off	Este desenho está marcado como final, então não pode ser alterado. Revisão > Proteger > Marcar como final desativa isso
+This drawing is marked as final, so the change was not kept. Review > Protect > Mark as Final turns that off	Este desenho está marcado como final, então a alteração não foi mantida. Revisão > Proteger > Marcar como final desativa isso
+Protect	Proteger

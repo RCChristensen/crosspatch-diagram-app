@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Page size beyond the paper presets: a size typed in inches, and "Fit Page to Drawing", which shrinks or grows the page to hug
 //! everything on it with an even margin.
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Server drift check: the drawn hosts against an inventory export (a CMDB, a vCenter or hypervisor export, any spreadsheet with a name column). Lists the hosts
 //! drawn but not in the inventory, the hosts in the inventory but not drawn, and the ones where the address, the CPU count or the memory differ. The
 //! network Drift Check does the same for devices and cables; this one is for servers. The file is only read.

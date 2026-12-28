@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Diagrams from files you already have: a docker-compose file, Kubernetes YAML, Terraform, an Ansible inventory, or a JSON or YAML tree (drawn as an org
 //! chart). Each reader turns the file into boxes and lines (a graph); one layout draws any graph, left to right by how far along each box is (top to bottom
 //! for a tree). Nothing in the file is run: it is only read, and only the names, kinds and links that make the picture are taken from it.

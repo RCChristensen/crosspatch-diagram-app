@@ -11,7 +11,7 @@ and the installed app runs in the macOS App Sandbox with no network permission.
 > Windows. Expect rough edges.
 >
 > **How it is made:** Crosspatch is written almost entirely by an AI coding assistant (Claude), directed and tested by its owner; it
-> is checked by 894 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
+> is checked by 920 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
 
 ## What it does
 
@@ -38,7 +38,7 @@ You need macOS and a recent stable [Rust](https://rustup.rs) toolchain.
 
 ```sh
 cargo run --release          # build and start the app
-./check.sh                   # build, tests, lints, dependency and security checks (needs cargo-deny)
+./check.sh                   # build, tests, lints, dependency and security checks, and that the docs' test count and version are current (needs cargo-deny)
 installer/build_installer.sh # make the disk image (ad-hoc signed unless you give it a signing identity)
 ```
 

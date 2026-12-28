@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A developer tool, not part of the app: draws the app icon (installer/AppIcon.svg) at every size macOS wants into
 //! installer/AppIcon.iconset, ready for `iconutil`. Run it with
 //! `cargo test make_app_icon -- --ignored`, then `iconutil -c icns installer/AppIcon.iconset`.
@@ -39,5 +40,5 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     // The number in the app is the Cargo.toml one.
-    assert_eq!(crate::app::VERSION, "0.10.9");
+    assert_eq!(crate::app::VERSION, "0.10.10");
 }

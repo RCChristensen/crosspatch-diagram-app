@@ -1,6 +1,8 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The Gantt chart: bars on a month scale, dependencies and the critical path.
 
 use super::*;
+use crate::vlanview::GanttScale;
 
 // ---------------------------------------------------------------- Gantt chart
 
@@ -57,6 +59,33 @@ pub fn critical_path(days: &[i64], after: &[Vec<usize>]) -> (Vec<usize>, i64) {
     }
     chain.reverse();
     (chain, finish[end])
+}
+
+/// The month names across the top of the chart, for the days `origin` up to (not including) `last`.
+fn month_headings(alloc: &mut dyn FnMut() -> u64, origin: i64, last: i64, top: f32, x_of: &dyn Fn(i64) -> f32) -> Vec<Shape> {
+    let mut shapes: Vec<Shape> = Vec::new();
+    let (y0, m0, _) = civil_from_days(origin);
+    let (mut y, mut m) = (y0, m0);
+    loop {
+        let start = days_from_civil(y, m, 1);
+        if start >= last {
+            break;
+        }
+        let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
+        let next = days_from_civil(ny, nm, 1);
+        let (x0, x1) = (x_of(start), x_of(next.min(last)));
+        let text = if x1 - x0 > 50.0 { format!("{} {y}", month_name(m)) } else { month_name(m).to_string() };
+        let mut s = box_shape(alloc(), &text, pos2((x0 + x1) / 2.0, top + 2.0), vec2((x1 - x0 - 2.0).max(4.0), 22.0), Color32::from_rgb(0x1B, 0x4F, 0x9C));
+        s.style.font_size = 10.0;
+        s.kind = ShapeKind::Rectangle;
+        s.lock.pos = true;
+        shapes.push(s);
+        (y, m) = (ny, nm);
+        if shapes.len() > 5000 {
+            break;
+        }
+    }
+    shapes
 }
 
 /// A Gantt chart page with an optional "depends on" column (task names, separated by ; or ,): each dependency is an arrow from
@@ -119,26 +148,8 @@ pub fn gantt_with(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>
         }
     }
     // Month headings.
-    let (mut y, mut m) = (y0, m0);
-    loop {
-        let start = days_from_civil(y, m, 1);
-        if start >= last {
-            break;
-        }
-        let (ny, nm) = if m == 12 { (y + 1, 1) } else { (y, m + 1) };
-        let next = days_from_civil(ny, nm, 1);
-        let (x0, x1) = (x_of(start), x_of(next.min(last)));
-        let text = if x1 - x0 > 50.0 { format!("{} {y}", month_name(m)) } else { month_name(m).to_string() };
-        let mut s = box_shape(doc.alloc_id(), &text, pos2((x0 + x1) / 2.0, top + 2.0), vec2((x1 - x0 - 2.0).max(4.0), 22.0), Color32::from_rgb(0x1B, 0x4F, 0x9C));
-        s.style.font_size = 10.0;
-        s.kind = ShapeKind::Rectangle;
-        s.lock.pos = true;
-        shapes.push(s);
-        (y, m) = (ny, nm);
-        if shapes.len() > 5000 {
-            break;
-        }
-    }
+    let mut alloc = || doc.alloc_id();
+    shapes.extend(month_headings(&mut alloc, origin, last, top, &x_of));
     let mut seen: Vec<String> = Vec::new();
     for (i, t) in tasks.iter().enumerate() {
         let yc = top + 26.0 + i as f32 * row_h + row_h / 2.0;
@@ -233,5 +244,141 @@ pub fn gantt_with(doc: &mut Document, rows: &[Vec<String>], cols: [Option<usize>
     let note = format!("{note}{critical_note}");
     shapes.push(banner(doc.alloc_id(), &format!("Generated Gantt chart from {source} \u{2014} {} tasks.{note} The red line is today. Run the wizard again to refresh; changes made on this page are replaced.", tasks.len())));
     let height = top + 26.0 + tasks.len() as f32 * row_h + 80.0;
-    Ok(finish_page(format!("Gantt ({source})"), "gantt", source, shapes, conns, vec2(width, height)))
+    let mut page = finish_page(format!("Gantt ({source})"), "gantt", source, shapes, conns, vec2(width, height));
+    if let Some(g) = page.generated.as_mut() {
+        g.gantt = Some(GanttScale { origin, ppd, left: x_of(origin), days: span, row0: top + 26.0 + row_h / 2.0, row_h });
+    }
+    Ok(page)
+}
+
+fn iso(day: i64) -> String {
+    let (y, m, d) = civil_from_days(day);
+    format!("{y:04}-{m:02}-{d:02}")
+}
+
+/// A bar of a generated Gantt chart: a shape that holds a task name and its start and end dates.
+fn bar_dates(s: &Shape) -> Option<(i64, i64)> {
+    let get = |l: &str| s.data.iter().find(|d| d.label == l).map(|d| d.value.as_str());
+    get("Task")?;
+    let (start, end) = (parse_date(get("Start")?)?, parse_date(get("End")?)?);
+    (end >= start).then_some((start, end))
+}
+
+/// A bar was dragged on a generated Gantt chart: turn where it was dropped into whole days (dates in its data, the bar kept in its own row and
+/// on the day grid), and push the tasks that wait for it later when they would now start too early. Tasks only move later, never earlier, and
+/// free time between two tasks is used up first. Returns what to tell the person, or None when the page is not a Gantt chart or nothing
+/// moved was a bar.
+pub fn reschedule(page: &mut Page, moved: &[u64], alloc: &mut dyn FnMut() -> u64) -> Option<String> {
+    let scale = page.generated.as_ref().filter(|g| g.kind == "gantt")?.gantt.clone()?;
+    if !scale.ppd.is_finite() || scale.ppd <= 0.0 {
+        return None;
+    }
+    let bars: Vec<u64> = page.shapes.iter().filter(|s| bar_dates(s).is_some()).map(|s| s.id).collect();
+    let moved: Vec<u64> = moved.iter().copied().filter(|id| bars.contains(id)).collect();
+    if moved.is_empty() {
+        return None;
+    }
+    let orig: HashMap<u64, (i64, i64)> = bars.iter().filter_map(|id| page.shape(*id).and_then(bar_dates).map(|d| (*id, d))).collect();
+    let mut cur: HashMap<u64, (i64, i64)> = orig.clone();
+    let last_day = scale.origin + scale.days - 1;
+    // Where each dragged bar landed, as a start day.
+    for id in &moved {
+        let (s0, e0) = orig[id];
+        let len = e0 - s0 + 1;
+        let Some(sh) = page.shape(*id) else { continue };
+        let x0 = sh.center.x - len as f32 * scale.ppd / 2.0;
+        let start = scale.origin + ((x0 - scale.left) / scale.ppd).round() as i64;
+        // A bar may be dropped up to a year past the end of the chart (the chart grows to hold it), not before its start.
+        let start = start.clamp(scale.origin, (last_day + 366 - len + 1).max(scale.origin));
+        cur.insert(*id, (start, start + len - 1));
+    }
+    // Tasks that wait for a moved one (an arrow from its right side to their left side) are pushed later when they would start too soon.
+    let edges: Vec<(u64, u64)> = page
+        .connectors
+        .iter()
+        .filter_map(|c| match (&c.from, &c.to) {
+            (End::Point { shape: a, idx: 1 }, End::Point { shape: b, idx: 3 }) if orig.contains_key(a) && orig.contains_key(b) => Some((*a, *b)),
+            _ => None,
+        })
+        .collect();
+    let mut queue: Vec<u64> = moved.clone();
+    let mut steps = 0;
+    while let Some(a) = queue.pop() {
+        steps += 1;
+        if steps > 20 * bars.len() + 100 {
+            break;
+        }
+        for &(from, b) in edges.iter().filter(|e| e.0 == a) {
+            let gap_before = orig[&b].0 - orig[&from].1;
+            let needed = cur[&from].1 + gap_before.min(1);
+            let (bs, be) = cur[&b];
+            let len = be - bs + 1;
+            if bs < needed && needed + len - 1 <= scale.origin + 20_000 && !moved.contains(&b) {
+                cur.insert(b, (needed, needed + len - 1));
+                queue.push(b);
+            }
+        }
+    }
+    // A chart that now runs past its last month grows: more months across the top, wider stripes, a wider page.
+    let mut scale = scale;
+    if let Some(max_end) = cur.values().map(|v| v.1).max().filter(|e| *e > last_day) {
+        let new_last = max_end + 1;
+        let x_of = |d: i64| scale.left + (d - scale.origin) as f32 * scale.ppd;
+        let top = scale.row0 - scale.row_h / 2.0 - 26.0;
+        page.shapes.retain(|s| !(s.kind == ShapeKind::Rectangle && s.lock.pos && s.style.fill == Color32::from_rgb(0x1B, 0x4F, 0x9C) && s.size.y == 22.0));
+        page.shapes.extend(month_headings(alloc, scale.origin, new_last, top, &x_of));
+        for s in page.shapes.iter_mut().filter(|s| s.lock.pos && s.style.no_line && s.style.fill == Color32::from_rgb(0xF3, 0xF6, 0xFA)) {
+            s.size.x = x_of(new_last) - 40.0;
+            s.center.x = (40.0 + x_of(new_last)) / 2.0;
+        }
+        if let Some(size) = page.custom_size.as_mut() {
+            size.x = size.x.max(x_of(new_last) + 60.0);
+        }
+        scale.days = new_last - scale.origin;
+        if let Some(g) = page.generated.as_mut() {
+            g.gantt = Some(scale.clone());
+        }
+    }
+    // Write the new places and dates.
+    let mut pushed = 0;
+    let mut said = String::new();
+    for id in bars.iter().filter(|id| cur[*id] != orig[*id] || moved.contains(id)) {
+        let (s1, e1) = cur[id];
+        let (s0, e0) = orig[id];
+        let len = e1 - s1 + 1;
+        let Some(task) = page.shape(*id).and_then(|s| s.data.iter().find(|d| d.label == "Task").map(|d| d.value.clone())) else { continue };
+        // The bar stays in its row: the row of its task name (or the nearest row if the name was changed).
+        let label_y = page.shapes.iter().find(|s| s.kind == ShapeKind::Text && s.text == task && s.center.x < scale.left).map(|s| s.center.y);
+        let old_x0 = scale.left + (s0 - scale.origin) as f32 * scale.ppd;
+        let new_x0 = scale.left + (s1 - scale.origin) as f32 * scale.ppd;
+        let cy = page.shape(*id).map(|s| s.center.y).unwrap_or(0.0);
+        let row_y = label_y.unwrap_or_else(|| scale.row0 + ((cy - scale.row0) / scale.row_h).round().max(0.0) * scale.row_h);
+        // The darker "how far along" part of the bar moves with it.
+        let _ = e0;
+        let dx = new_x0 - old_x0;
+        for s in page.shapes.iter_mut() {
+            if s.style.fill == Color32::from_rgba_unmultiplied(0, 0, 0, 90) && s.style.no_line && (s.center.y - row_y).abs() < 1.0 && (s.center.x - s.size.x / 2.0 - old_x0).abs() < 1.0 {
+                s.center.x += dx;
+            }
+        }
+        if let Some(s) = page.shape_mut(*id) {
+            s.center = pos2(new_x0 + len as f32 * scale.ppd / 2.0, row_y);
+            for d in &mut s.data {
+                match d.label.as_str() {
+                    "Start" => d.value = iso(s1),
+                    "End" => d.value = iso(e1),
+                    _ => {}
+                }
+            }
+        }
+        if !moved.contains(id) {
+            pushed += 1;
+        } else if said.is_empty() {
+            said = format!("{task}: {} to {}", iso(s1), iso(e1));
+        }
+    }
+    if said.is_empty() {
+        said = "Task moved".into();
+    }
+    Some(if pushed > 0 { format!("{said}; {pushed} later task{} pushed back", if pushed == 1 { "" } else { "s" }) } else { said })
 }

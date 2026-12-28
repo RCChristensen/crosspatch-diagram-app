@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The extra line ends (circle with a plus, half circle, double arrow, cross, half arrow) and Fit Page Width.
 
 use super::harness::Harness;

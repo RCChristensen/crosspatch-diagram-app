@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Shapes that stay linked to their stencil master. A shape dropped from a stencil remembers which stencil and which shape of it it came from; when that
 //! stencil is changed (a new version imported, a shape redrawn), Update from Stencil brings the shapes on the page up to date: the outline and pictures
 //! follow the master, while each shape keeps its own size, text, data, colors and place. Detach from Stencil forgets the link.

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Lanes that resize together. In a cross-functional flowchart the swimlanes are stacked boxes. Dragging the edge between two lanes moves that edge for both,
 //! so no gap or overlap opens up, and dragging a lane's left or right edge gives every lane stacked in the same column the same width. Hold Option while
 //! dragging to move only the lane you grab. Pure functions of rectangles, so they are tested without a window.

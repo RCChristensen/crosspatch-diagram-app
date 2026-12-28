@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The right-click menu on the canvas (shapes, lines, connection points and empty page).
 
 use super::*;

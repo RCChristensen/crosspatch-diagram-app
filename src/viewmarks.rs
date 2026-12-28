@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Views: zoom to the selection, an overview map of the page with the part on screen outlined (click or drag in it to move there), and named views, which remember a spot
 //! and zoom on a page so one click comes back to it (a long drawing's "core room", "rack row 3"...). Also the welcome tour shown once on a first run.
 

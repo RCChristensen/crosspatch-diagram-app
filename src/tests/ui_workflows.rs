@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! End-to-end tests of the newer features, driven through the simulated window like `ui.rs`: tiny text, editing a stencil device's name, renaming and dragging
 //! pages, copying and pasting between pages (shapes, stencil devices, stacks, pictures on the clipboard), and the port channel question for stacks.
 

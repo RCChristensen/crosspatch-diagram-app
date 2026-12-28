@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The small pictures on the ribbon's buttons: the names of the pictures and the drawing of each.
 
 use super::*;

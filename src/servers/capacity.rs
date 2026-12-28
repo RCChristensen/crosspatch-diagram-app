@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Host and VM capacity: what the virtual machines on each host add up to against what the host has, and whether the other hosts of the same cluster could
 //! take over the machines of any one host that died (N+1). A VM is a shape with a `vCPU` data field (or a `Host` field); it runs on the host named in its `Host`
 //! field, or else on the smallest host box it sits inside. A host is a shape with `CPU cores`, `RAM GB` or `Disk GB` that is not a VM.

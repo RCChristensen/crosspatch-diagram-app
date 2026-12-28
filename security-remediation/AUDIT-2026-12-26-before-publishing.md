@@ -92,7 +92,6 @@ recovery and sandbox code reads its files through the capped readers.
 
 - **Publish the 0.10.9 release**, built from the final commit, not the 0.10.8 disk image: the 0.10.8 manifest names commit `a020d75`,
   which no longer exists after the history rewrite.
-- **On GitHub, after the first push:** turn on private vulnerability reporting (`SECURITY.md` points people to it) and Dependabot
-  alerts; secret scanning is on by default for public repositories. Mark the release as a pre-release and attach its manifest.
+- **Mark the release as a pre-release** and attach its manifest.
 - **Still open, as before:** Developer ID signing and notarization (needs an Apple Developer account), and checking saved files in desktop
   Visio for Windows.

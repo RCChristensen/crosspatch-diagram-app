@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Guide lines you pull out of the rulers: drag from the left ruler for a vertical line, from the top ruler for a horizontal one, let go on the page, and
 //! shapes you move or resize snap to the line. Drag a line to move it; drag it back onto a ruler to take it away. Kept in the drawing (a `.diagram` file),
 //! drawn only on screen (never printed or exported).

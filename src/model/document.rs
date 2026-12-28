@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The whole drawing: its pages, pictures, document properties and named styles.
 
 use super::*;
@@ -39,6 +40,9 @@ pub struct DocInfo {
     pub keywords: String,
     #[serde(default)]
     pub description: String,
+    /// Review > Protect > Mark as Final: edits are not kept until it is turned off again. A guard against accidental changes, with no password (anyone can turn it off).
+    #[serde(default)]
+    pub marked_final: bool,
 }
 
 impl DocInfo {
@@ -52,7 +56,7 @@ impl DocInfo {
     /// The properties with control characters taken out and each cut to a sensible length.
     pub fn cleaned(&self) -> DocInfo {
         let c = |s: &str| s.chars().filter(|ch| !ch.is_control() || *ch == '\n').take(Self::MAX_CHARS).collect::<String>().trim().to_string();
-        DocInfo { title: c(&self.title), author: c(&self.author), company: c(&self.company), keywords: c(&self.keywords), description: c(&self.description) }
+        DocInfo { title: c(&self.title), author: c(&self.author), company: c(&self.company), keywords: c(&self.keywords), description: c(&self.description), marked_final: self.marked_final }
     }
 }
 

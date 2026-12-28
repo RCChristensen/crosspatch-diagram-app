@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Building shapes and lines from what was read.
 
 use super::*;
@@ -297,6 +298,36 @@ pub(super) fn build(ctx: &mut Ctx, v: &View, page_h: f32, id: u64) -> Option<Bui
         s.hang = hang.min(crate::richtext::MAX_INDENT);
         s.block = block.map(TextBlock::sane).filter(|b| !b.is_none());
     }
+    // The types of the shape data fields, kept in a hidden cell (Visio shows every field as text). Only fields the shape really has keep a type.
+    let types = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsDataTypes")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
+    if let Some(t) = types {
+        s.data_types = crate::datatypes::from_cell(&t).into_iter().filter(|(k, _)| s.data.iter().any(|d| &d.label == k)).collect();
+    }
+    // Without that hidden cell (a file from Visio itself, or another program), Visio's own cells give the paragraph spacing, the hanging indent and
+    // the text block. (A label under or at the top of its shape is placed by its kind, not by these.)
+    if layout_is_missing(v) {
+        let para = |name: &str| ctx.row_cell(v, "Paragraph", name).and_then(|c| crate::limits::bounded_f32(&c.v));
+        s.space_before = crate::richtext::clean_para(para("SpBefore").unwrap_or(0.0) * PX_PER_INCH);
+        s.space_after = crate::richtext::clean_para(para("SpAfter").unwrap_or(0.0) * PX_PER_INCH);
+        if let Some(first) = para("IndFirst").filter(|f| *f < -0.001) {
+            let steps = (-first * PX_PER_INCH / crate::richtext::INDENT_PX).round();
+            if !s.bullets && steps >= 1.0 {
+                s.hang = (steps as u8).min(crate::richtext::MAX_INDENT);
+            }
+        }
+        if !s.text_below && !s.kind.label_top() && !s.label_below() {
+            let g = |name: &str| ctx.num(v, name);
+            if let (Some(px), Some(py), Some(tw), Some(th), Some(lx), Some(ly)) = (g("TxtPinX"), g("TxtPinY"), g("TxtWidth"), g("TxtHeight"), g("TxtLocPinX"), g("TxtLocPinY")) {
+                // Where the text block's middle sits in the shape, against the shape's own middle.
+                let (cx, cy) = (px - lx + tw / 2.0, py - ly + th / 2.0);
+                let block = TextBlock { dx: (cx - w / 2.0) * PX_PER_INCH, dy: -(cy - h / 2.0) * PX_PER_INCH, angle: (-g("TxtAngle").unwrap_or(0.0).to_degrees()).rem_euclid(360.0) }.sane();
+                // Only a real move or turn counts (a few hundredths of an inch is rounding in the file).
+                if block.dx.abs() >= 2.0 || block.dy.abs() >= 2.0 || (block.angle > 0.5 && block.angle < 359.5) {
+                    s.block = Some(block);
+                }
+            }
+        }
+    }
     // The stencil shape it was made from, kept in a hidden cell.
     let master = v.r.sections.iter().find(|x| x.n == "User").and_then(|x| x.rows.iter().find(|r| r.n == "dsMaster")).and_then(|r| r.cells.get("Value")).map(|c| c.v.clone());
     if let Some(j) = master.filter(|j| j.len() <= 1024)
@@ -375,6 +406,11 @@ pub(super) fn collect_ids(r: &Raw, top: u64, map: &mut HashMap<u32, u64>) {
 
 /// The hidden layout cell: tab stops, columns, hanging indent, text block, space above and below paragraphs. Files saved by versions 0.10.0 to 0.10.2 hold the first four only.
 type LayoutCell = (Vec<f32>, u8, u8, Option<TextBlock>, f32, f32);
+
+/// True when the shape has no hidden layout cell (it was not saved by this program).
+fn layout_is_missing(v: &View) -> bool {
+    !v.r.sections.iter().find(|x| x.n == "User").is_some_and(|x| x.rows.iter().any(|r| r.n == "dsLayout"))
+}
 
 fn parse_layout_cell(j: &str) -> Option<LayoutCell> {
     serde_json::from_str::<LayoutCell>(j).ok().or_else(|| serde_json::from_str::<(Vec<f32>, u8, u8, Option<TextBlock>)>(j).ok().map(|(t, c, h, b)| (t, c, h, b, 0.0, 0.0)))

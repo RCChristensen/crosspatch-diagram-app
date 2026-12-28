@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Reading Visio .vsdx drawings and .vssx stencils (Open Packaging ZIP + XML).
 //!
 //! Shapes keep their own outline (from the Geometry sections), colors, text and pictures.
@@ -75,6 +76,7 @@ fn read_info(parts: &HashMap<String, Vec<u8>>) -> DocInfo {
         company: get("docProps/app.xml", "Company"),
         keywords: get("docProps/core.xml", "keywords"),
         description: get("docProps/core.xml", "description"),
+        marked_final: false,
     }
     .cleaned()
 }

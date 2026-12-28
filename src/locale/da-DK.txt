@@ -942,7 +942,7 @@ Actual size	Faktisk størrelse
 Add Message: the lifelines do not overlap in height	Tilføj meddelelse: livslinjerne overlapper ikke i højden
 Add Visio stencils (.vssx) or icon pictures (PNG, JPG, SVG)	Tilføj Visio-stencils (.vssx) eller ikonbilleder (PNG, JPG, SVG)
 Add Visio stencils (.vssx) or icon pictures to My Shapes	Tilføj Visio-stencils (.vssx) eller ikonbilleder til Mine figurer
-Add a comment next to the selected shape	Tilføj en kommentar ved siden af den markerede figur
+Add a comment next to the selected shape, or on the page when nothing is selected	Tilføj en kommentar ved den valgte figur, eller på siden, når intet er valgt
 Add a lane for a cross-functional flowchart (new lanes stack under the last one). Dragging a lane's edge moves the edge it shares with its neighbor, and the width of the whole column of lanes changes together; hold Option to move only the lane you grab	Tilføj en bane til et tværfunktionelt rutediagram (nye baner stables under den sidste). Træk i en banes kant flytter den kant, den deler med sin nabo, og hele rækken af baner ændrer bredde sammen; hold Alt nede for kun at flytte den bane, du tager fat i
 Add a line that measures itself in the page's drawing scale	Tilføj en linje, der måler sig selv i sidens tegningsmålestok
 Add a self-measuring dimension line beside each selected wall (all walls if none are selected)	Tilføj en selvmålende målelinje ved siden af hver markeret væg (alle vægge, hvis ingen er markeret)
@@ -1115,7 +1115,7 @@ Insert a new page	Indsæt en ny side
 Insert a picture file (PNG, JPG, GIF, BMP or SVG) as a picture	Indsæt en billedfil (PNG, JPG, GIF, BMP eller SVG) som et billede
 Insert a rectangle	Indsæt et rektangel
 Insert a sticky note	Indsæt en sticky note
-Insert a text box	Indsæt en tekstboks
+Then drag on the page to draw the text box, or click once to place one of the usual size	Træk derefter på siden for at tegne tekstfeltet, eller klik én gang for at placere et i den sædvanlige størrelse
 Insert an SVG drawing as one editable shape made of outlines (recolor it, pull its corners with Edit Points), instead of a flat picture	Indsæt en SVG-tegning som én redigerbar figur af konturer (farv den om, træk i hjørnerne med Redigér punkter) i stedet for et fladt billede
 Insert an ellipse	Indsæt en ellipse
 Insert page	Indsæt side
@@ -1162,8 +1162,8 @@ One box per subnet with each device's address; routers sit where subnets meet; I
 One shape of the group is selected (click outside the group, or press Esc, to leave it)	Én figur i gruppen er markeret (klik uden for gruppen, eller tryk Esc, for at forlade den)
 Open this calendar page's notes in the Calendar app, which shows the events and asks which calendar to add them to; nothing is added unless you confirm there	Åbn denne kalenderside's noter i appen Kalender, som viser begivenhederne og spørger, hvilken kalender de skal føjes til; intet føjes til, medmindre du bekræfter dér
 Open this link	Åbn dette link
-Opened the drawing in Preview — press ⌘P there to print	Tegningen åbnet i Fremvisning — tryk ⌘P dér for at udskrive
-Opens the pages, laid out like this, in Preview to print	Åbner siderne, opstillet sådan, i Fremvisning til udskrivning
+Opened the drawing in your PDF app — press ⌘P there to print	Tegningen åbnet i din PDF-app — tryk ⌘P dér for at udskrive
+Opens the pages, laid out like this, in your PDF app to print	Åbner siderne, opstillet sådan, i din PDF-app til udskrivning
 Page background color	Sidens baggrundsfarve
 Paper size	Papirstørrelse
 Paste shapes, or a picture from the clipboard	Sæt figurer ind, eller et billede fra udklipsholderen
@@ -1638,3 +1638,38 @@ Open Recent: remember the last 10 drawings I opened or saved = Seneste: husk de 
 Clear the Open Recent list = Ryd listen Seneste
 Open Recent: the last drawings you opened or saved = Seneste: de seneste tegninger, du åbnede eller gemte
 Pasted the text from the clipboard as a text box = Teksten fra udklipsholderen blev indsat som en tekstboks
+Page number = Sidetal
+File name = Filnavn
+Top left = Øverst til venstre
+Top center = Øverst i midten
+Top right = Øverst til højre
+Bottom left = Nederst til venstre
+Bottom center = Nederst i midten
+Bottom right = Nederst til højre
+Number only (3) = Kun tallet (3)
+Page 3 = Side 3
+Page 3 of 8 = Side 3 af 8
+Advanced = Avanceret
+Simple choices = Enkle valg
+Type your own text and use more fields (page name, scale, Bates numbers) = Skriv din egen tekst og brug flere felter (sidenavn, målestok, Bates-numre)
+Your text uses more than the simple choices. Clear it to use them again. = Din tekst bruger mere end de enkle valg. Ryd den for at bruge dem igen.
+Show the link buttons with page numbers = Vis linkknapperne med sidetal
+Buttons that open another page read "Go to page 3" and "Back to ... (page 1)". Untick to leave the back buttons out. Also used when you export a PDF. = Knapper, der åbner en anden side, lyder "Go to page 3" og "Back to ... (page 1)". Fjern fluebenet for at udelade tilbage-knapperne. Gælder også, når du eksporterer en PDF.
+Drag on the page to draw the text box, or click once to place one	Træk på siden for at tegne tekstfeltet, eller klik én gang for at placere et
+Number	Tal
+Currency	Valuta
+Yes or no	Ja eller nej
+Not a number	Ikke et tal
+Not a date (try 2026-11-09)	Ikke en dato (prøv 2026-11-09)
+Booklet: two pages to a sheet	Hæfte: to sider pr. ark
+Lays the pages two to a side on sideways sheets, in the order that reads right once the sheets are printed on both sides (flip on the short edge), nested and folded. Fewer than a multiple of four pages leaves blanks at the end.	Lægger siderne to og to på liggende ark i den rækkefølge, der læses rigtigt, når arkene printes på begge sider (vend om på den korte kant), lægges i hinanden og foldes. Færre sider end et multiplum af fire efterlader tomme sider til sidst.
+Overlap	Overlap
+How far each sheet reaches into the next, so the sheets can be glued or taped edge to edge	Hvor langt hvert ark rækker ind i det næste, så arkene kan limes eller tapes kant mod kant
+Mark as Final	Markér som endelig
+Lock the drawing against changes made by accident: edits are not kept until you choose this again. There is no password, so it stops slips, not people	Lås tegningen mod ændringer, der sker ved en fejl: ændringer gemmes ikke, før du vælger dette igen. Der er ingen adgangskode, så det stopper fejl, ikke mennesker
+Marked as final	Markeret som endelig
+Marked as final: changes are not kept until you choose Mark as Final again	Markeret som endelig: ændringer gemmes ikke, før du vælger Markér som endelig igen
+No longer marked as final: the drawing can be edited again	Ikke længere markeret som endelig: tegningen kan redigeres igen
+This drawing is marked as final, so it can't be changed. Review > Protect > Mark as Final turns that off	Denne tegning er markeret som endelig og kan ikke ændres. Gennemse > Beskyt > Markér som endelig slår det fra
+This drawing is marked as final, so the change was not kept. Review > Protect > Mark as Final turns that off	Denne tegning er markeret som endelig, så ændringen blev ikke gemt. Gennemse > Beskyt > Markér som endelig slår det fra
+Protect	Beskyt

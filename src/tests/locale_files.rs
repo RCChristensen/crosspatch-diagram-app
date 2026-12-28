@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! The language files checked against the program's own source text, so they cannot drift apart without a test failing. These read files only (they never switch
 //! the language), so they run with every other test:
 //! - every message the code sends through `locale::t` (or `tf`, or a template's name and description) has a translation, or is listed here as text that is the
@@ -9,7 +10,7 @@ use crate::locale::{Locale, whole_entries};
 use std::collections::BTreeSet;
 
 /// Every source file of the program (not the tests and not the language files), as (path, text).
-fn sources() -> Vec<(String, String)> {
+pub(crate) fn sources() -> Vec<(String, String)> {
     fn walk(dir: &std::path::Path, out: &mut Vec<(String, String)>) {
         let Ok(entries) = std::fs::read_dir(dir) else { return };
         for e in entries.flatten() {

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Painting on the canvas: the grid, selection handles, hover hints, the drag preview and the rulers.
 
 use super::*;
@@ -279,7 +280,13 @@ pub(super) fn draw_drag_preview(app: &App, painter: &Painter, view: &View, point
                     let mut s = Shape::new(0, *k, r.center());
                     s.size = r.size().max(vec2(1.0, 1.0));
                     s.text.clear();
-                    render::draw_shape(painter, view, &s, true);
+                    if *k == ShapeKind::Text {
+                        // A text box has no outline of its own, so the box being drawn shows as a thin frame.
+                        let screen = Rect::from_two_pos(view.to_screen(r.min), view.to_screen(r.max));
+                        painter.rect_stroke(screen, 0.0, Stroke::new(1.0, Color32::from_rgb(0x2B, 0x7C, 0xE0)), egui::StrokeKind::Inside);
+                    } else {
+                        render::draw_shape(painter, view, &s, true);
+                    }
                 }
                 None => {
                     painter.line_segment([view.to_screen(*start), view.to_screen(p)], Stroke::new(1.5, Color32::from_gray(60)));

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Mac window housekeeping that keeps the app from leaving stray desktops (Spaces) behind:
 //! the window is never restored by macOS (a window restored in full screen opens in a desktop
 //! of its own), and a window that is closed while in full screen first leaves full screen so its
@@ -305,13 +306,13 @@ pub fn open_address(url: &str) -> bool {
     }
 }
 
-/// Ask the system to open a file in its default program (the printing PDF, in Preview). Tests only note that it would have.
+/// Ask the system to open a file in its default program (the printing PDF, in the PDF app). Tests only note that it would have.
 #[cfg(test)]
 pub fn open_file(_path: &std::path::Path) -> bool {
     true
 }
 
-/// Ask the system to open a file in its default program (the printing PDF, in Preview).
+/// Ask the system to open a file in its default program (the printing PDF, in the PDF app).
 #[cfg(all(target_os = "macos", not(test)))]
 pub fn open_file(path: &std::path::Path) -> bool {
     use objc2_app_kit::NSWorkspace;
@@ -333,6 +334,27 @@ pub fn open_file(path: &std::path::Path) -> bool {
 /// Make this app the active one and bring its window forward, so a question that appears while you are looking at
 /// another desktop or app (a quit asked for from the Dock, say) is where you are taken, not hunted for.
 /// Returns true if there was a window to bring forward.
+/// Development builds only: the name the menu bar shows for the running program (its "About", "Hide" and "Quit" items), which for a program that is
+/// not inside an app folder is otherwise just its file name.
+#[cfg(all(target_os = "macos", debug_assertions))]
+pub fn name_the_process(name: &str) {
+    use objc2::msg_send;
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2_foundation::NSString;
+    let name = NSString::from_str(name);
+    // SAFETY: one plain Objective-C message to the process-information singleton, with an NSString as the argument its setter declares.
+    unsafe {
+        let info: Option<Retained<AnyObject>> = msg_send![objc2::class!(NSProcessInfo), processInfo];
+        if let Some(info) = info {
+            let _: () = msg_send![&*info, setProcessName: &*name];
+        }
+    }
+}
+
+#[cfg(all(not(target_os = "macos"), debug_assertions))]
+pub fn name_the_process(_name: &str) {}
+
 #[cfg(target_os = "macos")]
 pub fn bring_to_front() -> bool {
     use objc2::MainThreadMarker;

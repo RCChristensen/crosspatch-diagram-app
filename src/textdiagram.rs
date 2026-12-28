@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Diagram from text: type a few lines in the style of Mermaid flowcharts and get a drawing, offline. Data > Generate View >
 //! Diagram from text. A small, safe subset is understood:
 //!

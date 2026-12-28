@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! A port channel (link aggregation): one line turned into a bundle of several that run side by side, with an oval round them to mark the bundle. The extra lines
 //! are copies of the first that follow its route (the same way the lines drawn from neighbor data for a dual uplink do), so they stay together when anything moves.
 

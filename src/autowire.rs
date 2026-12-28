@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Wiring that routes itself: select the parts of an electrical or process drawing and Wire Up in Order joins each to the next, in reading order, with a
 //! right-angle line from the side of one that faces the next to the side of the next that faces back. Parts already joined are left alone, and the line
 //! routes around other shapes the way every right-angle line does.

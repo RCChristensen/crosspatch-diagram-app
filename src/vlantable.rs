@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Richard Christensen. Released under the MIT License (see LICENSE). SPDX-License-Identifier: MIT
 //! Right-click > Device tools > Network devices > Add VLAN table: paste a switch's `show vlan brief` and keep the VLANs on the device
 //! ("VLANs", and "VLAN names" as `10=Users; 20=Voice`), the same fields From Config fills in from a running config. The VLAN view then
 //! includes the switch in each of its VLANs, and the boxes carry the VLAN names. Only the numbers and names are read and kept.
