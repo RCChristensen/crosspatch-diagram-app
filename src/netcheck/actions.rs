@@ -5,8 +5,50 @@ use super::*;
 
 impl App {
     /// The network to examine: every page when the window says so (and there are several), else the page on screen.
-    pub(super) fn net_for_check(&self) -> Net {
-        Net::build(&self.doc, if self.netcheck.all_pages && self.doc.pages.len() > 1 { None } else { Some(self.page) })
+    pub(super) fn net_for_check(&mut self) -> Net {
+        let net = Net::build(&self.doc, if self.netcheck.all_pages && self.doc.pages.len() > 1 { None } else { Some(self.page) });
+        // The questions this drawing raises (an answer of "no" splits the device, so it does not come back).
+        self.ip_offers = net.ip_offers.clone();
+        net
+    }
+
+    /// An answer to the question in the results window. The check that is showing is run again at once, so the window (and the path that Draw would draw)
+    /// is never left showing a result from before the answer.
+    pub fn answer_ip_offer(&mut self, offer: &IpOffer, yes: bool) {
+        if yes {
+            self.accept_ip_offer(offer);
+        } else {
+            self.decline_ip_offer(offer);
+        }
+        self.rerun_netcheck();
+        if !yes {
+            // (The rerun sets its own status; the answer's is the one to read.)
+            self.status = crate::locale::tf("\"{}\" on different pages is now treated as different devices: Trace Path will not cross from one to the other", &[&offer.name]);
+        }
+    }
+
+    /// "Yes, the same device": the IP address goes to the drawings of it that have none. One undo step.
+    pub fn accept_ip_offer(&mut self, offer: &IpOffer) {
+        self.checkpoint();
+        let mut n = 0;
+        for t in &offer.targets {
+            let Some(s) = self.doc.pages.get_mut(t.page).and_then(|p| p.shape_mut(t.shape)) else { continue };
+            match s.data.iter_mut().find(|d| matches!(d.label.trim().to_lowercase().as_str(), "ip address" | "ip")) {
+                Some(d) => d.value = offer.ip.clone(),
+                None => s.data.push(DataField { label: "IP Address".into(), value: offer.ip.clone() }),
+            }
+            n += 1;
+        }
+        self.ip_offers.retain(|o| o.key != offer.key);
+        self.status = crate::locale::tf("Added the IP address {} to {} shape(s) named \"{}\"", &[&offer.ip, &n, &offer.name]);
+    }
+
+    /// "No, different devices": each page's drawing of it becomes its own device (saved with the drawing, one undo step), so a trace does not cross between them.
+    pub fn decline_ip_offer(&mut self, offer: &IpOffer) {
+        self.checkpoint();
+        self.doc.apart.insert(offer.key.clone());
+        self.ip_offers.retain(|o| o.key != offer.key);
+        self.status = crate::locale::tf("\"{}\" on different pages is now treated as different devices: Trace Path will not cross from one to the other", &[&offer.name]);
     }
 
     pub(super) fn multi_page(&self) -> bool {
@@ -14,11 +56,16 @@ impl App {
     }
 
     pub(super) fn scope_note(&self, net: &Net) -> String {
+        // (The warnings come from the name checks in Net::build.)
         let scope = if self.multi_page() { format!("all {} pages", self.doc.pages.len()) } else { "this page".to_string() };
         let mut s = format!("Looking across {scope}: {} devices, {} links.", net.device_count(), net.line_count());
         if self.multi_page() && !net.shared.is_empty() {
             let list: Vec<&str> = net.shared.iter().take(8).map(String::as_str).collect();
             s += &format!(" Drawn on more than one page and treated as the same device: {}{}.", list.join(", "), if net.shared.len() > 8 { ", ..." } else { "" });
+        }
+        // Doubts about which shapes are the same device, each on a line of its own (the window shows them in amber).
+        for w in &net.warnings {
+            s += &format!("\n{CHECK_MARK}{w}");
         }
         s
     }
@@ -26,12 +73,13 @@ impl App {
     /// Right-click > Set as spanning tree root: this device gets STP priority 4096 wherever it is drawn (a device on several pages is one
     /// device), and any other device with a priority that low is moved to 8192 so this one wins.
     pub fn set_stp_root(&mut self, id: u64) {
-        let Some(me) = self.cur().shape(id).map(|s| identity(self.page, s)) else { return };
+        let Some(me) = self.cur().shape(id).map(|s| identity_in(&self.doc.apart, self.page, s)) else { return };
         self.checkpoint();
         let name = self.cur().shape(id).map(name_of).unwrap_or_default();
+        let apart = self.doc.apart.clone();
         for (pi, p) in self.doc.pages.iter_mut().enumerate() {
             for s in p.shapes.iter_mut().filter(|s| is_device(s)) {
-                let mine = identity(pi, s) == me;
+                let mine = identity_in(&apart, pi, s) == me;
                 match stp_field(s) {
                     Some(i) if mine => s.data[i].value = ROOT_PRIORITY.to_string(),
                     None if mine => s.data.push(DataField { label: "STP priority".into(), value: ROOT_PRIORITY.to_string() }),
@@ -49,10 +97,11 @@ impl App {
 
     /// Right-click > Clear spanning tree priority: the field goes from this device wherever it is drawn.
     pub fn clear_stp_priority(&mut self, id: u64) {
-        let Some(me) = self.cur().shape(id).map(|s| identity(self.page, s)) else { return };
+        let Some(me) = self.cur().shape(id).map(|s| identity_in(&self.doc.apart, self.page, s)) else { return };
         self.checkpoint();
+        let apart = self.doc.apart.clone();
         for (pi, p) in self.doc.pages.iter_mut().enumerate() {
-            for s in p.shapes.iter_mut().filter(|s| is_device(s) && identity(pi, s) == me) {
+            for s in p.shapes.iter_mut().filter(|s| is_device(s) && identity_in(&apart, pi, s) == me) {
                 s.data.retain(|f| !STP_LABELS.contains(&f.label.to_lowercase().as_str()));
             }
         }

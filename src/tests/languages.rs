@@ -108,7 +108,7 @@ fn languages_do_not_mix_when_switching() {
                 let core = line.trim().trim_end_matches(|c: char| !c.is_alphanumeric());
                 // (Words that are the drawing's own content, not the program's: shape and stencil names, the font called Default, data and theme names, and what the
                 // title block and legend draw onto the page, are English in every language on purpose.)
-                let content = ["Container", "Note", "Default", "Legend", "Print", "Speed", "Author", "Date", "Site", "Title", "Revision", "Name", "100%", "Example network (27 devices)", "Example servers (a small data center)"].iter().any(|c| *c == core || *c == line.trim());
+                let content = ["Container", "Note", "Default", "Legend", "Print", "Speed", "Author", "Date", "Site", "Title", "Revision", "Name", "100%", "Example network (27 devices)", "Example servers (a small data center)", "Example network and servers (where they overlap)"].iter().any(|c| *c == core || *c == line.trim());
                 // (A word that is also what another message translates to, such as Italian "Data" for "Date" and English "Data", is not English left behind.)
                 if !content && !answers.contains(core) && [core, line.trim()].iter().any(|k| entries.get(*k).is_some_and(|answer| answer != k)) {
                     if !leftover.iter().any(|x: &String| x.starts_with(&format!("{} [", line.trim()))) {

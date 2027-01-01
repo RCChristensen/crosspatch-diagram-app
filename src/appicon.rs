@@ -40,5 +40,5 @@ fn the_installer_files_agree_with_the_app_version() {
     assert!(!ent.replace("<!--", "").lines().any(|l| l.trim_start().starts_with("<key>com.apple.security.network")), "no network entitlement");
     assert!(script.contains("--entitlements") && script.contains("--sandbox-selftest"));
     // The number in the app is the Cargo.toml one.
-    assert_eq!(crate::app::VERSION, "0.10.10");
+    assert_eq!(crate::app::VERSION, "0.10.11");
 }

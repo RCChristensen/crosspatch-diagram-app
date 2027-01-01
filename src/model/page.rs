@@ -35,7 +35,7 @@ impl PaperSize {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Page {
     pub name: String,
     pub shapes: Vec<Shape>,
@@ -104,7 +104,7 @@ pub struct Page {
 }
 
 /// A spreadsheet linked to shape data: rows are matched to shapes by a key column.
-#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DataLink {
     pub path: String,
     pub key_column: String,

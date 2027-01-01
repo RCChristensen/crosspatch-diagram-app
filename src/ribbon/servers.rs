@@ -30,14 +30,35 @@ pub(super) fn servers_tab(app: &mut App, ui: &mut Ui) {
             app.depends_on_line_tool();
         }
         menu_big(ui, Icon::SelectAll, "Depends On Selected", "No drawing needed: click the shapes in order (click one, then Shift-click the others), then choose who needs whom", |ui| {
-            let n = app.selected_shapes().len();
-            if ui.add_enabled(n >= 2, egui::Button::new(&*crate::locale::t("The first ones need the last one selected"))).on_hover_text(&*crate::locale::t("Click the shapes that depend, then Shift-click the one they all depend on last")).clicked() {
+            ui.set_max_width(320.0);
+            let ids = app.selected_shapes();
+            let n = ids.len();
+            // The names in the order they were clicked, so what each choice will do is written out before it is chosen.
+            let names: Vec<String> = ids.iter().filter_map(|id| app.cur().shape(*id).map(crate::model::name_of)).collect();
+            let list = |v: &[String]| if v.len() > 3 { format!("{}, \u{2026}", v[..3].join(", ")) } else { v.join(", ") };
+            let weak = |ui: &mut egui::Ui, text: String| {
+                ui.label(egui::RichText::new(text).size(11.0).weak());
+            };
+            if n < 2 {
+                weak(ui, crate::locale::t("Select two or more shapes first: click one, then Shift-click the others. The order you click decides who needs whom.").into_owned());
+            } else {
+                weak(ui, crate::locale::tf("Clicked in this order: {}", &[&names.join(", ")]));
+            }
+            ui.separator();
+            if ui.add_enabled(n >= 2, egui::Button::new(&*crate::locale::t("Each one needs the last one you clicked"))).on_hover_text(&*crate::locale::t("Click the shapes that depend, then Shift-click the one they all depend on last")).clicked() {
                 app.set_dependencies(true);
                 ui.close();
             }
-            if ui.add_enabled(n >= 2, egui::Button::new(&*crate::locale::t("The first one needs all the others"))).on_hover_text(&*crate::locale::t("Click the shape that depends first, then Shift-click everything it needs")).clicked() {
+            if n >= 2 {
+                weak(ui, crate::locale::tf("{} \u{2192} needs \u{2192} {}", &[&list(&names[..n - 1]), &names[n - 1]]));
+            }
+            ui.add_space(4.0);
+            if ui.add_enabled(n >= 2, egui::Button::new(&*crate::locale::t("The first one you clicked needs all the others"))).on_hover_text(&*crate::locale::t("Click the shape that depends first, then Shift-click everything it needs")).clicked() {
                 app.set_dependencies(false);
                 ui.close();
+            }
+            if n >= 2 {
+                weak(ui, crate::locale::tf("{} \u{2192} needs \u{2192} {}", &[&names[0], &list(&names[1..])]));
             }
             ui.separator();
             if ui.add_enabled(n >= 1, egui::Button::new(&*crate::locale::t("Clear what the selected shapes need"))).clicked() {

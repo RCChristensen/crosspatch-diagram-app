@@ -106,7 +106,7 @@ impl ArrowHead {
     }
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Connector {
     pub id: u64,
     pub from: End,

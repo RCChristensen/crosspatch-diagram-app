@@ -115,6 +115,46 @@ pub fn example_servers() -> Document {
     doc
 }
 
+/// A small drawing for where the network and the servers meet (File > From Template > Demo Templates > Example network and servers): a network page with six
+/// switches (one access switch with a single uplink) and a servers page with two virtualization hosts, each plugged into one access switch and written
+/// (`Depends on`) as needing it, with the machines needing their host and each other. So Find Weak Points flags the single uplink and Dependencies shows
+/// what stops with that switch, the host above it and every machine on the host.
+pub fn example_network_and_servers() -> Document {
+    let mut doc = Document::blank();
+    crate::examples::overlap_network_page(&mut doc);
+    let mut page2 = Page::new("Servers".to_string());
+    page2.custom_size = Some(vec2(1400.0, 860.0));
+    page2.landscape = true;
+    doc.pages.push(page2);
+    let mut b = Builder { doc: &mut doc, page: 1 };
+    let none = "";
+    b.host("esx1", "prod", "32", "256", "8192", "10.1.5.11", pos2(400.0, 240.0), (500.0, 220.0));
+    b.host("esx2", "prod", "32", "256", "8192", "10.1.5.12", pos2(1000.0, 240.0), (380.0, 220.0));
+    b.vm("web01", "8", "16", "100", "10.1.6.21", "Ubuntu 22.04", "app01; esx1", none, pos2(260.0, 255.0));
+    b.vm("app01", "16", "64", "200", "10.1.6.31", "Ubuntu 22.04", "db01; esx1", none, pos2(400.0, 255.0));
+    b.vm("db01", "24", "96", "1000", "10.1.6.51", "Red Hat 9", "esx1", none, pos2(540.0, 255.0));
+    b.vm("web02", "8", "16", "100", "10.1.6.22", "Ubuntu 22.04", "app02; esx2", none, pos2(920.0, 255.0));
+    b.vm("app02", "16", "64", "200", "10.1.6.32", "Ubuntu 22.04", "esx2", none, pos2(1080.0, 255.0));
+    // Each host needs the access switch it plugs into (names on the Network page).
+    for (host, switch) in [("esx1", "acc1"), ("esx2", "acc2")] {
+        if let Some(s) = b.doc.pages[1].shapes.iter_mut().find(|s| s.text == host) {
+            s.data.push(DataField { label: DEPENDS_ON.into(), value: switch.into() });
+        }
+    }
+    // VLAN 20 for the hosts, VLAN 30 for the machines on them (the switches on the Network page carry both).
+    for s in b.doc.pages[1].shapes.iter_mut().filter(|s| field(s, HOSTNAME).is_some()) {
+        let vlan = if s.kind.is_container() { "20" } else { "30" };
+        s.data.push(DataField { label: "VLANs".into(), value: vlan.into() });
+        s.data.push(DataField { label: "VLAN names".into(), value: crate::examples::OVERLAP_VLAN_NAMES.into() });
+    }
+    b.note("esx1 plugs into acc1 and esx2 into acc2 (Network page); the hosts are on VLAN 20 and the machines on VLAN 30. Servers > Dependencies > If this fails: choose acc1 (or dist1) and see esx1, web01, app01 and db01 stop with it; choose acc2 and only esx2, web02 and app02 do.", pos2(700.0, 520.0), 560.0);
+    let numbers = crate::fields::SimpleHf { page_on: true, page_slot: 4, page_style: crate::fields::PageNumberStyle::PageOf, ..Default::default() }.to_header_footer();
+    for p in &mut doc.pages {
+        p.header_footer = numbers.clone();
+    }
+    doc
+}
+
 /// What an inventory export (a vCenter or CMDB CSV) says about the same hosts and machines, with four planted differences: `orphan01` is drawn but is not
 /// in the inventory, `app07` and `pilot01` are in the inventory but not drawn, `app01` has half the memory, and `web02` another address.
 pub fn example_inventory() -> String {
@@ -185,6 +225,60 @@ Things to try
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_network_and_servers_demo_shows_a_network_weak_point_and_what_stops_with_it() {
+        let doc = example_network_and_servers();
+        assert_eq!(doc.pages.len(), 2);
+        // The network side: six switches, and acc1 is found as having a single uplink.
+        let net = crate::netcheck::Net::build(&doc, None);
+        assert_eq!(net.device_count(), 7, "the hosts and machines are not network devices");
+        assert!(net.ip_offers.is_empty() && net.warnings.is_empty(), "{:?} {:?}", net.ip_offers, net.warnings);
+        let (found, _) = crate::netcheck::weak_findings(&net, 0);
+        assert!(found.iter().any(|f| f.text.contains("acc1")), "{:?}", found.iter().map(|f| &f.text).collect::<Vec<_>>());
+        assert!(!found.iter().any(|f| f.text.contains("acc2")), "acc2 has two uplinks");
+        // The servers side: what stops with each switch, across the two pages.
+        let map = deps::DepMap::build(&doc);
+        assert!(map.unresolved.is_empty(), "{:?}", map.unresolved);
+        assert!(map.circles().is_empty());
+        let stops = |name: &str| -> Vec<String> {
+            let i = map.nodes.iter().position(|n| n.name == name).unwrap();
+            let mut v: Vec<String> = map.blast_radius(i).into_iter().map(|(w, _)| map.name(w).to_string()).collect();
+            v.sort();
+            v
+        };
+        assert_eq!(stops("acc1"), ["app01", "db01", "esx1", "web01"]);
+        assert_eq!(stops("dist1"), ["acc1", "app01", "db01", "esx1", "web01"]);
+        assert_eq!(stops("acc2"), ["app02", "esx2", "web02"]);
+        // Nobody wrote that acc1 needs dist1, or that everything needs the edge router: it is worked out from the lines (acc2 has two ways up, so it needs no one switch).
+        assert_eq!(map.exit, ["isp-edge"]);
+        let needs = |name: &str| -> Vec<String> {
+            let i = map.nodes.iter().position(|n| n.name == name).unwrap();
+            let mut v: Vec<String> = map.needs[i].iter().map(|&w| map.name(w).to_string()).collect();
+            v.sort();
+            v
+        };
+        assert_eq!(needs("acc1"), ["dist1"]);
+        assert_eq!(needs("dist1"), ["isp-edge"]);
+        assert_eq!(needs("acc2"), ["isp-edge"]);
+        assert_eq!(needs("esx1"), ["acc1"], "what the person wrote stays as it was written");
+        assert_eq!(stops("isp-edge"), ["acc1", "acc2", "app01", "app02", "db01", "dist1", "esx1", "esx2", "web01", "web02"]);
+        // VLANs: the hosts are on 20 and the machines on 30, and the trunks between the switches carry both.
+        let vlans = |s: &Shape| field(s, "VLANs").map(str::to_string);
+        assert!(doc.pages[1].shapes.iter().filter(|s| s.kind.is_container()).all(|s| vlans(s).as_deref() == Some("20")));
+        assert!(doc.pages[1].shapes.iter().filter(|s| field(s, HOSTNAME).is_some() && !s.kind.is_container()).all(|s| vlans(s).as_deref() == Some("30")));
+        assert!(doc.pages[0].connectors.iter().all(|c| crate::vlanview::link_vlans(c).allowed.is_some_and(|a| a.iter().copied().collect::<Vec<_>>() == [20, 30])));
+        let mut app = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        app.doc = doc.clone();
+        app.generate_view("vlan");
+        let titles: Vec<String> = app.cur().shapes.iter().filter(|s| s.kind.is_container()).map(|s| s.text.clone()).collect();
+        assert!(titles.iter().any(|t| t.starts_with("VLAN 20")) && titles.iter().any(|t| t.starts_with("VLAN 30")), "{titles:?}");
+        // The hosts still read as hosts for Host Capacity, and every page carries the page number.
+        let cap = analyze(&doc);
+        assert_eq!(cap.hosts.len(), 2);
+        assert_eq!(cap.hosts.iter().map(|h| h.vms.len()).sum::<usize>(), 5);
+        assert!(doc.pages.iter().all(|p| p.header_footer.footer.iter().any(|f| f.contains("{page}"))));
+    }
 
     #[test]
     fn the_example_drawing_has_the_machines_and_every_planted_problem_is_found() {

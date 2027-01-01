@@ -692,6 +692,138 @@ fn dragging_a_bar_with_the_mouse_on_a_gantt_chart_reschedules_it() {
 }
 
 #[test]
+fn undoing_back_to_the_saved_drawing_clears_the_unsaved_dot_and_redoing_brings_it_back() {
+    let mut h = Harness::new();
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 700.0)), h.screen(pos2(1140.0, 760.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    // Pretend a save here: what Save does to the marks.
+    h.app.dirty = false;
+    h.app.saved_depth = Some(h.app.undo.len());
+    h.app.saved_doc = Some(h.app.doc.clone());
+    let shapes = h.app.cur().shapes.len();
+    // Two changes: the dot comes on; undoing one leaves it on; undoing both clears it; redo brings it back.
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 500.0)), h.screen(pos2(1140.0, 560.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    assert!(h.app.dirty, "a change turns the dot on");
+    assert_eq!(h.app.cur().shapes.len(), shapes + 1);
+    let steps = h.app.undo.len();
+    h.app.do_undo();
+    assert_eq!(h.app.cur().shapes.len(), shapes);
+    assert_eq!(h.app.undo.len(), steps - 1);
+    let back_at_saved = h.app.steps_from_saved() == Some(0);
+    assert!(back_at_saved, "the test's change is one step");
+    assert!(!h.app.dirty, "back to the saved drawing: no dot");
+    h.app.do_redo();
+    assert!(h.app.dirty, "redo changes it again: dot");
+    h.app.do_undo();
+    assert!(!h.app.dirty);
+    // Even when the step count can no longer say so (a change after going back cut it off), a drawing equal to the saved copy is clean.
+    h.app.saved_depth = None;
+    h.app.dirty = true;
+    h.app.do_redo();
+    h.app.do_undo();
+    assert!(!h.app.dirty, "same as the saved copy, whatever the step count");
+    // A drawing that differs from the saved copy stays marked after an undo.
+    h.app.do_redo();
+    assert!(h.app.dirty);
+    h.app.checkpoint();
+    h.app.cur_mut().shapes.pop();
+    h.app.do_undo();
+    assert!(h.app.dirty, "it is not the saved drawing");
+}
+
+#[test]
+fn a_change_put_back_by_hand_clears_the_unsaved_dot_once_the_drawing_has_rested() {
+    let mut h = Harness::new();
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 700.0)), h.screen(pos2(1140.0, 760.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    h.app.dirty = false;
+    h.app.saved_depth = Some(h.app.undo.len());
+    h.app.saved_doc = Some(h.app.doc.clone());
+    let rest = |h: &mut Harness| {
+        for _ in 0..3 {
+            h.time += 0.4;
+            h.frame();
+        }
+    };
+    rest(&mut h);
+    let id = h.app.cur().shapes.last().unwrap().id;
+    // Bold switched on, then off again by hand: two undo steps, and the drawing is the saved one again.
+    h.app.checkpoint();
+    h.app.cur_mut().shape_mut(id).unwrap().style.bold = true;
+    rest(&mut h);
+    assert!(h.app.dirty, "bold is a real change");
+    h.app.checkpoint();
+    h.app.cur_mut().shape_mut(id).unwrap().style.bold = false;
+    assert!(h.app.dirty, "not yet: the check waits for the drawing to rest");
+    rest(&mut h);
+    assert!(!h.app.dirty, "the same as the saved drawing again");
+    // A different change stays marked.
+    h.app.checkpoint();
+    h.app.cur_mut().shape_mut(id).unwrap().style.italic = true;
+    rest(&mut h);
+    assert!(h.app.dirty);
+    // Comparing a big drawing with its saved copy is quick (it happens once per change, after a pause).
+    let mut big = crate::model::Document::blank();
+    for i in 0..20_000u64 {
+        big.pages[0].shapes.push(crate::model::Shape::new(1000 + i, ShapeKind::Rectangle, pos2(i as f32, 0.0)));
+    }
+    let copy = big.clone();
+    let t = std::time::Instant::now();
+    assert!(big == copy);
+    assert!(t.elapsed().as_millis() < 500, "comparing 20,000 shapes took {:?}", t.elapsed());
+}
+
+#[test]
+fn closing_asks_about_changes_only_for_drawings_that_really_differ_from_their_saved_copy() {
+    let mut h = Harness::new();
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 700.0)), h.screen(pos2(1140.0, 760.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    h.app.dirty = false;
+    h.app.saved_depth = Some(h.app.undo.len());
+    h.app.saved_doc = Some(h.app.doc.clone());
+    let id = h.app.cur().shapes.last().unwrap().id;
+    // Changed and put back by hand, and closed before the screen caught up: the mark is still on, but the drawing is the saved one.
+    h.app.checkpoint();
+    h.app.cur_mut().shape_mut(id).unwrap().style.bold = true;
+    h.app.cur_mut().shape_mut(id).unwrap().style.bold = false;
+    assert!(h.app.dirty && h.app.any_unsaved());
+    h.app.settle_unsaved_marks();
+    assert!(!h.app.dirty && !h.app.any_unsaved(), "nothing to save");
+    // A real difference still asks.
+    h.app.checkpoint();
+    h.app.cur_mut().shape_mut(id).unwrap().style.bold = true;
+    h.app.settle_unsaved_marks();
+    assert!(h.app.dirty && h.app.any_unsaved());
+    h.app.request_close_tab(0);
+    assert!(h.app.closing_tab.is_some(), "the Save changes? question comes up");
+    // The same for a drawing in another tab.
+    h.app.closing_tab = None;
+    h.app.cur_mut().shape_mut(id).unwrap().style.bold = false;
+    h.app.new_tab();
+    assert!(h.app.tabs[0].as_ref().unwrap().dirty, "parked as unsaved");
+    h.app.settle_unsaved_marks();
+    assert!(!h.app.tabs[0].as_ref().unwrap().dirty && !h.app.any_unsaved(), "the parked drawing equals its saved copy");
+}
+
+#[test]
+fn unsaved_changes_show_as_a_dot_in_front_of_the_name_and_the_name_alone_is_used_in_file_names() {
+    let mut h = Harness::new();
+    h.app.dirty = false;
+    let plain = h.app.doc_title();
+    assert!(!plain.contains(SYM_DOT));
+    h.app.dirty = true;
+    let marked = h.app.doc_title();
+    assert_eq!(marked, format!("{SYM_DOT} {plain}"), "the dot comes first, then the name");
+    assert!(!marked.ends_with(SYM_DOT));
+    assert_eq!(marked.trim_start_matches(SYM_DOT).trim(), plain, "stripping the dot gives the name back");
+}
+
+#[test]
 fn a_drawing_marked_as_final_keeps_no_change_until_it_is_turned_off() {
     let mut h = Harness::new();
     h.app.tool = Tool::Text;
@@ -1414,6 +1546,49 @@ fn every_ribbon_tab_fits_inside_the_ribbon_card() {
         h.frame();
         assert!(h.app.ribbon_content_h > 40.0 && h.app.ribbon_content_h <= 111.0, "{tab:?} is {} points tall, the card holds 111", h.app.ribbon_content_h);
     }
+}
+
+#[test]
+fn a_ribbon_label_never_needs_a_third_row_that_the_button_would_cut_off() {
+    // "Depends On Selected" wrapped into three rows and the last one ("Selected") ran out of the bottom of its highlighted button.
+    let mut h = Harness::new();
+    h.app.tab = Tab::Servers;
+    for _ in 0..3 {
+        h.frame();
+    }
+    let (_, r) = h.text_places.iter().find(|(t, _)| t.starts_with("Depends On Selected")).expect("the button is on the Servers tab");
+    assert!(r.height() < 30.0, "the label is {:.0} points tall: two rows fit, three do not", r.height());
+}
+
+#[test]
+fn the_depends_on_selected_menu_says_what_to_do_and_what_each_choice_will_do() {
+    let mut h = Harness::new();
+    h.app.doc = crate::servers::example_network_and_servers();
+    h.app.page = 1;
+    h.app.tab = Tab::Servers;
+    for _ in 0..3 {
+        h.frame();
+    }
+    let open_menu = |h: &mut Harness| {
+        let at = h.text_places.iter().find(|(t, _)| t.starts_with("Depends On Selected")).map(|(_, r)| r.center()).expect("the button");
+        h.click(at);
+        for _ in 0..3 {
+            h.frame();
+        }
+    };
+    // Nothing selected: the menu says what to do first.
+    open_menu(&mut h);
+    assert!(h.last_text.contains("Select two or more shapes first"), "{}", h.last_text);
+    h.key(egui::Key::Escape, egui::Modifiers::NONE);
+    h.frame();
+    // Three shapes selected in order: the menu names them and spells out each choice.
+    let id = |h: &Harness, name: &str| h.app.cur().shapes.iter().find(|s| s.text == name).unwrap().id;
+    h.app.selection = ["web01", "app01", "db01"].iter().map(|n| Sel::Shape(id(&h, n))).collect();
+    h.frame();
+    open_menu(&mut h);
+    assert!(h.last_text.contains("Clicked in this order: web01, app01, db01"), "{}", h.last_text);
+    assert!(h.last_text.contains("web01, app01 \u{2192} needs \u{2192} db01"), "{}", h.last_text);
+    assert!(h.last_text.contains("web01 \u{2192} needs \u{2192} app01, db01"), "{}", h.last_text);
 }
 
 #[test]

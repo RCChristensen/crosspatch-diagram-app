@@ -582,7 +582,7 @@ Make the delta tab	Skapa deltaflik
 Network diagram	Nätverksdiagram
 New layer name	Nytt lagernamn
 No hosts found. Give a host shape CPU cores, RAM GB and Disk GB data fields (paste a host's output with Servers > Read a Host), and give each VM a vCPU, RAM GB and Disk GB and either a Host field or a place inside the host's box.	Inga värdar hittades. Ge en värdform datafälten CPU-kärnor, RAM GB och Disk GB (klistra in en värds utdata med Servrar > Läs av en värd), och ge varje virtuell maskin vCPU, RAM GB och Disk GB samt antingen ett Värd-fält eller en plats inuti värdens ruta.
-No needs are written yet. Three ways: click shapes in order and use Depends On Selected (Servers tab) so the first ones need the last one selected; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,).	Inga beroenden är skrivna än. Tre sätt: klicka på former i ordning och använd Beror på markerade (fliken Servrar) så att de första behöver den sist markerade; klicka på Beroendelinje och dra från det som behöver till det det behöver; eller skriv ett datafält Beror på (namn åtskilda med ; eller ,).
+No needs are written yet. Three ways: click one shape, then Shift-click the others, and use Depends On Selected (Servers tab) to say who needs whom; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,). Once a host needs a switch, what the switch needs to reach the edge is worked out for you from the network lines.	Inga beroenden är skrivna än. Tre sätt: klicka på en form och Skift-klicka på de andra, och använd Beror på markerade (fliken Servrar) för att säga vem som behöver vem; klicka på Beroendelinje och dra från det som behöver till det det behöver; eller skriv ett datafält Beror på (namn åtskilda med ; eller ,). När en värd behöver en switch räknas det som switchen behöver för att nå kanten ut åt dig från nätverkslinjerna.
 No ports recognized yet. Paste the output of show interfaces status.	Inga portar igenkända än. Klistra in utdata från show interfaces status.
 None yet. Move to a spot, name it and press Save this view.	Inga än. Gå till en plats, namnge den och tryck på Spara den här vyn.
 Numbers the selected shapes in reading order: the top row first, each row left to right.	Numrerar de markerade formerna i läsordning: översta raden först, varje rad från vänster till höger.
@@ -647,7 +647,8 @@ Not in a folder	Inte i någon mapp
 A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic.	Ett centralt ämne med fem grenar, var och en med två idérutor. Byt namn på ämnet, skriv dina idéer och lägg till grenar genom att kopiera en (Duplicera) och rita en linje från ämnet.
 A copy is kept every time you save. Pick a version to see what changed since it, bring it back, or open it as its own drawing.	En kopia sparas varje gång du sparar. Välj en version för att se vad som ändrats sedan dess, återställa den eller öppna den som en egen ritning.
 A made-up data center on two pages to try the Servers tab with: three virtualization hosts with their virtual machines inside, physical servers, and a disaster-recovery host, with planted problems (a host with more virtual machine memory than it has, a cluster that cannot lose two of its three hosts, a cluster of one, a machine on no host, a circle of needs, a need that names nothing) for Host Capacity and Dependencies to find. The matching inventory export for Server Drift and two host printouts for Read a Host are in the examples folder of the source, and the Read a Host and Server Drift windows have a Try the example button.	Ett påhittat datacenter på två sidor att prova fliken Servrar med: tre virtualiseringsvärdar med sina virtuella maskiner inuti, fysiska servrar och en värd för katastrofåterställning, med planterade problem (en värd med mer virtuellt maskinminne än den har, ett kluster som inte tål att förlora två av sina tre värdar, ett kluster med en enda värd, en maskin utan värd, en cirkel av beroenden, ett beroende som inte namnger något) som Värdkapacitet och Beroenden ska hitta. Den matchande inventarieexporten för Serveravvikelse och två värdutskrifter för Läs av en värd finns i mappen examples i källkoden, och fönstren Läs av en värd och Serveravvikelse har en knapp Prova exemplet.
-A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbor text are in the examples folder of the source.	Ett påhittat nätverk på fyra sidor att prova fliken Nätverk med: kärna och distribution, två accessbyggnader och ett hub-and-spoke-WAN, med portnamn, hastigheter, roller och adresser, och några planterade fel (enkla upplänkar, obundna länkar, en port som används två gånger, en ö) som kontrollerna ska hitta. Samma ritning, konfigurationer att klistra in i Från konfiguration och grannetext finns i mappen examples i källkoden.
+A small made-up drawing on two pages that shows the Network and Servers tabs working together: six switches where one access switch has a single uplink, and two virtualization hosts with their machines, each host written as needing the switch it plugs into. Find Weak Points flags the single uplink, and Dependencies shows which host and machines stop with that switch.	En liten påhittad ritning på två sidor som visar flikarna Nätverk och Servrar i samspel: sex switchar där en accessswitch har bara en uplink, och två virtualiseringsvärdar med sina maskiner, där varje värd är skriven som beroende av den switch den sitter i. Hitta svaga punkter flaggar den enda uplinken, och Beroenden visar vilken värd och vilka maskiner som stannar med den switchen.
+A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island, a switch written with two different addresses on two pages) for the checks to find. Devices drawn on more than one page count as one device, and the checks say when they are not sure. The same drawing, configs to paste in From Config and neighbor text are in the examples folder of the source.	Ett påhittat nätverk på fyra sidor att prova fliken Nätverk med: kärna och distribution, två accessbyggnader och ett hub-and-spoke-WAN, med portnamn, hastigheter, roller och adresser, och några planterade fel (enkla upplänkar, obundna länkar, en port som används två gånger, en ö, en switch skriven med två olika adresser på två sidor) som kontrollerna ska hitta. Enheter som ritats på mer än en sida räknas som en enhet, och kontrollerna säger till när de inte är säkra. Samma ritning, konfigurationer att klistra in i Från konfiguration och grannetext finns i mappen examples i källkoden.
 A month planner for the current month: a title, the days of the week, and one box per day with its date in the corner. Type plans, deadlines or notes into the day boxes; color a box to mark a day. Weekend boxes are shaded.	En månadsplanerare för den aktuella månaden: en rubrik, veckodagarna och en ruta per dag med datumet i hörnet. Skriv planer, deadlines eller anteckningar i dagsrutorna; färga en ruta för att markera en dag. Helgrutorna är skuggade.
 A pattern is matched against the port's numbers (1/1/* is the uplink module of a switch: Gi1/1/1, Te1/1/2...) or its whole name (Te*); * is any run of characters, ? is one; separate several with commas. Empty draws every port.	Ett mönster matchas mot portens nummer (1/1/* är en switchs upplänksmodul: Gi1/1/1, Te1/1/2...) eller hela dess namn (Te*); * är valfri följd av tecken, ? är ett; skilj flera åt med kommatecken. Tomt ritar varje port.
 A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel.	En liten affärsprocess: starthändelse, uppgifter, en antingen-eller-grind med två utfall och sluthändelser. BPMN-formerna (händelser, uppgifter, grindar, data) finns i panelen Former.
@@ -696,6 +697,9 @@ Common fields	Vanliga fält
 Connect Shapes	Förbind former
 Contrast	Kontrast
 Copy the order	Kopiera ordningen
+Draw as a page	Rita som sida
+Make a new page that draws the needs: what everything stands on at the top, an arrow from each shape to what it needs. With a shape chosen above, only it, what it needs and what stops with it	Skapa en ny sida som ritar beroendena: det allt vilar på överst, en pil från varje form till det den behöver. Med en form vald ovan ritas bara den, vad den behöver och vad som stannar med den
+Network devices are left out of the order: looking after a host does not shut the network down.	Nätverksenheter är inte med i ordningen: att sköta en värd stänger inte ner nätverket.
 Count each switch's undrawn access ports too	Räkna även varje switchs oritade accessportar
 Crop	Beskär
 Custom field	Eget fält
@@ -719,6 +723,7 @@ Edit Text	Redigera text
 Every column of a matching row becomes shape data. Use Refresh Data later to pull in changes (new rows are added again when the box above is ticked).	Varje kolumn i en matchande rad blir formdata. Använd Uppdatera data senare för att hämta ändringar (nya rader läggs till igen när rutan ovan är ikryssad).
 Example network (27 devices)	Exempelnätverk (27 enheter)
 Example servers (a small data center)	Exempelservrar (ett litet datacenter)
+Example network and servers (where they overlap)	Exempelnätverk och servrar (där de överlappar)
 Field	Fält
 First number	Första talet
 Flag when down : up is more than	Flagga när nere : uppe är mer än
@@ -850,8 +855,8 @@ Switch stack	Switchstack
 Take out of its folder	Ta ut ur sin mapp
 Text (can't be edited)	Text (kan inte redigeras)
 Text (label)	Text (etikett)
-The first one needs all the others	Den första behöver alla de andra
-The first ones need the last one selected	De första behöver den sist markerade
+The first one you clicked needs all the others	Den du klickade på först behöver alla de andra
+Each one needs the last one you clicked	Var och en behöver den du klickade på sist
 The root device isn't known from this text; add a prompt line like core1#show cdp neighbors, or fill in "This device is called" above.	Rotenheten framgår inte av den här texten; lägg till en promptrad som core1#show cdp neighbors, eller fyll i "Den här enheten heter" ovan.
 The same tab is chosen twice: that part will show no difference.	Samma flik är vald två gånger: den delen visar ingen skillnad.
 Theme Colors	Temafärger
@@ -1146,6 +1151,10 @@ Moves the selection to a background page, so it appears on every page and is edi
 Moving the connection point: let go where you want it	Flyttar anslutningspunkten: släpp där du vill ha den
 Name and boss columns (CSV, Excel or a database file) become an org chart	Namn- och chefskolumner (CSV, Excel eller en databasfil) blir ett organisationsschema
 No drawing needed: click the shapes in order (click one, then Shift-click the others), then choose who needs whom	Ingen ritning behövs: klicka på formerna i ordning (klicka på en, Skift-klicka på de andra) och välj sedan vem som behöver vem
+Select two or more shapes first: click one, then Shift-click the others. The order you click decides who needs whom.	Välj två eller fler former först: klicka på en och Skift-klicka på de andra. Ordningen du klickar i avgör vem som behöver vem.
+{} of them were worked out from the lines of the network drawing: a device needs each device whose failure would cut it off from {}.	{} av dem räknades ut från linjerna i nätverksritningen: en enhet behöver varje enhet vars fel skulle skära av den från {}.
+Clicked in this order: {}	Klickade i den här ordningen: {}
+{} → needs → {}	{} → behöver → {}
 No spreadsheet linked yet — use Link Data first	Inget kalkylblad är länkat än — använd först Länka data
 Nothing on this page to fit to	Inget på den här sidan att anpassa till
 Nothing to check: no devices are linked	Inget att kontrollera: inga enheter är länkade
@@ -1673,3 +1682,16 @@ No longer marked as final: the drawing can be edited again	Inte längre markerad
 This drawing is marked as final, so it can't be changed. Review > Protect > Mark as Final turns that off	Den här ritningen är markerad som slutgiltig och kan inte ändras. Granska > Skydda > Markera som slutgiltig stänger av det
 This drawing is marked as final, so the change was not kept. Review > Protect > Mark as Final turns that off	Den här ritningen är markerad som slutgiltig, så ändringen sparades inte. Granska > Skydda > Markera som slutgiltig stänger av det
 Protect	Skydda
+Two shapes on page "{}" are both named "{}", so they count as one device. If they are different devices, give each its own Hostname.	Två former på sidan "{}" heter båda "{}", så de räknas som en enhet. Om de är olika enheter, ge varje en egen Hostname.
+"{}" is drawn more than once with different IP addresses ({}): check that they are the same device, or give them different Hostnames. Trace Path treats them as one.	"{}" är ritad flera gånger med olika IP-adresser ({}): kontrollera att det är samma enhet, eller ge dem olika Hostname. Spåra väg behandlar dem som en.
+"{}" and "{}" look like the same device but are spelled differently, so they count as two. Use the same name (or Hostname) on both to join them.	"{}" och "{}" ser ut som samma enhet men är stavade olika, så de räknas som två. Använd samma namn (eller Hostname) på båda för att koppla ihop dem.
+...and {} more like these.	...och {} till liknande.
+Check:	Kontrollera:
+"{}" is drawn with the IP address {} on page "{}" and without one on {}. Is it the same device?	"{}" är ritad med IP-adressen {} på sidan "{}" och utan på {}. Är det samma enhet?
+Yes, add the IP address	Ja, lägg till IP-adressen
+Copies the address to the drawing of it that has none (one undo step)	Kopierar adressen till den ritning av den som saknar en (ett ångrasteg)
+No, they are different	Nej, de är olika
+The drawings on the different pages become separate devices, so Trace Path will not cross from one to the other (one undo step)	Ritningarna på de olika sidorna blir separata enheter, så Spåra väg går inte över från den ena till den andra (ett ångrasteg)
+Added the IP address {} to {} shape(s) named "{}"	Lade till IP-adressen {} på {} form(er) med namnet "{}"
+"{}" on different pages is now treated as different devices: Trace Path will not cross from one to the other	"{}" på olika sidor behandlas nu som olika enheter: Spåra väg går inte över från den ena till den andra
+There is no path from {} to {}, so there is nothing to draw on a new page.	Det finns ingen väg från {} till {}, så det finns inget att rita på en ny sida.

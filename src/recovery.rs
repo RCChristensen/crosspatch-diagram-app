@@ -164,6 +164,7 @@ impl App {
         self.undo.clear();
         self.redo.clear();
         self.saved_depth = None;
+        self.saved_doc = None;
         self.feat.undo_serial += 1;
         self.selection.clear();
         self.file = None;

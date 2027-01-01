@@ -264,6 +264,9 @@ pub struct App {
     pub redo: Vec<(Document, usize)>,
     /// How many undo steps there were when the drawing was last saved or opened (None: that state can no longer be reached by undo).
     pub saved_depth: Option<usize>,
+    /// The drawing as it was when last saved or opened, kept once it is first changed (or when saved), so undoing or redoing back to exactly that state clears the
+    /// unsaved-changes dot. None: not kept yet (nothing has changed since opening) or not known (a recovered drawing).
+    pub saved_doc: Option<Document>,
     /// The outline whose corners are being edited (Home > Operations > Edit Points).
     pub edit_pts: Option<crate::editpoints::EditPoints>,
     pub selection: Vec<Sel>,
@@ -300,6 +303,11 @@ pub struct App {
     pub color_clip: Option<egui::Color32>,
     /// The run of look changes (a colour dragged through the picker, a number dragged) in progress: when it last changed, on what, and the undo count it left.
     pub style_run: Option<(f64, Vec<Sel>, u64)>,
+    /// The undo serial last looked at for the unsaved-changes dot, and when (seconds) the drawing is next compared with the saved copy.
+    pub mark_seen: u64,
+    /// Questions the network checks ask about a device drawn on two pages with an IP address on only one (see `netcheck::IpOffer`), (a "no" is kept in `Document::apart`).
+    pub ip_offers: Vec<crate::netcheck::IpOffer>,
+    pub mark_due: Option<f64>,
     /// ⌘ is held during a drag: move freely, with no snapping to the grid, to other shapes or to a joined port.
     pub free_move: bool,
     /// Zoom to Area was chosen: the next drag on the page draws the box to zoom into.
@@ -524,6 +532,7 @@ impl App {
             undo: Vec::new(),
             redo: Vec::new(),
             saved_depth: Some(0),
+            saved_doc: None,
             edit_pts: None,
             selection: Vec::new(),
             tool: Tool::Pointer,
@@ -550,6 +559,9 @@ impl App {
             visio_default: (crate::macwin::DefaultApp::Unknown, f64::NEG_INFINITY),
             color_clip: None,
             style_run: None,
+            mark_seen: 0,
+            ip_offers: Vec::new(),
+            mark_due: None,
             free_move: false,
             zoom_area_armed: false,
             draw_role: None,
@@ -828,7 +840,11 @@ impl App {
             self.open_path(path);
             crate::macwin::bring_to_front();
         }
-        // Closing the window with unsaved drawings: ask about each one before anything closes.
+        // Closing the window with unsaved drawings: ask about each one before anything closes. (First each drawing is compared with its saved copy: one changed
+        // and put back is not unsaved.)
+        if asked {
+            self.settle_unsaved_marks();
+        }
         if asked && self.any_unsaved() {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
             if !self.quitting {
@@ -874,6 +890,9 @@ impl App {
         let before = (self.active_tab, self.undo.len(), self.dirty, self.doc.info.marked_final);
         self.draw_frame(ui);
         self.keep_final_unchanged(before);
+        // Last, so a change made anywhere in this frame (a ribbon button, say) is seen in the same frame and its redraw is asked for now, not when the mouse next moves.
+        let ctx = ui.ctx().clone();
+        self.check_unsaved_mark(&ctx);
     }
 
     fn draw_frame(&mut self, ui: &mut egui::Ui) {

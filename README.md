@@ -11,7 +11,7 @@ and the installed app runs in the macOS App Sandbox with no network permission.
 > Windows. Expect rough edges.
 >
 > **How it is made:** Crosspatch is written almost entirely by an AI coding assistant (Claude), directed and tested by its owner; it
-> is checked by 920 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
+> is checked by 935 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
 
 ## What it does
 
@@ -27,6 +27,23 @@ and the installed app runs in the macOS App Sandbox with no network permission.
 - **Your own stencils:** import Visio stencils and icon packs you have downloaded (Shapes panel > Import). No vendor stencils are
   included or bundled.
 - **Private by design:** nothing you draw or paste leaves your Mac. Saved copies and recovery files stay in the app's own folder.
+
+## Try it without your own data
+
+Crosspatch comes with three made-up demo drawings, so you can try the features before drawing anything of your own:
+
+1. Open the **File** tab and click **From Template**.
+2. Scroll to the end of the gallery and open the **Demo Templates** folder.
+3. Choose **Example network (27 devices)**, **Example servers (a small data center)** or **Example network and servers (where they overlap)**.
+
+The example network has four pages (core and distribution, two access buildings, branch sites) with port names, speeds, roles and
+addresses, and some deliberate mistakes for the checks to find. On the **Network** tab try Find Weak Points, Failure Test and
+Trace Path (pick a switch on one page and a device on another), and see what the checks say when they are unsure whether two
+shapes are the same device. The example servers drawing is for the **Servers** tab (Host Capacity and Dependencies). The small
+overlap drawing has two pages, a network with one single-uplink switch and two virtualization hosts that each need the switch they
+plug into: Find Weak Points flags the switch, and Servers > Dependencies (choose it under "If this fails") shows the host and
+virtual machines that stop with it. The hosts are on VLAN 20 and the virtual machines on VLAN 30. Write only that a host needs its
+switch: Dependencies works out what the switch needs to reach the edge router from the drawn lines. Everything stays on your Mac.
 
 ## Install
 

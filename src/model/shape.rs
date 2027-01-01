@@ -3,7 +3,7 @@
 
 use super::*;
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Shape {
     pub id: u64,
     pub kind: ShapeKind,
@@ -223,7 +223,7 @@ pub struct DataField {
     pub value: String,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Layer {
     pub id: u32,
     pub name: String,
@@ -231,7 +231,7 @@ pub struct Layer {
     pub locked: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Comment {
     pub id: u64,
     /// Where the marker sits on the page.
@@ -245,7 +245,7 @@ pub struct Comment {
     pub resolved: bool,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct GeomPath {
     pub pts: Vec<Pos2>,
     pub closed: bool,
@@ -260,7 +260,7 @@ pub struct GeomPath {
     pub line_width: Option<f32>,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct ImagePart {
     /// Key into `Document::images`.
     pub key: String,

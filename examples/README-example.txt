@@ -15,6 +15,9 @@ Things to try (Network tab unless said otherwise)
                           Choose Path logic: Spanning tree to see the tree path (gray lines are blocked links); right-click a device > Device tools > Network devices > Set as spanning tree root to pick the root bridge.
   VLAN view               Network > Network Views > VLAN view on the first page: boxes for VLAN 10 Users, 20 Voice, 30 Servers and 40 Storage (the data center switches are only in 30 and 40).
                           To give your own switch its VLANs: right-click it > Device tools > Network devices > Add VLAN table and paste show vlan brief.
+  Same device on two pages   the switches drawn on more than one page (dist1 to dist4, isp-edge) carry the same address on every page and count as one device;
+                          dist4 is planted with a different address on the Building B page: any check starts with an amber "Check:" line about it.
+                          To see the question, clear the IP address of one copy of dist1 and run Trace Path: it asks whether it is the same device (Yes copies the address, No makes them separate devices).
   Failure Test            select dist1 or core1 and see who loses the way to the internet.
   Resilience Map          page 1: Three tier; page 2 and 3: Three tier; page 4: Hub and spoke (br1 is bundled, br2 has one link, br3 has two unbundled links).
   IP Planner              range 10.0.0.0/16, block /24: the next free subnets after the ones the drawing uses.

@@ -71,6 +71,7 @@ impl App {
                 self.undo.clear();
                 self.redo.clear();
                 self.saved_depth = Some(0);
+                self.saved_doc = None;
                 self.feat.undo_serial += 1;
                 let mut d = d;
                 let bad_links = crate::pagelinks::sanitize_links(&mut d);
@@ -276,6 +277,7 @@ impl App {
                 self.file = Some(p);
                 self.dirty = false;
                 self.saved_depth = Some(self.undo.len());
+                self.saved_doc = Some(self.doc.clone());
                 // Saved: its recovery copy is no longer needed and goes now.
                 self.autosave_now();
             }
@@ -539,6 +541,6 @@ impl App {
             .and_then(|p| p.file_stem())
             .map(|s| s.to_string_lossy().to_string())
             .unwrap_or_else(|| self.doc_name.clone());
-        if self.dirty { format!("{name} {SYM_DOT}") } else { name }
+        if self.dirty { format!("{SYM_DOT} {name}") } else { name }
     }
 }

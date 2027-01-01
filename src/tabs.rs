@@ -15,6 +15,7 @@ pub struct DocTab {
     pub undo: Vec<(Document, usize)>,
     pub redo: Vec<(Document, usize)>,
     pub saved_depth: Option<usize>,
+    pub saved_doc: Option<Document>,
     pub selection: Vec<Sel>,
     pub file: Option<PathBuf>,
     pub dirty: bool,
@@ -45,6 +46,7 @@ impl App {
             undo: std::mem::take(&mut self.undo),
             redo: std::mem::take(&mut self.redo),
             saved_depth: self.saved_depth.replace(0),
+            saved_doc: self.saved_doc.take(),
             selection: std::mem::take(&mut self.selection),
             file: self.file.take(),
             dirty: self.dirty,
@@ -61,6 +63,7 @@ impl App {
         self.undo = t.undo;
         self.redo = t.redo;
         self.saved_depth = t.saved_depth;
+        self.saved_doc = t.saved_doc;
         self.feat.undo_serial += 1;
         self.selection = t.selection;
         self.file = t.file;
@@ -139,6 +142,7 @@ impl App {
 
     /// Close with a "save changes?" question when the drawing has unsaved work.
     pub fn request_close_tab(&mut self, i: usize) {
+        self.settle_unsaved_marks();
         let dirty = if i == self.active_tab { self.dirty } else { self.tabs.get(i).and_then(|t| t.as_ref()).is_some_and(|t| t.dirty) };
         if dirty {
             self.switch_tab(i);
@@ -172,7 +176,7 @@ impl App {
                     for i in 0..self.tabs.len() {
                         let (name, dirty) = self.tab_title(i);
                         let active = i == self.active_tab;
-                        let label = if dirty { format!("{name} {SYM_DOT}") } else { name.clone() };
+                        let label = if dirty { format!("{SYM_DOT} {name}") } else { name.clone() };
                         let g = ui.painter().layout_no_wrap(label.clone(), FontId::proportional(12.5), Color32::BLACK);
                         let w = (g.size().x + 44.0).clamp(110.0, 240.0);
                         let (rect, resp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::click());

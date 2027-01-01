@@ -30,7 +30,18 @@ pub struct DepMap {
     pub needs: Vec<Vec<usize>>,
     /// Names written in a `Depends on` field that match no shape: (node, the name).
     pub unresolved: Vec<(usize, String)>,
+    /// The needs (a, b) that nobody wrote: worked out from the lines of the network drawing (a switch needs each device whose failure would cut it off
+    /// from the way out). They are also in `needs`.
+    pub implied: Vec<(usize, usize)>,
+    /// The devices counted as the way out for `implied` (empty when none were worked out).
+    pub exit: Vec<String>,
+    /// The nodes that are network devices (a network line is drawn to them). They are part of what stops, but not of the start-up and shut-down order:
+    /// looking after a host does not shut the network down.
+    pub network: std::collections::BTreeSet<usize>,
 }
+
+/// Most shapes in a drawing for which the network's part of the needs is worked out (it is redone every time the window draws).
+const MAX_SHAPES_FOR_NETWORK: usize = 5_000;
 
 impl DepMap {
     /// Read the map from a drawing: each shape's `Depends on` field and the lines with the Depends On role.
@@ -50,17 +61,21 @@ impl DepMap {
         }
         m.needs = vec![Vec::new(); m.nodes.len()];
         let mut seen: HashSet<(usize, usize)> = HashSet::new();
-        let mut add = |m: &mut DepMap, a: usize, b: usize| {
+        let mut add = |m: &mut DepMap, a: usize, b: usize| -> bool {
             if a != b && seen.insert((a, b)) {
                 m.needs[a].push(b);
+                return true;
             }
+            false
         };
         for (pi, s, _) in named_shapes(doc) {
             let Some(&a) = by_shape.get(&(pi, s.id)) else { continue };
             let Some(list) = field(s, DEPENDS_ON) else { continue };
             for want in list.split([';', ',']).map(str::trim).filter(|w| !w.is_empty()).take(MAX_NEEDS_PER_SHAPE) {
                 match by_key.get(&host_key(want)) {
-                    Some(&b) => add(&mut m, a, b),
+                    Some(&b) => {
+                        add(&mut m, a, b);
+                    }
                     None => m.unresolved.push((a, want.chars().take(80).collect())),
                 }
             }
@@ -74,6 +89,35 @@ impl DepMap {
                 if let (Some(&a), Some(&b)) = (by_shape.get(&(pi, f)), by_shape.get(&(pi, t))) {
                     add(&mut m, a, b);
                 }
+            }
+        }
+        // A host written as needing a switch also needs what that switch needs to reach the way out: the network's part is read from the drawn lines,
+        // for every network device that something needs (and then for the devices those need).
+        if m.needs.iter().any(|n| !n.is_empty()) && doc.pages.iter().map(|p| p.shapes.len()).sum::<usize>() <= MAX_SHAPES_FOR_NETWORK {
+            let net = crate::netcheck::Net::build(doc, None);
+            let up = crate::netcheck::upstream(&net, doc);
+            let mut by_dev: HashMap<usize, Vec<usize>> = HashMap::new();
+            for (d, x) in &up.needs {
+                if let (Some(&a), Some(&b)) = (by_key.get(&host_key(d)), by_key.get(&host_key(x))) {
+                    by_dev.entry(a).or_default().push(b);
+                }
+            }
+            let mut todo: Vec<usize> = m.needs.iter().flatten().copied().filter(|b| by_dev.contains_key(b)).collect();
+            let mut done: HashSet<usize> = HashSet::new();
+            while let Some(d) = todo.pop() {
+                if !done.insert(d) {
+                    continue;
+                }
+                for &x in by_dev.get(&d).map(Vec::as_slice).unwrap_or_default() {
+                    if add(&mut m, d, x) {
+                        m.implied.push((d, x));
+                    }
+                    todo.push(x);
+                }
+            }
+            m.network = up.devices.iter().filter_map(|d| by_key.get(&host_key(d)).copied()).collect();
+            if !m.implied.is_empty() {
+                m.exit = up.exit;
             }
         }
         m
@@ -138,9 +182,17 @@ impl DepMap {
     /// over (needs that go round in a circle) comes back as the error, with the nodes in the circle and those waiting on it.
     pub fn startup_order(&self) -> Result<Vec<Vec<usize>>, Vec<usize>> {
         let n = self.nodes.len();
-        let rev = self.needed_by();
-        let involved: Vec<bool> = (0..n).map(|i| !self.needs[i].is_empty() || !rev[i].is_empty()).collect();
-        let mut waiting: Vec<usize> = (0..n).map(|i| self.needs[i].len()).collect();
+        // Network devices are left out: what a host needs from them is not started or stopped with the host.
+        let keep = |i: usize| !self.network.contains(&i);
+        let mut rev: Vec<Vec<usize>> = vec![Vec::new(); n];
+        let mut waiting: Vec<usize> = vec![0; n];
+        for a in (0..n).filter(|&a| keep(a)) {
+            for &b in self.needs[a].iter().filter(|&&b| keep(b)) {
+                rev[b].push(a);
+                waiting[a] += 1;
+            }
+        }
+        let involved: Vec<bool> = (0..n).map(|i| keep(i) && (waiting[i] > 0 || !rev[i].is_empty())).collect();
         let mut layer: Vec<usize> = (0..n).filter(|&i| involved[i] && waiting[i] == 0).collect();
         let (mut layers, mut done) = (Vec::new(), 0);
         while !layer.is_empty() {
@@ -310,10 +362,11 @@ impl App {
         let mut new_focus: Option<usize> = None;
         let mut select = false;
         let mut copy = false;
+        let mut draw = false;
         let mut go: Option<(usize, u64)> = None;
         crate::app::window("Service Dependencies").open(&mut open).default_width(520.0).default_height(520.0).default_pos(egui::pos2(300.0, 120.0)).show(ctx, |ui| {
             if map.is_empty() {
-                ui.label(&*crate::locale::t("No needs are written yet. Three ways: click shapes in order and use Depends On Selected (Servers tab) so the first ones need the last one selected; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,)."));
+                ui.label(&*crate::locale::t("No needs are written yet. Three ways: click one shape, then Shift-click the others, and use Depends On Selected (Servers tab) to say who needs whom; click Depends On Line and drag from the thing that needs to the thing it needs; or type a Depends on data field (names separated by ; or ,). Once a host needs a switch, what the switch needs to reach the edge is worked out for you from the network lines."));
                 if !map.unresolved.is_empty() {
                     ui.add_space(4.0);
                     ui.label(RichText::new(format!("{} name(s) in Depends on fields match no shape, for example {}.", map.unresolved.len(), map.unresolved[0].1)).color(egui::Color32::from_rgb(0xB2, 0x6A, 0x00)));
@@ -322,6 +375,9 @@ impl App {
             }
             let edges: usize = map.needs.iter().map(|n| n.len()).sum();
             ui.label(RichText::new(format!("{} needs between {} shapes.", edges, map.nodes.iter().enumerate().filter(|(i, _)| !map.needs[*i].is_empty() || map.needs.iter().any(|n| n.contains(i))).count())).size(11.0).weak());
+            if !map.implied.is_empty() {
+                ui.label(RichText::new(crate::locale::tf("{} of them were worked out from the lines of the network drawing: a device needs each device whose failure would cut it off from {}.", &[&map.implied.len(), &map.exit.join(", ")])).size(11.0).weak());
+            }
             let circle = map.circles();
             if !circle.is_empty() {
                 ui.label(RichText::new(format!("\u{26A0} These need each other round in a circle, so there is no start-up order: {}", circle.iter().take(8).map(|&i| map.name(i)).collect::<Vec<_>>().join(", "))).color(egui::Color32::from_rgb(0xC6, 0x28, 0x28)));
@@ -362,6 +418,9 @@ impl App {
                     ui.add_space(6.0);
                 }
                 ui.label(RichText::new(&*crate::locale::t("Order")).strong());
+                if !map.network.is_empty() {
+                    ui.label(RichText::new(&*crate::locale::t("Network devices are left out of the order: looking after a host does not shut the network down.")).size(11.0).weak());
+                }
                 for line in order_text(&map).lines() {
                     ui.label(RichText::new(line).monospace().size(11.5));
                 }
@@ -369,6 +428,9 @@ impl App {
             ui.horizontal(|ui| {
                 if ui.add_enabled(focus.is_some(), egui::Button::new(&*crate::locale::t("Select what stops"))).on_hover_text(&*crate::locale::t("Select the shapes on the page that stop when the chosen one fails")).clicked() {
                     select = true;
+                }
+                if ui.button(&*crate::locale::t("Draw as a page")).on_hover_text(&*crate::locale::t("Make a new page that draws the needs: what everything stands on at the top, an arrow from each shape to what it needs. With a shape chosen above, only it, what it needs and what stops with it")).clicked() {
+                    draw = true;
                 }
                 if ui.button(&*crate::locale::t("Copy the order")).on_hover_text(&*crate::locale::t("Copy the start-up and shut-down order as text for a runbook")).clicked() {
                     copy = true;
@@ -381,6 +443,9 @@ impl App {
         }
         if select && let Some(f) = focus {
             self.select_blast(&map, f);
+        }
+        if draw {
+            self.draw_dependency_page(self.feat.servers.deps_focus);
         }
         if copy {
             ctx.copy_text(order_text(&map));

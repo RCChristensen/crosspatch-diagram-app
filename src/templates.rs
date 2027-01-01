@@ -22,6 +22,7 @@ pub enum Template {
     Hvac,
     Example,
     ExampleServers,
+    ExampleBoth,
     Calendar,
     Venn,
     Venn2,
@@ -30,7 +31,7 @@ pub enum Template {
     Brainstorm,
 }
 
-pub const ALL: [(Template, &str, &str); 18] = [
+pub const ALL: [(Template, &str, &str); 19] = [
     (Template::Network, "Network diagram", "Firewall, core, distribution and access switches in tiers, with port names on every link, IP addresses, link types, a legend and a title block. Replace the names and addresses, or redraw it from Neighbors."),
     (Template::Rack, "Rack layout", "Two equipment racks (24U and 12U) with numbered rack units and equipment that snaps into whole units. Right-click equipment > Rack unit height, then drag it into a rack. Network > Rack Report lists what is in every U."),
     (Template::FloorPlan, "Floor plan", "A 50 ft by 30 ft office on a 1/4 inch = 1 foot scale, with rooms, dimension lines that measure themselves, and network outlets and access points to place."),
@@ -47,13 +48,14 @@ pub const ALL: [(Template, &str, &str); 18] = [
     (Template::Swot, "SWOT analysis", "Strengths, weaknesses, opportunities and threats in a four-box grid, with bullet lists to fill in: strengths and weaknesses are about the inside of the organization, opportunities and threats about the outside."),
     (Template::Brainstorm, "Brainstorm (mind map)", "A central topic with five branches, each with two idea boxes. Rename the topic, type your ideas, and add branches by copying one (Duplicate) and drawing a line from the topic."),
     (Template::Bpmn, "BPMN process", "A small business process: start event, tasks, an either-or gateway with two outcomes, and end events. The BPMN shapes (events, tasks, gateways, data) are in the Shapes panel."),
-    (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island) for the checks to find. The same drawing, configs to paste in From Config and neighbor text are in the examples folder of the source."),
+    (Template::Example, "Example network (27 devices)", "A made-up network on four pages to try the Network tab with: core and distribution, two access buildings and a hub-and-spoke WAN, with port names, speeds, roles and addresses, and a few planted mistakes (single uplinks, unbundled links, a port used twice, an island, a switch written with two different addresses on two pages) for the checks to find. Devices drawn on more than one page count as one device, and the checks say when they are not sure. The same drawing, configs to paste in From Config and neighbor text are in the examples folder of the source."),
     (Template::ExampleServers, "Example servers (a small data center)", "A made-up data center on two pages to try the Servers tab with: three virtualization hosts with their virtual machines inside, physical servers, and a disaster-recovery host, with planted problems (a host with more virtual machine memory than it has, a cluster that cannot lose two of its three hosts, a cluster of one, a machine on no host, a circle of needs, a need that names nothing) for Host Capacity and Dependencies to find. The matching inventory export for Server Drift and two host printouts for Read a Host are in the examples folder of the source, and the Read a Host and Server Drift windows have a Try the example button."),
+    (Template::ExampleBoth, "Example network and servers (where they overlap)", "A small made-up drawing on two pages that shows the Network and Servers tabs working together: six switches where one access switch has a single uplink, and two virtualization hosts with their machines, each host written as needing the switch it plugs into. Find Weak Points flags the single uplink, and Dependencies shows which host and machines stop with that switch."),
 ];
 
 /// The made-up demo drawings for trying features (shown together in the "Demo Templates" folder at the end of the list).
 pub fn is_example(t: Template) -> bool {
-    matches!(t, Template::Example | Template::ExampleServers)
+    matches!(t, Template::Example | Template::ExampleServers | Template::ExampleBoth)
 }
 
 /// Words a template can be found by, besides its name and its description.
@@ -69,6 +71,7 @@ pub fn keywords(t: Template) -> &'static str {
         Template::Pid => "p&id pid process piping instrumentation valves pump tank pipes engineering plant industrial",
         Template::Hvac => "hvac air heating cooling ventilation duct fan coil engineering building",
         Template::Example => "example sample demo test testing practice network 27 devices switches cisco topology pages weak points resilience",
+        Template::ExampleBoth => "example sample demo test testing practice network servers both hybrid overlap depends on dependencies weak points single uplink switch host virtual machines",
         Template::ExampleServers => "example sample demo test testing practice servers data center datacenter virtual machines vm esxi vcenter host cluster capacity dependencies drift inventory it infrastructure",
         Template::Calendar => "calendar month planner schedule dates planning year",
         Template::Venn => "venn diagram circles sets overlap comparison",
@@ -639,6 +642,7 @@ pub fn build(t: Template) -> Document {
         Template::Hvac => hvac_doc(&mut doc),
         Template::Example => doc = crate::examples::example_network(),
         Template::ExampleServers => doc = crate::servers::example_servers(),
+        Template::ExampleBoth => doc = crate::servers::example_network_and_servers(),
         Template::Venn => venn_doc(&mut doc),
         Template::Venn2 => venn_many_doc(&mut doc, 2),
         Template::Venn4 => venn_many_doc(&mut doc, 4),
@@ -706,6 +710,7 @@ impl App {
         self.page = 0;
         self.undo.clear();
         self.redo.clear();
+        self.saved_doc = None;
         self.selection.clear();
         self.file = None;
         self.dirty = true;
@@ -855,7 +860,7 @@ mod tests {
     fn the_demo_drawings_sit_together_at_the_end_of_the_list_and_open_by_themselves_when_searched() {
         let first_demo = ALL.iter().position(|a| is_example(a.0)).unwrap();
         assert!(ALL[first_demo..].iter().all(|a| is_example(a.0)), "nothing but demos after the first demo");
-        assert_eq!(ALL.iter().filter(|a| is_example(a.0)).count(), 2);
+        assert_eq!(ALL.iter().filter(|a| is_example(a.0)).count(), 3);
         assert!(ALL[..first_demo].iter().all(|a| !is_example(a.0)));
         // They can be found by what they are for, and made.
         let find = |q: &str| -> Vec<Template> { ALL.iter().filter(|(t, n, a)| matches_search(*t, n, a, q)).map(|x| x.0).collect() };

@@ -424,11 +424,13 @@ mod tests {
             let mut app = App::with_ctx(&eframe::egui::Context::default(), None, vec![], false);
             app.new_from_template(t);
             let path = temp(&format!("ds_export_{t:?}.drawio"));
-            write(&app.output_doc(), &path).unwrap();
+            // What is written is the drawing as printed (a footer with page numbers is a shape on each page).
+            let out = app.output_doc();
+            write(&out, &path).unwrap();
             assert_eq!(crate::drawio_check::validate(&path), Vec::<String>::new(), "{name}");
             let back = crate::drawio::read(&path).unwrap();
-            assert_eq!(back.pages.len(), app.doc.pages.len());
-            let (shapes, lines): (usize, usize) = (app.doc.pages.iter().map(|p| p.shapes.len()).sum(), app.doc.pages.iter().map(|p| p.connectors.len()).sum());
+            assert_eq!(back.pages.len(), out.pages.len());
+            let (shapes, lines): (usize, usize) = (out.pages.iter().map(|p| p.shapes.len()).sum(), out.pages.iter().map(|p| p.connectors.len()).sum());
             assert_eq!(back.pages.iter().map(|p| p.shapes.len()).sum::<usize>(), shapes, "{name}");
             assert_eq!(back.pages.iter().map(|p| p.connectors.len()).sum::<usize>(), lines, "{name}");
         }

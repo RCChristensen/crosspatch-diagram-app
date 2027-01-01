@@ -3,7 +3,7 @@
 
 use super::*;
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Document {
     pub pages: Vec<Page>,
     pub next_id: u64,
@@ -25,6 +25,10 @@ pub struct Document {
     /// from the Visio ShapeSheet reference and have not been checked in desktop Visio. The effects come back in Crosspatch either way (they are kept in a hidden row).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub visio_effect_cells: bool,
+    /// Names (as the network checks know a device) that the person said are *different* devices on different pages, though they share a name: each page's drawing of
+    /// it is then its own device, so a trace does not cross from one to the other. Saved in the .diagram file.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub apart: std::collections::BTreeSet<String>,
 }
 
 /// The document properties a file carries.
@@ -89,6 +93,7 @@ impl Document {
             bates: Default::default(),
             info: Default::default(),
             visio_effect_cells: false,
+            apart: Default::default(),
         }
     }
 

@@ -486,7 +486,7 @@ impl App {
 
     /// Shape data of every shape on every page as CSV (a simple "shape report").
     pub fn export_shape_report(&mut self) {
-        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name(format!("{} shape data.csv", self.doc_title().trim_end_matches(SYM_DOT).trim())).save_file() else { return };
+        let Some(path) = crate::dialog::FileDialog::new().add_filter("CSV spreadsheet", &["csv"]).set_file_name(format!("{} shape data.csv", self.doc_title().trim_start_matches(SYM_DOT).trim())).save_file() else { return };
         match std::fs::write(&path, crate::pictureio::shape_data_csv(&self.doc)) {
             Ok(()) => self.status = "Exported the shape data report".into(),
             Err(e) => self.status = format!("Couldn't export: {e}"),

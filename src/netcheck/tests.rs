@@ -98,6 +98,151 @@ fn a_path_lists_its_hops_ports_speeds_and_whether_it_has_a_backup() {
     assert_eq!(empty.device_count(), 0, "devices with no lines are not part of the network");
 }
 
+fn with_ip(p: &mut Page, name: &str, ip: &str) {
+    let s = p.shapes.iter_mut().find(|s| s.text == name).unwrap();
+    s.data.push(DataField { label: "IP Address".into(), value: ip.into() });
+}
+
+#[test]
+fn doubts_about_which_shapes_are_one_device_are_listed() {
+    // A clean two-page drawing: one shared name, the same IP address on both, nothing to say.
+    let mut p1 = page(&["core", "dist1"], &[("core", "Te1/0/1", "dist1", "Te1/0/1", "10G")]);
+    let mut p2 = page(&["dist1", "acc1"], &[("dist1", "Gi1/0/1", "acc1", "Gi1/0/48", "1G")]);
+    with_ip(&mut p1, "dist1", "192.0.2.10/24");
+    with_ip(&mut p2, "dist1", "192.0.2.10");
+    let net = Net::build(&doc_of(vec![p1.clone(), p2.clone()]), None);
+    assert!(net.warnings.is_empty(), "{:?}", net.warnings);
+    // One of them has no IP written: that is not a doubt.
+    p2.shapes.iter_mut().find(|s| s.text == "dist1").unwrap().data.clear();
+    assert!(Net::build(&doc_of(vec![p1.clone(), p2.clone()]), None).warnings.is_empty());
+    // Different IP addresses under one name: asked to check.
+    with_ip(&mut p2, "dist1", "192.0.2.99");
+    let net = Net::build(&doc_of(vec![p1.clone(), p2.clone()]), None);
+    assert_eq!(net.warnings.len(), 1, "{:?}", net.warnings);
+    assert!(net.warnings[0].contains("different IP addresses") && net.warnings[0].contains("192.0.2.10") && net.warnings[0].contains("192.0.2.99"), "{:?}", net.warnings);
+    // The window's note carries it, for Trace Path and every other check.
+    let mut h = crate::tests::harness::Harness::new();
+    h.app.doc = doc_of(vec![p1.clone(), p2.clone()]);
+    h.app.netcheck.all_pages = true;
+    let note = h.app.scope_note(&net);
+    assert!(note.lines().any(|l| l.starts_with(CHECK_MARK) && l.contains("different IP addresses")), "{note}");
+    // Names that differ only by a dash or case (and nothing else) look like one device.
+    let a = page(&["core", "Dist-1"], &[("core", "Te1/0/1", "Dist-1", "Te1/0/1", "10G")]);
+    let b = page(&["dist1", "acc1"], &[("dist1", "Gi1/0/1", "acc1", "Gi1/0/48", "1G")]);
+    let net = Net::build(&doc_of(vec![a, b]), None);
+    assert_eq!(net.device_count(), 4, "they are two devices as far as the checks go");
+    assert!(net.warnings.iter().any(|w| w.contains("look like the same device")), "{:?}", net.warnings);
+    // Two shapes with one name on a page count as one device: said so.
+    let mut twin = page(&["core", "sw", "sw2"], &[("core", "a", "sw", "a", ""), ("core", "b", "sw2", "a", "")]);
+    twin.shapes.iter_mut().find(|s| s.text == "sw2").unwrap().text = "sw".into();
+    let net = Net::build(&doc_of(vec![twin]), None);
+    assert!(net.warnings.iter().any(|w| w.contains("both named") && w.contains("\"sw\"")), "{:?}", net.warnings);
+    // A shape with a different Hostname is a different device even with the same label: no doubt.
+    let mut ok = page(&["core", "sw", "sw2"], &[("core", "a", "sw", "a", ""), ("core", "b", "sw2", "a", "")]);
+    ok.shapes.iter_mut().find(|s| s.text == "sw2").unwrap().text = "sw".into();
+    ok.shapes.iter_mut().find(|s| s.id == 3).unwrap().data.push(DataField { label: "Hostname".into(), value: "sw-b".into() });
+    assert!(Net::build(&doc_of(vec![ok]), None).warnings.iter().all(|w| !w.contains("both named")));
+}
+
+#[test]
+fn a_device_with_an_ip_on_one_page_and_none_on_the_other_is_a_question_and_yes_copies_the_address() {
+    let mut p1 = page(&["core", "dist1"], &[("core", "Te1/0/1", "dist1", "Te1/0/1", "10G")]);
+    let p2 = page(&["dist1", "acc1"], &[("dist1", "Gi1/0/1", "acc1", "Gi1/0/48", "1G")]);
+    with_ip(&mut p1, "dist1", "192.0.2.10/24");
+    let doc = doc_of(vec![p1.clone(), p2.clone()]);
+    let net = Net::build(&doc, None);
+    assert!(net.warnings.is_empty(), "a question, not a warning: {:?}", net.warnings);
+    assert_eq!(net.ip_offers.len(), 1);
+    let o = net.ip_offers[0].clone();
+    assert_eq!((o.name.as_str(), o.ip.as_str(), o.from_page, o.targets.len()), ("dist1", "192.0.2.10", 0, 1));
+    assert_eq!(o.targets[0].page, 1);
+    // No question when neither has an address, when both have, or when the two are on one page.
+    assert!(Net::build(&doc_of(vec![page(&["core", "dist1"], &[("core", "a", "dist1", "a", "")]), p2.clone()]), None).ip_offers.is_empty());
+    let mut both = p2.clone();
+    with_ip(&mut both, "dist1", "192.0.2.10");
+    assert!(Net::build(&doc_of(vec![p1.clone(), both]), None).ip_offers.is_empty());
+    assert!(Net::build(&doc, Some(1)).ip_offers.is_empty(), "looking at one page alone, there is only one drawing of it");
+    // Yes: the address is written into the shape that had none, as one undo step.
+    let mut h = crate::tests::harness::Harness::new();
+    h.app.doc = doc;
+    h.app.netcheck.all_pages = true;
+    let net = h.app.net_for_check();
+    assert_eq!(h.app.ip_offers, net.ip_offers);
+    let undo_before = h.app.undo.len();
+    h.app.accept_ip_offer(&o);
+    let target = h.app.doc.pages[1].shape(o.targets[0].shape).unwrap();
+    assert!(target.data.iter().any(|d| d.label == "IP Address" && d.value == "192.0.2.10"), "{:?}", target.data);
+    assert_eq!(h.app.undo.len(), undo_before + 1);
+    assert!(h.app.ip_offers.is_empty());
+    assert!(h.app.net_for_check().ip_offers.is_empty(), "now both have it: nothing to ask");
+    h.app.do_undo();
+    assert!(h.app.doc.pages[1].shape(o.targets[0].shape).unwrap().data.iter().all(|d| d.label != "IP Address"), "undo takes it back");
+    // No: the two drawings become two devices, and a trace no longer crosses from one to the other.
+    let undo_no = h.app.undo.len();
+    h.app.net_for_check();
+    assert_eq!(h.app.ip_offers.len(), 1);
+    h.app.decline_ip_offer(&o);
+    assert!(h.app.ip_offers.is_empty());
+    assert_eq!(h.app.undo.len(), undo_no + 1, "one undo step");
+    assert!(h.app.doc.apart.contains("dist1"));
+    let apart = Net::build(&h.app.doc, None);
+    assert!(apart.ip_offers.is_empty() && apart.warnings.is_empty(), "no more questions or doubts: {:?}", apart.warnings);
+    assert_eq!(apart.device_count(), 4, "core and dist1 on page one; dist1 and acc1 on page two");
+    assert!(apart.shared.is_empty());
+    let acc1 = apart.find(1, h.app.doc.pages[1].shapes.iter().find(|s| s.text == "acc1").unwrap()).unwrap();
+    let core = apart.find(0, h.app.doc.pages[0].shapes.iter().find(|s| s.text == "core").unwrap()).unwrap();
+    assert!(trace_path(&apart, &h.app.doc, acc1, core, true).is_none(), "acc1 can no longer reach the core through a different dist1");
+    // Joined (as before the answer), the same trace works.
+    let joined = Net::build(&doc_of(h.app.doc.pages.clone()), None);
+    let (acc1, core) = (joined.index["acc1"], joined.index["core"]);
+    assert!(trace_path(&joined, &h.app.doc, acc1, core, true).is_some());
+    // The answer is saved with the drawing and undo takes it back.
+    let json = serde_json::to_string(&h.app.doc).unwrap();
+    assert!(json.contains("\"apart\""));
+    h.app.do_undo();
+    assert!(h.app.doc.apart.is_empty());
+    assert_eq!(h.app.net_for_check().ip_offers.len(), 1, "asked again once it is undone");
+    // An empty IP Address field is filled in rather than a second one added.
+    h.app.doc.pages[1].shape_mut(o.targets[0].shape).unwrap().data.push(DataField { label: "IP Address".into(), value: String::new() });
+    h.app.accept_ip_offer(&o);
+    let d = &h.app.doc.pages[1].shape(o.targets[0].shape).unwrap().data;
+    assert_eq!(d.iter().filter(|f| f.label == "IP Address").count(), 1);
+    assert_eq!(d.iter().find(|f| f.label == "IP Address").unwrap().value, "192.0.2.10");
+}
+
+#[test]
+fn saying_the_devices_are_different_clears_the_path_on_show_so_draw_cannot_draw_it() {
+    let mut h = crate::tests::harness::Harness::new();
+    h.app.doc = crate::examples::example_network();
+    h.app.netcheck.all_pages = true;
+    // The demo drawing opens with the same address on every copy; clear dist1 and dist2 on the Building A page to get the question.
+    for s in h.app.doc.pages[1].shapes.iter_mut().filter(|s| matches!(s.text.as_str(), "dist1" | "dist2")) {
+        s.data.iter_mut().filter(|d| d.label.eq_ignore_ascii_case("ip address")).for_each(|d| d.value.clear());
+    }
+    let spot = |h: &crate::tests::harness::Harness, page: usize, name: &str| Spot { page, shape: h.app.doc.pages[page].shapes.iter().find(|s| s.text.lines().next() == Some(name)).unwrap().id };
+    let (isp, acc) = (spot(&h, 0, "isp-edge"), spot(&h, 1, "acc-a1"));
+    h.app.run_trace_between(isp, acc);
+    assert!(h.app.netcheck.trace.is_some(), "the example has a path from the edge router to a switch in building A");
+    let pages = h.app.doc.pages.len();
+    // dist1 and dist2 are drawn with an address on page one and none in building A: "no, different devices" for each.
+    let offers = h.app.ip_offers.clone();
+    assert!(offers.iter().filter(|o| o.name.starts_with("dist")).count() >= 2, "{offers:?}");
+    for o in offers.iter().filter(|o| o.name.starts_with("dist")) {
+        h.app.answer_ip_offer(o, false);
+    }
+    assert!(h.app.netcheck.trace.is_none(), "the result on show was made again: no path now");
+    assert!(h.app.netcheck.note.contains("no path"), "{}", h.app.netcheck.note);
+    // The window says so in red instead of offering Draw (a window needs a couple of frames to settle).
+    for _ in 0..3 {
+        h.frame();
+    }
+    assert!(h.find_text("There is no path from isp-edge to acc-a1, so there is nothing to draw on a new page.").is_some(), "the red message is on the screen");
+    assert!(h.find_text("Draw this path on a new page").is_none(), "no Draw button");
+    // Draw has nothing to draw.
+    h.app.generate_path_page();
+    assert_eq!(h.app.doc.pages.len(), pages, "no path page was made");
+}
+
 #[test]
 fn a_path_runs_across_pages_through_a_device_drawn_on_both() {
     // Page 1: the core and two distribution switches. Page 2: one distribution switch and the access switches below it.

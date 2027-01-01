@@ -238,6 +238,49 @@ pub struct Net {
     index: HashMap<String, usize>,
     /// Names drawn on more than one page (and so treated as one device).
     pub shared: Vec<String>,
+    /// Every shape that stood for a device (for the name checks below).
+    sightings: Vec<Sighting>,
+    /// Things worth a second look about which shapes were taken to be the same device (same name twice on a page, names that differ by a dash, the same
+    /// name with different IP addresses). Shown with the results; the checks still run.
+    pub warnings: Vec<String>,
+    /// Questions: a device drawn on two pages with an IP address on one and none on the other (asked to confirm they are the same device, then the address is copied).
+    pub ip_offers: Vec<IpOffer>,
+    /// Devices (by name) the person said are different on different pages (`Document::apart`).
+    apart: std::collections::BTreeSet<String>,
+}
+
+/// "Is this the same device? If so, copy its IP address to the drawing of it that has none."
+#[derive(Clone, Debug, PartialEq)]
+pub struct IpOffer {
+    /// The device's identity (so a "no" is remembered for it).
+    pub key: String,
+    pub name: String,
+    pub ip: String,
+    pub from_page: usize,
+    /// The shapes with no IP address written.
+    pub targets: Vec<Spot>,
+}
+
+struct Sighting {
+    key: String,
+    page: usize,
+    shape: u64,
+    name: String,
+    ip: String,
+}
+
+/// The IP address written on a shape (the "IP address" shape data), without a prefix length and in lower case; empty when there is none.
+fn ip_of(s: &Shape) -> String {
+    s.data
+        .iter()
+        .find(|d| matches!(d.label.trim().to_lowercase().as_str(), "ip address" | "ip") && !d.value.trim().is_empty())
+        .map(|d| d.value.trim().split(['/', ' ']).next().unwrap_or("").to_lowercase())
+        .unwrap_or_default()
+}
+
+/// A name with everything but letters and digits taken out, to spot "Dist-1" against "dist1".
+fn squashed(name: &str) -> String {
+    name.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect()
 }
 
 fn is_device(s: &Shape) -> bool {
@@ -245,6 +288,12 @@ fn is_device(s: &Shape) -> bool {
 }
 
 /// What makes two shapes the same device: the Hostname data, else the first line of the label, in lower case. A shape with neither is its own device.
+pub fn identity_in(apart: &std::collections::BTreeSet<String>, page: usize, s: &Shape) -> String {
+    let base = identity(page, s);
+    if apart.contains(&base) { format!("{base}#page{page}") } else { base }
+}
+
+/// The same, before any "these are different devices" answer is applied.
 pub fn identity(page: usize, s: &Shape) -> String {
     let host = s.data.iter().find(|d| d.label.eq_ignore_ascii_case("hostname")).map(|d| d.value.trim().to_lowercase()).filter(|v| !v.is_empty());
     let first = s.text.lines().next().unwrap_or("").trim().to_lowercase();
@@ -258,7 +307,7 @@ fn port_key(p: &str) -> String {
 impl Net {
     /// The devices and lines of the drawing: of page `only` alone, or of every ordinary page (not a generated view, not a background page).
     pub fn build(doc: &Document, only: Option<usize>) -> Net {
-        let mut net = Net { devices: Vec::new(), edges: Vec::new(), index: HashMap::new(), shared: Vec::new() };
+        let mut net = Net { devices: Vec::new(), edges: Vec::new(), index: HashMap::new(), shared: Vec::new(), sightings: Vec::new(), warnings: Vec::new(), ip_offers: Vec::new(), apart: doc.apart.clone() };
         let pages: Vec<usize> = match only {
             Some(p) => vec![p],
             None => (0..doc.pages.len()).filter(|i| doc.pages[*i].generated.is_none() && !doc.pages[*i].is_background).collect(),
@@ -298,12 +347,84 @@ impl Net {
         let mut shared: Vec<String> = pages_of.iter().filter(|(_, p)| p.len() > 1).map(|(d, _)| net.devices[*d].name.clone()).collect();
         shared.sort();
         net.shared = shared;
+        net.find_doubts(doc);
         net
+    }
+
+    /// The name checks: shapes taken to be one device that may not be, and different names that may be one device.
+    fn find_doubts(&mut self, doc: &Document) {
+        use crate::locale::tf;
+        let page_name = |p: usize| doc.pages.get(p).map(|pg| pg.name.clone()).unwrap_or_default();
+        // In the order first met (so the list reads the same each time); looked up by name so a big drawing is not slow.
+        let mut at_key: HashMap<&str, usize> = HashMap::new();
+        let mut by_key: Vec<(String, Vec<usize>)> = Vec::new();
+        for (i, s) in self.sightings.iter().enumerate() {
+            match at_key.get(s.key.as_str()) {
+                Some(&n) => by_key[n].1.push(i),
+                None => {
+                    at_key.insert(s.key.as_str(), by_key.len());
+                    by_key.push((s.key.clone(), vec![i]));
+                }
+            }
+        }
+        let mut out: Vec<String> = Vec::new();
+        let mut offers: Vec<IpOffer> = Vec::new();
+        for (_, at) in &by_key {
+            let name = self.sightings[at[0]].name.clone();
+            // Two shapes on one page with the same name count as one device.
+            let mut pages: Vec<usize> = at.iter().map(|i| self.sightings[*i].page).collect();
+            pages.sort();
+            if let Some(w) = pages.windows(2).find(|w| w[0] == w[1]) {
+                out.push(tf("Two shapes on page \"{}\" are both named \"{}\", so they count as one device. If they are different devices, give each its own Hostname.", &[&page_name(w[0]), &name]));
+            }
+            // The same name with different IP addresses.
+            let mut ips: Vec<String> = at.iter().map(|i| self.sightings[*i].ip.clone()).filter(|ip| !ip.is_empty()).collect();
+            ips.sort();
+            ips.dedup();
+            if ips.len() > 1 {
+                out.push(tf("\"{}\" is drawn more than once with different IP addresses ({}): check that they are the same device, or give them different Hostnames. Trace Path treats them as one.", &[&name, &ips.join(", ")]));
+            }
+            // One address written on one page and none on another: ask whether it is the same device, and offer to copy the address.
+            if ips.len() == 1 {
+                let from = at.iter().map(|i| &self.sightings[*i]).find(|s| !s.ip.is_empty());
+                if let Some(from) = from {
+                    let targets: Vec<Spot> = at.iter().map(|i| &self.sightings[*i])            .filter(|s| s.ip.is_empty() && s.page != from.page)
+                        .map(|s| Spot { page: s.page, shape: s.shape }).collect();
+                    if !targets.is_empty() {
+                        offers.push(IpOffer { key: self.sightings[at[0]].key.clone(), name: name.clone(), ip: from.ip.clone(), from_page: from.page, targets });
+                    }
+                }
+            }
+        }
+        // Different names that only differ by punctuation or case.
+        let mut seen: HashMap<String, String> = HashMap::new();
+        for (_, at) in &by_key {
+            let name = self.sightings[at.first().copied().unwrap_or(0)].name.clone();
+            let sq = squashed(&name);
+            if sq.len() < 3 {
+                continue;
+            }
+            match seen.get(&sq) {
+                Some(other) if *other == name => {}
+                Some(other) => out.push(tf("\"{}\" and \"{}\" look like the same device but are spelled differently, so they count as two. Use the same name (or Hostname) on both to join them.", &[other, &name])),
+                None => {
+                    seen.insert(sq, name);
+                }
+            }
+        }
+        let more = out.len().saturating_sub(6);
+        out.truncate(6);
+        if more > 0 {
+            out.push(tf("...and {} more like these.", &[&more]));
+        }
+        offers.truncate(4);
+        self.ip_offers = offers;
+        self.warnings = out;
     }
 
     /// The device a shape on a page stands for (made on first sight).
     fn device_for(&mut self, page: usize, s: &Shape) -> usize {
-        let key = identity(page, s);
+        let key = identity_in(&self.apart, page, s);
         let at = match self.index.get(&key) {
             Some(i) => *i,
             None => {
@@ -320,13 +441,14 @@ impl Net {
         let spot = Spot { page, shape: s.id };
         if !self.devices[at].spots.contains(&spot) {
             self.devices[at].spots.push(spot);
+            self.sightings.push(Sighting { key: identity_in(&self.apart, page, s), page, shape: s.id, name: name_of(s), ip: ip_of(s) });
         }
         at
     }
 
     /// The device a shape on a page stands for, if it has any line.
     pub fn find(&self, page: usize, s: &Shape) -> Option<usize> {
-        self.index.get(&identity(page, s)).copied()
+        self.index.get(&identity_in(&self.apart, page, s)).copied()
     }
 
     fn name(&self, d: usize) -> &str {
@@ -643,16 +765,21 @@ fn guarded<T>(f: impl FnOnce() -> T) -> Option<T> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).ok()
 }
 
+/// A line of a results note that starts with this is a doubt about which shapes are the same device (shown in amber).
+pub(super) const CHECK_MARK: &str = "Check: ";
+
 const CHECK_FAILED: &str = "The network check could not finish on this drawing (your drawing is untouched)";
 
 mod actions;
 mod checks;
 mod paths;
 mod stp;
+mod upstream;
 mod window;
 pub use checks::*;
 pub use paths::*;
 pub use stp::*;
+pub use upstream::*;
 
 #[cfg(test)]
 mod tests;

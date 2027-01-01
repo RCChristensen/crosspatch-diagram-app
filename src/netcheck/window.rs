@@ -82,14 +82,40 @@ impl App {
         let mut pick: Option<Spot> = None;
         let mut rerun = false;
         let mut make_page = false;
+        let mut answer: Option<(IpOffer, bool)> = None;
         let title = format!("Network Checks \u{2014} {}", self.netcheck.title);
         let multi_possible = self.doc.pages.len() > 1;
         crate::app::window(title).open(&mut open).resizable(true).default_width(540.0).pivot(Align2::CENTER_CENTER).default_pos(ctx.content_rect().center()).show(ctx, |ui| {
             if multi_possible && ui.checkbox(&mut self.netcheck.all_pages, &*crate::locale::t("Look across all pages (a device on two pages is the same device)")).changed() {
                 rerun = true;
             }
-            if !self.netcheck.note.is_empty() {
-                ui.label(RichText::new(&self.netcheck.note).size(11.0).color(Color32::from_gray(100)));
+            for line in self.netcheck.note.lines() {
+                match line.strip_prefix(CHECK_MARK) {
+                    // A doubt about which shapes are one device: amber, so it is not missed.
+                    Some(doubt) => {
+                        ui.label(RichText::new(format!("{} {doubt}", crate::locale::t("Check:"))).size(11.0).color(Color32::from_rgb(190, 110, 0)));
+                    }
+                    None => {
+                        ui.label(RichText::new(line).size(11.0).color(Color32::from_gray(100)));
+                    }
+                }
+            }
+            // Questions: a device drawn with an IP address on one page and none on another. Yes copies the address; No is not asked again this session.
+            let offers = self.ip_offers.clone();
+            for o in &offers {
+                let mut pages: Vec<String> = o.targets.iter().filter_map(|t| self.doc.pages.get(t.page)).map(|p| format!("\"{}\"", p.name)).collect();
+                pages.dedup();
+                let from = self.doc.pages.get(o.from_page).map(|p| p.name.clone()).unwrap_or_default();
+                let q = crate::locale::tf("\"{}\" is drawn with the IP address {} on page \"{}\" and without one on {}. Is it the same device?", &[&o.name, &o.ip, &from, &pages.join(", ")]);
+                ui.label(RichText::new(q).size(11.5).color(Color32::from_rgb(190, 110, 0)));
+                ui.horizontal(|ui| {
+                    if ui.button(&*crate::locale::t("Yes, add the IP address")).on_hover_text(&*crate::locale::t("Copies the address to the drawing of it that has none (one undo step)")).clicked() {
+                        answer = Some((o.clone(), true));
+                    }
+                    if ui.button(&*crate::locale::t("No, they are different")).on_hover_text(&*crate::locale::t("The drawings on the different pages become separate devices, so Trace Path will not cross from one to the other (one undo step)")).clicked() {
+                        answer = Some((o.clone(), false));
+                    }
+                });
             }
             if matches!(self.netcheck.last, Some(Action::Trace(..))) {
                 let before = self.net_logic;
@@ -185,6 +211,11 @@ impl App {
                 } else {
                     ui.label(RichText::new(&*crate::locale::t("No second path: losing any link on this one cuts the two devices apart.")).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
                 }
+            } else if let Some(Action::Trace(a, b)) = self.netcheck.last {
+                // No path: say so in red, where the Draw button would have been.
+                let name = |s: Spot| self.doc.pages.get(s.page).and_then(|p| p.shape(s.shape)).map(name_of).unwrap_or_default();
+                let msg = crate::locale::tf("There is no path from {} to {}, so there is nothing to draw on a new page.", &[&name(a), &name(b)]);
+                ui.label(RichText::new(msg).color(Color32::from_rgb(0xC6, 0x28, 0x28)));
             } else if self.netcheck.findings.is_empty() && matches!(self.netcheck.last, Some(Action::Weak)) {
                 ui.label(RichText::new(&*crate::locale::t("\u{2713} No weak points found.")).color(Color32::from_rgb(0x2E, 0x7D, 0x32)));
             } else if self.netcheck.findings.is_empty() && matches!(self.netcheck.last, Some(Action::Stp)) {
@@ -215,6 +246,9 @@ impl App {
         });
         if let Some(s) = pick {
             self.reveal_spot(s);
+        }
+        if let Some((offer, yes)) = answer {
+            self.answer_ip_offer(&offer, yes);
         }
         self.netcheck.open = open;
         if make_page {

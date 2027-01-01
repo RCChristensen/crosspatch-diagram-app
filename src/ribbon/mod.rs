@@ -15,7 +15,14 @@ fn big_button(ui: &mut Ui, icon: Icon, label: &str, active: bool, tip: &str) -> 
     // leaving a stray letter on the next row.
     let font = FontId::proportional(11.5);
     let longest_word = label.split_whitespace().map(|w| ui.painter().layout_no_wrap(w.to_string(), font.clone(), gray(40)).size().x).fold(0.0f32, f32::max);
-    let galley = ui.painter().layout(label.to_string(), font, gray(40), 64.0f32.max(longest_word + 1.0));
+    // Only two rows of words fit under the picture: a label that would need a third row (and be cut off by the bottom of the button) gets a wider button instead.
+    let mut galley = ui.painter().layout(label.to_string(), font.clone(), gray(40), 64.0f32.max(longest_word + 1.0));
+    for wrap in [80.0f32, 96.0, 112.0, 128.0] {
+        if galley.rows.len() <= 2 {
+            break;
+        }
+        galley = ui.painter().layout(label.to_string(), font.clone(), gray(40), wrap.max(longest_word + 1.0));
+    }
     let w = galley.size().x.max(32.0) + 10.0;
     let (rect, resp) = ui.allocate_exact_size(vec2(w, 68.0), Sense::click());
     a11y_button(ui, &resp, label, Some(active));

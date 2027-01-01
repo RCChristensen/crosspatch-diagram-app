@@ -124,7 +124,7 @@ pub fn read_bytes(bytes: &[u8]) -> Result<VisioFile, String> {
             }
     }
 
-    let mut doc = Document { pages: Vec::new(), next_id: 1, images: BTreeMap::new(), data_link: None, named_styles: Vec::new(), bates: Default::default(), info: Default::default(), visio_effect_cells: false };
+    let mut doc = Document { pages: Vec::new(), next_id: 1, images: BTreeMap::new(), data_link: None, named_styles: Vec::new(), bates: Default::default(), info: Default::default(), visio_effect_cells: false, apart: Default::default() };
     doc.info = read_info(&ctx.parts);
     // Visio page ids and the background page each page names (resolved to names once every page is read).
     let mut page_ids: HashMap<String, String> = HashMap::new();

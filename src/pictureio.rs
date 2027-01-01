@@ -137,7 +137,7 @@ impl App {
     /// A PDF of just the page on screen.
     pub fn export_pdf_page(&mut self) {
         self.stamp_title_blocks();
-        let stem = self.doc_title().trim_end_matches(SYM_DOT).trim().to_string();
+        let stem = self.doc_title().trim_start_matches(SYM_DOT).trim().to_string();
         let Some(path) = crate::dialog::FileDialog::new().add_filter("PDF document", &["pdf"]).set_file_name(format!("{stem} - {}.pdf", self.cur().name)).save_file() else { return };
         let mut one = self.output_doc();
         one.pages = vec![one.pages[self.page].clone()];
@@ -559,7 +559,7 @@ impl App {
     // ---- Excel -------------------------------------------------------------------------
 
     pub fn export_excel(&mut self) {
-        let stem = self.doc_title().trim_end_matches(SYM_DOT).trim().to_string();
+        let stem = self.doc_title().trim_start_matches(SYM_DOT).trim().to_string();
         let Some(path) = crate::dialog::FileDialog::new().add_filter("Excel workbook", &["xlsx"]).set_file_name(format!("{stem} network reports.xlsx")).save_file() else { return };
         let sheets = workbook_sheets(&self.doc);
         let rows: usize = sheets.iter().map(|s| s.rows.len().saturating_sub(1)).sum();

@@ -15,6 +15,7 @@ use crate::app::*;
 use crate::model::*;
 
 mod capacity;
+mod depmap;
 mod deps;
 mod drift;
 mod example;
@@ -23,7 +24,7 @@ mod inventory;
 pub use capacity::*;
 pub use deps::*;
 pub use drift::*;
-pub use example::{example_inventory, example_linux_printout, example_servers, example_windows_printout};
+pub use example::{example_inventory, example_network_and_servers, example_linux_printout, example_servers, example_windows_printout};
 pub use inventory::*;
 
 /// What the Servers windows keep between frames: their open flags, the pasted text and the last answers.
@@ -91,7 +92,7 @@ pub fn host_key(name: &str) -> String {
 /// Every shape on the drawing's real pages (not background pages) that has a name, as (page number, shape, its name).
 pub fn named_shapes(doc: &Document) -> Vec<(usize, &Shape, String)> {
     let mut out = Vec::new();
-    for (pi, p) in doc.pages.iter().enumerate().filter(|(_, p)| !p.is_background) {
+    for (pi, p) in doc.pages.iter().enumerate().filter(|(_, p)| !p.is_background && p.generated.is_none()) {
         for s in p.shapes.iter().filter(|s| !s.kind.is_container() || field(s, HOSTNAME).is_some()) {
             let name = name_of(s);
             // A shape with no text and no hostname is only named after its kind: not a name worth matching.

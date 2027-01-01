@@ -17,6 +17,10 @@ impl App {
     }
 
     pub fn checkpoint(&mut self) {
+        // The first change since the drawing was saved or opened: this is the last moment the saved state is on hand, so keep a copy to compare with later.
+        if self.saved_doc.is_none() && !self.dirty && self.saved_depth == Some(self.undo.len()) {
+            self.saved_doc = Some(self.doc.clone());
+        }
         // A change made after going back past the saved copy cuts it off: the redo steps that led to it are about to go.
         if self.saved_depth.is_some_and(|d| self.undo.len() < d) {
             self.saved_depth = None;
@@ -39,6 +43,55 @@ impl App {
         self.dirty = true;
     }
 
+    /// After undo or redo: the unsaved-changes dot is on exactly when the drawing differs from the saved copy (when that copy is known).
+    pub(crate) fn refresh_unsaved_mark(&mut self) {
+        if let Some(saved) = &self.saved_doc {
+            self.dirty = self.doc != *saved;
+        }
+    }
+
+    /// Before deciding whether to ask "Save changes?": every open drawing whose saved copy is known is compared with it once, so a drawing that was changed and
+    /// put back is not reported as unsaved whatever the screen last showed.
+    pub fn settle_unsaved_marks(&mut self) {
+        self.refresh_unsaved_mark();
+        for t in self.tabs.iter_mut().flatten() {
+            if let Some(saved) = &t.saved_doc {
+                t.dirty = t.doc != *saved;
+            }
+        }
+    }
+
+    /// How long the drawing has to stay as it is, after a change, before it is compared with the saved copy.
+    pub const MARK_PAUSE: f64 = 0.5;
+
+    /// Each frame: a change made (and then put back by hand, like bold switched on and off) leaves the drawing the same as the saved copy, so the
+    /// unsaved-changes dot goes. The comparison waits for half a second without a new change and for any drag or text editing to finish, and
+    /// runs once per change, so it costs nothing while you work.
+    pub fn check_unsaved_mark(&mut self, ctx: &egui::Context) {
+        let now = ctx.input(|i| i.time);
+        if self.mark_seen != self.feat.undo_serial {
+            self.mark_seen = self.feat.undo_serial;
+            self.mark_due = Some(now + Self::MARK_PAUSE);
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(Self::MARK_PAUSE + 0.05));
+        }
+        let Some(due) = self.mark_due else { return };
+        if now < due {
+            return;
+        }
+        if !matches!(self.drag, Drag::None) || self.editing.is_some() {
+            self.mark_due = Some(now + Self::MARK_PAUSE);
+            ctx.request_repaint_after(std::time::Duration::from_secs_f64(Self::MARK_PAUSE + 0.05));
+            return;
+        }
+        self.mark_due = None;
+        let was = self.dirty;
+        self.refresh_unsaved_mark();
+        if self.dirty != was {
+            // This runs after the window was drawn, so draw it again with the dot changed.
+            ctx.request_repaint();
+        }
+    }
+
     pub fn do_undo(&mut self) {
         if self.refuse_if_final() {
             return;
@@ -48,6 +101,7 @@ impl App {
             self.redo.push((std::mem::replace(&mut self.doc, d), self.page));
             self.page = p.min(self.doc.pages.len() - 1);
             self.prune_selection();
+            self.refresh_unsaved_mark();
             self.status = "Undo".into();
         }
     }
@@ -61,6 +115,7 @@ impl App {
             self.undo.push((std::mem::replace(&mut self.doc, d), self.page));
             self.page = p.min(self.doc.pages.len() - 1);
             self.prune_selection();
+            self.refresh_unsaved_mark();
             self.status = "Redo".into();
         }
     }

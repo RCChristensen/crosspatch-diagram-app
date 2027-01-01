@@ -486,7 +486,7 @@ fn read_model(model: roxmltree::Node, name: String, doc: &mut Document) -> Page 
 pub fn read_text(text: &str) -> Result<Document, String> {
     let xml = roxmltree::Document::parse(text).map_err(|e| format!("not a draw.io file: {e}"))?;
     let root = xml.root_element();
-    let mut doc = Document { pages: Vec::new(), next_id: 1, images: Default::default(), data_link: None, named_styles: Vec::new(), bates: Default::default(), info: Default::default(), visio_effect_cells: false };
+    let mut doc = Document { pages: Vec::new(), next_id: 1, images: Default::default(), data_link: None, named_styles: Vec::new(), bates: Default::default(), info: Default::default(), visio_effect_cells: false, apart: Default::default() };
     match root.tag_name().name() {
         "mxGraphModel" => {
             let page = read_model(root, "Page-1".into(), &mut doc);

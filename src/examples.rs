@@ -2,7 +2,7 @@
 //! A ready-made example network for trying the app without pulling configs from real switches: File > From Template > Demo Templates > Example network.
 //! 27 devices on four pages (core and distribution; two access buildings; branch sites), with port names, speeds, link types, roles,
 //! addresses, and some deliberate mistakes for the checks to find (a single uplink, unbundled parallel links, a port used twice, an island,
-//! a hub with a one-link spoke). `examples/` in the source folder also holds the same drawing as files, running configs for every
+//! a hub with a one-link spoke, a distribution switch written with two different addresses on two pages). `examples/` in the source folder also holds the same drawing as files, running configs for every
 //! device (paste them into From Config to try Reachability, the access-port filter and Drift Check) and `show cdp neighbors` text.
 
 use crate::model::*;
@@ -62,6 +62,11 @@ fn new_page(doc: &mut Document, name: &str, design: &str, first: bool) -> usize 
     i
 }
 
+/// The addresses of the devices that are drawn on more than one page: the same text on every page, so the drawing opens with nothing to ask about
+/// (one deliberate exception is planted on the Building B page).
+const EDGE_IP: &str = "203.0.113.1/30";
+const DIST_IPS: [(&str, &str); 4] = [("dist1", "10.255.0.11/24, 10.10.1.1/24"), ("dist2", "10.255.0.12/24, 10.10.2.1/24"), ("dist3", "10.255.0.13/24, 10.20.3.1/24"), ("dist4", "10.255.0.14/24, 10.20.4.1/24")];
+
 /// The example drawing.
 pub fn example_network() -> Document {
     let mut doc = Document::blank();
@@ -71,11 +76,11 @@ pub fn example_network() -> Document {
     // ---- Page 1: the core and distribution layer.
     let p = new_page(&mut doc, "Core and distribution", "three-tier", true);
     let mut b = Page1 { doc: &mut doc, page: p, ids: HashMap::new() };
-    b.dev("isp-edge", rt, pos2(700.0, 70.0), "203.0.113.1/30", "edge", "ISR4331");
+    b.dev("isp-edge", rt, pos2(700.0, 70.0), EDGE_IP, "edge", "ISR4331");
     b.dev("fw1", fw, pos2(700.0, 190.0), "203.0.113.2/30, 10.0.10.2/30, 10.0.11.2/30", "edge", "FortiGate-100F");
     b.dev("core1", sw, pos2(500.0, 330.0), "10.255.0.1/24, 10.0.10.1/30, 10.0.9.1/30", "core", "C9500-24Y4C");
     b.dev("core2", sw, pos2(900.0, 330.0), "10.255.0.2/24, 10.0.11.1/30, 10.0.9.2/30", "core", "C9500-24Y4C");
-    for (i, (name, ip)) in [("dist1", "10.255.0.11/24, 10.10.1.1/24"), ("dist2", "10.255.0.12/24, 10.10.2.1/24"), ("dist3", "10.255.0.13/24, 10.20.3.1/24"), ("dist4", "10.255.0.14/24, 10.20.4.1/24")].into_iter().enumerate() {
+    for (i, (name, ip)) in DIST_IPS.into_iter().enumerate() {
         b.dev(name, sw, pos2(280.0 + i as f32 * 280.0, 540.0), ip, "distribution", "C9300-48P");
     }
     b.dev("dc-sw1", sw, pos2(600.0, 740.0), "10.255.0.21/24", "access", "N9K-C93180YC");
@@ -95,13 +100,14 @@ pub fn example_network() -> Document {
     b.link("dc-sw2", "Te1/0/1", "core1", "Te1/0/21", "10G", fiber, None); // dc-sw2 has only one uplink
 
     // ---- Pages 2 and 3: the two access buildings (the distribution switches are the same devices as on page 1).
-    for (page_name, d1, d2, tag, first_k) in [("Building A access", "dist1", "dist2", "a", 0), ("Building B access", "dist3", "dist4", "b", 0)] {
+    for (page_name, d1, d2, tag) in [("Building A access", "dist1", "dist2", "a"), ("Building B access", "dist3", "dist4", "b")] {
         let p = new_page(&mut doc, page_name, "three-tier", false);
         let mut b = Page1 { doc: &mut doc, page: p, ids: HashMap::new() };
         let ip = |n: u32| if tag == "a" { format!("10.255.0.{}/24", 100 + n) } else { format!("10.255.0.{}/24", 120 + n) };
-        let _ = first_k;
-        b.dev(d1, sw, pos2(500.0, 100.0), "", "distribution", "C9300-48P");
-        b.dev(d2, sw, pos2(900.0, 100.0), "", "distribution", "C9300-48P");
+        let dist_ip = |n: &str| DIST_IPS.iter().find(|(d, _)| *d == n).map(|(_, ip)| *ip).unwrap_or("");
+        b.dev(d1, sw, pos2(500.0, 100.0), dist_ip(d1), "distribution", "C9300-48P");
+        // Planted: dist4 is written with another address here than on the core page (Trace Path and the other checks ask you to check they are the same device).
+        b.dev(d2, sw, pos2(900.0, 100.0), if d2 == "dist4" { "10.255.0.40/24" } else { dist_ip(d2) }, "distribution", "C9300-48P");
         for n in 1..=6u32 {
             let name = format!("acc-{tag}{n}");
             b.dev(&name, sw, pos2(130.0 + (n - 1) as f32 * 228.0, 480.0), &ip(n), "access", "C9200-48P");
@@ -131,7 +137,7 @@ pub fn example_network() -> Document {
     // ---- Page 4: branch sites on a hub-and-spoke WAN (the hub is the same isp-edge router as on page 1).
     let p = new_page(&mut doc, "Branch sites", "hub-spoke", false);
     let mut b = Page1 { doc: &mut doc, page: p, ids: HashMap::new() };
-    b.dev("isp-edge", rt, pos2(700.0, 150.0), "", "hub", "ISR4331");
+    b.dev("isp-edge", rt, pos2(700.0, 150.0), EDGE_IP, "hub", "ISR4331");
     for (i, (name, ip)) in [("br1", "10.255.1.1/24"), ("br2", "10.255.2.1/24"), ("br3", "10.255.3.1/24")].into_iter().enumerate() {
         b.dev(name, rt, pos2(300.0 + i as f32 * 400.0, 480.0), ip, "spoke", "ISR1100");
     }
@@ -140,9 +146,57 @@ pub fn example_network() -> Document {
     b.link("isp-edge", "Gi0/3", "br2", "Gi0/0", "100M", wan, None); // a single link
     b.link("isp-edge", "Gi0/4", "br3", "Gi0/0", "100M", wan, None); // two links, not bundled
     b.link("isp-edge", "Gi0/5", "br3", "Gi0/1", "100M", wan, None);
+    // "Page 1 of 4" in the middle of the footer, so a printout (and a PDF with its link buttons) says where it is.
+    let numbers = crate::fields::SimpleHf { page_on: true, page_slot: 4, page_style: crate::fields::PageNumberStyle::PageOf, ..Default::default() }.to_header_footer();
+    for p in &mut doc.pages {
+        p.header_footer = numbers.clone();
+    }
     add_vlans(&mut doc);
     add_routing(&mut doc);
     doc
+}
+
+pub(crate) const OVERLAP_VLAN_NAMES: &str = "20=Hosts; 30=Virtual machines";
+
+/// The network page of the small "network and servers" demo (the servers page is built in `servers/example.rs`): two core, two distribution and two access switches.
+/// `acc1` has a single uplink, so it is a weak point for the network checks; the switch names are the ones the servers page writes in its `Depends on` fields.
+pub(crate) fn overlap_network_page(doc: &mut Document) {
+    let sw = ShapeKind::Switch;
+    let (fiber, trunk) = (LinkType::Fiber, LinkType::Trunk);
+    let p = new_page(doc, "Network", "three-tier", true);
+    let mut b = Page1 { doc, page: p, ids: HashMap::new() };
+    b.dev("core1", sw, pos2(480.0, 230.0), "10.1.0.1/24", "core", "C9500-24Y4C");
+    b.dev("core2", sw, pos2(920.0, 230.0), "10.1.0.2/24", "core", "C9500-24Y4C");
+    b.dev("dist1", sw, pos2(480.0, 420.0), "10.1.0.11/24", "distribution", "C9300-48P");
+    b.dev("dist2", sw, pos2(920.0, 420.0), "10.1.0.12/24", "distribution", "C9300-48P");
+    b.dev("acc1", sw, pos2(330.0, 620.0), "10.1.0.21/24", "access", "C9200-48P");
+    b.dev("acc2", sw, pos2(800.0, 620.0), "10.1.0.22/24", "access", "C9200-48P");
+    b.dev("isp-edge", ShapeKind::Router, pos2(700.0, 70.0), "203.0.113.1/30", "edge", "ISR4331");
+    b.link("isp-edge", "Gi0/0", "core1", "Te1/0/24", "10G", LinkType::Wan, None);
+    b.link("isp-edge", "Gi0/1", "core2", "Te1/0/24", "10G", LinkType::Wan, None);
+    b.link("core1", "Hu1/0/1", "core2", "Hu1/0/1", "100G", fiber, None);
+    b.link("core1", "Te1/0/1", "dist1", "Te1/0/1", "10G", fiber, None);
+    b.link("core2", "Te1/0/1", "dist1", "Te1/0/2", "10G", fiber, None);
+    b.link("core1", "Te1/0/2", "dist2", "Te1/0/1", "10G", fiber, None);
+    b.link("core2", "Te1/0/2", "dist2", "Te1/0/2", "10G", fiber, None);
+    b.link("dist1", "Gi1/0/1", "acc1", "Gi1/0/48", "1G", trunk, None); // acc1 has only this one uplink
+    b.link("dist1", "Gi1/0/2", "acc2", "Gi1/0/48", "1G", trunk, None);
+    b.link("dist2", "Gi1/0/2", "acc2", "Gi1/0/47", "1G", trunk, None);
+    // Two VLANs: 20 for the virtualization hosts, 30 for the virtual machines on them. Every switch carries both and every link between switches is a trunk allowing both.
+    for s in doc.pages[p].shapes.iter_mut() {
+        s.data.push(DataField { label: "VLANs".into(), value: "20,30".into() });
+        s.data.push(DataField { label: "VLAN names".into(), value: OVERLAP_VLAN_NAMES.into() });
+    }
+    for c in doc.pages[p].connectors.iter_mut() {
+        c.data.push(DataField { label: "Mode".into(), value: "trunk".into() });
+        c.data.push(DataField { label: "Allowed VLANs".into(), value: "20,30".into() });
+    }
+    let mut note = Shape::new(doc.alloc_id(), ShapeKind::Text, pos2(1150.0, 640.0));
+    note.size = vec2(300.0, 150.0);
+    note.text = "Two checks, one drawing. Network > Find Weak Points says acc1 has one uplink. Servers > Dependencies, choosing acc1 under \"If this fails\", says what stops with it: the host esx1 on the next page and the machines on it. The hosts plug into acc1 and acc2; what those switches need to reach isp-edge is worked out from the lines.".into();
+    note.style.text_color = eframe::egui::Color32::from_gray(90);
+    note.style.font_size = 11.0;
+    doc.pages[p].shapes.push(note);
 }
 
 /// A routing table on each core and distribution switch (what `show ip route` would give), so Trace Path's Routed logic and the Reachability test have
@@ -355,6 +409,7 @@ Things to try (Network tab unless said otherwise)
                           Choose Path logic: Spanning tree to see the tree path (gray lines are blocked links); right-click a device > Device tools > Network devices > Set as spanning tree root to pick the root bridge.
   VLAN view               Network > Network Views > VLAN view on the first page: boxes for VLAN 10 Users, 20 Voice, 30 Servers and 40 Storage (the data center switches are only in 30 and 40).
                           To give your own switch its VLANs: right-click it > Device tools > Network devices > Add VLAN table and paste show vlan brief.
+  Same device on two pages   the switches drawn on more than one page (dist1 to dist4, isp-edge) carry the same address on every page and count as one device;\n                          dist4 is planted with a different address on the Building B page: any check starts with an amber \"Check:\" line about it.\n                          To see the question, clear the IP address of one copy of dist1 and run Trace Path: it asks whether it is the same device (Yes copies the address, No makes them separate devices).
   Failure Test            select dist1 or core1 and see who loses the way to the internet.
   Resilience Map          page 1: Three tier; page 2 and 3: Three tier; page 4: Hub and spoke (br1 is bundled, br2 has one link, br3 has two unbundled links).
   IP Planner              range 10.0.0.0/16, block /24: the next free subnets after the ones the drawing uses.
@@ -379,6 +434,12 @@ mod tests {
         assert_eq!(doc.pages.len(), 4);
         let net = crate::netcheck::Net::build(&doc, None);
         assert_eq!(net.device_count(), 27, "devices across all pages (shared ones counted once)");
+        // Devices drawn on several pages carry the same address everywhere, so nothing is asked; the one planted exception is warned about.
+        assert!(net.ip_offers.is_empty(), "{:?}", net.ip_offers);
+        assert_eq!(net.warnings.len(), 1, "{:?}", net.warnings);
+        assert!(net.warnings[0].contains("dist4") && net.warnings[0].contains("different IP addresses"), "{:?}", net.warnings);
+        // Every page says which page it is in the footer.
+        assert!(doc.pages.iter().all(|p| p.header_footer.footer.iter().any(|f| f.contains("{page}"))), "{:?}", doc.pages[0].header_footer.footer);
         let (found, _) = crate::netcheck::weak_findings(&net, 0);
         let text: Vec<&str> = found.iter().map(|f| f.text.as_str()).collect();
         for want in ["dist4", "dc-sw2", "acc-a5", "acc-b5", "lab-sw1", "dist3 uses port Gi1/0/10"] {
@@ -396,6 +457,23 @@ mod tests {
         crate::vsdx_write::write(&doc, &path).unwrap();
         assert_eq!(crate::vsdx_check::validate(&path), Vec::<String>::new());
         assert_eq!(crate::vsdx_read::read(&path).unwrap().doc.pages.len(), 4);
+    }
+
+    #[test]
+    fn what_a_device_needs_to_reach_the_way_out_is_worked_out_from_the_lines() {
+        let doc = example_network();
+        let net = crate::netcheck::Net::build(&doc, None);
+        let up = crate::netcheck::upstream(&net, &doc);
+        assert_eq!(up.exit, ["isp-edge"], "the firewall is a different kind of device, so it is not a way out of its own");
+        let has = |a: &str, b: &str| up.needs.iter().any(|(x, y)| x == a && y == b);
+        // A single uplink is a need; two ways up are not; the nearest device on the way is named, not everything above it.
+        assert!(has("acc-a5", "dist1"), "{:?}", up.needs);
+        assert!(has("dc-sw2", "core1"));
+        assert!(!has("dist4", "core2"), "dist4 has one uplink of its own, but the access switches below it reach dist3 too");
+        assert!(has("core1", "fw1") && has("fw1", "isp-edge"));
+        assert!(has("acc-a1", "fw1") && !has("acc-a1", "dist1") && !has("acc-a1", "isp-edge"));
+        // The island is joined to nothing, so it needs nothing (and is needed by nothing).
+        assert!(!up.needs.iter().any(|(a, b)| a.starts_with("lab-sw") || b.starts_with("lab-sw")), "{:?}", up.needs);
     }
 
     #[test]
