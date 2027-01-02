@@ -13,6 +13,10 @@ and the installed app runs in the macOS App Sandbox with no network permission.
 > **How it is made:** Crosspatch is written almost entirely by an AI coding assistant (Claude), directed and tested by its owner; it
 > is checked by 950 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
 
+![Pasting CDP output into Crosspatch and getting a network diagram](docs/neighbor-demo.gif)
+
+<sub>One continuous recording with sample data. Pauses are sped up.</sub>
+
 ## What it does
 
 - **Draw:** shapes, connectors, containers, layers, pages, text with columns and tab stops, alignment and layout tools, and built-in
