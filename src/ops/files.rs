@@ -71,11 +71,13 @@ impl App {
                 self.undo.clear();
                 self.redo.clear();
                 self.saved_depth = Some(0);
-                self.saved_doc = None;
                 self.feat.undo_serial += 1;
                 let mut d = d;
                 let bad_links = crate::pagelinks::sanitize_links(&mut d);
                 self.doc = d;
+                // A copy of the drawing as it was opened is kept from the start, so a change that is made without an undo step (a title block edit, a checkbox) and then put back
+                // is recognised too.
+                self.saved_doc = Some(self.doc.clone());
                 self.page = 0;
                 self.selection.clear();
                 self.status = format!("Opened {name}{note}");

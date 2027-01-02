@@ -1086,7 +1086,6 @@ Fills the box with what a made-up Linux server printed	Riempie la casella con ci
 Fills the box with what a made-up Windows domain controller printed	Riempie la casella con ciò che ha stampato un domain controller Windows inventato
 Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Trova indirizzi IP duplicati, indirizzi malformati e indirizzi fuori dalla sottorete della loro zona
 Find pictures with no description, text that is hard to read, and very small text	Trova immagini senza descrizione, testo difficile da leggere e testo molto piccolo
-Follow the Mac's own light or dark setting (System Settings > Appearance)	Segue l'impostazione chiara o scura del Mac (Impostazioni di Sistema > Aspetto)
 Font color	Colore carattere
 For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	Per ogni switch, somma la velocità scritta sui suoi link disegnati verso il core (quella a cui ognuno funziona davvero) rispetto ai link sotto di esso e segnala quelli in cui i link sotto potrebbero portare molto più degli uplink; scegli tu il limite
 Forget this view	Dimentica questa vista
@@ -1695,3 +1694,6 @@ The drawings on the different pages become separate devices, so Trace Path will 
 Added the IP address {} to {} shape(s) named "{}"	Indirizzo IP {} aggiunto a {} forma/e chiamata/e "{}"
 "{}" on different pages is now treated as different devices: Trace Path will not cross from one to the other	"{}" su pagine diverse è ora trattato come dispositivi diversi: Traccia percorso non passerà dall'uno all'altro
 There is no path from {} to {}, so there is nothing to draw on a new page.	Non c'è nessun percorso da {} a {}, quindi non c'è nulla da disegnare su una nuova pagina.
+
+Glow on links	Alone sui collegamenti
+Mark the lines that end on the selected shape with a red glow, narrower where other lines run close by. Only how the drawing looks on screen	Segna con un alone rosso le linee che terminano sulla forma selezionata, più stretto dove altre linee passano vicino. Cambia solo l’aspetto del disegno sullo schermo

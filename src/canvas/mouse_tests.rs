@@ -843,3 +843,75 @@ fn letting_go_of_a_port_channel_oval_does_not_cut_its_lines_in_two_inside_a_cont
     assert_eq!((a.cur().shape(oval).unwrap().center, a.cur().shape(oval).unwrap().size), (c1, s1));
     assert_eq!(ids.iter().map(|i| a.cur().connector_path(a.cur().connector(*i).unwrap())).collect::<Vec<_>>(), paths);
 }
+
+/// No stretch of the line turns back over an earlier stretch of the same line.
+fn line_doubles_back(path: &[Pos2]) -> bool {
+    let segs: Vec<(Pos2, Pos2)> = path.windows(2).map(|w| (w[0], w[1])).collect();
+    for (i, (a0, a1)) in segs.iter().enumerate() {
+        for (b0, b1) in &segs[i + 1..] {
+            let flat = (a0.y - a1.y).abs() < 0.5 && (b0.y - b1.y).abs() < 0.5 && (a0.y - b0.y).abs() < 0.5;
+            let tall = (a0.x - a1.x).abs() < 0.5 && (b0.x - b1.x).abs() < 0.5 && (a0.x - b0.x).abs() < 0.5;
+            let (da, db) = if flat { (a1.x - a0.x, b1.x - b0.x) } else if tall { (a1.y - a0.y, b1.y - b0.y) } else { continue };
+            let (lo, hi) = if flat { ((a0.x.min(a1.x)).max(b0.x.min(b1.x)), (a0.x.max(a1.x)).min(b0.x.max(b1.x))) } else { ((a0.y.min(a1.y)).max(b0.y.min(b1.y)), (a0.y.max(a1.y)).min(b0.y.max(b1.y))) };
+            if da * db < 0.0 && hi - lo > 1.0 {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+#[test]
+fn moving_a_device_of_a_laned_drawing_past_where_its_line_bends_does_not_fold_the_line_back() {
+    let mut a = app();
+    let mut t = String::from("Core#show cdp neighbors\nDevice ID        Local Intrfce     Holdtme    Capability  Platform  Port ID\n");
+    for k in 1..=8 {
+        t.push_str(&format!("acc-{k}.lan  Gig 1/0/{k}  150  S I  C9200  Gi1/0/48\n"));
+    }
+    let topo = crate::topology::parse(&t, "");
+    crate::topology::build_page_opts(&mut a.doc, 0, &topo, Routing::RightAngle, &[], crate::topology::Include::default());
+    assert!(a.cur().connectors.iter().all(|c| c.waypoints.len() == 3), "a laned drawing");
+    let id = a.cur().shapes.iter().find(|s| s.text == "acc-5").unwrap().id;
+    let c0 = a.cur().connectors.iter().find(|c| c.to.glued_shape() == Some(id) || c.from.glued_shape() == Some(id)).unwrap().id;
+    assert!(!line_doubles_back(&a.cur().connector_path(a.cur().connector(c0).unwrap())));
+    a.selection = vec![Sel::Shape(id)];
+    let start = a.cur().shape(id).unwrap().center;
+    a.drag = begin_move(&mut a, start, Some(id));
+    // Left, past the gap the line came down, then right, past it the other way, then down and up.
+    for delta in [vec2(-260.0, 0.0), vec2(260.0, 0.0), vec2(-40.0, 120.0), vec2(0.0, -90.0), vec2(300.0, 30.0)] {
+        update_drag(&mut a, start + delta, &view(), false, true);
+        let c = a.cur().connector(c0).unwrap();
+        let path = a.cur().connector_path(c);
+        assert!(!line_doubles_back(&path), "the line folds back after moving by {delta:?}: {path:?}");
+        // It still ends on the device it belongs to.
+        let s = a.cur().shape(id).unwrap();
+        assert!(s.nearest_edge(*path.last().unwrap()).1 < 3.0 || s.nearest_edge(path[0]).1 < 3.0);
+    }
+}
+
+#[test]
+fn making_a_device_very_short_does_not_fold_its_line_back_either() {
+    let mut a = app();
+    let mut t = String::from("Core#show cdp neighbors\nDevice ID        Local Intrfce     Holdtme    Capability  Platform  Port ID\n");
+    for k in 1..=8 {
+        t.push_str(&format!("acc-{k}.lan  Gig 1/0/{k}  150  S I  C9200  Gi1/0/48\nacc-{k}.lan  Gig 1/1/{k}  150  S I  C9200  Gi1/0/47\n"));
+    }
+    let topo = crate::topology::parse(&t, "");
+    crate::topology::build_page_opts(&mut a.doc, 0, &topo, Routing::RightAngle, &[], crate::topology::Include::default());
+    for name in ["acc-3", "acc-6"] {
+        let id = a.cur().shapes.iter().find(|s| s.text == name).unwrap().id;
+        for height in [60.0, 20.0, 6.0, 1.0] {
+            for width in [100.0, 20.0, 4.0] {
+                let page = a.cur_mut();
+                let s = page.shape_mut(id).unwrap();
+                let old = s.size;
+                s.size = vec2(width, height);
+                for c in page.connectors.iter().filter(|c| c.to.glued_shape() == Some(id) || c.from.glued_shape() == Some(id)) {
+                    let path = page.connector_path(c);
+                    assert!(!line_doubles_back(&path), "{name} made {width} x {height}: {path:?}");
+                }
+                page.shape_mut(id).unwrap().size = old;
+            }
+        }
+    }
+}

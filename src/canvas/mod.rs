@@ -143,9 +143,14 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
         draw_shapes(false);
         let paths = page.connector_paths_in(Rect::from_min_max(view.to_page(near.min), view.to_page(near.max)));
         let port_spots = crate::netdocs::port_label_layout_with(page, &paths);
+        // The lines of a selected shape glow red, so it is easy to follow where its links go among the crossings.
+        let touching = if app.privacy.link_glow && !app.hide_chrome_for_export { connectors_of_selected_shapes(page, &app.selection) } else { Default::default() };
         for (id, path) in &paths {
             let Some(c) = page.connector(*id) else { continue };
             let sel = app.selection.contains(&Sel::Conn(c.id));
+            if touching.contains(&c.id) {
+                render::draw_link_glow(&page_painter, &view, path, c, &paths);
+            }
             if app.editing == Some(Sel::Conn(c.id)) {
                 let mut t = c.clone();
                 t.text.clear();
@@ -156,10 +161,12 @@ pub fn canvas(app: &mut App, ui: &mut Ui) {
         }
         draw_shapes(true);
         render::set_sketch(false);
-        // Port names are a top layer: no line is ever drawn over one.
+        // Port names are a top layer: no line is ever drawn over one. A device's pairs sit in a tinted box.
+        crate::netdocs::draw_label_groups(&page_painter, &view, &crate::netdocs::port_label_groups(page, &port_spots));
+        let pairs = crate::netdocs::pair_ends(page, &port_spots);
         for (id, path) in &paths {
             let Some(c) = page.connector(*id) else { continue };
-            crate::netdocs::draw_port_labels(&page_painter, &view, path, c, port_spots.get(&c.id).copied());
+            crate::netdocs::draw_port_labels(&page_painter, &view, path, c, port_spots.get(&c.id).copied(), pairs.get(&c.id).copied());
         }
         crate::netdocs::draw_legend(&page_painter, &view, page);
         crate::netdocs::draw_title_block(&page_painter, &view, page);
@@ -267,4 +274,13 @@ fn set_cursor(app: &App, ui: &Ui, resp: &Response, view: &View, hover: Option<u6
     if let Some(i) = icon {
         ui.ctx().set_cursor_icon(i);
     }
+}
+
+/// The lines that end on a selected shape (each once).
+pub(crate) fn connectors_of_selected_shapes(page: &Page, selection: &[Sel]) -> std::collections::HashSet<u64> {
+    let shapes: Vec<u64> = selection.iter().filter_map(|s| if let Sel::Shape(id) = s { Some(*id) } else { None }).collect();
+    if shapes.is_empty() {
+        return Default::default();
+    }
+    page.connectors.iter().filter(|c| [&c.from, &c.to].iter().any(|e| e.glued_shape().is_some_and(|id| shapes.contains(&id)))).map(|c| c.id).collect()
 }

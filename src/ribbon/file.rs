@@ -68,7 +68,7 @@ pub(super) fn file_tab(app: &mut App, ui: &mut Ui) {
                 ui.close();
             }
             if ui.checkbox(&mut app.doc.visio_effect_cells, &*crate::locale::t("Visio effect settings in Visio files")).on_hover_text(&*crate::locale::t("Also write glow, soft edges, reflection and bevel as Visio's own effect settings when saving a .vsdx. Not checked in desktop Visio (it is not available here), so it is off unless you choose it; the effects come back in Crosspatch either way.")).changed() {
-                app.dirty = true;
+                app.mark_changed();
             }
             if ui.button(&*crate::locale::t("draw.io (.drawio)")).on_hover_text(&*crate::locale::t("Save a copy for draw.io / diagrams.net: shapes, lines with their bends, port names, device data and icons; checked when saved")).clicked() {
                 app.export_drawio();

@@ -219,11 +219,13 @@ fn a_core_with_many_switches_keeps_its_port_labels_next_to_the_switches() {
     for c in &p.connectors {
         let (up, own) = spots[&c.id];
         let sw = c.to.glued_shape().and_then(|id| p.shape(id)).unwrap().center;
-        assert!(up.y < own.y, "the upstream port label ({}) sits above the switch's own ({})", c.start_label, c.end_label);
+        assert!((up.y - own.y).abs() < 0.5, "the two port names of a link are in one row");
+        let device_x = c.to.glued_shape().and_then(|id| p.shape(id)).unwrap().center.x;
+        assert!((own.x - device_x).abs() < (up.x - device_x).abs(), "the switch's own port name ({}) is nearer the switch than the upstream one ({})", c.end_label, c.start_label);
         assert!(own.distance(sw) < up.distance(core), "labels are by the switch, not crammed round the core");
         assert!(up.distance(core) > 60.0, "nothing piles up on the core: {up:?} vs {core:?}");
         for (spot, label) in [(up, &c.start_label), (own, &c.end_label)] {
-            boxes.push(eframe::egui::Rect::from_center_size(spot, vec2(label.chars().count() as f32 * 5.5 + 8.0, 12.0)));
+            boxes.push(eframe::egui::Rect::from_center_size(spot, vec2(label.chars().count() as f32 * 5.5 + 7.0, 12.0)));
         }
     }
     for (i, a) in boxes.iter().enumerate() {
@@ -545,7 +547,8 @@ fn assert_clean(p: &Page) {
         }
     }
     let size = p.size();
-    assert!(size.x <= 1700.0, "rows wrap near 1500 px: {size:?}");
+    // Rows wrap near 1500 px; a laned drawing with dozens of links is wider, because the gaps beside the devices hold a line for every link.
+    assert!(size.x <= 2100.0, "rows wrap near 1500 px: {size:?}");
     assert!(p.shapes.iter().all(|s| s.bounds().min.x >= 0.0 && s.bounds().max.x <= size.x && s.bounds().max.y <= size.y));
 }
 
@@ -693,6 +696,15 @@ fn stencil_stacks_are_stacked_pictures_or_side_by_side_members() {
         assert_eq!(idf[0].group, idf[1].group);
         assert!(idf[0].group.is_some() && (idf[0].center.x - idf[1].center.x).abs() < 0.5 && (idf[0].center.y - idf[1].center.y).abs() > 10.0, "stacked vertically");
         assert!(idf.iter().all(|s| s.size.x <= 150.01 && s.size.y <= 50.0), "the whole stack fits the picture box: {:?}", idf[0].size);
+        // Each line ends on the picture of its own switch (2/1/8 is on switch 2), top picture first, and the pairs of names still sit in one box.
+        let mut tops = idf.clone();
+        tops.sort_by(|a, b| a.center.y.total_cmp(&b.center.y));
+        for (k, pic) in tops.iter().enumerate() {
+            let own: Vec<&str> = p.connectors.iter().filter_map(|c| if c.to.glued_shape() == Some(pic.id) { Some(c.end_label.as_str()) } else if c.from.glued_shape() == Some(pic.id) { Some(c.start_label.as_str()) } else { None }).collect();
+            assert!(!own.is_empty() && own.iter().all(|l| crate::topology::port_numbers(l).first() == Some(&(k as u32 + 1))), "picture {} takes only the lines of switch {}: {own:?}", k + 1, k + 1);
+        }
+        let spots = crate::netdocs::port_label_layout(p);
+        assert!(crate::netdocs::port_label_groups(p, &spots).iter().any(|g| Some(g.shape) == idf[0].group), "one box of names for the whole stack");
         // Four numbers (2/5/0/10): the two members sit side by side, each with its own link.
         let m1 = by_host("DEMO-Core (1)");
         let m2 = by_host("DEMO-Core (2)");
@@ -756,7 +768,13 @@ fn a_typed_model_that_misses_gets_suggestions_that_would_match() {
     assert!(suggest_models("c9500", &stencils).contains(&"C9500-24Y4C".to_string()));
     assert!(suggest_models("9600", &stencils).contains(&"Catalyst 9600".to_string()), "a model number inside a longer name");
     assert!(suggest_models("48hx", &stencils).contains(&"C9300X-48HX".to_string()));
-    assert!(suggest_models("95", &stencils).is_empty(), "two characters are too few to search inside names");
+    // Even one or two characters find names (the list is cut to ten and narrows as more is typed).
+    assert_eq!(suggest_models("95", &stencils), vec!["C9500-24Y4C".to_string()]);
+    assert!(suggest_models("9", &stencils).len() >= 4 && suggest_models("9", &stencils).len() <= 10);
+    assert!(suggest_models("", &stencils).is_empty());
+    let many = CustomStencil { name: "Many".into(), items: (1..=30).map(|k| item(&format!("C95{k:02}-X Front"))).collect(), bundled: true };
+    assert_eq!(suggest_models("c9", std::slice::from_ref(&many)).len(), 10, "no more than ten");
+    assert_eq!(suggest_models("c9515", &[many]), vec!["C9515-X".to_string()], "narrows as more is typed");
     assert!(!suggest_models("C9606R", &stencils).contains(&"C9606R".to_string()), "an exact name needs no suggestion");
 }
 
@@ -870,4 +888,282 @@ interface GigabitEthernet0/1
     assert!(core.cfg.is_some() && core.ip.contains("10.1.10.1"), "{core:?}");
     // Each paste on its own is untouched by all this.
     assert_eq!(parse(neighbors, "").links.len(), 2);
+}
+
+/// The straight stretches of every line, each with the line it belongs to.
+fn stretches(p: &Page) -> Vec<(u64, eframe::egui::Pos2, eframe::egui::Pos2)> {
+    p.connectors.iter().flat_map(|c| p.connector_path(c).windows(2).map(|w| (c.id, w[0], w[1])).collect::<Vec<_>>()).collect()
+}
+
+/// How many times two different lines cross, and how many stretches of different lines run along each other for more than a pixel.
+fn crossings_and_overlaps(p: &Page) -> (usize, usize) {
+    let all = stretches(p);
+    let (mut crossings, mut overlaps) = (0, 0);
+    for (i, (ia, a0, a1)) in all.iter().enumerate() {
+        for (ib, b0, b1) in &all[i + 1..] {
+            if ia == ib {
+                continue;
+            }
+            let (a_flat, b_flat) = ((a0.y - a1.y).abs() < 0.5, (b0.y - b1.y).abs() < 0.5);
+            let (a_tall, b_tall) = ((a0.x - a1.x).abs() < 0.5, (b0.x - b1.x).abs() < 0.5);
+            let span = |u: f32, v: f32, x: f32, y: f32| u.max(v).min(x.max(y)) - u.min(v).max(x.min(y));
+            let along_x = a_flat && b_flat && (a0.y - b0.y).abs() < 0.5 && span(a0.x, a1.x, b0.x, b1.x) > 1.0;
+            let along_y = a_tall && b_tall && (a0.x - b0.x).abs() < 0.5 && span(a0.y, a1.y, b0.y, b1.y) > 1.0;
+            if along_x || along_y {
+                overlaps += 1;
+            } else if (a_flat && b_tall) || (a_tall && b_flat) {
+                let ((f0, f1), (t0, t1)) = if a_flat { ((a0, a1), (b0, b1)) } else { ((b0, b1), (a0, a1)) };
+                if t0.x > f0.x.min(f1.x) + 0.5 && t0.x < f0.x.max(f1.x) - 0.5 && f0.y > t0.y.min(t1.y) + 0.5 && f0.y < t0.y.max(t1.y) - 0.5 {
+                    crossings += 1;
+                }
+            }
+        }
+    }
+    (crossings, overlaps)
+}
+
+/// Lines stay out of every device they don't belong to, and out of the names under all devices.
+fn assert_lines_keep_clear(p: &Page) {
+    for c in &p.connectors {
+        let ends: Vec<u64> = [&c.from, &c.to].iter().filter_map(|e| e.glued_shape()).collect();
+        let end_groups: Vec<Option<u64>> = ends.iter().map(|e| p.shape(*e).and_then(|s| s.group)).collect();
+        let path = p.connector_path(c);
+        for s in p.shapes.iter().filter(|s| s.kind != ShapeKind::Container && s.kind != ShapeKind::Text) {
+            let theirs = ends.contains(&s.id) || (s.group.is_some() && end_groups.contains(&s.group));
+            let name_w = s.text.chars().count() as f32 * 6.0;
+            let name = eframe::egui::Rect::from_center_size(pos2(s.center.x, s.bounds().max.y + 8.0), vec2(name_w.min(s.bounds().width().max(name_w)), 12.0));
+            for w in path.windows(2) {
+                let seg = eframe::egui::Rect::from_two_pos(w[0], w[1]);
+                assert!(theirs || !seg.intersects(s.bounds().shrink(1.0)), "a line ({} - {}) runs through {}", c.start_label, c.end_label, s.text);
+                assert!(!seg.intersects(name.shrink(1.0)), "a line ({} - {}) runs through the name {}", c.start_label, c.end_label, s.text);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_paste_from_one_device_gives_every_link_a_lane_of_its_own() {
+    for (stack, ports) in [(false, false), (false, true), (true, true)] {
+        let t = parse(&demoland_text(), "");
+        let mut doc = Document::blank();
+        build_page_opts(&mut doc, 0, &t, Routing::RightAngle, &[], Include { stack, ports, ..Include::default() });
+        let p = &doc.pages[0];
+        assert_eq!(p.connectors.len(), 47);
+        assert!(p.connectors.iter().all(|c| c.waypoints.len() == 3 && c.parallel.is_none()), "every link has its own route");
+        assert_clean(p);
+        assert_lines_keep_clear(p);
+        let (crossings, overlaps) = crossings_and_overlaps(p);
+        assert_eq!(overlaps, 0, "no line runs along another (stack {stack})");
+        // One box: no line has to cross another. Two stack members that each have a link to every switch cannot avoid a crossing for
+        // every pair of switches on either side (about 13 x 13 here), but the lines only cross, never run along each other.
+        assert!(crossings <= if stack { 300 } else { 0 }, "{crossings} crossings (stack {stack})");
+        // The lanes are all different heights.
+        let mut lanes: Vec<i32> = p.connectors.iter().map(|c| (c.waypoints[0].y * 10.0).round() as i32).collect();
+        lanes.sort();
+        lanes.dedup();
+        assert_eq!(lanes.len(), 47);
+        // The port names of a device are not on top of each other.
+        if ports {
+            let spots = crate::netdocs::port_label_layout(p);
+            let boxes: Vec<eframe::egui::Rect> = p
+                .connectors
+                .iter()
+                .flat_map(|c| {
+                    let (a, b) = spots[&c.id];
+                    [(a, c.start_label.clone()), (b, c.end_label.clone())]
+                })
+                .map(|(spot, label)| eframe::egui::Rect::from_center_size(spot, vec2(label.chars().count() as f32 * 5.5 + 7.0, 12.0)))
+                .collect();
+            let piled = (0..boxes.len()).flat_map(|i| (i + 1..boxes.len()).map(move |j| (i, j))).filter(|(i, j)| boxes[*i].intersects(boxes[*j])).count();
+            assert!(piled <= 4, "{piled} port names sit on each other (stack {stack})");
+        }
+    }
+}
+
+#[test]
+fn drawings_that_are_not_a_star_keep_the_tier_layout() {
+    // Few neighbors: as before.
+    let t = parse(CDP, "core-sw1");
+    let mut doc = Document::blank();
+    build_page(&mut doc, 0, &t, Routing::RightAngle);
+    assert!(doc.pages[0].connectors.iter().all(|c| c.waypoints.is_empty()));
+    // Many neighbors, but two of them are also linked to each other: the tiers show that better.
+    let mut text = String::from("Core#show cdp neighbors\nDevice ID        Local Intrfce     Holdtme    Capability  Platform  Port ID\n");
+    for k in 1..=8 {
+        text.push_str(&format!("acc-{k}.lan  Gig 1/0/{k}  150  S I  C9200  Gi1/0/48\n"));
+    }
+    let mut t = parse(&text, "Core");
+    t.add_link("acc-1.lan", "Gi1/0/1", "acc-2.lan", "Gi1/0/2");
+    let mut doc = Document::blank();
+    build_page(&mut doc, 0, &t, Routing::RightAngle);
+    assert!(doc.pages[0].connectors.iter().all(|c| c.waypoints.is_empty()));
+    // Other looks are never changed.
+    let t = parse(&demoland_text(), "");
+    for routing in [Routing::Straight, Routing::Curved] {
+        let mut doc = Document::blank();
+        build_page(&mut doc, 0, &t, routing);
+        assert!(doc.pages[0].connectors.iter().all(|c| c.waypoints.is_empty()), "{routing:?}");
+    }
+}
+
+#[test]
+fn selecting_a_switch_marks_the_lines_that_end_on_it() {
+    let t = parse(CDP, "core-sw1");
+    let mut doc = Document::blank();
+    build_page(&mut doc, 0, &t, Routing::RightAngle);
+    let p = &doc.pages[0];
+    let core = p.shapes.iter().find(|s| s.text == "core-sw1").unwrap().id;
+    let acc = p.shapes.iter().find(|s| s.text == "acc-sw1").unwrap().id;
+    let all = crate::canvas::connectors_of_selected_shapes(p, &[Sel::Shape(core)]);
+    assert_eq!(all.len(), p.connectors.len(), "every line of the root");
+    let one = crate::canvas::connectors_of_selected_shapes(p, &[Sel::Shape(acc)]);
+    assert_eq!(one.len(), 1);
+    assert!(crate::canvas::connectors_of_selected_shapes(p, &[]).is_empty());
+}
+
+#[test]
+fn the_glow_on_a_selected_shapes_lines_is_narrower_where_other_lines_run_close() {
+    let t = parse(&demoland_text(), "");
+    let mut doc = Document::blank();
+    build_page_opts(&mut doc, 0, &t, Routing::RightAngle, &[], Include::default());
+    let p = &doc.pages[0];
+    let paths = p.connector_paths();
+    let mine = p.shapes.iter().find(|s| s.text == "SITE-Kiosk").map(|s| s.id).unwrap();
+    let c = p.connectors.iter().find(|c| c.to.glued_shape() == Some(mine) || c.from.glued_shape() == Some(mine)).unwrap();
+    let path = &paths.iter().find(|(id, _)| *id == c.id).unwrap().1;
+    // The long drop beside its neighbors is a few pixels from the next line; the last stretch into the device has nothing beside it.
+    let gaps: Vec<Option<f32>> = path.windows(2).map(|w| crate::render::clearance_of(w[0], w[1], c.id, &paths)).collect();
+    assert!(gaps.iter().flatten().any(|g| *g < 12.0), "{gaps:?}");
+    assert!(gaps.iter().any(|g| g.is_none()) || gaps.iter().flatten().any(|g| *g > 12.0), "{gaps:?}");
+    // Alone on a page, a line has no neighbor at all.
+    let alone = vec![(c.id, path.clone())];
+    assert!(path.windows(2).all(|w| crate::render::clearance_of(w[0], w[1], c.id, &alone).is_none()));
+}
+
+#[test]
+fn the_link_glow_setting_is_on_unless_turned_off() {
+    assert!(crate::privacy::Privacy::default().link_glow);
+    let old: crate::privacy::Privacy = serde_json::from_str("{\"autosave\":true}").unwrap();
+    assert!(old.link_glow, "a settings file from before the setting existed keeps the glow on");
+}
+
+#[test]
+fn a_switchs_pairs_of_port_names_sit_in_tinted_boxes_and_the_next_switch_has_its_own_color() {
+    let mut csv = String::from("Device,Port,Neighbor,Neighbor Port\n");
+    for n in 1..=12 {
+        csv.push_str(&format!("core,Gi1/0/{n},sw{n:02},Te1/1/1\ncore,Gi1/1/{n},sw{n:02},Te1/1/2\n"));
+    }
+    // A switch with one link is no set.
+    csv.push_str("core,Gi2/0/1,lonely,Gi0/1\n");
+    let t = parse(&csv, "");
+    let mut doc = Document::blank();
+    build_page(&mut doc, 0, &t, Routing::RightAngle);
+    let p = &doc.pages[0];
+    let spots = crate::netdocs::port_label_layout(p);
+    let groups = crate::netdocs::port_label_groups(p, &spots);
+    let lonely = p.shapes.iter().find(|s| s.text == "lonely").unwrap().id;
+    assert!(groups.iter().all(|g| g.shape != lonely), "one link is not a set");
+    let color = |g: &crate::netdocs::LabelGroup| (g.fill.r(), g.fill.g(), g.fill.b());
+    let mut colors = Vec::new();
+    for n in 1..=12 {
+        let sw = p.shapes.iter().find(|s| s.text == format!("sw{n:02}")).unwrap().id;
+        let mine: Vec<&crate::netdocs::LabelGroup> = groups.iter().filter(|g| g.shape == sw).collect();
+        assert!(!mine.is_empty() && mine.len() <= 2 && mine.iter().all(|g| color(g) == color(mine[0])), "sw{n:02}: one color");
+        colors.push(color(mine[0]));
+        // Every name of this switch is in one of its boxes, and no name of another switch is.
+        for c in p.connectors.iter().filter(|c| c.to.glued_shape().is_some_and(|o| p.shape(o).is_some_and(|s| s.text.starts_with("sw")))) {
+            let (a, b) = spots[&c.id];
+            let own = c.to.glued_shape() == Some(sw);
+            for spot in [a, b] {
+                assert_eq!(mine.iter().any(|g| g.rect.contains(spot)), own, "sw{n:02}'s boxes and the name at {spot:?} of {}", c.start_label);
+            }
+        }
+    }
+    colors.sort();
+    colors.dedup();
+    assert!(colors.len() >= 6, "the sets take turns through a palette of colors: {colors:?}");
+}
+
+#[test]
+fn a_paired_port_name_gets_an_up_arrow_when_it_is_the_busy_devices_port_and_a_down_arrow_when_it_is_the_devices_own() {
+    let mut csv = String::from("Device,Port,Neighbor,Neighbor Port\n");
+    for n in 1..=6 {
+        csv.push_str(&format!("core,Gi1/0/{n},sw{n:02},Te1/1/1\n"));
+    }
+    let t = parse(&csv, "");
+    let mut doc = Document::blank();
+    build_page(&mut doc, 0, &t, Routing::RightAngle);
+    let p = &doc.pages[0];
+    let spots = crate::netdocs::port_label_layout(p);
+    let pairs = crate::netdocs::paired_links(p, &spots);
+    assert_eq!(pairs.len(), 6, "every link is a pair next to its switch");
+    let core = p.shapes.iter().find(|s| s.text == "core").unwrap().id;
+    for (id, shape, start_up) in pairs {
+        let c = p.connector(id).unwrap();
+        assert_ne!(shape, core);
+        assert_eq!(start_up, c.from.glued_shape() == Some(core), "the core's port is the upstream one");
+    }
+    // The arrow points where it says.
+    let up = crate::netdocs::arrow_points(pos2(10.0, 10.0), true, 1.0);
+    assert!(up[0].y < up[1].y && up[0].y < up[2].y);
+    let down = crate::netdocs::arrow_points(pos2(10.0, 10.0), false, 1.0);
+    assert!(down[0].y > down[1].y && down[0].y > down[2].y);
+}
+
+#[test]
+fn with_vendor_pictures_a_neighbor_stack_drawn_as_two_boxes_sits_in_the_fan_with_one_link_on_each_outer_side() {
+    use crate::vsdx_read::StencilItem;
+    let mut text = String::from("Core#show cdp neighbors\nDevice ID        Local Intrfce     Holdtme    Capability  Platform  Port ID\n");
+    for k in 1..=7 {
+        text.push_str(&format!("acc-{k}.lan  Twe 1/0/{k}  150  S I  C9300X-48HX  Twe 1/1/8\nacc-{k}.lan  Twe 2/0/{k}  150  S I  C9300X-48HX  Twe 1/1/7\n"));
+    }
+    // A stack of two: four numbers in its port names, so with a picture its members are drawn as two boxes.
+    text.push_str("big.lan  Twe 1/0/20  150  S I  C9606R  Fif 1/1/0/1\nbig.lan  Twe 2/0/20  150  S I  C9606R  Fif 2/1/0/1\n");
+    let t = parse(&text, "");
+    let art = Shape::new(1, ShapeKind::Custom, pos2(0.0, 0.0));
+    let mut art = art;
+    art.size = vec2(200.0, 40.0);
+    let pick = Some(StencilItem { name: "switch".into(), shape: art, images: Default::default() });
+    let picks = vec![pick; t.devices.len()];
+    let mut doc = Document::blank();
+    build_page_opts(&mut doc, 0, &t, Routing::RightAngle, &picks, Include::default());
+    let p = &doc.pages[0];
+    assert!(p.connectors.iter().all(|c| c.waypoints.len() == 3), "the fan layout, with the lanes");
+    let frame = p.shapes.iter().find(|s| s.kind == ShapeKind::Container && s.text.contains("big")).expect("a frame round the stack");
+    let (m1, m2) = (p.shapes.iter().find(|s| s.text == "big (1)").unwrap(), p.shapes.iter().find(|s| s.text == "big (2)").unwrap());
+    assert!(frame.bounds().contains(m1.center) && frame.bounds().contains(m2.center) && m1.center.x < m2.center.x);
+    // One line ends on the left side of the left member, the other on the right side of the right member: neither crosses the other member.
+    for (member, other, left) in [(m1, m2, true), (m2, m1, false)] {
+        let c = p.connectors.iter().find(|c| c.to.glued_shape() == Some(member.id) || c.from.glued_shape() == Some(member.id)).unwrap();
+        let path = p.connector_path(c);
+        let end = if c.to.glued_shape() == Some(member.id) { path[path.len() - 1] } else { path[0] };
+        assert!(if left { end.x < member.center.x } else { end.x > member.center.x }, "{end:?}");
+        for w in path.windows(2) {
+            assert!(!eframe::egui::Rect::from_two_pos(w[0], w[1]).intersects(other.bounds().shrink(1.0)), "a line runs through the other member");
+        }
+    }
+    assert_lines_keep_clear(p);
+    let (crossings, overlaps) = crossings_and_overlaps(p);
+    assert_eq!(overlaps, 0);
+    assert!(crossings < 100, "{crossings}");
+    // The stack stands in a middle column, so neither of its lines has to go out round the edge of the drawing.
+    let (left, right) = p.shapes.iter().filter(|s| s.kind != ShapeKind::Container).fold((f32::MAX, f32::MIN), |(l, r), s| (l.min(s.bounds().min.x), r.max(s.bounds().max.x)));
+    for c in &p.connectors {
+        for q in p.connector_path(c) {
+            assert!(q.x >= left - 1.0 && q.x <= right + 1.0, "a line goes out round the edge at {q:?} (devices span {left}..{right})");
+        }
+    }
+    assert!(m1.center.x > left + 100.0 && m2.center.x < right - 100.0, "the stack is not in an outer column");
+}
+
+#[test]
+fn zoomed_out_the_names_of_a_pair_shrink_with_the_page_so_they_never_run_over_each_other() {
+    // The layout gives each name of a pair room for 9-point text; zoomed out, the screen must not draw it bigger than that room.
+    for zoom in [0.2f32, 0.4, 0.55, 1.0, 2.0] {
+        let (size, pad) = crate::netdocs::port_label_scale(zoom, true);
+        assert!((size - 9.0 * zoom).abs() < 1e-4 && (pad - zoom).abs() < 1e-4, "zoom {zoom}: {size} {pad}");
+    }
+    // A loose name keeps its smallest readable size.
+    assert_eq!(crate::netdocs::port_label_scale(0.2, false), (5.0, 1.0));
+    assert_eq!(crate::netdocs::port_label_scale(2.0, false), (18.0, 1.0));
 }

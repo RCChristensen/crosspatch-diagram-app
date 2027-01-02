@@ -1086,7 +1086,6 @@ Fills the box with what a made-up Linux server printed	Llena el cuadro con lo qu
 Fills the box with what a made-up Windows domain controller printed	Llena el cuadro con lo que imprimió un controlador de dominio Windows inventado
 Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Busca direcciones IP duplicadas, direcciones mal formadas y direcciones fuera de la subred de su zona
 Find pictures with no description, text that is hard to read, and very small text	Busca imágenes sin descripción, texto difícil de leer y texto muy pequeño
-Follow the Mac's own light or dark setting (System Settings > Appearance)	Sigue el ajuste claro u oscuro del propio Mac (Ajustes del Sistema > Apariencia)
 Font color	Color de fuente
 For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	Para cada switch, suma la velocidad escrita en sus enlaces dibujados hacia el núcleo (a la que cada uno funciona realmente) frente a los enlaces que tiene debajo y señala aquellos en que los enlaces de abajo podrían llevar mucho más que los ascendentes; usted elige el límite
 Forget this view	Olvidar esta vista
@@ -1695,3 +1694,6 @@ The drawings on the different pages become separate devices, so Trace Path will 
 Added the IP address {} to {} shape(s) named "{}"	Se añadió la dirección IP {} a {} forma(s) llamada(s) "{}"
 "{}" on different pages is now treated as different devices: Trace Path will not cross from one to the other	"{}" en páginas distintas se trata ahora como dispositivos distintos: Trazar ruta no pasará de uno a otro
 There is no path from {} to {}, so there is nothing to draw on a new page.	No hay ningún camino de {} a {}, así que no hay nada que dibujar en una página nueva.
+
+Glow on links	Brillo en enlaces
+Mark the lines that end on the selected shape with a red glow, narrower where other lines run close by. Only how the drawing looks on screen	Marca con un brillo rojo las líneas que terminan en la forma seleccionada, más estrecho donde otras líneas pasan cerca. Solo cambia el aspecto del dibujo en pantalla

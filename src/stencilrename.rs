@@ -423,7 +423,7 @@ mod tests {
         assert_eq!(links[1], ("Somewhere Else".into(), "Front".into()), "a link into another stencil is not touched");
         settle_shapes(&mut app);
         let (saved, bad) = crate::stencils::load_all_checked();
-        assert!(bad.is_empty());
+        assert!(bad.is_empty(), "unreadable saved stencils: {bad:?}");
         let on_disk = saved.iter().find(|s| s.name == "Rename Parts").expect("the stencil is still saved");
         assert_eq!(on_disk.items.iter().map(|i| i.name.as_str()).collect::<Vec<_>>(), ["Front panel", "Back panel", "Side"]);
         assert!(app.import_notice.is_empty(), "{:?}", app.import_notice);

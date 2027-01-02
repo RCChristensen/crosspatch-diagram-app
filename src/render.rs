@@ -867,6 +867,75 @@ pub fn draw_connector(painter: &Painter, view: &View, page: &Page, c: &Connector
     draw_connector_path(painter, view, &path, c, highlight);
 }
 
+/// How far the straight stretch a-b is from the nearest other line running along it (page units), or `None` when no line does.
+/// Lines that only cross it do not count.
+pub(crate) fn clearance_of(a: Pos2, b: Pos2, own: u64, paths: &[(u64, Vec<Pos2>)]) -> Option<f32> {
+    let len = a.distance(b);
+    if len < 1.0 {
+        return None;
+    }
+    let u = (b - a) / len;
+    let near = Rect::from_two_pos(a, b).expand(40.0);
+    let mut best: Option<f32> = None;
+    for (id, path) in paths {
+        if *id == own {
+            continue;
+        }
+        for w in path.windows(2) {
+            if !near.intersects(Rect::from_two_pos(w[0], w[1])) {
+                continue;
+            }
+            let v = w[1] - w[0];
+            let vl = v.length();
+            if vl < 0.5 || (u.x * v.y - u.y * v.x).abs() / vl > 0.2 {
+                continue;
+            }
+            // Side by side: the stretches must overlap along the line, not just be in line with each other.
+            let (t0, t1) = ((w[0] - a).dot(u), (w[1] - a).dot(u));
+            if t0.max(t1).min(len) - t0.min(t1).max(0.0) < 2.0 {
+                continue;
+            }
+            let gap = ((w[0] - a).x * u.y - (w[0] - a).y * u.x).abs().max(0.5);
+            best = Some(best.map_or(gap, |g| g.min(gap)));
+        }
+    }
+    best
+}
+
+/// A red glow under a line that ends on the selected shape: wide and faint at the outside, stronger toward the line, so it can be followed across
+/// other lines. Where other lines run close beside it the glow is narrower and a little stronger, so it stays on its own line.
+/// `others` are the lines on the screen (with their ids), to measure that from.
+pub fn draw_link_glow(painter: &Painter, view: &View, path: &[Pos2], c: &Connector, others: &[(u64, Vec<Pos2>)]) {
+    if path.len() < 2 {
+        return;
+    }
+    let w = (c.style.line_width * view.zoom).max(0.8);
+    const LAYERS: [(f32, u8); 3] = [(13.0, 28), (9.0, 55), (5.0, 95)];
+    // How much of the usual width each stretch may use (in steps of a quarter, so stretches next to each other join in one stroke).
+    let fraction: Vec<f32> = path
+        .windows(2)
+        .map(|s| match clearance_of(s[0], s[1], c.id, others) {
+            Some(gap) => (((gap * view.zoom - 1.0 - w) / LAYERS[0].0).clamp(0.15, 1.0) * 4.0).round() / 4.0,
+            None => 1.0,
+        })
+        .collect();
+    let mut start = 0;
+    while start < fraction.len() {
+        let mut end = start;
+        while end + 1 < fraction.len() && fraction[end + 1] == fraction[start] {
+            end += 1;
+        }
+        let f = fraction[start].max(0.15);
+        let boost = 1.0 + (1.0 - f) * 0.7;
+        let pts: Vec<Pos2> = path[start..=end + 1].iter().map(|p| view.to_screen(*p)).collect();
+        for (extra, alpha) in LAYERS {
+            let a = (alpha as f32 * boost).min(255.0) as u8;
+            painter.add(PathShape::line(pts.clone(), Stroke::new(w + (extra * f).max(1.5), Color32::from_rgba_unmultiplied(0xE0, 0x30, 0x30, a))));
+        }
+        start = end + 1;
+    }
+}
+
 pub fn draw_connector_path(painter: &Painter, view: &View, path: &[Pos2], c: &Connector, highlight: bool) {
     if path.len() < 2 {
         return;

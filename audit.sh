@@ -100,7 +100,7 @@ fi
 #     comparison into inline byte checks, so the names never appear in the binary as text; "not an EMF" and "pictures not shown" are printed only by them.)
 #     The two switches for checking development builds by hand (environment variables, read by name, so their names would be in the binary) are held
 #     to the same rule.
-DEVOPTS='not an EMF|pictures not shown|CROSSPATCH_TEST_MINIMIZED|CROSSPATCH_SEARCH'
+DEVOPTS='not an EMF|pictures not shown|CROSSPATCH_TEST_MINIMIZED|CROSSPATCH_SEARCH|io.github.rcchristensen.crosspatch/Data'
 outside=$(awk '/#\[cfg\(debug_assertions\)\]/ { gated = 1 } /Prints what the App Sandbox allows/ { gated = 0 } !gated && /"--(emf-to-png|vss-dump|vss-sheet|to-pdf|bundled-report|stencil-report)"/ { print FILENAME ":" FNR ": " $0 }' src/lib.rs)
 if [ -z "$outside" ]; then ok "the developer-only command-line options are built into development builds only"; else bad "a developer-only command-line option is outside the #[cfg(debug_assertions)] block in src/lib.rs:"; echo "$outside" | sed 's/^/        /' >&2; fi
 if [ -n "${1:-}" ] && [ -d "$APP" ] && command -v strings > /dev/null 2>&1; then

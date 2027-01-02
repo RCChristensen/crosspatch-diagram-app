@@ -2,6 +2,26 @@
 
 (Crosspatch was called Diagram++ up to version 0.10.5 and DiagramCraft before 0.6.0; the older entries below keep the names of their day.)
 
+## 0.11.0 (2027-01-01)
+
+**A paste taken from one device is drawn with every link on its own lane.** With the right-angle look, the device (or its stack) goes on top, its neighbors sit in a grid below, and each line runs along its own lane and down the gap beside its device, so lines no longer run over each other or through other devices. The top device is drawn larger when many lines leave it. Other pastes and looks are unchanged. This also holds with vendor pictures, where a neighbor stack shown as two boxes sits in the grid with one link on each outer side.
+
+**A switch stack drawn as stacked pictures gets each line on its own switch.** A line with the port 2/1/8 ends on the picture of switch 2, and the tinted box of port names stays round the whole stack, also after a line is moved to another picture. In the fan, stacks sit in the middle columns so both of their lines end beside them.
+
+**A device's port names are shown as pairs in a tinted box.** On a busy device's links, each link's two port names (the device's own port nearer the device) sit side by side, and a device with two or more links has its pairs in one tinted box, with the next device's box in a different color. A small arrow marks which is which: up for the busy device's port, down for the device's own.
+
+**The app's own checks no longer put a picture on your clipboard.** Running the checks (which press Copy as Picture at random) used to leave a demo picture on the Mac clipboard; this only affected people building the app from source.
+
+**Typing a root model suggests names from the first character.** The list is the ten best matches and narrows as you type.
+
+**Selecting a shape marks its lines.** The lines that end on the selected shape get a soft red glow, so you can follow where its links go among the crossings. The glow narrows where other lines run close beside it, and View > Appearance has a switch for it (on by default).
+
+**Moving a device no longer folds its line back on itself.** A right-angle line with bends of its own (such as the lines of a drawing made from neighbors) now takes the bend beside the device with it, so dragging the device past where the line turned keeps the line tidy; "Reset line" is no longer needed. Making a device very small no longer folds its line back either.
+
+**View > Appearance has one Light / Dark / System list** in place of the two checkboxes; the button at the bottom right still cycles through the same three.
+
+**A change that is put back no longer counts as a change.** Adding and deleting a shape, inserting and deleting a picture, dragging a shape away and back, and changes with no undo step (a checkbox, the title block) that are reversed all leave the drawing the same as the saved one, so the dot goes and closing asks nothing.
+
 ## 0.10.11 (2027-01-01)
 
 **The unsaved-changes dot comes first.** A drawing with changes you haven't saved now shows a dot in front of its name ("• Name - Crosspatch", and the same on its tab) instead of after it, where it ran into the dash before the app name. Saving removes the dot. File names made from the drawing's name (pictures, the shape data CSV, the {file} field) still use the name alone.

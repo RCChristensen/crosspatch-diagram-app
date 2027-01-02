@@ -31,6 +31,45 @@ pub struct Document {
     pub apart: std::collections::BTreeSet<String>,
 }
 
+impl Document {
+    /// The embedded pictures that some shape uses. A picture stays in the file's list after its shape is deleted, and that leftover is not part of the drawing.
+    fn pictures_in_use(&self) -> std::collections::BTreeMap<&String, &String> {
+        let used: std::collections::HashSet<&String> = self.pages.iter().flat_map(|p| p.shapes.iter()).flat_map(|s| s.images.iter().map(|i| &i.key)).collect();
+        self.images.iter().filter(|(k, _)| used.contains(k)).collect()
+    }
+
+    /// Is this the same drawing as `other`? Everything that is saved or shown counts, except the number the next new shape will be given (adding a shape and
+    /// deleting it again moves that number on) and pictures no shape uses any more (a picture stays in the list after its shape is deleted). (Every field is named, so adding one to `Document` stops this compiling
+    /// until it is decided whether it counts.)
+    pub fn same_drawing_as(&self, other: &Document) -> bool {
+        let Document { pages, next_id: _, images, data_link, named_styles, bates, info, visio_effect_cells, apart } = self;
+        let Document { pages: pages2, next_id: _, images: images2, data_link: data_link2, named_styles: named_styles2, bates: bates2, info: info2, visio_effect_cells: effects2, apart: apart2 } = other;
+        pages.len() == pages2.len() && pages.iter().zip(pages2).all(|(a, b)| a == b || same_page_to_the_eye(a, b)) && (images == images2 || self.pictures_in_use() == other.pictures_in_use()) && data_link == data_link2 && named_styles == named_styles2 && bates == bates2 && info == info2 && visio_effect_cells == effects2 && apart == apart2
+    }
+}
+
+/// Two pages that differ only by rounding, such as a shape dragged away and dragged back, which comes back a hair off (168.00002 for 168): every number is
+/// compared to a thousandth of a point, far less than can be seen. Only looked at when the exact comparison says they differ.
+fn same_page_to_the_eye(a: &Page, b: &Page) -> bool {
+    fn rounded(v: serde_json::Value) -> serde_json::Value {
+        use serde_json::Value;
+        match v {
+            Value::Number(n) if n.is_f64() => n.as_f64().and_then(|f| serde_json::Number::from_f64((f * 1000.0).round() / 1000.0)).map(Value::Number).unwrap_or(Value::Null),
+            Value::Array(items) => Value::Array(items.into_iter().map(rounded).collect()),
+            Value::Object(map) => Value::Object(map.into_iter().map(|(k, v)| (k, rounded(v))).collect()),
+            other => other,
+        }
+    }
+    // A shape or line added or taken away is a difference whatever the rounding.
+    if a.shapes.len() != b.shapes.len() || a.connectors.len() != b.connectors.len() {
+        return false;
+    }
+    match (serde_json::to_value(a), serde_json::to_value(b)) {
+        (Ok(x), Ok(y)) => rounded(x) == rounded(y),
+        _ => false,
+    }
+}
+
 /// The document properties a file carries.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct DocInfo {

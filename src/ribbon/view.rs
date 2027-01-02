@@ -26,16 +26,32 @@ pub(super) fn view_tab(app: &mut App, ui: &mut Ui) {
     });
     group(ui, "Appearance", |ui| {
         column(ui, |ui| {
-            let mut dark = app.privacy.dark;
-            if ui.checkbox(&mut dark, &*crate::locale::t("Dark appearance")).on_hover_text(&*crate::locale::t("Dark window, ribbon and panels. The drawing's own colors do not change")).changed() {
-                app.toggle_dark();
+            // Light, Dark or System (follow the Mac's own setting): the same choice as the button at the bottom right.
+            let now = if app.privacy.follow_system { 2 } else if app.privacy.dark { 1 } else { 0 };
+            let names = [crate::locale::t("Light"), crate::locale::t("Dark"), crate::locale::t("System")];
+            let mut pick = now;
+            egui::ComboBox::from_id_salt("appearance_choice")
+                .selected_text(&*names[now])
+                .width(110.0)
+                .show_ui(ui, |ui| {
+                    for (i, n) in names.iter().enumerate() {
+                        ui.selectable_value(&mut pick, i, &**n);
+                    }
+                })
+                .response
+                .on_hover_text(&*crate::locale::t("Dark window, ribbon and panels. The drawing's own colors do not change"));
+            if pick != now {
+                match pick {
+                    0 => app.set_appearance(false, false),
+                    1 => app.set_appearance(false, true),
+                    _ => app.set_appearance(true, app.privacy.dark),
+                }
             }
             if ui.checkbox(&mut app.privacy.sketch_look, &*crate::locale::t("Sketch look")).on_hover_text(&*crate::locale::t("Show shapes and lines as if drawn by hand. Only how the drawing looks on screen: the file and its exports are not changed")).changed() {
                 app.privacy.save();
             }
-            let mut follow = app.privacy.follow_system;
-            if ui.checkbox(&mut follow, &*crate::locale::t("Match system")).on_hover_text(&*crate::locale::t("Follow the Mac's own light or dark setting (System Settings > Appearance)")).changed() {
-                app.set_appearance(follow, app.privacy.dark);
+            if ui.checkbox(&mut app.privacy.link_glow, &*crate::locale::t("Glow on links")).on_hover_text(&*crate::locale::t("Mark the lines that end on the selected shape with a red glow, narrower where other lines run close by. Only how the drawing looks on screen")).changed() {
+                app.privacy.save();
             }
         });
     });

@@ -1086,7 +1086,6 @@ Fills the box with what a made-up Linux server printed	Fylder boksen med det, en
 Fills the box with what a made-up Windows domain controller printed	Fylder boksen med det, en opdigtet Windows-domænecontroller udskrev
 Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Find dobbelte IP-adresser, forkerte adresser og adresser uden for deres zones undernet
 Find pictures with no description, text that is hard to read, and very small text	Find billeder uden beskrivelse, tekst der er svær at læse, og meget lille tekst
-Follow the Mac's own light or dark setting (System Settings > Appearance)	Følg Macens egen lyse eller mørke indstilling (Systemindstillinger > Udseende)
 Font color	Skriftfarve
 For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	For hver switch: læg hastigheden, der står på dens tegnede links mod kernen (det, hvert link i virkeligheden kører med), sammen mod linkene under den, og markér dem, hvor linkene under kunne bære langt mere end uplinkene; du vælger grænsen
 Forget this view	Glem denne visning
@@ -1695,3 +1694,6 @@ The drawings on the different pages become separate devices, so Trace Path will 
 Added the IP address {} to {} shape(s) named "{}"	Tilføjede IP-adressen {} til {} figur(er) med navnet "{}"
 "{}" on different pages is now treated as different devices: Trace Path will not cross from one to the other	"{}" på forskellige sider behandles nu som forskellige enheder: Spor sti går ikke fra den ene til den anden
 There is no path from {} to {}, so there is nothing to draw on a new page.	Der er ingen sti fra {} til {}, så der er intet at tegne på en ny side.
+
+Glow on links	Glød på links
+Mark the lines that end on the selected shape with a red glow, narrower where other lines run close by. Only how the drawing looks on screen	Marker de linjer, der ender på den valgte figur, med en rød glød, smallere hvor andre linjer løber tæt på. Det gælder kun, hvordan tegningen ser ud på skærmen

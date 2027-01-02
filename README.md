@@ -11,7 +11,7 @@ and the installed app runs in the macOS App Sandbox with no network permission.
 > Windows. Expect rough edges.
 >
 > **How it is made:** Crosspatch is written almost entirely by an AI coding assistant (Claude), directed and tested by its owner; it
-> is checked by 935 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
+> is checked by 950 automated tests, fuzzing and security audits, but has not had a line-by-line human code review.
 
 ## What it does
 

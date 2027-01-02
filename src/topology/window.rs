@@ -392,12 +392,12 @@ impl App {
                         if !typed.is_empty() && !root_matched {
                             let mut pick: Option<String> = None;
                             egui::Frame::new().fill(Color32::from_rgb(0xFF, 0xF4, 0xD6)).stroke(egui::Stroke::new(1.0, Color32::from_rgb(0xE0, 0xB0, 0x40))).inner_margin(egui::Margin::same(6)).corner_radius(3.0).show(ui, |ui| {
-                                ui.label(RichText::new(format!("\"{typed}\" didn't match a stencil.")).strong().size(11.5));
+                                ui.label(RichText::new(format!("\"{typed}\" didn't match a stencil.")).strong().size(11.5).color(Color32::from_gray(85)));
                                 let hints = suggest_models(&typed, &self.custom_stencils);
                                 if hints.is_empty() {
-                                    ui.label(RichText::new(&*crate::locale::t("No stencil has a similar name, so the root keeps the generic icon.")).size(11.0));
+                                    ui.label(RichText::new(&*crate::locale::t("No stencil has a similar name, so the root keeps the generic icon.")).size(11.0).color(Color32::from_gray(85)));
                                 } else {
-                                    ui.label(RichText::new(&*crate::locale::t("Did you mean:")).size(11.0));
+                                    ui.label(RichText::new(&*crate::locale::t("Did you mean:")).size(11.0).color(Color32::from_gray(85)));
                                     ui.horizontal_wrapped(|ui| {
                                         for h in hints {
                                             if ui.small_button(&h).clicked() {

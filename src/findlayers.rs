@@ -357,7 +357,7 @@ impl App {
                 if !typing || self.undo.is_empty() {
                     self.checkpoint();
                 } else {
-                    self.dirty = true;
+                    self.mark_changed();
                 }
                 if let Some(s) = self.cur_mut().shape_mut(id) {
                     crate::multifield::set_first_line(s, &name);
@@ -467,7 +467,7 @@ impl App {
             if !typing || self.undo.is_empty() {
                 self.checkpoint();
             } else {
-                self.dirty = true;
+                self.mark_changed();
             }
             let old_host = before.iter().find(|d| d.label.eq_ignore_ascii_case("Hostname")).map(|d| d.value.clone()).unwrap_or_default();
             let had_ip = before.iter().any(|d| d.label.trim().eq_ignore_ascii_case("ip address") && !d.value.trim().is_empty());
@@ -564,7 +564,7 @@ impl App {
             self.cur_mut().comments.retain(|c| c.id != id);
         }
         if changed {
-            self.dirty = true;
+            self.mark_changed();
         }
         if !open {
             self.feat.active_comment = None;
@@ -631,7 +631,7 @@ impl App {
         self.feat.layers_open = open;
         let Some((what, id)) = action else { return };
         match what {
-            "dirty" => self.dirty = true,
+            "dirty" => self.mark_changed(),
             "add" => {
                 self.checkpoint();
                 let page = self.cur_mut();

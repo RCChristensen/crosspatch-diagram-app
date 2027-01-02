@@ -166,13 +166,13 @@ pub(super) fn split_view(name: &str) -> (String, View) {
 }
 
 /// Stencil model names close to what was typed, best first, when nothing matched exactly: the same letters and digits spaced differently, a name
-/// that starts with what was typed, a name that contains it (typing "9500" finds C9500-24Y4C), or one a letter or two off.
+/// that starts with what was typed, a name that contains it (typing "95" or "9500" finds C9500-24Y4C; the list is cut to the ten best, and narrows as more is typed), or one a letter or two off.
 pub fn suggest_models(typed: &str, stencils: &[crate::stencils::CustomStencil]) -> Vec<String> {
     let key = |s: &str| -> String { s.chars().filter(|c| c.is_alphanumeric()).flat_map(|c| c.to_lowercase()).collect() };
     let want = key(typed);
     // What the strict match compares: capitals and extra spaces don't count, nothing else is forgiven.
     let typed_exact = typed.split_whitespace().collect::<Vec<_>>().join(" ").to_lowercase();
-    if want.len() < 2 {
+    if want.is_empty() {
         return Vec::new();
     }
     let lev = |a: &str, b: &str| -> usize {
@@ -204,7 +204,7 @@ pub fn suggest_models(typed: &str, stencils: &[crate::stencils::CustomStencil]) 
             0.0
         } else if k.starts_with(&want) || want.starts_with(&k) {
             0.5 + (k.len() as f32 - want.len() as f32).abs() * 0.01
-        } else if want.len() >= 3 && k.contains(&want) {
+        } else if k.contains(&want) {
             // Part of the model name ("9500" for C9500-24Y4C, "24p" for C9300-24P): the nearer the start and the shorter the name, the better.
             0.8 + k.find(&want).unwrap_or(0) as f32 * 0.01 + (k.len() - want.len()) as f32 * 0.001
         } else if d <= (want.len() / 4).max(1) {
@@ -252,12 +252,12 @@ pub fn build_page(doc: &mut Document, current: usize, topo: &Topology, routing: 
 
 /// The devices as they will be drawn: stack members that get their own box become devices of their own.
 pub(super) struct Expanded {
-    topo: Topology,
+    pub(super) topo: Topology,
     picks: Vec<Option<crate::vsdx_read::StencilItem>>,
-    ties: Vec<Vec<usize>>,
+    pub(super) ties: Vec<Vec<usize>>,
     styles: Vec<StackStyle>,
     /// Which tie is the root's stack (drawn inside a frame), if it is shown as separate members.
-    root_tie: Option<usize>,
+    pub(super) root_tie: Option<usize>,
 }
 
 pub(super) fn expand(topo: &Topology, picks: &[Option<crate::vsdx_read::StencilItem>], include: Include) -> Expanded {
@@ -329,6 +329,8 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
     let kinds: Vec<ShapeKind> = topo.devices.iter().map(guess_kind).collect();
     let tiers = layout_tiers(topo, &kinds, &ex.ties);
     let margin = 90.0f32;
+    // A paste taken from one device, with the right-angle look, gets the fan layout (see fan.rs).
+    let star = if routing == Routing::RightAngle { fan::star(&ex, root_name.as_deref()) } else { None };
     let reuse = doc.pages.get(current).is_some_and(|p| p.shapes.is_empty() && p.connectors.is_empty());
     let page_index = if reuse {
         current
@@ -343,6 +345,8 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
         doc.pages.len() - 1
     };
     let mut ids: BTreeMap<String, u64> = BTreeMap::new();
+    // The picture of each switch of a stack drawn as stacked pictures, by device and switch number (lines to that switch end on its picture).
+    let mut pictures: BTreeMap<String, Vec<(u32, u64)>> = BTreeMap::new();
     let tie_of: HashMap<usize, usize> = ex.ties.iter().enumerate().flat_map(|(g, m)| m.iter().map(move |i| (*i, g))).collect();
     let mut tie_group: HashMap<usize, u64> = HashMap::new();
     // Every device first, with pictures shrunk to fit a box (keeping their proportions).
@@ -436,7 +440,25 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
             }
         };
         ids.insert(d.name.to_lowercase(), node.shapes[node.primary].id);
+        if let StackStyle::Pictures(_) = ex.styles[i] {
+            let mut numbers = d.members.clone();
+            numbers.sort_unstable();
+            pictures.insert(d.name.to_lowercase(), numbers.into_iter().zip(node.shapes.iter().map(|s| s.id)).collect());
+        }
         made.insert(i, node);
+    }
+    // In the fan layout the root is drawn big enough for all its lines to leave it side by side.
+    if let Some(st) = &star {
+        // Members of a stack are drawn the same size, so the one with the most lines decides.
+        let f = st.root.iter().filter_map(|i| made.get(i).map(|n| fan::root_growth(topo, *i, n.shapes[n.primary].size.x))).fold(1.0f32, f32::max);
+        if f > 1.001 {
+            for node in made.iter_mut().filter(|(i, _)| st.root.contains(i)).map(|(_, n)| n) {
+                for (s, r) in node.shapes.iter_mut().zip(node.rel.iter_mut()) {
+                    s.size *= f;
+                    *r *= f;
+                }
+            }
+        }
     }
     // Every device gets an equal slot: the largest picture plus room for its name and address.
     let extent = |n: &Node| -> eframe::egui::Vec2 {
@@ -478,8 +500,24 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
         }
     }
     let widest = rows.iter().map(|r| r.len()).max().unwrap_or(1);
-    let width = widest as f32 * slot_w + 2.0 * margin;
+    let mut width = widest as f32 * slot_w + 2.0 * margin;
     let mut shapes: Vec<Shape> = Vec::new();
+    let fan_plan = star.as_ref().map(|st| {
+        let name_w = st.spokes.iter().map(|i| topo.devices[*i].name.chars().count() as f32 * 6.6 + 10.0).fold(0.0f32, f32::max).min(220.0);
+        fan::plan(topo, st, &fan::Sizes { slot_w, max_w, max_h, label_h, margin, name_w })
+    });
+    if let Some(plan) = &fan_plan {
+        width = plan.size.x;
+        for (i, center) in &plan.centers {
+            if let Some(node) = made.remove(i) {
+                for (mut s, r) in node.shapes.into_iter().zip(node.rel) {
+                    s.center = *center + r;
+                    shapes.push(s);
+                }
+            }
+        }
+        rows.clear();
+    }
     for (row_no, chunk) in rows.iter().enumerate() {
         let x0 = (width - chunk.len() as f32 * slot_w) / 2.0 + slot_w / 2.0;
         let y = margin + row_no as f32 * pitch + max_h / 2.0;
@@ -519,20 +557,33 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
         shapes.insert(0, c);
     }
     let mut conns: Vec<Connector> = Vec::new();
+    // The shape a line ends on: the device's one shape, or for a stack drawn as pictures the picture of the switch the port is on (2/1/8 is on switch 2).
+    let end_shape = |name: &str, port: &str| -> Option<u64> {
+        let key = name.to_lowercase();
+        let number = port_numbers(port).first().copied();
+        pictures.get(&key).and_then(|list| list.iter().find(|(n, _)| Some(*n) == number)).map(|(_, id)| *id).or_else(|| ids.get(&key).copied())
+    };
+    let fan_routes = match (&star, &fan_plan) {
+        (Some(st), Some(plan)) => {
+            let shape_of = |i: usize, port: &str| end_shape(&topo.devices[i].name, port).and_then(|id| shapes.iter().find(|s| s.id == id)).cloned();
+            Some(fan::routes(topo, st, plan, &shape_of))
+        }
+        _ => None,
+    };
     // Links between the same two devices (dual uplinks, port channels) get their own attach points,
     // spread along the facing sides, so they run side by side instead of on top of each other.
     let pair_key = |l: &Link| {
-        let (x, y) = (l.a.to_lowercase(), l.b.to_lowercase());
+        let (x, y) = (end_shape(&l.a, &l.a_port).unwrap_or(0), end_shape(&l.b, &l.b_port).unwrap_or(0));
         if x <= y { (x, y) } else { (y, x) }
     };
-    let mut pair_total: BTreeMap<(String, String), usize> = BTreeMap::new();
+    let mut pair_total: BTreeMap<(u64, u64), usize> = BTreeMap::new();
     for l in &topo.links {
         *pair_total.entry(pair_key(l)).or_default() += 1;
     }
-    let mut pair_seen: BTreeMap<(String, String), usize> = BTreeMap::new();
-    let mut pair_lead: BTreeMap<(String, String), u64> = BTreeMap::new();
-    for l in &topo.links {
-        let (Some(&a), Some(&b)) = (ids.get(&l.a.to_lowercase()), ids.get(&l.b.to_lowercase())) else { continue };
+    let mut pair_seen: BTreeMap<(u64, u64), usize> = BTreeMap::new();
+    let mut pair_lead: BTreeMap<(u64, u64), u64> = BTreeMap::new();
+    for (link_no, l) in topo.links.iter().enumerate() {
+        let (Some(a), Some(b)) = (end_shape(&l.a, &l.a_port), end_shape(&l.b, &l.b_port)) else { continue };
         let id = doc.alloc_id();
         let key = pair_key(l);
         let total = pair_total[&key];
@@ -572,8 +623,14 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
             _ => (End::Shape { shape: a }, End::Shape { shape: b }),
         };
         let mut c = Connector::new(id, from, to, routing);
-        // The first link is routed normally; the others take its route and split off at the end.
-        if total > 1 {
+        let fan_route = fan_routes.as_ref().and_then(|r| r.get(link_no)).and_then(|r| r.as_ref());
+        if let Some(r) = fan_route {
+            // A fan line has its own lane and its own place beside its device, so nothing is bundled.
+            c.from = r.from;
+            c.to = r.to;
+            c.waypoints = r.bends.clone();
+        } else if total > 1 {
+            // The first link is routed normally; the others take its route and split off at the end.
             if j == 0 {
                 pair_lead.insert(pair_key(l), id);
             } else if let Some(lead) = pair_lead.get(&pair_key(l)) {
@@ -594,7 +651,10 @@ pub fn build_page_opts(doc: &mut Document, current: usize, topo: &Topology, rout
         c.end_arrow = ArrowHead::None;
         conns.push(c);
     }
-    let height = margin * 2.0 + row_no.saturating_sub(1) as f32 * pitch + slot_h;
+    let height = match &fan_plan {
+        Some(plan) => plan.size.y,
+        None => margin * 2.0 + row_no.saturating_sub(1) as f32 * pitch + slot_h,
+    };
     let size = vec2(width.max(11.0 * PX_PER_INCH), height.max(8.5 * PX_PER_INCH));
     let page = &mut doc.pages[page_index];
     page.shapes = shapes;

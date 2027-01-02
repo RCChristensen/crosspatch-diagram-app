@@ -637,7 +637,7 @@ impl App {
             any |= recalc(p);
         }
         if any {
-            self.dirty = true;
+            self.mark_changed();
         }
     }
 

@@ -66,6 +66,25 @@ pub fn custom_route(routing: Routing, a: Pos2, da: Vec2, b: Pos2, db: Vec2, bend
     }
     // arrive at the device along the way it faces
     step(&mut pts, b, !horizontal(db));
+    drop_spurs(dedupe(pts))
+}
+
+/// A bend that sits beyond where the line has to go (a device made smaller or moved after the bend was made) would send the line out along a stretch
+/// and straight back over itself. Such a turn-back is cut out, so the line goes straight to where it is heading.
+fn drop_spurs(mut pts: Vec<Pos2>) -> Vec<Pos2> {
+    let mut k = 1;
+    while k + 1 < pts.len() {
+        let (a, b, c) = (pts[k - 1], pts[k], pts[k + 1]);
+        let same_column = (a.x - b.x).abs() < 0.5 && (b.x - c.x).abs() < 0.5;
+        let same_row = (a.y - b.y).abs() < 0.5 && (b.y - c.y).abs() < 0.5;
+        let back = (same_column && (b.y - a.y) * (c.y - b.y) < 0.0) || (same_row && (b.x - a.x) * (c.x - b.x) < 0.0);
+        if back {
+            pts.remove(k);
+            k = k.saturating_sub(1).max(1);
+        } else {
+            k += 1;
+        }
+    }
     dedupe(pts)
 }
 

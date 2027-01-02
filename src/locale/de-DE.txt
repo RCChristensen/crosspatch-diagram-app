@@ -1086,7 +1086,6 @@ Fills the box with what a made-up Linux server printed	Füllt das Feld mit dem, 
 Fills the box with what a made-up Windows domain controller printed	Füllt das Feld mit dem, was ein erfundener Windows-Domänencontroller ausgegeben hat
 Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Doppelte IP-Adressen, fehlerhafte Adressen und Adressen außerhalb des Subnetzes ihrer Zone finden
 Find pictures with no description, text that is hard to read, and very small text	Bilder ohne Beschreibung, schwer lesbaren Text und sehr kleinen Text finden
-Follow the Mac's own light or dark setting (System Settings > Appearance)	Der hellen oder dunklen Einstellung des Mac folgen (Systemeinstellungen > Erscheinungsbild)
 Font color	Schriftfarbe
 For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	Für jeden Switch die auf seinen gezeichneten Verbindungen zum Core angegebene Geschwindigkeit (womit jede tatsächlich läuft) gegen die Verbindungen unter ihm aufsummieren und die kennzeichnen, bei denen die Verbindungen darunter weit mehr tragen könnten als die Uplinks; Sie wählen die Grenze
 Forget this view	Diese Ansicht vergessen
@@ -1695,3 +1694,6 @@ The drawings on the different pages become separate devices, so Trace Path will 
 Added the IP address {} to {} shape(s) named "{}"	IP-Adresse {} zu {} Form(en) namens "{}" hinzugefügt
 "{}" on different pages is now treated as different devices: Trace Path will not cross from one to the other	"{}" auf verschiedenen Seiten wird jetzt als verschiedene Geräte behandelt: Pfad verfolgen geht nicht von einem zum anderen
 There is no path from {} to {}, so there is nothing to draw on a new page.	Es gibt keinen Pfad von {} zu {}, also gibt es nichts auf einer neuen Seite zu zeichnen.
+
+Glow on links	Leuchten an Verbindungen
+Mark the lines that end on the selected shape with a red glow, narrower where other lines run close by. Only how the drawing looks on screen	Markiert die Linien, die an der ausgewählten Form enden, mit einem roten Leuchten, schmaler dort, wo andere Linien dicht daneben verlaufen. Betrifft nur die Darstellung der Zeichnung auf dem Bildschirm

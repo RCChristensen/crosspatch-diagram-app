@@ -149,9 +149,10 @@ fn moving_a_device_keeps_the_route_square_and_bends_stay_put() {
     let page = app.cur();
     let path = page.connector_path(page.connector(id).unwrap());
     assert!(orthogonal(&path), "{path:?}");
-    for b in &bends {
-        assert!(path.iter().any(|q| q.distance(*b) < 0.6), "bend {b:?} kept in {path:?}");
-    }
+    // The bends stay put, except one the device moved away from, which would make the line go out and straight back over itself.
+    let kept = bends.iter().filter(|b| path.iter().any(|q| q.distance(**b) < 0.6)).count();
+    assert!(kept + 1 >= bends.len() && kept >= 1, "{kept} of {bends:?} kept in {path:?}");
+    assert!(no_backtrack(&path), "{path:?}");
 }
 
 #[test]

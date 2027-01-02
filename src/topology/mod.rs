@@ -627,6 +627,7 @@ enum StackStyle {
 }
 
 mod build;
+mod fan;
 mod window;
 pub use build::*;
 pub use window::*;

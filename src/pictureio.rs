@@ -394,6 +394,8 @@ impl App {
     pub fn copy_as_picture(&mut self) {
         let page = self.selection.is_empty();
         match self.picture_of_selection(2.0) {
+            // (Tests and the random-click hunts never put anything on the real clipboard: it would replace what the person last copied.)
+            Ok(_) if cfg!(test) => self.status = if page { "Copied the page as a picture \u{2014} paste it into Word, PowerPoint or an email".into() } else { "Copied the selection as a picture \u{2014} paste it into Word, PowerPoint or an email".into() },
             Ok(img) => {
                 let (w, h) = (img.width() as usize, img.height() as usize);
                 let data = arboard::ImageData { width: w, height: h, bytes: std::borrow::Cow::Owned(img.into_raw()) };

@@ -1086,7 +1086,6 @@ Fills the box with what a made-up Linux server printed	Fyller rutan med det en p
 Fills the box with what a made-up Windows domain controller printed	Fyller rutan med det en påhittad Windows-domänkontrollant skrev ut
 Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Hitta dubbla IP-adresser, felaktiga adresser och adresser utanför sin zons subnät
 Find pictures with no description, text that is hard to read, and very small text	Hitta bilder utan beskrivning, text som är svår att läsa och mycket liten text
-Follow the Mac's own light or dark setting (System Settings > Appearance)	Följ Macens egen ljusa eller mörka inställning (Systeminställningar > Utseende)
 Font color	Teckenfärg
 For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	För varje switch: summera hastigheten som står på dess ritade länkar mot kärnan (det varje länk egentligen går på) mot länkarna under den och flagga de där länkarna under kunde bära mycket mer än upplänkarna; du väljer gränsen
 Forget this view	Glöm den här vyn
@@ -1695,3 +1694,6 @@ The drawings on the different pages become separate devices, so Trace Path will 
 Added the IP address {} to {} shape(s) named "{}"	Lade till IP-adressen {} på {} form(er) med namnet "{}"
 "{}" on different pages is now treated as different devices: Trace Path will not cross from one to the other	"{}" på olika sidor behandlas nu som olika enheter: Spåra väg går inte över från den ena till den andra
 There is no path from {} to {}, so there is nothing to draw on a new page.	Det finns ingen väg från {} till {}, så det finns inget att rita på en ny sida.
+
+Glow on links	Glöd på länkar
+Mark the lines that end on the selected shape with a red glow, narrower where other lines run close by. Only how the drawing looks on screen	Markera linjerna som slutar på den valda formen med en röd glöd, smalare där andra linjer går tätt intill. Gäller bara hur ritningen ser ut på skärmen

@@ -735,6 +735,52 @@ fn undoing_back_to_the_saved_drawing_clears_the_unsaved_dot_and_redoing_brings_i
 }
 
 #[test]
+fn a_shape_added_and_then_deleted_leaves_the_drawing_the_same_as_the_saved_one() {
+    let mut h = Harness::new();
+    h.app.tool = Tool::Text;
+    h.drag(h.screen(pos2(900.0, 700.0)), h.screen(pos2(1140.0, 760.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    h.app.dirty = false;
+    h.app.saved_depth = Some(h.app.undo.len());
+    h.app.saved_doc = Some(h.app.doc.clone());
+    let rest = |h: &mut Harness| {
+        for _ in 0..3 {
+            h.time += 0.4;
+            h.frame();
+        }
+    };
+    rest(&mut h);
+    let count = h.app.cur().shapes.len();
+    // Add a shape, then delete that same shape (the numbers given to new shapes have moved on, which is not a change to the drawing).
+    h.app.checkpoint();
+    let id = h.app.add_shape(ShapeKind::Rectangle, pos2(300.0, 300.0));
+    rest(&mut h);
+    assert!(h.app.dirty, "a new shape is a change");
+    h.app.checkpoint();
+    h.app.selection = vec![Sel::Shape(id)];
+    h.app.delete_selection();
+    assert_eq!(h.app.cur().shapes.len(), count);
+    rest(&mut h);
+    assert!(!h.app.dirty, "the drawing is back to how it was saved");
+    h.app.settle_unsaved_marks();
+    assert!(!h.app.any_unsaved(), "closing asks nothing");
+    // The same with the mouse and the keyboard: draw a box, then delete it with the Delete key.
+    h.app.tool = Tool::Shape;
+    h.app.draw_kind = ShapeKind::Rectangle;
+    h.drag(h.screen(pos2(300.0, 200.0)), h.screen(pos2(420.0, 260.0)));
+    h.key(Key::Escape, Modifiers::NONE);
+    rest(&mut h);
+    assert_eq!(h.app.cur().shapes.len(), count + 1);
+    assert!(h.app.dirty);
+    h.app.selection = vec![Sel::Shape(h.app.cur().shapes.last().unwrap().id)];
+    h.frame();
+    h.key(Key::Delete, Modifiers::NONE);
+    rest(&mut h);
+    assert_eq!(h.app.cur().shapes.len(), count);
+    assert!(!h.app.dirty && !h.app.any_unsaved(), "drawn and deleted: nothing to save");
+}
+
+#[test]
 fn a_change_put_back_by_hand_clears_the_unsaved_dot_once_the_drawing_has_rested() {
     let mut h = Harness::new();
     h.app.tool = Tool::Text;
@@ -775,6 +821,15 @@ fn a_change_put_back_by_hand_clears_the_unsaved_dot_once_the_drawing_has_rested(
     let t = std::time::Instant::now();
     assert!(big == copy);
     assert!(t.elapsed().as_millis() < 500, "comparing 20,000 shapes took {:?}", t.elapsed());
+    // A drawing that really differs (or differs by rounding) is looked at more closely, page by page: still quick at that size.
+    let mut nudged = copy.clone();
+    nudged.pages[0].shapes[7].center.y += 0.00002;
+    let t = std::time::Instant::now();
+    assert!(big.same_drawing_as(&nudged), "a rounding difference is not a change");
+    let rounding = t.elapsed();
+    nudged.pages[0].shapes[7].center.y += 5.0;
+    assert!(!big.same_drawing_as(&nudged), "five points is a change");
+    assert!(rounding.as_millis() < 2000, "looking closely at 20,000 shapes took {rounding:?}");
 }
 
 #[test]
@@ -1706,4 +1761,181 @@ fn closing_the_last_drawing_gives_a_fresh_drawing_1_every_time_not_a_climbing_nu
     h.app.close_tab_now(1);
     h.app.close_tab_now(0);
     assert_eq!((h.app.tabs.len(), h.app.doc_name.as_str()), (1, "Drawing1"));
+}
+
+/// Every way of changing a drawing and then putting it back by hand must leave it the same as the saved one (so the unsaved-changes dot goes and closing asks
+/// nothing). Each case is (what it does, the change, what puts it back).
+#[test]
+fn every_change_that_is_put_back_by_hand_leaves_the_drawing_the_same_as_the_saved_one() {
+    type Step = fn(&mut crate::app::App);
+    let png = {
+        let img = image::RgbaImage::from_pixel(4, 4, image::Rgba([200, 30, 30, 255]));
+        let mut out = std::io::Cursor::new(Vec::new());
+        img.write_to(&mut out, image::ImageFormat::Png).unwrap();
+        out.into_inner()
+    };
+    let cases: Vec<(&str, Step, Step)> = vec![
+        ("add a shape, delete it", |a| { a.add_shape(ShapeKind::Rectangle, pos2(50.0, 50.0)); }, |a| { let id = a.cur().shapes.last().unwrap().id; a.selection = vec![Sel::Shape(id)]; a.delete_selection(); }),
+        ("add a page, delete it", |a| a.new_page(), |a| { let i = a.doc.pages.len() - 1; a.delete_page(i); a.page = 0; }),
+        ("duplicate a page, delete the copy", |a| a.duplicate_page(0), |a| { let i = a.doc.pages.len() - 1; a.delete_page(i); a.page = 0; }),
+        ("group two shapes, ungroup them", |a| { let ids: Vec<u64> = a.cur().shapes.iter().take(2).map(|s| s.id).collect(); a.selection = ids.into_iter().map(Sel::Shape).collect(); a.group(); }, |a| a.ungroup()),
+        ("rotate, rotate back", |a| { let id = a.cur().shapes[0].id; a.selection = vec![Sel::Shape(id)]; a.rotate_selection(30.0); }, |a| a.rotate_selection(-30.0)),
+        ("bring to the front, send to the back", |a| { let id = a.cur().shapes[0].id; a.selection = vec![Sel::Shape(id)]; a.bring_to_front(true); }, |a| a.bring_to_front(false)),
+        ("duplicate, delete the copy", |a| { let id = a.cur().shapes[0].id; a.selection = vec![Sel::Shape(id)]; a.duplicate(); }, |a| a.delete_selection()),
+        ("copy and paste, delete the pasted", |a| { let id = a.cur().shapes[0].id; a.selection = vec![Sel::Shape(id)]; a.copy_selection(); a.paste(); }, |a| a.delete_selection()),
+        ("add a comment, delete it", |a| { a.selection.clear(); a.add_comment(); }, |a| { a.cur_mut().comments.pop(); }),
+        ("insert a picture, delete it", |a| { a.insert_picture("dot.png", vec![], None); }, |a| { a.delete_selection(); }),
+    ];
+    let mut failures = Vec::new();
+    for (name, change, back) in cases {
+        let mut a = crate::app::App::with_ctx(&eframe::egui::Context::default(), None, Vec::new(), false);
+        a.doc = Document::sample();
+        a.page = 0;
+        let saved = a.doc.clone();
+        change(&mut a);
+        if name.contains("picture") {
+            // (the picture case needs real bytes)
+            a.doc = saved.clone();
+            a.page = 0;
+            a.insert_picture("dot.png", png.clone(), None);
+        }
+        if a.doc.same_drawing_as(&saved) {
+            failures.push(format!("{name}: the change itself made no difference (the case does nothing)"));
+            continue;
+        }
+        back(&mut a);
+        if !a.doc.same_drawing_as(&saved) {
+            let (p, q) = (serde_json::to_value(&a.doc).unwrap(), serde_json::to_value(&saved).unwrap());
+            let what: Vec<String> = p.as_object().unwrap().keys().filter(|k| p[*k] != q[*k]).cloned().collect();
+            failures.push(format!("{name}: differs in {what:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
+}
+
+/// A change that makes no undo step (a checkbox, the title block) and is then put back is recognised too, for a drawing that was opened from a file.
+#[test]
+fn a_change_without_an_undo_step_that_is_put_back_clears_the_unsaved_dot() {
+    let mut h = Harness::new();
+    let dir = std::env::temp_dir().join(format!("cp_loose_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("opened.diagram");
+    std::fs::write(&file, serde_json::to_string(&Document::sample()).unwrap()).unwrap();
+    h.app.open_path(file.clone());
+    for _ in 0..3 {
+        h.time += 0.4;
+        h.frame();
+    }
+    assert!(h.app.saved_doc.is_some() && !h.app.dirty, "an opened drawing keeps a copy of itself from the start");
+    let rest = |h: &mut Harness| {
+        for _ in 0..3 {
+            h.time += 0.4;
+            h.frame();
+        }
+    };
+    h.app.doc.visio_effect_cells = true;
+    h.app.mark_changed();
+    rest(&mut h);
+    assert!(h.app.dirty && h.app.any_unsaved(), "a real change");
+    h.app.doc.visio_effect_cells = false;
+    h.app.mark_changed();
+    rest(&mut h);
+    assert!(!h.app.dirty && !h.app.any_unsaved(), "put back: nothing to save");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The same, done with the mouse and keyboard the way a person would: each change is made and then reversed, and the drawing has to match the saved one again.
+#[test]
+fn changes_made_with_the_mouse_and_keyboard_and_reversed_leave_the_drawing_the_same_as_the_saved_one() {
+    fn rest(h: &mut Harness) {
+        for _ in 0..3 {
+            h.time += 0.4;
+            h.frame();
+        }
+    }
+    let mut failures = Vec::new();
+    let names = ["move a shape and move it back", "draw a line between two shapes and delete it", "type into a shape and delete what was typed", "resize a shape and resize it back", "change the fill and change it back", "add a data field and remove it"];
+    for (n, name) in names.iter().enumerate() {
+        let mut h = Harness::new();
+        h.app.doc = Document::sample();
+        h.app.page = 0;
+        h.app.dirty = false;
+        h.app.saved_depth = Some(h.app.undo.len());
+        h.app.saved_doc = Some(h.app.doc.clone());
+        rest(&mut h);
+        let saved = h.app.doc.clone();
+        let shape = |h: &Harness, text: &str| h.app.cur().shapes.iter().find(|s| s.text == text).unwrap().clone();
+        let (a, b) = (shape(&h, "Receive request"), shape(&h, "Fulfills order"));
+        match n {
+            0 => {
+                // A note that is joined to nothing, with snapping and guides off: dragging a shape back by eye with them on lands where they pull it, which is a
+                // real few points away from where it started (undo is the way back then).
+                h.app.snap = false;
+                h.app.show_guides = false;
+                let note = shape(&h, "Drag shapes from\nthe left panel\nonto the page");
+                h.drag(h.screen(note.center), h.screen(note.center + vec2(0.0, 150.0)));
+                rest(&mut h);
+                assert!(!h.app.doc.same_drawing_as(&saved), "{name}: the move did nothing");
+                let now = shape(&h, "Drag shapes from\nthe left panel\nonto the page");
+                h.drag(h.screen(now.center), h.screen(note.center));
+            }
+            1 => {
+                h.app.tool = Tool::Connector;
+                h.drag(h.screen(a.center), h.screen(b.center));
+                h.key(Key::Escape, Modifiers::NONE);
+                h.app.tool = Tool::Pointer;
+                rest(&mut h);
+                assert!(!h.app.doc.same_drawing_as(&saved), "{name}: the line was not drawn");
+                let id = h.app.cur().connectors.last().unwrap().id;
+                h.app.selection = vec![Sel::Conn(id)];
+                h.frame();
+                h.key(Key::Delete, Modifiers::NONE);
+            }
+            2 => {
+                h.double_click(h.screen(a.center));
+                h.type_text("zz");
+                h.key(Key::Backspace, Modifiers::NONE);
+                h.key(Key::Backspace, Modifiers::NONE);
+                h.key(Key::Escape, Modifiers::NONE);
+            }
+            3 => {
+                h.app.selection = vec![Sel::Shape(a.id)];
+                h.frame();
+                let corner = a.center + a.size / 2.0;
+                h.drag(h.screen(corner), h.screen(corner + vec2(40.0, 30.0)));
+                rest(&mut h);
+                assert!(!h.app.doc.same_drawing_as(&saved), "{name}: the resize did nothing");
+                let now = shape(&h, "Receive request");
+                let corner_now = now.center + now.size / 2.0;
+                h.drag(h.screen(corner_now), h.screen(corner));
+            }
+            4 => {
+                h.app.selection = vec![Sel::Shape(a.id)];
+                h.app.checkpoint();
+                h.app.cur_mut().shape_mut(a.id).unwrap().style.fill = eframe::egui::Color32::from_rgb(1, 2, 3);
+                rest(&mut h);
+                h.app.checkpoint();
+                h.app.cur_mut().shape_mut(a.id).unwrap().style.fill = a.style.fill;
+            }
+            _ => {
+                h.app.selection = vec![Sel::Shape(a.id)];
+                h.app.checkpoint();
+                h.app.cur_mut().shape_mut(a.id).unwrap().data.push(DataField { label: "Owner".into(), value: "x".into() });
+                rest(&mut h);
+                h.app.checkpoint();
+                h.app.cur_mut().shape_mut(a.id).unwrap().data.pop();
+            }
+        }
+        h.key(Key::Escape, Modifiers::NONE);
+        rest(&mut h);
+        if !h.app.doc.same_drawing_as(&saved) {
+            let (p, q) = (serde_json::to_value(&h.app.doc.pages[0]).unwrap(), serde_json::to_value(&saved.pages[0]).unwrap());
+            let what: Vec<String> = p.as_object().unwrap().keys().filter(|k| p[*k] != q[*k]).cloned().collect();
+            let detail: Vec<String> = h.app.doc.pages[0].shapes.iter().zip(saved.pages[0].shapes.iter()).filter(|(x, y)| x != y).map(|(x, y)| { let (p, q) = (serde_json::to_value(x).unwrap(), serde_json::to_value(y).unwrap()); let keys: Vec<String> = p.as_object().unwrap().keys().filter(|k| p[*k] != q[*k]).map(|k| format!("{k}: {} vs {}", p[k], q[k])).collect(); format!("{keys:?} (raw {:?} vs {:?})", x.center, y.center) }).collect();
+            failures.push(format!("{name}: differs in page fields {what:?} {detail:?}"));
+        } else if h.app.dirty || h.app.any_unsaved() {
+            failures.push(format!("{name}: the drawing matches but the unsaved dot is still on"));
+        }
+    }
+    assert!(failures.is_empty(), "{failures:#?}");
 }

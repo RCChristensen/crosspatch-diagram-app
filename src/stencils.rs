@@ -70,6 +70,12 @@ pub fn load_all_checked() -> (Vec<CustomStencil>, Vec<String>) {
     load_from(&[dir()])
 }
 
+/// The stencils saved in one folder (and the names of files in it that could not be read). For development builds only (see `App::with_ctx`).
+#[cfg(all(debug_assertions, not(test)))]
+pub fn load_folder_checked(dir: &Path) -> (Vec<CustomStencil>, Vec<String>) {
+    load_from(&[dir.to_path_buf()])
+}
+
 fn load_from(dirs: &[PathBuf]) -> (Vec<CustomStencil>, Vec<String>) {
     let mut out: Vec<CustomStencil> = Vec::new();
     let mut unreadable: Vec<String> = Vec::new();
@@ -82,6 +88,8 @@ fn load_from(dirs: &[PathBuf]) -> (Vec<CustomStencil>, Vec<String>) {
             }
             match read_saved_stencil(&path) {
                 Some(st) => out.push(st),
+                // A file that was removed while the folder was being read (another window deleted that stencil) is gone, not damaged.
+                None if !path.exists() => {}
                 None => unreadable.push(name.trim_end_matches(".z").trim_end_matches(".json").to_string()),
             }
         }

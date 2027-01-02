@@ -385,7 +385,8 @@ pub(super) fn begin_move(app: &mut App, start: Pos2, primary: Option<u64>) -> Dr
                 Some(s) => moving.contains(&s),
                 None => selected,
             };
-            travels(&c.from) && travels(&c.to)
+            // Lines with both ends traveling keep their shape; a right-angle line with only one end traveling has its last bends follow that end.
+            (travels(&c.from) && travels(&c.to)) || (c.routing == Routing::RightAngle && c.waypoints.len() >= 2 && (travels(&c.from) || travels(&c.to)))
         })
         .map(|c| (c.id, c.waypoints.clone()))
         .collect();
@@ -501,7 +502,10 @@ pub(super) fn update_drag(app: &mut App, p: Pos2, view: &View, shift: bool, alt:
             }
             for (id, w) in &wp_orig {
                 if let Some(c) = page.connectors.iter_mut().find(|c| c.id == *id) {
-                    c.waypoints = w.iter().map(|q| *q + delta).collect();
+                    let moves = |e: &End| e.glued_shape().is_some_and(|s| moving.contains(&s));
+                    let free_moves = |e: &End| e.glued_shape().is_none() && conn_orig.iter().any(|o| o.0 == *id);
+                    let (start_moves, end_moves) = (moves(&c.from) || free_moves(&c.from), moves(&c.to) || free_moves(&c.to));
+                    c.waypoints = if start_moves && end_moves { w.iter().map(|q| *q + delta).collect() } else { follow_moved_end(w, delta, start_moves) };
                 }
             }
             // A port-channel oval can only slide along its line.
@@ -914,4 +918,23 @@ pub(super) fn auto_connect(app: &mut App, id: u64, dir: usize) {
     app.cur_mut().connectors.push(c);
     app.selection = vec![Sel::Shape(new_id)];
     app.status = "AutoConnect: added and connected a shape".into();
+}
+
+/// The bends of a right-angle line when only one of its ends moves by `delta`: the bend next to that end goes with it, and the bend before that one
+/// slides along so the stretch between them stays straight (the lanes and bends farther away stay where they were).
+pub(crate) fn follow_moved_end(bends: &[Pos2], delta: Vec2, at_start: bool) -> Vec<Pos2> {
+    let mut out = bends.to_vec();
+    let n = out.len();
+    if n < 2 {
+        return out;
+    }
+    let (near, next) = if at_start { (0, 1) } else { (n - 1, n - 2) };
+    let (a, b) = (bends[near], bends[next]);
+    out[near] = a + delta;
+    if (a.y - b.y).abs() < 0.5 {
+        out[next].y += delta.y;
+    } else if (a.x - b.x).abs() < 0.5 {
+        out[next].x += delta.x;
+    }
+    out
 }

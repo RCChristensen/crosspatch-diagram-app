@@ -43,10 +43,16 @@ impl App {
         self.dirty = true;
     }
 
+    /// The drawing was changed in a way that has no undo step: mark it unsaved, and have it compared with the saved copy once it has rested (it may be put back).
+    pub fn mark_changed(&mut self) {
+        self.dirty = true;
+        self.loose_changes += 1;
+    }
+
     /// After undo or redo: the unsaved-changes dot is on exactly when the drawing differs from the saved copy (when that copy is known).
     pub(crate) fn refresh_unsaved_mark(&mut self) {
         if let Some(saved) = &self.saved_doc {
-            self.dirty = self.doc != *saved;
+            self.dirty = !self.doc.same_drawing_as(saved);
         }
     }
 
@@ -56,7 +62,7 @@ impl App {
         self.refresh_unsaved_mark();
         for t in self.tabs.iter_mut().flatten() {
             if let Some(saved) = &t.saved_doc {
-                t.dirty = t.doc != *saved;
+                t.dirty = !t.doc.same_drawing_as(saved);
             }
         }
     }
@@ -69,8 +75,9 @@ impl App {
     /// runs once per change, so it costs nothing while you work.
     pub fn check_unsaved_mark(&mut self, ctx: &egui::Context) {
         let now = ctx.input(|i| i.time);
-        if self.mark_seen != self.feat.undo_serial {
-            self.mark_seen = self.feat.undo_serial;
+        let seen = self.feat.undo_serial + self.loose_changes;
+        if self.mark_seen != seen {
+            self.mark_seen = seen;
             self.mark_due = Some(now + Self::MARK_PAUSE);
             ctx.request_repaint_after(std::time::Duration::from_secs_f64(Self::MARK_PAUSE + 0.05));
         }

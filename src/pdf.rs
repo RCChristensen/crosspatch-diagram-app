@@ -552,7 +552,8 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         }
         let port_spots = crate::netdocs::port_label_layout(page);
         // Port names are drawn after every line, as a top layer.
-        let mut top: Vec<(Pos2, String, Color32, Color32)> = Vec::new();
+        let pairs = crate::netdocs::pair_ends(page, &port_spots);
+        let mut top: Vec<(Pos2, String, Color32, Color32, Option<bool>)> = Vec::new();
         for (id, path) in page.connector_paths() {
             let Some(c) = page.connector(id) else { continue };
             if path.len() < 2 {
@@ -650,11 +651,11 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
             }
             if !c.start_label.trim().is_empty() || !c.end_label.trim().is_empty() {
                 let (sa, sb) = port_spots.get(&c.id).copied().unwrap_or_else(|| crate::netdocs::port_label_spots(&path));
-                for (spot, label) in [(sa, &c.start_label), (sb, &c.end_label)] {
+                for (spot, label, is_start) in [(sa, &c.start_label, true), (sb, &c.end_label, false)] {
                     if label.trim().is_empty() {
                         continue;
                     }
-                    top.push((spot, label.clone(), c.style.line, c.label_box_color()));
+                    top.push((spot, label.clone(), c.style.line, c.label_box_color(), pairs.get(&c.id).map(|start_up| is_start == *start_up)));
                 }
             }
             if !c.text.trim().is_empty() {
@@ -671,12 +672,19 @@ fn write_inner(doc: &Document, path: &std::path::Path, print: Option<&crate::pri
         }
 
         draw_shapes_pdf(&mut cv, &mut w, &mut image_ids, doc, page, &mut used_images, true);
-        for (spot, label, line, back) in &top {
+        for g in crate::netdocs::port_label_groups(page, &port_spots) {
+            cv.draw(&[g.rect.left_top(), g.rect.right_top(), g.rect.right_bottom(), g.rect.left_bottom()], true, Some(g.fill), Some((g.border, 0.75, LinePattern::Solid)));
+        }
+        for (spot, label, line, back, arrow) in &top {
             let ls = Style { font_size: 9.0, text_color: Color32::from_gray(30), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
             let tw = text_w(label, ls.font_size, false);
-            let r = eframe::egui::Rect::from_center_size(*spot, eframe::egui::vec2(tw + 6.0, ls.font_size * 1.3));
+            let extra = if arrow.is_some() { crate::netdocs::ARROW_W } else { 0.0 };
+            let r = eframe::egui::Rect::from_center_size(*spot, eframe::egui::vec2(tw + 6.0 + extra, ls.font_size * 1.3));
             cv.draw(&[r.left_top(), r.right_top(), r.right_bottom(), r.left_bottom()], true, Some(*back), Some((line.gamma_multiply(back.a() as f32 / 255.0), 0.75, LinePattern::Solid)));
-            cv.text(std::slice::from_ref(label), &ls, pos2(r.min.x, r.min.y + 0.5), r.width(), 0.0);
+            cv.text(std::slice::from_ref(label), &ls, pos2(r.min.x + extra, r.min.y + 0.5), r.width() - extra, 0.0);
+            if let Some(up) = arrow {
+                cv.draw(&crate::netdocs::arrow_in(r, *up, 1.0), true, Some(Color32::from_gray(70)), None);
+            }
         }
 
         // Legend of link types and color rules.

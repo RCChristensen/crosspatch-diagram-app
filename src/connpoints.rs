@@ -440,7 +440,7 @@ impl App {
                 }
             }
         }
-        self.dirty = true;
+        self.mark_changed();
         true
     }
 }

@@ -86,6 +86,22 @@ pub fn port_label_layout(page: &Page) -> std::collections::HashMap<u64, (Pos2, P
     port_label_layout_with(page, &page.connector_paths())
 }
 
+/// The busy devices: shapes with `HUB_LINKS` or more lines ending on them (a core). Their port names go next to the device at the other end.
+fn hub_shapes(page: &Page) -> std::collections::HashSet<u64> {
+    let mut degree: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
+    for e in page.connectors.iter().flat_map(|c| [&c.from, &c.to]) {
+        if let Some(s) = e.glued_shape() {
+            *degree.entry(s).or_default() += 1;
+        }
+    }
+    degree.into_iter().filter(|(_, n)| *n >= HUB_LINKS).map(|(s, _)| s).collect()
+}
+
+/// How wide a paired port name is drawn: its text, the padding and the arrow in front.
+fn pair_name_width(label: &str) -> f32 {
+    label.chars().count() as f32 * 5.5 + 8.0 + ARROW_W
+}
+
 /// `port_label_layout` for the lines whose paths are given (the screen draws each frame with the paths it has already worked out).
 pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::collections::HashMap<u64, (Pos2, Pos2)> {
     let mut taken: Vec<Rect> = page
@@ -112,15 +128,8 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
     // A device with many links (a core with dozens of switches) would get a crowd of labels
     // around it. Its port labels go next to the far device instead, stacked just above that
     // device's own port label: the lower label is the device's own port, the one above is the upstream port.
-    let mut degree: std::collections::HashMap<u64, usize> = std::collections::HashMap::new();
-    for c in &page.connectors {
-        for e in [&c.from, &c.to] {
-            if let Some(s) = e.glued_shape() {
-                *degree.entry(s).or_default() += 1;
-            }
-        }
-    }
-    let hub = |e: &End| e.glued_shape().and_then(|s| degree.get(&s)).is_some_and(|n| *n >= HUB_LINKS);
+    let hubs = hub_shapes(page);
+    let hub = |e: &End| e.glued_shape().is_some_and(|s| hubs.contains(&s));
     for (id, path) in paths.iter().map(|(id, p)| (*id, p.clone())) {
         let Some(c) = page.connector(id) else { continue };
         if path.len() < 2 {
@@ -174,31 +183,22 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
                 _ if prev.x > end.x + 1.0 => -1.0,
                 _ => 1.0,
             };
-            // Steps up the line until the spot is free (several links to one device stack their labels).
-            let one = |label: &str, k: f32, extra: &[Rect]| {
-                let w = label.chars().count() as f32 * 5.5 + 8.0;
-                let mut spot = pos2(end.x + side * (w * 0.5 + 7.0), end.y - STACK_NEAR - k * STACK_GAP);
-                if !label.trim().is_empty() {
-                    for _ in 0..8 {
-                        let r = Rect::from_center_size(spot, vec2(w, 13.0));
-                        if !taken_now.iter().chain(extra.iter()).any(|t| t.intersects(r)) {
-                            break;
-                        }
-                        spot.y -= STACK_GAP;
-                    }
+            // The two port names of a link sit side by side as one pair, the device's own port nearer the device: on the device's left the upstream port is
+            // on the left and its own on the right, on the device's right the other way round.
+            let width = |label: &str| if label.trim().is_empty() { 0.0 } else { pair_name_width(label) };
+            let (wu, wo) = (width(upstream), width(own));
+            let x0 = if side < 0.0 { end.x - 7.0 - (wu + wo) } else { end.x + 7.0 };
+            // Steps up the line until the spot is free (several links to one device stack their pairs).
+            let mut y = end.y - STACK_NEAR;
+            for _ in 0..8 {
+                if !taken_now.iter().any(|t| t.intersects(Rect::from_min_size(pos2(x0, y - 6.5), vec2(wu + wo, 13.0)))) {
+                    break;
                 }
-                (spot, (!label.trim().is_empty()).then(|| Rect::from_center_size(spot, vec2(w, 13.0))))
-            };
-            let (own_spot, r_own) = one(own, 0.0, &[]);
-            let extra: Vec<Rect> = r_own.into_iter().collect();
-            let (mut up, mut r_up) = one(upstream, 1.0, &extra);
-            // The upstream port always stays above the switch's own.
-            if up.y > own_spot.y - STACK_GAP + 0.5 {
-                up.y = own_spot.y - STACK_GAP;
-                let w = upstream.chars().count() as f32 * 5.5 + 8.0;
-                r_up = (!upstream.trim().is_empty()).then(|| Rect::from_center_size(up, vec2(w, 13.0)));
+                y -= STACK_GAP;
             }
-            (up, own_spot, r_up.into_iter().chain(extra).collect())
+            let rect = (wu + wo > 0.0).then(|| Rect::from_min_size(pos2(x0, y - 6.5), vec2(wu + wo, 13.0)));
+            let (up, own) = if side < 0.0 { (pos2(x0 + wu / 2.0, y), pos2(x0 + wu + wo / 2.0, y)) } else { (pos2(x0 + wo + wu / 2.0, y), pos2(x0 + wo / 2.0, y)) };
+            (up, own, rect.into_iter().collect())
         };
         let n = path.len();
         let (a, b) = if hub(&c.from) && yb > ya + 20.0 {
@@ -225,20 +225,127 @@ pub fn port_label_layout_with(page: &Page, paths: &[(u64, Vec<Pos2>)]) -> std::c
     out
 }
 
-pub fn draw_port_labels(painter: &Painter, view: &View, path: &[Pos2], c: &Connector, spots: Option<(Pos2, Pos2)>) {
+/// A tinted box round the port names of one device that has two or more links to a busy device (a core), so that device's set of pairs reads as one group
+/// and the next device's set as another. Each set takes the next color of a small palette.
+pub struct LabelGroup {
+    /// The device (or switch stack) the pairs belong to; only the tests read it.
+    #[cfg_attr(not(test), allow(dead_code))]
+    pub shape: u64,
+    pub rect: Rect,
+    pub fill: Color32,
+    pub border: Color32,
+}
+
+/// Room inside a paired port name, in front of the text, for its arrow.
+pub const ARROW_W: f32 = 10.0;
+
+/// The links whose two port names are laid out as a pair next to a device (the device at the far end of a busy one): the link, the device the pair is
+/// next to, and whether the link's start is the upstream end (the busy device's port; its arrow points up, the other one's down).
+pub fn paired_links(page: &Page, spots: &std::collections::HashMap<u64, (Pos2, Pos2)>) -> Vec<(u64, u64, bool)> {
+    let hubs = hub_shapes(page);
+    let hub = |e: &End| e.glued_shape().is_some_and(|s| hubs.contains(&s));
+    let mut out = Vec::new();
+    for c in &page.connectors {
+        let Some(&(a, b)) = spots.get(&c.id) else { continue };
+        // Only names laid out as a pair (side by side in one row, next to the device) count; names placed along a line are left alone.
+        if c.start_label.trim().is_empty() || c.end_label.trim().is_empty() || (a.y - b.y).abs() > 0.5 || a.distance(b) > 120.0 {
+            continue;
+        }
+        let (far, start_up) = match (hub(&c.from), hub(&c.to)) {
+            (true, false) => (c.to, true),
+            (false, true) => (c.from, false),
+            _ => continue,
+        };
+        if let Some(shape) = far.glued_shape() {
+            out.push((c.id, shape, start_up));
+        }
+    }
+    out
+}
+
+/// `paired_links` as a lookup: for each paired line, whether its start is the upstream end.
+pub fn pair_ends(page: &Page, spots: &std::collections::HashMap<u64, (Pos2, Pos2)>) -> std::collections::HashMap<u64, bool> {
+    paired_links(page, spots).into_iter().map(|(id, _, up)| (id, up)).collect()
+}
+
+/// One box on each side of the device the names are on (a device whose links attach on both sides gets two boxes of one color).
+pub fn port_label_groups(page: &Page, spots: &std::collections::HashMap<u64, (Pos2, Pos2)>) -> Vec<LabelGroup> {
+    // The boxes of each pair's port names (left and right of the device's middle), by device.
+    let mut sets: std::collections::BTreeMap<u64, (usize, [Rect; 2])> = std::collections::BTreeMap::new();
+    for (id, shape, _) in paired_links(page, spots) {
+        let (Some(c), Some(&(a, b))) = (page.connector(id), spots.get(&id)) else { continue };
+        // The pictures of one switch stack are one device: their links share one set of boxes, whichever picture a line ends on.
+        let one = page.shape(shape);
+        let middle = one.map_or(0.0, |s| crate::datalink::stack_center_x(page, s).unwrap_or(s.center.x));
+        let shape = one.and_then(|s| s.group.filter(|_| s.data.iter().any(|d| d.label == "Stack" && !d.value.is_empty()))).unwrap_or(shape);
+        let mut r = Rect::NOTHING;
+        for (spot, label) in [(a, &c.start_label), (b, &c.end_label)] {
+            r = r.union(Rect::from_center_size(spot, vec2(pair_name_width(label), 13.0)));
+        }
+        let e = sets.entry(shape).or_insert((0, [Rect::NOTHING; 2]));
+        let side = usize::from(r.center().x >= middle);
+        e.0 += 1;
+        e.1[side] = e.1[side].union(r);
+    }
+    const PALETTE: [(u8, u8, u8); 6] = [(0x4C, 0x9A, 0xFF), (0xFF, 0x9F, 0x43), (0x3D, 0xBE, 0x8B), (0xC0, 0x6C, 0xE0), (0xE6, 0x5A, 0x8A), (0x2B, 0xB5, 0xC9)];
+    let mut out = Vec::new();
+    for (k, (shape, (_, sides))) in sets.into_iter().filter(|(_, (n, _))| *n >= 2).enumerate() {
+        let (red, green, blue) = PALETTE[k % PALETTE.len()];
+        for r in sides.into_iter().filter(|r| r.is_positive()) {
+            out.push(LabelGroup { shape, rect: r.expand(3.0), fill: Color32::from_rgba_unmultiplied(red, green, blue, 45), border: Color32::from_rgba_unmultiplied(red, green, blue, 170) });
+        }
+    }
+    out
+}
+
+/// The small arrow in front of a paired port name (page units, `at` is the middle of where it goes): up for the upstream port, down for the device's own.
+pub fn arrow_points(at: Pos2, up: bool, scale: f32) -> [Pos2; 3] {
+    let (w, tip, base) = (3.2 * scale, if up { -3.6 * scale } else { 3.6 * scale }, if up { 2.6 * scale } else { -2.6 * scale });
+    [pos2(at.x, at.y + tip), pos2(at.x - w, at.y + base), pos2(at.x + w, at.y + base)]
+}
+
+/// The arrow of a paired port name drawn in box `r` (the arrow sits in the `ARROW_W` room at the box's left).
+pub fn arrow_in(r: Rect, up: bool, scale: f32) -> [Pos2; 3] {
+    arrow_points(pos2(r.min.x + (3.0 + ARROW_W / 2.0) * scale, r.center().y), up, scale)
+}
+
+pub fn draw_label_groups(painter: &Painter, view: &View, groups: &[LabelGroup]) {
+    for g in groups {
+        painter.rect(view.rect_to_screen(g.rect), 4.0 * view.zoom, g.fill, Stroke::new(1.0, g.border), egui::StrokeKind::Outside);
+    }
+}
+
+/// The font size of a port name on screen and how much its padding is scaled. A loose name stays readable when zoomed out (at least 5 points);
+/// the names of a pair sit shoulder to shoulder in a tinted box, so they shrink with the page like everything else, or they would run over each
+/// other and hide the box.
+pub(crate) fn port_label_scale(zoom: f32, paired: bool) -> (f32, f32) {
+    if paired {
+        (9.0 * zoom, zoom)
+    } else {
+        ((9.0 * zoom).max(5.0), 1.0)
+    }
+}
+
+/// `pair`: when this line's two port names are a pair, whether its start is the upstream end (see `paired_links`).
+pub fn draw_port_labels(painter: &Painter, view: &View, path: &[Pos2], c: &Connector, spots: Option<(Pos2, Pos2)>, pair: Option<bool>) {
     if path.len() < 2 || (c.start_label.is_empty() && c.end_label.is_empty()) {
         return;
     }
     let (a, b) = spots.unwrap_or_else(|| port_label_spots(path));
-    let size = (9.0 * view.zoom).max(5.0);
-    for (spot, label) in [(a, &c.start_label), (b, &c.end_label)] {
+    let (size, pad) = port_label_scale(view.zoom, pair.is_some());
+    for (spot, label, is_start) in [(a, &c.start_label, true), (b, &c.end_label, false)] {
         if label.trim().is_empty() {
             continue;
         }
         let g = painter.layout_no_wrap(label.clone(), FontId::proportional(size), Color32::from_gray(30));
-        let r = Rect::from_center_size(view.to_screen(spot), g.size() + vec2(6.0, 2.0));
+        let extra = if pair.is_some() { ARROW_W * view.zoom } else { 0.0 };
+        let r = Rect::from_center_size(view.to_screen(spot), g.size() + vec2(6.0 * pad + extra, 2.0 * pad));
         painter.rect(r, 2.0, c.label_box_color(), Stroke::new(1.0, c.style.line.gamma_multiply(0.6 * c.label_box.min(100) as f32 / 100.0)), egui::StrokeKind::Inside);
-        painter.galley(r.min + vec2(3.0, 1.0), g, Color32::from_gray(30));
+        painter.galley(r.min + vec2(3.0 * pad + extra, pad), g, Color32::from_gray(30));
+        if let Some(start_up) = pair {
+            let mark = arrow_in(r, is_start == start_up, view.zoom);
+            painter.add(egui::Shape::convex_polygon(mark.to_vec(), Color32::from_gray(70), Stroke::NONE));
+        }
     }
 }
 
@@ -470,7 +577,7 @@ impl App {
             if !(ui.ctx().egui_wants_keyboard_input() && data.len() == c.data.len()) || self.undo.is_empty() {
                 self.checkpoint();
             } else {
-                self.dirty = true;
+                self.mark_changed();
             }
             if let Some(cm) = self.cur_mut().connectors.iter_mut().find(|x| x.id == id) {
                 cm.start_label = a;
@@ -499,7 +606,7 @@ impl App {
             ui.end_row();
         });
         if tb != before {
-            self.dirty = true;
+            self.mark_changed();
             self.cur_mut().title_block = Some(tb);
         }
     }

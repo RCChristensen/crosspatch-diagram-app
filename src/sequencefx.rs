@@ -239,7 +239,7 @@ impl App {
             }
         }
         if changed {
-            self.dirty = true;
+            self.mark_changed();
         }
     }
 }

@@ -308,6 +308,8 @@ pub struct App {
     /// Questions the network checks ask about a device drawn on two pages with an IP address on only one (see `netcheck::IpOffer`), (a "no" is kept in `Document::apart`).
     pub ip_offers: Vec<crate::netcheck::IpOffer>,
     pub mark_due: Option<f64>,
+    /// Changes made without an undo step (a title block edit, a checkbox): counted so each one gets looked at (see `mark_changed`).
+    pub loose_changes: u64,
     /// ⌘ is held during a drag: move freely, with no snapping to the grid, to other shapes or to a joined port.
     pub free_move: bool,
     /// Zoom to Area was chosen: the next drag on the page draws the box to zoom into.
@@ -562,6 +564,7 @@ impl App {
             mark_seen: 0,
             ip_offers: Vec::new(),
             mark_due: None,
+            loose_changes: 0,
             free_move: false,
             zoom_area_armed: false,
             draw_role: None,
@@ -691,6 +694,17 @@ impl App {
         }
         let (saved, unreadable) = crate::stencils::load_all_checked();
         app.custom_stencils = saved;
+        // Development builds only (never tests, never the installed app): a development build keeps its own settings folder, so it also reads the
+        // stencils of the installed app, to try vendor stencils without making an installer. Nothing is copied or written.
+        #[cfg(all(debug_assertions, not(test)))]
+        if let Some(home) = std::env::var_os("HOME") {
+            let theirs = std::path::PathBuf::from(home).join("Library/Containers/io.github.rcchristensen.crosspatch/Data/Library/Application Support/Crosspatch/Stencils");
+            for st in crate::stencils::load_folder_checked(&theirs).0 {
+                if !app.custom_stencils.iter().any(|s| s.name == st.name) {
+                    app.custom_stencils.push(st);
+                }
+            }
+        }
         if !unreadable.is_empty() {
             app.status = format!("{} saved stencil file{} couldn't be read and {} left out: {}", unreadable.len(), if unreadable.len() == 1 { "" } else { "s" }, if unreadable.len() == 1 { "was" } else { "were" }, unreadable.join(", "));
         }

@@ -1086,7 +1086,6 @@ Fills the box with what a made-up Linux server printed	Remplit la zone avec ce q
 Fills the box with what a made-up Windows domain controller printed	Remplit la zone avec ce qu'a affiché un contrôleur de domaine Windows fictif
 Find duplicate IP addresses, malformed addresses and addresses outside their zone's subnet	Trouve les adresses IP en double, les adresses mal formées et les adresses hors du sous-réseau de leur zone
 Find pictures with no description, text that is hard to read, and very small text	Trouve les images sans description, le texte difficile à lire et le texte très petit
-Follow the Mac's own light or dark setting (System Settings > Appearance)	Suit le réglage clair ou sombre du Mac (Réglages Système > Apparence)
 Font color	Couleur de police
 For every switch, add up the speed written on its drawn links toward the core (what each really runs at) against the links below it and flag the ones where the links below could carry far more than the uplinks; you choose the limit	Pour chaque commutateur, additionne le débit écrit sur ses liens dessinés vers le cœur (celui auquel chacun fonctionne réellement) et le compare aux liens situés en dessous, et signale ceux où les liens du dessous pourraient porter bien plus que les liaisons montantes ; vous choisissez la limite
 Forget this view	Oublier cette vue
@@ -1695,3 +1694,6 @@ The drawings on the different pages become separate devices, so Trace Path will 
 Added the IP address {} to {} shape(s) named "{}"	Adresse IP {} ajoutée à {} forme(s) nommée(s) "{}"
 "{}" on different pages is now treated as different devices: Trace Path will not cross from one to the other	"{}" sur des pages différentes est maintenant traité comme des équipements distincts : Tracer le chemin ne passera pas de l'un à l'autre
 There is no path from {} to {}, so there is nothing to draw on a new page.	Il n'y a aucun chemin de {} à {}, donc rien à dessiner sur une nouvelle page.
+
+Glow on links	Halo sur les liens
+Mark the lines that end on the selected shape with a red glow, narrower where other lines run close by. Only how the drawing looks on screen	Marque d’un halo rouge les lignes qui aboutissent à la forme sélectionnée, plus étroit là où d’autres lignes passent tout près. Ne change que l’aspect du dessin à l’écran

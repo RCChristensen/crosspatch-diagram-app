@@ -455,7 +455,8 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
     out.push_str(&crate::rack::svg(page));
     let port_spots = net::port_label_layout(page);
     // Port names are drawn after every line, as a top layer.
-    let mut top: Vec<(Pos2, String, Color32, Color32)> = Vec::new();
+    let pairs = net::pair_ends(page, &port_spots);
+    let mut top: Vec<(Pos2, String, Color32, Color32, Option<bool>)> = Vec::new();
     for (id, path) in page.connector_paths() {
         let Some(c) = page.connector(id) else { continue };
         if path.len() < 2 {
@@ -496,11 +497,11 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
             }
         }
         let (sa, sb) = port_spots.get(&c.id).copied().unwrap_or_else(|| net::port_label_spots(&path));
-        for (spot, label) in [(sa, &c.start_label), (sb, &c.end_label)] {
+        for (spot, label, is_start) in [(sa, &c.start_label, true), (sb, &c.end_label, false)] {
             if label.trim().is_empty() {
                 continue;
             }
-            top.push((spot, label.clone(), c.style.line, c.label_box_color()));
+            top.push((spot, label.clone(), c.style.line, c.label_box_color(), pairs.get(&c.id).map(|start_up| is_start == *start_up)));
         }
         if !c.text.trim().is_empty() {
             let m = c.label_spot(&path);
@@ -515,11 +516,18 @@ pub fn page_to_svg(page: &Page, images: &BTreeMap<String, String>) -> String {
     }
 
     draw_shapes_svg(&mut out, page, images, true);
-    for (spot, label, line, back) in &top {
+    for g in net::port_label_groups(page, &port_spots) {
+        draw_rect(&mut out, g.rect, g.fill, Some((g.border, 0.75, LinePattern::Solid)));
+    }
+    for (spot, label, line, back, arrow) in &top {
         let ls = Style { font_size: 9.0, text_color: Color32::from_gray(30), align: HAlign::Center, bold: false, italic: false, ..Style::default() };
-        let r = Rect::from_center_size(*spot, vec2(text_w(label, ls.font_size, false) + 6.0, ls.font_size * 1.3));
+        let extra = if arrow.is_some() { net::ARROW_W } else { 0.0 };
+        let r = Rect::from_center_size(*spot, vec2(text_w(label, ls.font_size, false) + 6.0 + extra, ls.font_size * 1.3));
         draw_rect(&mut out, r, *back, Some((line.gamma_multiply(back.a() as f32 / 255.0), 0.75, LinePattern::Solid)));
-        centered_block(&mut out, label, *spot, r.width(), &ls);
+        centered_block(&mut out, label, *spot + vec2(extra / 2.0, 0.0), r.width() - extra, &ls);
+        if let Some(up) = arrow {
+            poly(&mut out, &net::arrow_in(r, *up, 1.0), true, Some(Color32::from_gray(70)), None);
+        }
     }
 
     // Legend of link types and color rules.
